@@ -84,8 +84,8 @@ pub fn draw_objectives(
     let (ink, red) = (materials.add(INK), materials.add(FLAG));
     let positions = game.scenario.objectives.iter();
     for hex in positions.filter_map(|objective| parse_position(&objective.at)) {
-        // Above the counters: an objective stays visible when it is held.
-        let foot = centre(hex).extend(30.0) + Vec3::new(24.0, 22.0, 0.0);
+        // Beside the counters: an objective stays visible when it is held.
+        let foot = centre(hex).extend(30.0) + Vec3::new(34.0, 25.0, 0.0);
         commands.spawn((
             Mesh2d(pole.clone()),
             MeshMaterial2d(ink.clone()),
@@ -96,6 +96,21 @@ pub fn draw_objectives(
             MeshMaterial2d(red.clone()),
             Transform::from_translation(foot + Vec3::new(8.0, 8.0, 0.1)),
         ));
+    }
+}
+
+/// The number of men left in a unit, on its counter.
+#[derive(Debug, Component)]
+pub struct Men(usize);
+
+/// Keeps the numbers of men up to date, in red after losses.
+pub fn count_men(game: Res<Game>, mut numbers: Query<(&Men, &mut Text2d, &mut TextColor)>) {
+    for (men, mut text, mut color) in &mut numbers {
+        let unit = &game.battle.units[men.0];
+        text.0 = unit.left.to_string();
+        if unit.left < game.data.units[&unit.kind].strength {
+            color.0 = FLAG;
+        }
     }
 }
 
@@ -128,7 +143,19 @@ pub fn draw_counters(
                 unit: number,
                 way: VecDeque::new(),
             },
-            children![text(values, &fonts.bold, 14.0, INK, Vec3::new(0.0, -17.5, 0.5))],
+            children![
+                text(values, &fonts.bold, 14.0, INK, Vec3::new(0.0, -17.5, 0.5)),
+                (
+                    text(
+                        unit.left.to_string(),
+                        &fonts.bold,
+                        11.0,
+                        INK,
+                        Vec3::new(19.0, 19.5, 0.5)
+                    ),
+                    Men(number),
+                ),
+            ],
         ));
     }
 }

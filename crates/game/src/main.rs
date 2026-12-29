@@ -110,7 +110,7 @@ fn main() -> AppExit {
     let seed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |time| time.as_secs() ^ u64::from(time.subsec_nanos()));
-    let battle = Battle::new(&scenario, seed);
+    let battle = Battle::new(&data, &scenario, seed);
     let viewer = scenario
         .sides
         .iter()
@@ -190,6 +190,7 @@ fn main() -> AppExit {
             play::preview,
             play::march,
             play::show_ready.run_if(resource_changed::<Game>),
+            board::count_men.run_if(resource_changed::<Game>),
             view::highlight,
             play::outline_chosen,
             play::flash,

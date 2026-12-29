@@ -1,13 +1,13 @@
 //! The texts of the window, apart from the code that shows them.
 
-use lisiere_rules::battle::{Refusal, State};
-use lisiere_rules::data::{Control, Terrain, Unit};
-use lisiere_rules::fire::Impact;
+use lisiere_rules::battle::{BattleUnit, Refusal, State};
+use lisiere_rules::data::{Control, Counted, Terrain, Unit};
+use lisiere_rules::fire::{Impact, Threat};
 use lisiere_rules::turn::{Clock, Phase};
 
 pub const HELP: &str = "Clic sur une unité, puis destination ou cible\nRecliquer : en prendre moins, puis aucune\nTab : unité suivante   Échap : désélectionner\nDeux doigts, clic droit ou flèches : déplacer\nPincer ou molette : zoom\nEspace : recentrer";
 pub const NOTHING_CHOSEN: &str = "Survolez la carte, ou cliquez sur un hexagone.";
-pub const COUNTER_LEGEND: &str = "Sur un pion : feu, portée, moral.";
+pub const COUNTER_LEGEND: &str = "Pion : hommes ; feu, portée, moral.";
 
 pub fn end_phase(phase: Phase) -> String {
     if phase == Phase::Movement {
@@ -24,17 +24,26 @@ pub fn shot(units: usize) -> String {
     }
 }
 
-pub fn chance(unit: &Unit, chance: u8) -> String {
-    format!("{} : {chance} %", unit.name.fr)
+pub fn threat(unit: &Unit, threat: Threat) -> String {
+    let losses = match threat.worst {
+        1 => "1 perte".into(),
+        worst => format!("1 à {worst} pertes"),
+    };
+    format!("{} : {} %, {losses}", unit.name.fr, threat.chance)
 }
 
 pub fn impact(unit: &Unit, impact: Impact) -> String {
-    let effect = match (impact.hit, impact.state) {
-        (false, _) => "aucun effet",
-        (true, State::Lost) => "hors de combat !",
-        (true, _) => "se démoralise",
+    let name = &unit.name.fr;
+    let losses = match impact.losses {
+        0 => return format!("{name} : aucun effet"),
+        1 => "1 perte".into(),
+        losses => format!("{losses} pertes"),
     };
-    format!("{} : {effect}", unit.name.fr)
+    match impact.state {
+        State::Good => format!("{name} : {losses}"),
+        State::Broken => format!("{name} : {losses}, à rallier"),
+        State::Lost => format!("{name} : hors de combat !"),
+    }
 }
 
 pub fn rallied(unit: &Unit) -> String {
@@ -114,19 +123,23 @@ pub fn objective(name: &str) -> String {
     format!("Objectif : {name}")
 }
 
-pub fn unit(unit: &Unit, left: u8, broken: bool) -> String {
-    let scout = if unit.reconnaissance {
-        "\nSpécialiste de la reconnaissance"
-    } else {
-        ""
+pub fn unit(unit: &Unit, now: &BattleUnit, points: u8) -> String {
+    let counted = match unit.counted {
+        Counted::Men => "hommes",
+        Counted::Weapons => "pièces",
     };
-    let broken = if broken {
+    let broken = if now.state == State::Broken {
         "\nÀ rallier : ne bouge ni ne tire"
     } else {
         ""
     };
     format!(
-        "{} ({left}/{} pts)\nFeu {}, portée {}, moral {}{scout}{broken}",
-        unit.name.fr, unit.movement, unit.fire, unit.range, unit.morale
+        "{}\n{} {counted} sur {}, {points} points\nFeu {}, portée {}, moral {}{broken}",
+        unit.name.fr,
+        now.left,
+        unit.strength,
+        u32::from(unit.fire) * u32::from(now.left) / u32::from(unit.strength),
+        unit.range,
+        unit.morale
     )
 }

@@ -1,0 +1,47 @@
+# Les terrains.
+# symbol : la lettre qui les dessine dans les cartes. movement : points dépensés pour entrer.
+# color : couleur du dessin (feuillage, blé, terre, tuiles), ou de l'herbe sans dessin. drawing : dessin, "road", "trees", "wheat" ou "house" (facultatif).
+# cover : protection contre les tirs, 0 pour aucune. blocks_sight : arrête la vue.
+[open]
+name.fr = "Terrain découvert"
+symbol = "."
+color = "#93a75c"
+movement = 1
+cover = 0
+blocks_sight = false
+
+[road]
+name.fr = "Route"
+symbol = "="
+color = "#bfa677"
+drawing = "road"
+movement = 1
+cover = 0
+blocks_sight = false
+
+[field]
+name.fr = "Champ de blé"
+symbol = "c"
+color = "#d2ae52"
+drawing = "wheat"
+movement = 2
+cover = 1
+blocks_sight = false
+
+[wood]
+name.fr = "Bois"
+symbol = "b"
+color = "#55703a"
+drawing = "trees"
+movement = 3
+cover = 2
+blocks_sight = true
+
+[house]
+name.fr = "Maison de pierre"
+symbol = "M"
+color = "#a4553c"
+drawing = "house"
+movement = 2
+cover = 4
+blocks_sight = true

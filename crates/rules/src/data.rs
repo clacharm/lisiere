@@ -128,6 +128,17 @@ pub enum Figures {
     Gunners,
 }
 
+/// What the strength of a unit counts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Counted {
+    /// Men, lost several at a time.
+    #[default]
+    Men,
+    /// Guns or vehicles, lost one at a time.
+    Weapons,
+}
+
 /// How a weapon spreads its fire: what its firepower is divided by, against one, two or three units.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(try_from = "[f64; STACK_LIMIT]")]
@@ -162,7 +173,12 @@ pub struct Unit {
     pub nation: String,
     /// Key of its weapon, in `fire.toml`.
     pub weapon: String,
-    /// Firepower.
+    /// Men at the start, or weapons.
+    pub strength: u8,
+    /// What `strength` counts.
+    #[serde(default)]
+    pub counted: Counted,
+    /// Firepower at full strength.
     pub fire: u8,
     /// Range, in hexagons.
     pub range: u8,
@@ -480,6 +496,9 @@ fn check_units(
         if !fire.contains_key(&unit.weapon) {
             problems.add("units.toml", format!("{key} : arme « {} » inconnue", unit.weapon));
         }
+        if unit.strength == 0 {
+            problems.add("units.toml", format!("{key} : strength doit valoir au moins 1"));
+        }
         if !(1..=10).contains(&unit.morale) {
             problems.add(
                 "units.toml",
@@ -562,7 +581,7 @@ mod tests {
     ];
 
     fn folder() -> std::path::PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data")
     }
 
     /// The problems found once `old` is replaced by `new` in one of the real files.
@@ -585,7 +604,7 @@ mod tests {
     }
 
     #[test]
-    fn the_real_files_are_sound() {
+    fn the_test_files_are_sound() {
         let data = GameData::load(&folder()).expect("data folder");
         let scenario = &data.scenarios["farm"];
         assert_eq!(scenario.sides[1].control, Control::Computer);
@@ -593,6 +612,12 @@ mod tests {
         assert!(data.units["french_scout_squad"].reconnaissance);
         let hex = parse_position(&scenario.objectives[0].at).expect("position");
         assert_eq!(data.maps["farm"].terrain(hex), Some("house"));
+    }
+
+    #[test]
+    fn the_files_of_the_game_are_sound() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"));
+        assert_eq!(data.err(), None);
     }
 
     #[test]
@@ -627,6 +652,12 @@ mod tests {
             ),
             ("units.toml", "\"rifles\"", "\"bow\"", "arme « bow » inconnue"),
             ("fire.toml", "3.0", "0.5", "diviseur 0.5 : attendu de 1 à 100"),
+            (
+                "units.toml",
+                "strength = 10",
+                "strength = 0",
+                "strength doit valoir au moins 1",
+            ),
             ("units.toml", "morale = 6", "morale = 11", "morale vaut 11"),
             (
                 "maps/farm.toml",

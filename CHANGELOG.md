@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Équipes d'assaut, de voltige et d'appui, infanterie et corps franc : les tirs coûtent des hommes, et le feu baisse avec eux.
 - Tir : ligne de vue, portée, abri, chances de toucher affichées avant de tirer. Une pile additionne ses feux et partage ce qu'elle reçoit selon l'arme (`data/fire.toml`). Démoralisation, pertes et ralliement.
 - Mitrailleuses, une par camp.
 - Déplacement des unités à la souris, seules ou en pile : contour de la zone accessible, trajet et coût sous la souris, unités encore disponibles signalées, le terrain coûte des points.

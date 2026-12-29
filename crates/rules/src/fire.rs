@@ -1,18 +1,25 @@
 //! Fire: who sees what, the chances to hit and what happens to the targets.
 
 use crate::battle::{Battle, Refusal, State};
-use crate::data::GameData;
+use crate::data::{Counted, GameData};
 use crate::hex::Hex;
 use crate::turn::Phase;
 
 /// How much each point of cover protects, compared with a point of morale.
 const COVER_WEIGHT: u32 = 2;
 
-/// A shot that can be fired: the chance to hit each unit of the target hexagon, in percent.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Shot {
-    /// The units aimed at, with their chance to be hit.
-    pub chances: Vec<(usize, u8)>,
+/// Firepower received, in hundredths, for each man that a hit can cost.
+const FIRE_PER_LOSS: u32 = 200;
+
+/// What a shot can do to one unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Threat {
+    /// The unit aimed at.
+    pub unit: usize,
+    /// Its chance to be hit, in percent.
+    pub chance: u8,
+    /// The most men, or weapons, that it can lose. A hit costs at least one.
+    pub worst: u8,
 }
 
 /// What a shot did to one unit.
@@ -20,8 +27,8 @@ pub struct Shot {
 pub struct Impact {
     /// The unit aimed at.
     pub unit: usize,
-    /// Whether it was hit.
-    pub hit: bool,
+    /// The men, or weapons, it has lost. None if it was missed.
+    pub losses: u8,
     /// Its state afterwards.
     pub state: State,
 }
@@ -39,12 +46,22 @@ impl Dice {
 
     /// Throws for something that has `chance` percent to happen.
     pub const fn succeeds(&mut self, chance: u8) -> bool {
+        self.throw() % 100 < chance as u64
+    }
+
+    /// A number from 1 to `most`, each as likely.
+    pub fn up_to(&mut self, most: u8) -> u8 {
+        let number = self.throw() % u64::from(most.max(1)) + 1;
+        u8::try_from(number).unwrap_or(most)
+    }
+
+    const fn throw(&mut self) -> u64 {
         // SplitMix64: short, and good enough for a game.
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
         let mut mixed = self.0;
         mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
         mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-        (mixed ^ (mixed >> 31)) % 100 < chance as u64
+        mixed ^ (mixed >> 31)
     }
 }
 
@@ -90,12 +107,12 @@ impl Battle {
 
     /// Prepares the fire of units of the same hexagon, together, at the enemies in `at`.
     ///
-    /// The firepower of the units adds up. What each target receives depends on the weapon and
+    /// The firepower of the units adds up, each in proportion to the men it has left. What each target receives depends on the weapon and
     /// on the number of targets, as written in `fire.toml`, and weakens with the distance.
     ///
     /// # Errors
     /// Why these units cannot fire there now.
-    pub fn aim(&self, data: &GameData, units: &[usize], at: Hex) -> Result<Shot, Refusal> {
+    pub fn aim(&self, data: &GameData, units: &[usize], at: Hex) -> Result<Vec<Threat>, Refusal> {
         let from = self.check(units)?;
         if !matches!(
             self.clock.phase,
@@ -125,7 +142,8 @@ impl Battle {
             if from.distance(at) > u32::from(kind.range) {
                 return Err(Refusal::OutOfRange);
             }
-            let share = u32::from(kind.fire) * 10_000 / data.fire[&kind.weapon].hundredths(targets.len());
+            let fire = u32::from(kind.fire) * 10_000 * u32::from(unit.left) / u32::from(kind.strength);
+            let share = fire / data.fire[&kind.weapon].hundredths(targets.len());
             // The whole fire next door, down to half of it at the longest range.
             let slope = 2 * u32::from(kind.range).saturating_sub(1).max(1);
             let share = share * (slope - from.distance(at).saturating_sub(1)) / slope;
@@ -142,37 +160,52 @@ impl Battle {
         let cover = data.maps[&self.map]
             .terrain(at)
             .map_or(0, |terrain| u32::from(data.terrains[terrain].cover));
-        let chances = targets.into_iter().map(|target| {
-            let morale = u32::from(data.units[&self.units[target].kind].morale);
+        let threats = targets.into_iter().map(|target| {
+            let kind = &data.units[&self.units[target].kind];
+            let morale = u32::from(kind.morale);
             let all = received + 100 * (morale + COVER_WEIGHT * cover);
             // Rounded to the nearest percent; never above 100.
             let chance = (200 * received + all) / (2 * all);
-            (target, u8::try_from(chance).unwrap_or(100))
+            let worst = match kind.counted {
+                Counted::Men => received.div_ceil(FIRE_PER_LOSS),
+                // Weapons are lost one at a time.
+                Counted::Weapons => 1,
+            };
+            Threat {
+                unit: target,
+                chance: u8::try_from(chance).unwrap_or(100),
+                worst: u8::try_from(worst)
+                    .unwrap_or(u8::MAX)
+                    .clamp(1, self.units[target].left),
+            }
         });
-        Ok(Shot {
-            chances: chances.collect(),
-        })
+        Ok(threats.collect())
     }
 
     /// Fires a shot that [`Battle::aim`] has allowed.
-    pub(crate) fn fire(&mut self, units: &[usize], shot: &Shot) -> Vec<Impact> {
+    ///
+    /// A unit that is hit loses men, and may break: it holds with ten percent per point of morale.
+    pub(crate) fn fire(&mut self, data: &GameData, units: &[usize], threats: &[Threat]) -> Vec<Impact> {
         for unit in units {
             self.units[*unit].fired = true;
         }
         let mut impacts = Vec::new();
-        for (unit, chance) in &shot.chances {
-            let hit = self.dice.succeeds(*chance);
-            let state = &mut self.units[*unit].state;
-            if hit {
-                *state = match state {
-                    State::Good => State::Broken,
-                    State::Broken | State::Lost => State::Lost,
-                };
+        for threat in threats {
+            let unit = &mut self.units[threat.unit];
+            let mut losses = 0;
+            if self.dice.succeeds(threat.chance) {
+                losses = self.dice.up_to(threat.worst).min(unit.left);
+                unit.left -= losses;
+                if unit.left == 0 {
+                    unit.state = State::Lost;
+                } else if !self.dice.succeeds(data.units[&unit.kind].morale * 10) {
+                    unit.state = State::Broken;
+                }
             }
             impacts.push(Impact {
-                unit: *unit,
-                hit,
-                state: *state,
+                unit: threat.unit,
+                losses,
+                state: unit.state,
             });
         }
         impacts
@@ -208,9 +241,9 @@ mod tests {
     /// The first scenario at the first preparation fire. Units 0 to 3 are French squads,
     /// 5 a French machine gun, 6 to 8 German squads.
     fn firing() -> (GameData, Battle) {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
         let data = GameData::load(&folder).expect("data folder");
-        let mut battle = Battle::new(&data.scenarios["farm"], 7);
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 7);
         battle.apply(&data, Order::EndPhase).expect("rally is over");
         assert_eq!(battle.clock.phase, Phase::PrepFire);
         (data, battle)
@@ -222,8 +255,8 @@ mod tests {
         }
     }
 
-    fn chances(shot: &Shot) -> Vec<u8> {
-        shot.chances.iter().map(|(_, chance)| *chance).collect()
+    fn chances(threats: &[Threat]) -> Vec<u8> {
+        threats.iter().map(|threat| threat.chance).collect()
     }
 
     #[test]
@@ -337,22 +370,59 @@ mod tests {
     }
 
     #[test]
-    fn a_unit_breaks_then_is_lost() {
+    fn a_hit_costs_men_until_none_is_left() {
         let (data, mut battle) = firing();
         put(&mut battle, &[0], "D4");
         put(&mut battle, &[6], "E4");
-        let certain = Shot {
-            chances: vec![(6, 100)],
+        let threat = |unit, chance| Threat {
+            unit,
+            chance,
+            worst: 3,
         };
-        assert_eq!(battle.fire(&[0], &certain)[0].state, State::Broken);
-        assert_eq!(battle.fire(&[0], &certain)[0].state, State::Lost);
-        let never = Shot {
-            chances: vec![(7, 0)],
-        };
-        let missed = battle.fire(&[1], &never)[0];
-        assert!(!missed.hit && missed.state == State::Good);
+        let missed = battle.fire(&data, &[1], &[threat(7, 0)])[0];
+        assert_eq!((missed.losses, missed.state), (0, State::Good));
+        let mut left = battle.units[6].left;
+        while left > 0 {
+            let impact = battle.fire(&data, &[0], &[threat(6, 100)])[0];
+            assert!((1..=3).contains(&impact.losses));
+            left -= impact.losses;
+            assert_eq!(battle.units[6].left, left);
+            assert_eq!(impact.state == State::Lost, left == 0);
+        }
         assert_eq!(battle.aim(&data, &[2], at("E4")), Err(Refusal::NoTarget));
         assert_eq!(battle.seen_at(0, at("E4")).count(), 0);
+    }
+
+    #[test]
+    fn fire_follows_the_men_left() {
+        let (data, mut battle) = firing();
+        put(&mut battle, &[0], "D4");
+        put(&mut battle, &[6], "E4");
+        let whole = battle.aim(&data, &[0], at("E4")).expect("whole");
+        assert_eq!((whole[0].chance, whole[0].worst), (50, 3));
+        battle.units[0].left = data.units[&battle.units[0].kind].strength / 2;
+        let half = battle.aim(&data, &[0], at("E4")).expect("half");
+        assert_eq!((half[0].chance, half[0].worst), (33, 2));
+        // No more losses than men.
+        battle.units[6].left = 1;
+        assert_eq!(battle.aim(&data, &[0], at("E4")).expect("one man")[0].worst, 1);
+        // Weapons are lost one at a time.
+        put(&mut battle, &[6], "N1");
+        put(&mut battle, &[10], "E4");
+        assert_eq!(battle.units[10].left, 2);
+        assert_eq!(battle.aim(&data, &[0], at("E4")).expect("guns")[0].worst, 1);
+    }
+
+    #[test]
+    fn losses_vary() {
+        let mut dice = Dice::new(3);
+        let mut seen = [0; 4];
+        for _ in 0..300 {
+            seen[usize::from(dice.up_to(3))] += 1;
+        }
+        assert_eq!(seen[0], 0);
+        assert!(seen[1..].iter().all(|times| *times > 60), "{seen:?}");
+        assert_eq!(dice.up_to(0), 1);
     }
 
     #[test]

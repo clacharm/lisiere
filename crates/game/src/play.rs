@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use bevy::prelude::*;
 use lisiere_rules::battle::{Event, Order, Reach, Refusal, State};
 use lisiere_rules::data::Control;
-use lisiere_rules::fire::Shot;
+use lisiere_rules::fire::Threat;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::turn::Phase;
 
@@ -37,7 +37,7 @@ pub struct Selection {
     pub units: Vec<usize>,
     pub reach: Reach,
     /// In a fire phase: the hexagons they can fire at, with those in range among them.
-    pub targets: BTreeMap<Hex, (Vec<usize>, Shot)>,
+    pub targets: BTreeMap<Hex, (Vec<usize>, Vec<Threat>)>,
 }
 
 /// The last shot, drawn for a short time.
@@ -104,7 +104,7 @@ pub fn can_act(game: &Game, unit: usize) -> bool {
 }
 
 /// What units of the same hexagon can fire at. Only those in range take part in each shot.
-fn targets(game: &Game, units: &[usize]) -> BTreeMap<Hex, (Vec<usize>, Shot)> {
+fn targets(game: &Game, units: &[usize]) -> BTreeMap<Hex, (Vec<usize>, Vec<Threat>)> {
     let hexes: BTreeSet<Hex> = game.battle.units.iter().map(|unit| unit.hex).collect();
     let shots = hexes.into_iter().filter_map(|hex| {
         let able = |unit: &usize| game.battle.aim(&game.data, &[*unit], hex).is_ok();
@@ -361,9 +361,8 @@ pub fn preview(
     let label = target.map_or_else(
         || reach.cost(hex).map(|cost| cost.to_string()),
         |(_, shot)| {
-            shot.chances
-                .iter()
-                .map(|(_, chance)| chance)
+            shot.iter()
+                .map(|threat| threat.chance)
                 .max()
                 .map(|best| format!("{best}%"))
         },
@@ -584,10 +583,10 @@ mod tests {
 
     /// The game without any window, at the first movement.
     fn app() -> App {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../rules/tests/data");
         let data = GameData::load(&folder).expect("data folder");
         let scenario = data.scenarios["farm"].clone();
-        let battle = Battle::new(&scenario, 1);
+        let battle = Battle::new(&data, &scenario, 1);
         let mut game = Game {
             data,
             scenario,
