@@ -43,8 +43,12 @@ pub struct BattleUnit {
     pub state: State,
     /// Whether it has moved in this player turn.
     pub moved: bool,
-    /// Whether it has fired in this player turn.
-    pub fired: bool,
+    /// Shots fired in this player turn.
+    pub shots: u8,
+    /// Whether it has fired in this player turn or in the one before.
+    pub exposed: bool,
+    /// Whether its enemies know where it is.
+    pub spotted: bool,
 }
 
 /// What a side can ask for. Units are numbered as in [`Battle::units`].
@@ -77,6 +81,8 @@ pub enum Event {
         units: Vec<usize>,
         /// Every hexagon crossed, both ends included.
         path: Vec<Hex>,
+        /// Whether a hidden enemy has stopped them on the way.
+        ambushed: bool,
     },
     /// Units fired.
     Fired {
@@ -122,6 +128,9 @@ pub enum Refusal {
     /// Units only fire in the three fire phases.
     #[error("on ne tire que pendant les phases de tir")]
     NotFiring,
+    /// Marksmen do not fire with others.
+    #[error("le tireur d'élite tire seul")]
+    Alone,
     /// Nobody to fire at.
     #[error("aucun ennemi dans cet hexagone")]
     NoTarget,
@@ -231,12 +240,14 @@ impl Battle {
                         left: data.units.get(&placement.unit)?.strength,
                         state: State::Good,
                         moved: false,
-                        fired: false,
+                        shots: 0,
+                        exposed: false,
+                        spotted: true,
                     })
                 }));
             }
         }
-        Self {
+        let mut battle = Self {
             map: scenario.map.clone(),
             turns: scenario.turns,
             teams: scenario.sides.iter().map(|side| side.team).collect(),
@@ -244,7 +255,12 @@ impl Battle {
             clock: Clock::start(),
             orders: Vec::new(),
             dice: Dice::new(seed),
+        };
+        for unit in 0..battle.units.len() {
+            battle.units[unit].spotted = !battle.can_hide(data, unit);
         }
+        battle.uncover(data);
+        battle
     }
 
     /// Whether the last turn has been played.
@@ -255,10 +271,10 @@ impl Battle {
 
     /// Whether a side sees a unit. The window and the computer player must both ask here.
     ///
-    /// Always true for now; hidden enemies will come later.
+    /// A side always sees its team, and the enemies that do not hide or have been spotted.
     #[must_use]
-    pub const fn sees(&self, _side: usize, _unit: &BattleUnit) -> bool {
-        true
+    pub fn sees(&self, side: usize, unit: &BattleUnit) -> bool {
+        unit.spotted || self.teams[unit.side] == self.teams[side]
     }
 
     /// The units of a hexagon that a side sees.
@@ -318,7 +334,7 @@ impl Battle {
             return Err(Refusal::WrongPhase);
         }
         let from = self.check(units)?;
-        if units.iter().any(|unit| self.units[*unit].fired) {
+        if units.iter().any(|unit| self.units[*unit].shots > 0) {
             return Err(Refusal::HasFired);
         }
         let budget = units
@@ -329,7 +345,11 @@ impl Battle {
 
         let own = self.teams[self.clock.acting];
         let mut present: HashMap<Hex, (usize, bool)> = HashMap::new();
-        for unit in self.units.iter().filter(|unit| unit.state != State::Lost) {
+        for unit in self
+            .units
+            .iter()
+            .filter(|unit| unit.state != State::Lost && self.sees(self.clock.acting, unit))
+        {
             let (count, enemy) = present.entry(unit.hex).or_default();
             *count += 1;
             *enemy |= self.teams[unit.side] != own;
@@ -363,6 +383,39 @@ impl Battle {
         Ok(reach)
     }
 
+    /// Follows a path until its end, or until a hidden enemy stops the units: it is spotted, and
+    /// they stay in the last hexagon with room for them.
+    fn advance(&mut self, units: &[usize], mut path: Vec<Hex>) -> (Vec<Hex>, bool) {
+        let acting = self.clock.acting;
+        let hidden = |battle: &Self, unit: &BattleUnit, hex: Hex| {
+            unit.hex == hex && unit.state != State::Lost && !battle.sees(acting, unit)
+        };
+        let met = path
+            .iter()
+            .position(|hex| self.units.iter().any(|unit| hidden(self, unit, *hex)));
+        let Some(met) = met else {
+            return (path, false);
+        };
+        for number in 0..self.units.len() {
+            if hidden(self, &self.units[number], path[met]) {
+                self.units[number].spotted = true;
+            }
+        }
+        path.truncate(met.max(1));
+        while path.len() > 1 {
+            let last = path[path.len() - 1];
+            let there = self
+                .units
+                .iter()
+                .filter(|unit| unit.hex == last && unit.state != State::Lost);
+            if there.count() + units.len() <= STACK_LIMIT {
+                break;
+            }
+            path.pop();
+        }
+        (path, true)
+    }
+
     /// Why units that can move cannot stop at `hex`.
     #[must_use]
     pub fn obstacle(&self, units: &[usize], hex: Hex) -> Refusal {
@@ -372,7 +425,7 @@ impl Battle {
         let there: Vec<_> = self
             .units
             .iter()
-            .filter(|unit| unit.hex == hex && unit.state != State::Lost)
+            .filter(|unit| unit.hex == hex && unit.state != State::Lost && self.sees(own.side, unit))
             .collect();
         if there
             .iter()
@@ -394,15 +447,25 @@ impl Battle {
         let event = match &order {
             Order::Move { units, to } => {
                 let reach = self.reach(data, units)?;
-                let cost = reach.cost(*to).ok_or_else(|| self.obstacle(units, *to))?;
+                reach.cost(*to).ok_or_else(|| self.obstacle(units, *to))?;
+                let (path, ambushed) = self.advance(units, reach.path(*to));
+                let end = path.last().copied().unwrap_or(*to);
                 for unit in units {
-                    self.units[*unit].hex = *to;
-                    self.units[*unit].spent += cost;
-                    self.units[*unit].moved = true;
+                    let cost = if ambushed {
+                        self.movement_left(data, *unit)
+                    } else {
+                        reach.steps[&end].0
+                    };
+                    let unit = &mut self.units[*unit];
+                    unit.hex = end;
+                    unit.spent += cost;
+                    unit.moved = true;
                 }
+                self.uncover(data);
                 Event::Moved {
                     units: units.clone(),
-                    path: reach.path(*to),
+                    path,
+                    ambushed,
                 }
             }
             Order::Fire { units, at } => {
@@ -427,8 +490,12 @@ impl Battle {
                     unit.spent = 0;
                     if new_player {
                         unit.moved = false;
-                        unit.fired = false;
+                        unit.exposed = unit.shots > 0;
+                        unit.shots = 0;
                     }
+                }
+                if new_player {
+                    self.search(data);
                 }
                 if self.is_over() {
                     Event::Over
@@ -516,7 +583,7 @@ mod tests {
     fn a_unit_moves_until_its_points_are_spent() {
         let (data, mut battle) = moving();
         let event = battle.apply(&data, go(&[1], "E3")).expect("move");
-        let Event::Moved { units, path } = event else {
+        let Event::Moved { units, path, .. } = event else {
             panic!("{event:?}")
         };
         assert_eq!((units, path.len()), (vec![1], 3));

@@ -250,7 +250,9 @@ pub fn follow_clock(
 fn side_text(game: &Game, number: usize) -> String {
     let side = &game.scenario.sides[number];
     let units = game.battle.units.iter();
-    let left = units.filter(|unit| unit.side == number && unit.state != State::Lost);
+    let left = units.filter(|unit| {
+        unit.side == number && unit.state != State::Lost && game.battle.sees(game.viewer, unit)
+    });
     texts::side(&side.name.fr, side.control, left.count())
 }
 

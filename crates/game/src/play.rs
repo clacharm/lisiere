@@ -108,7 +108,15 @@ fn targets(game: &Game, units: &[usize]) -> BTreeMap<Hex, (Vec<usize>, Vec<Threa
     let hexes: BTreeSet<Hex> = game.battle.units.iter().map(|unit| unit.hex).collect();
     let shots = hexes.into_iter().filter_map(|hex| {
         let able = |unit: &usize| game.battle.aim(&game.data, &[*unit], hex).is_ok();
-        let units: Vec<usize> = units.iter().copied().filter(able).collect();
+        let mut units: Vec<usize> = units.iter().copied().filter(able).collect();
+        // Marksmen fire alone: the others go first.
+        let precise = |unit: &usize| game.data.units[&game.battle.units[*unit].kind].precise;
+        if !units.iter().all(precise) {
+            units.retain(|unit| !precise(unit));
+        }
+        if units.iter().all(precise) {
+            units.truncate(1);
+        }
         let shot = game.battle.aim(&game.data, &units, hex).ok()?;
         Some((hex, (units, shot)))
     });
@@ -166,6 +174,11 @@ fn end_phase(game: &mut Game) {
 pub fn fire(game: &mut Game, selection: &Selection, hex: Hex) -> Option<(Hex, Hex, f32)> {
     let (units, _) = selection.targets.get(&hex)?.clone();
     let from = game.battle.units[units[0]].hex;
+    let hidden: Vec<usize> = units
+        .iter()
+        .copied()
+        .filter(|unit| !game.battle.units[*unit].spotted)
+        .collect();
     let order = Order::Fire { units, at: hex };
     let Ok(Event::Fired { impacts, .. }) = game.battle.apply(&game.data, order) else {
         return None;
@@ -174,6 +187,10 @@ pub fn fire(game: &mut Game, selection: &Selection, hex: Hex) -> Option<(Hex, He
     for impact in impacts {
         let kind = &game.data.units[&game.battle.units[impact.unit].kind];
         game.news.push(texts::impact(kind, impact));
+    }
+    for unit in hidden.into_iter().filter(|unit| game.battle.units[*unit].spotted) {
+        let kind = &game.data.units[&game.battle.units[unit].kind];
+        game.news.push(texts::spotted(kind));
     }
     Some((from, hex, FLASH))
 }
@@ -225,7 +242,14 @@ pub fn act(
     };
     if selection.targets.contains_key(&hex) {
         tracer.0 = fire(&mut game, &selection, hex);
-        *selection = Selection::default();
+        // Those with shots left stay chosen.
+        let pile = selection.units.iter().copied();
+        let pile: Vec<usize> = pile.filter(|unit| can_act(&game, *unit)).collect();
+        if pile.is_empty() {
+            *selection = Selection::default();
+        } else {
+            selection.choose(&game, pile.clone(), pile);
+        }
         return;
     }
     if selection.reach.cost(hex).is_some() {
@@ -235,11 +259,19 @@ pub fn act(
         };
         let game = &mut *game;
         game.news.clear();
-        if let Ok(Event::Moved { units, path }) = game.battle.apply(&game.data, order) {
+        if let Ok(Event::Moved {
+            units,
+            path,
+            ambushed,
+        }) = game.battle.apply(&game.data, order)
+        {
             for mut counter in &mut counters {
                 if units.contains(&counter.unit) {
                     counter.way.extend(path.iter().skip(1));
                 }
+            }
+            if ambushed {
+                game.news.push(texts::AMBUSH.into());
             }
             // Still chosen: the units can go on if they have points left.
             selection.choose(game, units.clone(), units);
@@ -471,17 +503,23 @@ pub fn show_ready(
     mut materials: ResMut<Assets<ColorMaterial>>,
     (game, fonts): (Res<Game>, Res<Fonts>),
     shown: Query<Entity, With<Ready>>,
-    mut counters: Query<(Entity, &Counter, &mut Sprite)>,
+    mut counters: Query<(Entity, &Counter, &mut Sprite, &mut Visibility)>,
 ) {
     for entity in &shown {
         commands.entity(entity).despawn();
     }
     let piles = ready(&game);
     let mut broken: BTreeMap<Hex, usize> = BTreeMap::new();
-    for (entity, counter, mut sprite) in &mut counters {
+    for (entity, counter, mut sprite, mut visibility) in &mut counters {
         let unit = &game.battle.units[counter.unit];
+        *visibility = if game.battle.sees(game.viewer, unit) {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        };
         match unit.state {
             State::Good => {}
+            State::Broken if !game.battle.sees(game.viewer, unit) => continue,
             State::Broken => {
                 *broken.entry(unit.hex).or_default() += 1;
                 sprite.color = BROKEN;
@@ -496,7 +534,9 @@ pub fn show_ready(
             && !piles
                 .get(&unit.hex)
                 .is_some_and(|pile| pile.contains(&counter.unit));
-        sprite.color = if done { DONE } else { Color::WHITE };
+        // Units that the enemy has not found are pale.
+        let alpha = if unit.spotted { 1.0 } else { 0.62 };
+        sprite.color = if done { DONE } else { Color::WHITE }.with_alpha(alpha);
     }
     let edge = meshes.add(Circle::new(8.5));
     let disc = meshes.add(Circle::new(7.0));
@@ -759,9 +799,9 @@ mod tests {
         assert_eq!(click(&mut app, "A6"), [0, 5]);
         let selection = app.world().resource::<Selection>();
         assert_eq!(selection.targets[&at("G5")].0, [5]);
-        assert!(click(&mut app, "G5").is_empty());
+        assert_eq!(click(&mut app, "G5"), [0], "the squad can still fire");
         let game = app.world().resource::<Game>();
-        assert!(game.battle.units[5].fired && !game.battle.units[0].fired);
+        assert_eq!((game.battle.units[5].shots, game.battle.units[0].shots), (1, 0));
         assert_eq!(game.news.len(), 2, "one line for each target");
         assert!(app.world().resource::<Tracer>().0.is_some());
     }

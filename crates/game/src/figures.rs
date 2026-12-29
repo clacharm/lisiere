@@ -149,6 +149,7 @@ fn soldiers(point: Vec2, figures: Figures) -> f32 {
         Figures::Gunners => figure(&WATCHING, -9.0, -3.5, 1.15)
             .min(figure(&[BINOCULARS], -9.0, -3.5, 1.15))
             .min(figure(&LYING, 8.0, -9.0, 1.2)),
+        Figures::Sniper => figure(&LYING, 0.0, -7.0, 1.6),
     }
 }
 
@@ -189,7 +190,7 @@ mod tests {
 
     #[test]
     fn soldiers_stay_on_their_card() {
-        for figures in [Figures::Squad, Figures::Scouts, Figures::Gunners] {
+        for figures in [Figures::Squad, Figures::Scouts, Figures::Gunners, Figures::Sniper] {
             for step in -320..=320i16 {
                 let along = f32::from(step) / 10.0;
                 for point in [Vec2::new(along, CARD / 2.0), Vec2::new(CARD / 2.0, along)] {

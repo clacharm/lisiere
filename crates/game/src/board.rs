@@ -122,8 +122,8 @@ pub fn draw_counters(
     fonts: Res<Fonts>,
 ) {
     let mut cards: HashMap<&str, Handle<Image>> = HashMap::new();
-    let units = game.battle.units.iter().enumerate();
-    for (number, unit) in units.filter(|(_, unit)| game.battle.sees(game.viewer, unit)) {
+    // The hidden ones too: `show_ready` keeps them out of sight.
+    for (number, unit) in game.battle.units.iter().enumerate() {
         let kind = &game.data.units[&unit.kind];
         let nation = &game.data.nations[&kind.nation];
         let card = cards.entry(&unit.kind).or_insert_with(|| {

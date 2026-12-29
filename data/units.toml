@@ -3,7 +3,10 @@
 #   assaut (rapide, puissante), voltige (très rapide, moins puissante), appui (lente, plus puissante).
 # strength : hommes au départ. counted = "weapons" : strength compte des pièces, perdues une par une.
 # fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones.
-# weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts" ou "gunners".
+# weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts" "gunners" ou "sniper".
+# stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
+# Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
+#   precise : vise une seule unité, que l'abri ne protège plus si elle vient de tirer.
 # morale : de 1 à 10. movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
 
 # France, infanterie : nombreuse.
@@ -64,7 +67,9 @@ fire = 8
 range = 4
 morale = 8
 movement = 7
+stealth = { quiet = 50, firing = 90 }
 
+# Armes silencieuses : tirer la trahit moins.
 [french_raider_flankers]
 name.fr = "Corps franc, voltige"
 nation = "france"
@@ -76,6 +81,7 @@ range = 4
 morale = 8
 movement = 9
 reconnaissance = true
+stealth = { quiet = 40, firing = 40 }
 
 [french_raider_support]
 name.fr = "Corps franc, appui"
@@ -87,6 +93,22 @@ fire = 10
 range = 6
 morale = 8
 movement = 5
+stealth = { quiet = 60, firing = 100 }
+
+[french_sniper]
+name.fr = "Tireur d'élite"
+nation = "france"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 12
+range = 10
+morale = 8
+movement = 5
+shots = [1, 3]
+worst = 3
+precise = true
+stealth = { quiet = 10, firing = 35 }
 
 # Allemagne, infanterie.
 [german_assault]
@@ -134,3 +156,18 @@ fire = 9
 range = 8
 morale = 6
 movement = 4
+
+[german_sniper]
+name.fr = "Tireur d'élite"
+nation = "germany"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 12
+range = 10
+morale = 8
+movement = 5
+shots = [1, 3]
+worst = 3
+precise = true
+stealth = { quiet = 10, firing = 35 }
