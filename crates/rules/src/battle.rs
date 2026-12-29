@@ -6,6 +6,7 @@
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
+use crate::assault::Fight;
 use crate::data::{GameData, Scenario};
 use crate::fire::{Dice, Impact};
 use crate::hex::Hex;
@@ -99,6 +100,8 @@ pub enum Event {
         clock: Clock,
         /// The units that have just rallied.
         rallied: Vec<usize>,
+        /// The close combats that have just ended.
+        fights: Vec<Fight>,
     },
     /// The last turn has been played.
     Over,
@@ -110,8 +113,8 @@ pub enum Refusal {
     /// The last turn has been played.
     #[error("la bataille est finie")]
     Over,
-    /// Units only move in the movement phase.
-    #[error("on ne se déplace que pendant la phase de mouvement")]
+    /// Units only move in the movement and advance phases.
+    #[error("on ne se déplace que pendant le mouvement et l'avance")]
     WrongPhase,
     /// No unit, an unknown one, or the same one twice.
     #[error("unités mal choisies")]
@@ -164,6 +167,22 @@ pub struct Reach {
 }
 
 impl Reach {
+    /// Only the hexagon the units come from.
+    pub(crate) fn starting(from: Hex) -> Self {
+        Self {
+            steps: HashMap::from([(from, (0, from))]),
+            stops: Vec::new(),
+        }
+    }
+
+    /// Adds a hexagon, reached from the one `before`, with or without room to stop.
+    pub(crate) fn add(&mut self, hex: Hex, cost: u8, before: Hex, room: bool) {
+        self.steps.insert(hex, (cost, before));
+        if room && !self.stops.contains(&hex) {
+            self.stops.push(hex);
+        }
+    }
+
     /// Where the units can stop.
     #[must_use]
     pub fn stops(&self) -> &[Hex] {
@@ -216,6 +235,10 @@ pub struct Battle {
     pub units: Vec<BattleUnit>,
     /// Turn, side and phase.
     pub clock: Clock,
+    /// The team that must take the objectives.
+    pub attacker: u8,
+    /// The objectives, each with the team that holds it.
+    pub objectives: Vec<(Hex, Option<u8>)>,
     /// Every order obeyed since the beginning.
     pub orders: Vec<Order>,
     /// The dice.
@@ -253,6 +276,12 @@ impl Battle {
             teams: scenario.sides.iter().map(|side| side.team).collect(),
             units,
             clock: Clock::start(),
+            attacker: scenario.attacker,
+            objectives: scenario
+                .objectives
+                .iter()
+                .filter_map(|objective| Some((parse_position(&objective.at)?, None)))
+                .collect(),
             orders: Vec::new(),
             dice: Dice::new(seed),
         };
@@ -260,13 +289,14 @@ impl Battle {
             battle.units[unit].spotted = !battle.can_hide(data, unit);
         }
         battle.uncover(data);
+        battle.occupy();
         battle
     }
 
-    /// Whether the last turn has been played.
+    /// Whether the last turn has been played, or only one team is left.
     #[must_use]
-    pub const fn is_over(&self) -> bool {
-        self.clock.turn > self.turns
+    pub fn is_over(&self) -> bool {
+        self.clock.turn > self.turns || self.last_team().is_some()
     }
 
     /// Whether a side sees a unit. The window and the computer player must both ask here.
@@ -320,7 +350,8 @@ impl Battle {
         Ok(first.hex)
     }
 
-    /// Where units of the same hexagon can go together: as far as the slowest of them.
+    /// Where units of the same hexagon can go together: as far as the slowest of them, or next
+    /// door in the advance phase.
     ///
     /// They may cross a full hexagon of their team, but not stop there. Enemies block the way.
     ///
@@ -330,10 +361,13 @@ impl Battle {
         if self.is_over() {
             return Err(Refusal::Over);
         }
-        if self.clock.phase != Phase::Movement {
+        if !matches!(self.clock.phase, Phase::Movement | Phase::Advance) {
             return Err(Refusal::WrongPhase);
         }
         let from = self.check(units)?;
+        if self.clock.phase == Phase::Advance {
+            return Ok(self.next_door(data, units, from));
+        }
         if units.iter().any(|unit| self.units[*unit].shots > 0) {
             return Err(Refusal::HasFired);
         }
@@ -355,8 +389,7 @@ impl Battle {
             *enemy |= self.teams[unit.side] != own;
         }
         let map = &data.maps[&self.map];
-        let mut reach = Reach::default();
-        reach.steps.insert(from, (0, from));
+        let mut reach = Reach::starting(from);
         let mut waiting = BinaryHeap::from([Reverse((0, from))]);
         while let Some(Reverse((spent, hex))) = waiting.pop() {
             if spent > reach.steps[&hex].0 {
@@ -373,10 +406,7 @@ impl Battle {
                 if enemy || cost > budget || reach.steps.get(&next).is_some_and(|(known, _)| *known <= cost) {
                     continue;
                 }
-                if count + units.len() <= STACK_LIMIT && !reach.stops.contains(&next) {
-                    reach.stops.push(next);
-                }
-                reach.steps.insert(next, (cost, hex));
+                reach.add(next, cost, hex, count + units.len() <= STACK_LIMIT);
                 waiting.push(Reverse((cost, next)));
             }
         }
@@ -462,6 +492,7 @@ impl Battle {
                     unit.moved = true;
                 }
                 self.uncover(data);
+                self.occupy();
                 Event::Moved {
                     units: units.clone(),
                     path,
@@ -486,6 +517,12 @@ impl Battle {
                 let active = self.clock.active;
                 self.clock = self.clock.advance(&self.teams);
                 let new_player = self.clock.active != active;
+                let fights = if self.clock.phase == Phase::CloseCombat {
+                    self.close_combat(data)
+                } else {
+                    Vec::new()
+                };
+                self.occupy();
                 for unit in &mut self.units {
                     unit.spent = 0;
                     if new_player {
@@ -503,6 +540,7 @@ impl Battle {
                     Event::PhaseBegan {
                         clock: self.clock,
                         rallied,
+                        fights,
                     }
                 }
             }

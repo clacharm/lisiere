@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Ordinateur adverse : il tire, se déplace, défend ou prend les objectifs, sans connaître les unités cachées.
+- Avance, assaut et corps à corps ; victoire de l'attaque si elle tient tous les objectifs à la fin.
+- `lisiere-tool simuler` : l'ordinateur joue contre lui-même pour juger l'équilibre d'un scénario.
 - Tireurs d'élite et dissimulation : unités cachées, repérées au hasard, en tirant ou de près ; embuscades pendant le mouvement.
 - Équipes d'assaut, de voltige et d'appui, infanterie et corps franc : les tirs coûtent des hommes, et le feu baisse avec eux.
 - Tir : ligne de vue, portée, abri, chances de toucher affichées avant de tirer. Une pile additionne ses feux et partage ce qu'elle reçoit selon l'arme (`data/fire.toml`). Démoralisation, pertes et ralliement.

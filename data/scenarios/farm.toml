@@ -5,6 +5,8 @@ name.fr = "La ferme à la lisière"
 briefing.fr = "Mai 1940. Une ferme tient le carrefour. Les Français sortent du bois pour la prendre avant la nuit."
 map = "farm"
 turns = 6
+# L'équipe qui attaque gagne si elle tient tous les objectifs à la fin ; sinon, les autres gagnent.
+attacker = 1
 
 [[sides]]
 name.fr = "Section française"
@@ -29,7 +31,7 @@ team = 2
 control = "computer"
 units = [
   { unit = "german_assault", at = ["G5"] },
-  { unit = "german_flankers", at = ["L2"] },
+  { unit = "german_flankers", at = ["L2", "G5"] },
   { unit = "german_support", at = ["G5"] },
   { unit = "german_assault", at = ["I7"] },
   { unit = "german_machine_gun", at = ["I7"] },

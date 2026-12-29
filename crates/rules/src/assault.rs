@@ -1,0 +1,240 @@
+//! Assaults: entering a hexagon held by the enemy, close combat, and who holds the objectives.
+
+use crate::battle::{Battle, Reach, STACK_LIMIT, State};
+use crate::data::GameData;
+use crate::hex::Hex;
+
+/// Chance for a team in close combat to hurt the other one in a round, in percent.
+const STRIKE: u8 = 60;
+/// Firepower, in tenths, for each man that a round can cost.
+const FIRE_PER_LOSS: u32 = 30;
+/// More than any fight needs.
+const ROUNDS: u32 = 200;
+
+/// A close combat, fought until one team is left.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Fight {
+    /// Where.
+    pub hex: Hex,
+    /// The team that holds the hexagon.
+    pub winner: u8,
+}
+
+impl Battle {
+    /// In the advance phase, units may enter any hexagon next to theirs, even held by enemies.
+    pub(crate) fn next_door(&self, data: &GameData, units: &[usize], from: Hex) -> Reach {
+        let mut reach = Reach::starting(from);
+        if units.iter().any(|unit| self.units[*unit].spent > 0) {
+            return reach;
+        }
+        let own = self.teams[self.clock.acting];
+        for next in from.neighbours() {
+            let friends = self.alive_at(next).filter(|unit| self.team(*unit) == own);
+            if data.maps[&self.map].terrain(next).is_some() && friends.count() + units.len() <= STACK_LIMIT {
+                reach.add(next, 1, from, true);
+            }
+        }
+        reach
+    }
+
+    pub(crate) fn team(&self, unit: usize) -> u8 {
+        self.teams[self.units[unit].side]
+    }
+
+    /// The units of a hexagon, seen or not.
+    pub(crate) fn alive_at(&self, hex: Hex) -> impl Iterator<Item = usize> {
+        (0..self.units.len())
+            .filter(move |unit| self.units[*unit].hex == hex && self.units[*unit].state != State::Lost)
+    }
+
+    /// Fights wherever enemies share a hexagon.
+    ///
+    /// Each round, those who were there strike first. Broken units do not strike back.
+    pub(crate) fn close_combat(&mut self, data: &GameData) -> Vec<Fight> {
+        let attackers = self.teams[self.clock.active];
+        let mut hexes: Vec<Hex> = self.units.iter().map(|unit| unit.hex).collect();
+        hexes.sort_unstable();
+        hexes.dedup();
+        let mut fights = Vec::new();
+        for hex in hexes {
+            let both = |battle: &Self| {
+                let ours = battle.alive_at(hex).any(|unit| battle.team(unit) == attackers);
+                ours && battle.alive_at(hex).any(|unit| battle.team(unit) != attackers)
+            };
+            if !both(self) {
+                continue;
+            }
+            for _ in 0..ROUNDS {
+                self.strike(data, hex, |team| team != attackers);
+                self.strike(data, hex, |team| team == attackers);
+                if !both(self) {
+                    break;
+                }
+            }
+            let winner = self.alive_at(hex).next().map(|unit| self.team(unit));
+            fights.extend(winner.map(|winner| Fight { hex, winner }));
+        }
+        fights
+    }
+
+    /// The units of some teams strike the others in the same hexagon.
+    fn strike(&mut self, data: &GameData, hex: Hex, strikers: impl Fn(u8) -> bool) {
+        let power: u32 = self
+            .alive_at(hex)
+            .filter(|unit| strikers(self.team(*unit)) && self.units[*unit].state == State::Good)
+            .map(|unit| self.strength(data, unit))
+            .sum();
+        if power == 0 || !self.dice.succeeds(STRIKE) {
+            return;
+        }
+        let worst = u8::try_from(power.div_ceil(FIRE_PER_LOSS)).unwrap_or(u8::MAX);
+        for _ in 0..self.dice.up_to(worst) {
+            let victims: Vec<usize> = self
+                .alive_at(hex)
+                .filter(|unit| !strikers(self.team(*unit)))
+                .collect();
+            let Some(count) = u8::try_from(victims.len()).ok().filter(|count| *count > 0) else {
+                return;
+            };
+            let victim = victims[usize::from(self.dice.up_to(count)) - 1];
+            let unit = &mut self.units[victim];
+            unit.left -= 1;
+            if unit.left == 0 {
+                unit.state = State::Lost;
+            }
+        }
+    }
+
+    /// The firepower of a unit with the men it has left, in tenths.
+    pub(crate) fn strength(&self, data: &GameData, unit: usize) -> u32 {
+        let unit = &self.units[unit];
+        let kind = &data.units[&unit.kind];
+        u32::from(kind.fire) * 10 * u32::from(unit.left) / u32::from(kind.strength)
+    }
+
+    /// An objective belongs to the last team that was alone on it.
+    pub(crate) fn occupy(&mut self) {
+        for number in 0..self.objectives.len() {
+            let hex = self.objectives[number].0;
+            let teams: Vec<u8> = self.alive_at(hex).map(|unit| self.team(unit)).collect();
+            if let Some(first) = teams.first()
+                && teams.iter().all(|team| team == first)
+            {
+                self.objectives[number].1 = Some(*first);
+            }
+        }
+    }
+
+    /// Once the battle is over: whether the attackers have won. They must hold every objective,
+    /// or be the only ones left.
+    #[must_use]
+    pub fn attackers_won(&self) -> Option<bool> {
+        let holds_all = self
+            .objectives
+            .iter()
+            .all(|(_, holder)| *holder == Some(self.attacker));
+        self.is_over()
+            .then(|| self.last_team().map_or(holds_all, |team| team == self.attacker))
+    }
+
+    /// The only team with units left, if there is only one.
+    pub(crate) fn last_team(&self) -> Option<u8> {
+        let mut teams = (0..self.units.len())
+            .filter(|unit| self.units[*unit].state != State::Lost)
+            .map(|unit| self.team(unit));
+        let first = teams.next()?;
+        teams.all(|team| team == first).then_some(first)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::battle::{Event, Order, Refusal};
+    use crate::map::parse_position;
+    use crate::turn::Phase;
+    use std::path::Path;
+
+    fn at(position: &str) -> Hex {
+        parse_position(position).expect(position)
+    }
+
+    /// The test scenario at the first advance phase, with French squads 0 and 1 in F4.
+    fn advancing(seed: u64) -> (GameData, Battle) {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], seed);
+        while battle.clock.phase != Phase::Advance {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        battle.units[0].hex = at("F4");
+        battle.units[1].hex = at("F4");
+        (data, battle)
+    }
+
+    fn go(units: &[usize], to: &str) -> Order {
+        Order::Move {
+            units: units.to_vec(),
+            to: at(to),
+        }
+    }
+
+    #[test]
+    fn units_advance_by_one_hexagon_only() {
+        let (data, mut battle) = advancing(1);
+        let reach = battle.reach(&data, &[0]).expect("reach");
+        assert_eq!(reach.stops().len(), 6);
+        assert!(reach.cost(at("G5")).is_some(), "even held by enemies");
+        battle.apply(&data, go(&[0], "F3")).expect("advance");
+        assert_eq!(battle.apply(&data, go(&[0], "F2")), Err(Refusal::TooFar));
+    }
+
+    #[test]
+    fn close_combat_leaves_one_team() {
+        let mut wins = 0;
+        for seed in 0..100 {
+            let (data, mut battle) = advancing(seed);
+            // Squads 6 and 7 hold G5; one of them is broken.
+            battle.units[7].state = State::Broken;
+            battle.apply(&data, go(&[0, 1], "G5")).expect("assault");
+            assert_eq!(battle.objectives[0], (at("G5"), Some(2)), "still disputed");
+            let Ok(Event::PhaseBegan { fights, .. }) = battle.apply(&data, Order::EndPhase) else {
+                panic!("no close combat");
+            };
+            assert_eq!((fights.len(), fights[0].hex), (1, at("G5")));
+            let left: Vec<u8> = battle.alive_at(at("G5")).map(|unit| battle.team(unit)).collect();
+            assert!(!left.is_empty() && left.iter().all(|team| *team == fights[0].winner));
+            assert_eq!(battle.objectives[0].1, Some(fights[0].winner));
+            wins += u32::from(fights[0].winner == 1);
+        }
+        assert!((60..100).contains(&wins), "two against one: {wins}");
+    }
+
+    #[test]
+    fn attackers_win_with_every_objective() {
+        let (data, mut battle) = advancing(1);
+        assert_eq!(battle.attackers_won(), None, "not over yet");
+        while !battle.is_over() {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        assert_eq!(battle.attackers_won(), Some(false));
+        battle.objectives[0].1 = Some(1);
+        assert_eq!(battle.attackers_won(), Some(false), "one is not enough");
+        battle.objectives[1].1 = Some(1);
+        assert_eq!(battle.attackers_won(), Some(true));
+    }
+
+    #[test]
+    fn a_team_without_units_loses_at_once() {
+        for (lost, attackers_won) in [(1, true), (0, false)] {
+            let (_, mut battle) = advancing(1);
+            for unit in &mut battle.units {
+                if unit.side == lost {
+                    unit.state = State::Lost;
+                }
+            }
+            assert!(battle.is_over());
+            assert_eq!(battle.attackers_won(), Some(attackers_won));
+        }
+    }
+}

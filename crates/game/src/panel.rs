@@ -5,7 +5,6 @@ use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{Refusal, State};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
-use lisiere_rules::turn::Phase;
 
 use crate::play::{EndAsked, Selection};
 use crate::view::Pointed;
@@ -242,9 +241,11 @@ pub fn follow_clock(
             Display::Flex
         };
     }
-    if game.battle.is_over() {
-        button.display = Display::None;
-    }
+    button.display = if game.battle.is_over() || !play::player_acts(&game) {
+        Display::None
+    } else {
+        Display::Flex
+    };
 }
 
 fn side_text(game: &Game, number: usize) -> String {
@@ -259,7 +260,14 @@ fn side_text(game: &Game, number: usize) -> String {
 fn clock(game: &Game) -> String {
     let clock = game.battle.clock;
     if game.battle.is_over() {
-        texts::over(game.battle.turns)
+        let own = game.battle.teams[game.viewer];
+        let won = game.battle.attackers_won() == Some(own == game.battle.attacker);
+        let objectives = &game.battle.objectives;
+        let held = objectives.iter().filter(|(_, holder)| *holder == Some(own));
+        texts::over(won, held.count(), objectives.len())
+    } else if !play::player_acts(game) {
+        let side = &game.scenario.sides[clock.acting].name.fr;
+        texts::clock(clock, game.battle.turns, side) + "\n" + texts::COMPUTER_PLAYS
     } else {
         let ready = play::ready(game).values().map(Vec::len).sum();
         let side = &game.scenario.sides[clock.acting].name.fr;
@@ -274,7 +282,9 @@ fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
     }
     for objective in &game.scenario.objectives {
         if parse_position(&objective.at) == Some(hex) {
-            parts.push(texts::objective(&objective.name.fr));
+            let own = Some(game.battle.teams[game.viewer]);
+            let held = game.battle.objectives.contains(&(hex, own));
+            parts.push(texts::objective(&objective.name.fr, held));
         }
     }
     if let Some((units, shot)) = selection.targets.get(&hex) {
@@ -285,10 +295,15 @@ fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
         }
         parts.push(lines.join("\n"));
     } else if let Some(cost) = selection.reach.cost(hex) {
-        parts.push(texts::arrival(cost));
+        let mut there = game.battle.seen_at(game.viewer, hex);
+        parts.push(if there.any(|unit| unit.side != game.viewer) {
+            texts::ASSAULT.into()
+        } else {
+            texts::arrival(cost)
+        });
     } else if !selection.units.is_empty() {
         let own = game.battle.units[selection.units[0]].hex;
-        let why = if game.battle.clock.phase == Phase::Movement {
+        let why = if texts::on_foot(game.battle.clock.phase) {
             Some(game.battle.obstacle(&selection.units, hex))
         } else {
             let refusal = game.battle.aim(&game.data, &selection.units, hex).err();

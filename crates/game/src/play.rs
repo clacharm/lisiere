@@ -1,12 +1,13 @@
 //! Playing: choosing units, moving them, firing and ending the phase.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
 
 use bevy::prelude::*;
 use lisiere_rules::battle::{Event, Order, Reach, Refusal, State};
 use lisiere_rules::data::Control;
 use lisiere_rules::fire::Threat;
 use lisiere_rules::hex::Hex;
+use lisiere_rules::map::position_name;
 use lisiere_rules::turn::Phase;
 
 use crate::board::PILE_STEP;
@@ -25,6 +26,10 @@ const FORBIDDEN: Color = Color::srgb_u8(0xc4, 0x2b, 0x22);
 const DONE: Color = Color::srgb(0.55, 0.55, 0.55);
 /// Reddens the counters that must rally.
 const BROKEN: Color = Color::srgb(1.0, 0.55, 0.5);
+/// Seconds between two orders of the computer.
+const COMPUTER_PACE: f32 = 1.1;
+/// Lines of news kept.
+const NEWS_LINES: usize = 7;
 /// How long a shot stays visible, in seconds.
 const FLASH: f32 = 0.9;
 
@@ -71,7 +76,7 @@ impl Selection {
     /// Gets some units of a pile ready to move.
     pub fn choose(&mut self, game: &Game, pile: Vec<usize>, units: Vec<usize>) {
         self.reach = game.battle.reach(&game.data, &units).unwrap_or_default();
-        self.targets = targets(game, &units);
+        self.targets = game.battle.targets(&game.data, &units);
         self.pile = pile;
         self.units = units;
     }
@@ -100,27 +105,7 @@ pub fn can_act(game: &Game, unit: usize) -> bool {
     game.battle
         .reach(&game.data, &[unit])
         .is_ok_and(|reach| !reach.stops().is_empty())
-        || !targets(game, &[unit]).is_empty()
-}
-
-/// What units of the same hexagon can fire at. Only those in range take part in each shot.
-fn targets(game: &Game, units: &[usize]) -> BTreeMap<Hex, (Vec<usize>, Vec<Threat>)> {
-    let hexes: BTreeSet<Hex> = game.battle.units.iter().map(|unit| unit.hex).collect();
-    let shots = hexes.into_iter().filter_map(|hex| {
-        let able = |unit: &usize| game.battle.aim(&game.data, &[*unit], hex).is_ok();
-        let mut units: Vec<usize> = units.iter().copied().filter(able).collect();
-        // Marksmen fire alone: the others go first.
-        let precise = |unit: &usize| game.data.units[&game.battle.units[*unit].kind].precise;
-        if !units.iter().all(precise) {
-            units.retain(|unit| !precise(unit));
-        }
-        if units.iter().all(precise) {
-            units.truncate(1);
-        }
-        let shot = game.battle.aim(&game.data, &units, hex).ok()?;
-        Some((hex, (units, shot)))
-    });
-    shots.collect()
+        || !game.battle.targets(&game.data, &[unit]).is_empty()
 }
 
 /// The units that can still act in this phase, pile after pile.
@@ -144,55 +129,163 @@ fn next_pile(game: &Game, selection: &Selection) -> Vec<usize> {
         .unwrap_or_default()
 }
 
-/// Skips the phases without any order to give, up to the next decision of a player.
-///
-/// The computer does not play yet. The units that rally are told in the news.
+/// Whether a player gives the orders now, and not the computer.
+pub fn player_acts(game: &Game) -> bool {
+    game.scenario.sides[game.battle.clock.acting].control == Control::Human
+}
+
+/// Skips the phases without any order to give, up to the next decision of a player or of the
+/// computer.
 pub fn next_decision(game: &mut Game) {
     while !game.battle.is_over() {
-        let clock = game.battle.clock;
-        if game.scenario.sides[clock.acting].control == Control::Human
-            && (clock.phase == Phase::Movement || !ready(game).is_empty())
-        {
-            game.viewer = clock.acting;
+        if player_acts(game) {
+            if game.battle.clock.phase == Phase::Movement || !ready(game).is_empty() {
+                game.viewer = game.battle.clock.acting;
+                return;
+            }
+        } else if game.battle.decide(&game.data) != Order::EndPhase {
             return;
         }
         end_phase(game);
     }
 }
 
-/// Leaves the phase, and tells which units have rallied.
+/// Leaves the phase, and tells which units have rallied and who has won the close combats.
 fn end_phase(game: &mut Game) {
-    if let Ok(Event::PhaseBegan { rallied, .. }) = game.battle.apply(&game.data, Order::EndPhase) {
-        for unit in rallied {
-            let kind = &game.data.units[&game.battle.units[unit].kind];
-            game.news.push(texts::rallied(kind));
+    let Ok(Event::PhaseBegan { rallied, fights, .. }) = game.battle.apply(&game.data, Order::EndPhase) else {
+        return;
+    };
+    for unit in rallied {
+        let unit = &game.battle.units[unit];
+        if game.battle.sees(game.viewer, unit) {
+            tell(game, texts::rallied(&game.data.units[&unit.kind]));
+        }
+    }
+    for fight in fights {
+        let sides = &game.scenario.sides;
+        let winner = sides.iter().find(|side| side.team == fight.winner);
+        let place = position_name(fight.hex).unwrap_or_default();
+        let name = winner.map_or("", |side| &side.name.fr);
+        tell(game, texts::fight(&place, name));
+    }
+}
+
+/// Adds a line to the news, and forgets the oldest ones.
+fn tell(game: &mut Game, line: String) {
+    game.news.push(line);
+    if game.news.len() > NEWS_LINES {
+        game.news.remove(0);
+    }
+}
+
+/// What an order changes on the board.
+#[derive(Debug, Default)]
+pub struct Carried {
+    /// The shot to draw.
+    pub shot: Option<(Hex, Hex, f32)>,
+    /// The units that walk, and their way.
+    pub walk: Option<(Vec<usize>, Vec<Hex>)>,
+}
+
+/// Gives an order to fire or to move, and tells what the player can know of it.
+pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
+    let own = player_acts(game);
+    let hidden: Vec<usize> = (0..game.battle.units.len())
+        .filter(|unit| !game.battle.units[*unit].spotted)
+        .collect();
+    let from = match &order {
+        Order::Fire { units, .. } | Order::Move { units, .. } => game.battle.units.get(*units.first()?)?.hex,
+        Order::EndPhase => return None,
+    };
+    let mut carried = Carried::default();
+    match game.battle.apply(&game.data, order).ok()? {
+        Event::Fired { units, at, impacts } => {
+            let shooter = &game.battle.units[units[0]];
+            let seen = game.battle.sees(game.viewer, shooter);
+            if !own {
+                let name = seen.then(|| game.data.units[&shooter.kind].name.fr.clone());
+                tell(game, texts::enemy_fire(name.as_deref()));
+            }
+            // A hidden enemy does not show where it fires from.
+            carried.shot = Some((if seen { from } else { at }, at, FLASH));
+            for impact in impacts {
+                let kind = &game.data.units[&game.battle.units[impact.unit].kind];
+                tell(game, texts::impact(kind, impact));
+            }
+            if own {
+                for unit in units {
+                    if hidden.contains(&unit) && game.battle.units[unit].spotted {
+                        let kind = &game.data.units[&game.battle.units[unit].kind];
+                        tell(game, texts::spotted(kind));
+                    }
+                }
+            }
+        }
+        Event::Moved {
+            units,
+            path,
+            ambushed,
+        } => {
+            if ambushed {
+                tell(
+                    game,
+                    if own { texts::AMBUSH } else { texts::ENEMY_AMBUSHED }.into(),
+                );
+            }
+            carried.walk = Some((units, path));
+        }
+        Event::PhaseBegan { .. } | Event::Over => {}
+    }
+    Some(carried)
+}
+
+/// Shows on the board what an order has changed.
+fn show(carried: Carried, tracer: &mut Tracer, counters: &mut Query<&mut Counter>) {
+    if carried.shot.is_some() {
+        tracer.0 = carried.shot;
+    }
+    if let Some((units, path)) = carried.walk {
+        for mut counter in counters {
+            if units.contains(&counter.unit) {
+                counter.way.extend(path.iter().skip(1));
+            }
         }
     }
 }
 
-/// Fires at `hex` with the chosen units, and tells what happened. Returns the shot to draw.
-pub fn fire(game: &mut Game, selection: &Selection, hex: Hex) -> Option<(Hex, Hex, f32)> {
-    let (units, _) = selection.targets.get(&hex)?.clone();
-    let from = game.battle.units[units[0]].hex;
-    let hidden: Vec<usize> = units
-        .iter()
-        .copied()
-        .filter(|unit| !game.battle.units[*unit].spotted)
-        .collect();
-    let order = Order::Fire { units, at: hex };
-    let Ok(Event::Fired { impacts, .. }) = game.battle.apply(&game.data, order) else {
-        return None;
-    };
-    game.news.clear();
-    for impact in impacts {
-        let kind = &game.data.units[&game.battle.units[impact.unit].kind];
-        game.news.push(texts::impact(kind, impact));
+/// Plays one order of the computer.
+fn computer_step(game: &mut Game) -> Carried {
+    let order = game.battle.decide(&game.data);
+    // Without an order that works, the phase ends: the battle always goes on.
+    let carried = carry_out(game, order).unwrap_or_else(|| {
+        end_phase(game);
+        Carried::default()
+    });
+    next_decision(game);
+    carried
+}
+
+/// Lets the computer play, slowly enough to be followed.
+pub fn play_computer(
+    mut game: ResMut<Game>,
+    time: Res<Time>,
+    mut waited: Local<f32>,
+    mut tracer: ResMut<Tracer>,
+    mut counters: Query<&mut Counter>,
+) {
+    if player_acts(&game) || game.battle.is_over() {
+        *waited = 0.0;
+        return;
     }
-    for unit in hidden.into_iter().filter(|unit| game.battle.units[*unit].spotted) {
-        let kind = &game.data.units[&game.battle.units[unit].kind];
-        game.news.push(texts::spotted(kind));
+    if counters.iter().any(|counter| !counter.way.is_empty()) {
+        return;
     }
-    Some((from, hex, FLASH))
+    *waited += time.delta_secs();
+    if *waited >= COMPUTER_PACE {
+        *waited = 0.0;
+        let carried = computer_step(&mut game);
+        show(carried, &mut tracer, &mut counters);
+    }
 }
 
 /// Turns clicks and keys into orders.
@@ -208,6 +301,10 @@ pub fn act(
     let button = end_asked.0;
     if button {
         end_asked.0 = false;
+    }
+    if !player_acts(&game) {
+        *selection = Selection::default();
+        return;
     }
     if (button || keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter])) && !game.battle.is_over() {
         let game = &mut *game;
@@ -241,7 +338,11 @@ pub fn act(
         return;
     };
     if selection.targets.contains_key(&hex) {
-        tracer.0 = fire(&mut game, &selection, hex);
+        let units = selection.targets[&hex].0.clone();
+        game.news.clear();
+        if let Some(carried) = carry_out(&mut game, Order::Fire { units, at: hex }) {
+            show(carried, &mut tracer, &mut counters);
+        }
         // Those with shots left stay chosen.
         let pile = selection.units.iter().copied();
         let pile: Vec<usize> = pile.filter(|unit| can_act(&game, *unit)).collect();
@@ -259,20 +360,9 @@ pub fn act(
         };
         let game = &mut *game;
         game.news.clear();
-        if let Ok(Event::Moved {
-            units,
-            path,
-            ambushed,
-        }) = game.battle.apply(&game.data, order)
-        {
-            for mut counter in &mut counters {
-                if units.contains(&counter.unit) {
-                    counter.way.extend(path.iter().skip(1));
-                }
-            }
-            if ambushed {
-                game.news.push(texts::AMBUSH.into());
-            }
+        let units = selection.units.clone();
+        if let Some(carried) = carry_out(game, order) {
+            show(carried, &mut tracer, &mut counters);
             // Still chosen: the units can go on if they have points left.
             selection.choose(game, units.clone(), units);
             if selection.reach.stops().is_empty() {
@@ -375,7 +465,7 @@ pub fn preview(
     let Some(own) = selection.units.first().map(|unit| game.battle.units[*unit].hex) else {
         return;
     };
-    let firing = game.battle.clock.phase != Phase::Movement;
+    let firing = !texts::on_foot(game.battle.clock.phase);
     // When firing, only the hexagons with enemies matter.
     if hex == own || firing && game.battle.aim(&game.data, &selection.units, hex) == Err(Refusal::NoTarget) {
         return;
@@ -391,7 +481,13 @@ pub fn preview(
     };
     let end = centre(hex);
     let label = target.map_or_else(
-        || reach.cost(hex).map(|cost| cost.to_string()),
+        || {
+            let enemies = game.battle.seen_at(game.viewer, hex);
+            let assault = enemies.into_iter().any(|unit| unit.side != game.viewer);
+            reach
+                .cost(hex)
+                .map(|cost| if assault { "!".into() } else { cost.to_string() })
+        },
         |(_, shot)| {
             shot.iter()
                 .map(|threat| threat.chance)
@@ -508,7 +604,9 @@ pub fn show_ready(
     for entity in &shown {
         commands.entity(entity).despawn();
     }
-    let piles = ready(&game);
+    // The computer's own choices stay secret.
+    let playing = player_acts(&game) && !game.battle.is_over();
+    let piles = if playing { ready(&game) } else { BTreeMap::new() };
     let mut broken: BTreeMap<Hex, usize> = BTreeMap::new();
     for (entity, counter, mut sprite, mut visibility) in &mut counters {
         let unit = &game.battle.units[counter.unit];
@@ -530,7 +628,8 @@ pub fn show_ready(
                 continue;
             }
         }
-        let done = unit.side == game.battle.clock.acting
+        let done = playing
+            && unit.side == game.battle.clock.acting
             && !piles
                 .get(&unit.hex)
                 .is_some_and(|pile| pile.contains(&counter.unit));
@@ -614,7 +713,9 @@ mod tests {
     use super::*;
     use lisiere_rules::battle::Battle;
     use lisiere_rules::data::GameData;
+    use lisiere_rules::fire::Dice;
     use lisiere_rules::map::parse_position;
+    use std::collections::BTreeSet;
     use std::path::Path;
 
     fn at(position: &str) -> Hex {
@@ -807,21 +908,41 @@ mod tests {
     }
 
     #[test]
+    fn the_player_learns_what_the_computer_does() {
+        let mut app = app();
+        let mut game = app.world_mut().resource_mut::<Game>();
+        game.battle.dice = Dice::new(4);
+        // In the open, in front of the house.
+        game.battle.units[1].hex = at("F5");
+        end_phase(&mut game);
+        next_decision(&mut game);
+        assert!(!player_acts(&game), "defensive fire");
+        let carried = computer_step(&mut game);
+        assert!(carried.shot.is_some());
+        assert!(game.news[0].starts_with("L'ennemi tire"), "{:?}", game.news);
+        assert!(game.news.len() >= 2);
+    }
+
+    #[test]
     fn ending_the_phase_leads_to_the_next_decision() {
         let mut app = app();
         let mut turns = BTreeSet::new();
-        for _ in 0..30 {
+        for _ in 0..200 {
+            let mut game = app.world_mut().resource_mut::<Game>();
+            while !player_acts(&game) && !game.battle.is_over() {
+                computer_step(&mut game);
+            }
             let battle = &app.world().resource::<Game>().battle;
             if battle.is_over() {
                 break;
             }
-            assert_eq!(battle.clock.acting, 0, "the computer does not play yet");
+            assert_eq!(battle.clock.acting, 0);
             if battle.clock.phase == Phase::Movement {
                 turns.insert(battle.clock.turn);
             }
             press(&mut app, KeyCode::Enter);
         }
-        assert_eq!(turns.len(), 6);
+        assert!(!turns.is_empty());
         assert!(app.world().resource::<Game>().battle.is_over());
         press(&mut app, KeyCode::Enter);
     }

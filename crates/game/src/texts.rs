@@ -9,8 +9,15 @@ pub const HELP: &str = "Clic sur une unité, puis destination ou cible\nReclique
 pub const NOTHING_CHOSEN: &str = "Survolez la carte, ou cliquez sur un hexagone.";
 pub const COUNTER_LEGEND: &str = "Pion : hommes ; feu, portée, moral.";
 
+/// Whether units move in this phase. They fire in the others.
+pub fn on_foot(phase: Phase) -> bool {
+    matches!(phase, Phase::Movement | Phase::Advance)
+}
+
 pub fn end_phase(phase: Phase) -> String {
-    if phase == Phase::Movement {
+    if phase == Phase::Advance {
+        "Finir l'avance (Entrée)".into()
+    } else if on_foot(phase) {
         "Finir le mouvement (Entrée)".into()
     } else {
         "Finir le tir (Entrée)".into()
@@ -56,9 +63,27 @@ pub fn rallied(unit: &Unit) -> String {
     format!("{} : se rallie", unit.name.fr)
 }
 
-pub fn over(turns: u32) -> String {
-    format!("Fin de la bataille\nLes {turns} tours sont joués.")
+pub fn over(won: bool, held: usize, objectives: usize) -> String {
+    let result = if won { "Victoire !" } else { "Défaite." };
+    format!("{result}\nVous tenez {held} objectif(s) sur {objectives}.")
 }
+
+pub const COMPUTER_PLAYS: &str = "L'ordinateur joue…";
+
+pub const ASSAULT: &str = "Clic : donner l'assaut. Corps à corps à la fin de l'avance.";
+
+pub fn fight(place: &str, winner: &str) -> String {
+    format!("Corps à corps en {place} : {winner} l'emporte")
+}
+
+pub fn enemy_fire(name: Option<&str>) -> String {
+    name.map_or_else(
+        || "L'ennemi tire, sans se montrer :".into(),
+        |name| format!("L'ennemi tire ({name}) :"),
+    )
+}
+
+pub const ENEMY_AMBUSHED: &str = "L'ennemi est tombé sur vos hommes cachés.";
 
 pub fn arrival(cost: u8) -> String {
     format!("Clic : s'y déplacer ({cost} points)")
@@ -69,17 +94,13 @@ pub fn forbidden(why: Refusal) -> String {
 }
 
 pub fn who(phase: Phase) -> String {
-    let acts = if phase == Phase::Movement {
-        "se déplace"
-    } else {
-        "tire"
-    };
+    let acts = if on_foot(phase) { "se déplace" } else { "tire" };
     format!("Qui {acts} ? (clic ou touches 1 à 3)")
 }
 
 pub fn pile_row(number: usize, unit: &Unit, phase: Phase, left: u8, taken: bool) -> String {
     let name = &unit.name.fr;
-    if phase == Phase::Movement {
+    if on_foot(phase) {
         let choice = if taken { "part" } else { "reste" };
         format!("{number}. {name} ({left} pts) : {choice}")
     } else {
@@ -101,11 +122,7 @@ pub fn clock(clock: Clock, turns: u32, side: &str) -> String {
 }
 
 pub fn ready(units: usize, phase: Phase) -> String {
-    let act = if phase == Phase::Movement {
-        "bouger"
-    } else {
-        "tirer"
-    };
+    let act = if on_foot(phase) { "bouger" } else { "tirer" };
     match units {
         0 => format!("Plus aucune unité à faire {act}"),
         1 => format!("1 unité peut encore {act}"),
@@ -125,8 +142,9 @@ pub fn terrain(position: &str, terrain: &Terrain) -> String {
     )
 }
 
-pub fn objective(name: &str) -> String {
-    format!("Objectif : {name}")
+pub fn objective(name: &str, held: bool) -> String {
+    let holder = if held { "à vous" } else { "à prendre" };
+    format!("Objectif : {name} ({holder})")
 }
 
 pub fn unit(unit: &Unit, now: &BattleUnit, points: u8) -> String {
