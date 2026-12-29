@@ -6,9 +6,11 @@ use std::time::SystemTime;
 use std::{env, fs, io};
 
 use bevy::prelude::Resource;
-use lisiere_rules::data::GameData;
+use lisiere_rules::data::{GameData, Scenario};
 use lisiere_rules::map::Map;
 use lisiere_rules::save::{Save, Stage, Unusable};
+
+use crate::texts;
 
 /// The game under way, written after each order.
 const CURRENT: &str = "en-cours.json";
@@ -20,6 +22,11 @@ const CAMPAIGNS: &str = "campagnes.json";
 const SAVES: &str = "parties";
 /// The maps that the player has drawn.
 const MAPS: &str = "cartes";
+/// The scenarios that the player has made.
+const SCENARIOS: &str = "scenarios";
+/// Begins the keys of the maps and of the scenarios of the player, before the names of their files.
+/// No file of the game can have such a key.
+pub const OWN: &str = "joueur/";
 
 /// Where the files of the player are. Without a folder, nothing is kept.
 #[derive(Debug, Default, Resource)]
@@ -51,6 +58,30 @@ pub fn usual() -> Option<PathBuf> {
         variable("XDG_DATA_HOME").or_else(|| Some(variable("HOME")?.join(".local/share")))?
     };
     Some(folder.join("lisiere"))
+}
+
+/// The key of a map or of a scenario of the player.
+pub fn own_key(path: &Path) -> String {
+    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+    format!("{OWN}{name}")
+}
+
+/// The files of the player that end in `.toml`, the latest first.
+fn written(folder: io::Result<PathBuf>) -> Vec<PathBuf> {
+    let files = folder.and_then(fs::read_dir);
+    let paths = files.into_iter().flatten().flatten().map(|file| file.path());
+    let mut paths: Vec<PathBuf> = paths
+        .filter(|path| path.extension().is_some_and(|end| end == "toml"))
+        .collect();
+    paths.sort_by(|one, other| other.cmp(one));
+    paths
+}
+
+/// A name that is not taken yet: with a number if need be.
+fn unused(taken: &[String], wanted: &str) -> String {
+    let numbered = (2..).map(|number| format!("{wanted} {number}"));
+    let mut names = std::iter::once(wanted.to_owned()).chain(numbered);
+    names.find(|name| !taken.contains(name)).unwrap_or_default()
 }
 
 /// Writes beside, then renames: a crash never leaves half a file.
@@ -172,17 +203,11 @@ impl Store {
 
     /// The maps of the player with their names, or why they cannot be read, the latest first.
     pub fn maps(&self, data: &GameData) -> Vec<(PathBuf, Result<String, String>)> {
-        let files = self.file(MAPS).and_then(fs::read_dir);
-        let paths = files.into_iter().flatten().flatten().map(|file| file.path());
-        let mut paths: Vec<PathBuf> = paths
-            .filter(|path| path.extension().is_some_and(|end| end == "toml"))
-            .collect();
-        paths.sort_by(|one, other| other.cmp(one));
         let named = |path: PathBuf| {
             let name = self.read_map(data, &path).map(|map| map.name.fr);
             (path, name)
         };
-        paths.into_iter().map(named).collect()
+        written(self.file(MAPS)).into_iter().map(named).collect()
     }
 
     /// Reads a map of the player.
@@ -206,9 +231,112 @@ impl Store {
             .into_iter()
             .filter_map(|(_, name)| name.ok())
             .collect();
-        let numbered = (2..).map(|number| format!("{wanted} {number}"));
-        let mut names = std::iter::once(wanted.to_owned()).chain(numbered);
-        names.find(|name| !taken.contains(name)).unwrap_or_default()
+        unused(&taken, wanted)
+    }
+
+    /// The file of a map or of a scenario of the player. The key may come from a file that somebody
+    /// else has written: it never leads out of the folder.
+    fn own(&self, folder: &str, key: &str) -> Option<PathBuf> {
+        let name = key.strip_prefix(OWN)?;
+        let simple = |letter: char| letter.is_alphanumeric() || "-_".contains(letter);
+        let sound = !name.is_empty() && name.chars().all(simple);
+        let folder = self.file(folder).ok().filter(|_| sound)?;
+        Some(folder.join(format!("{name}.toml")))
+    }
+
+    /// Puts a map of the player among those of the game. Those of the game are already there.
+    pub fn bring_map(&self, data: &mut GameData, key: &str) -> Result<(), String> {
+        if let Some(path) = self.own(MAPS, key) {
+            let map = self.read_map(data, &path)?;
+            data.maps.insert(key.into(), map);
+        }
+        if data.maps.contains_key(key) {
+            Ok(())
+        } else {
+            Err(texts::NO_MAP.into())
+        }
+    }
+
+    /// Puts a scenario of the player among those of the game, with its map, if it can be played.
+    /// Those of the game are already there.
+    pub fn bring(&self, data: &mut GameData, key: &str) -> Result<(), String> {
+        if !key.starts_with(OWN) {
+            return Ok(());
+        }
+        let scenario = self.read_scenario(key)?;
+        let before = data.maps.get(&scenario.map).cloned();
+        self.bring_map(data, &scenario.map)?;
+        let problems = data.scenario_problems(&scenario);
+        if problems.is_empty() {
+            data.scenarios.insert(key.into(), scenario);
+            return Ok(());
+        }
+        // A battle may be under way on the old one.
+        if let Some(map) = before {
+            data.maps.insert(scenario.map, map);
+        }
+        Err(problems.join("\n"))
+    }
+
+    /// Writes a scenario in its file, or in a new one, and tells its key.
+    pub fn keep_scenario(&self, key: Option<&str>, text: &str) -> io::Result<String> {
+        let path = match key {
+            Some(key) => self.own(SCENARIOS, key).ok_or(io::ErrorKind::NotFound)?,
+            None => free(&self.file(SCENARIOS)?, "toml"),
+        };
+        write(&path, text)?;
+        Ok(own_key(&path))
+    }
+
+    /// Reads a scenario of the player, sound or not.
+    pub fn read_scenario(&self, key: &str) -> Result<Scenario, String> {
+        let path = self.own(SCENARIOS, key).ok_or(texts::NO_SCENARIO)?;
+        let text = fs::read_to_string(path).map_err(|error| match error.kind() {
+            io::ErrorKind::NotFound => texts::NO_SCENARIO.into(),
+            _ => error.to_string(),
+        })?;
+        GameData::read_scenario(&text)
+    }
+
+    /// The keys of the scenarios of the player, with what they hold or why they cannot be read, the
+    /// latest first.
+    pub fn scenarios(&self) -> Vec<(String, Result<Scenario, String>)> {
+        let keys = written(self.file(SCENARIOS)).into_iter();
+        keys.map(|path| own_key(&path))
+            .map(|key| {
+                let scenario = self.read_scenario(&key);
+                (key, scenario)
+            })
+            .collect()
+    }
+
+    /// Deletes a scenario of the player, and nothing else.
+    pub fn delete_scenario(&self, key: &str) -> io::Result<()> {
+        self.own(SCENARIOS, key).map_or(Ok(()), fs::remove_file)
+    }
+
+    /// The name of a scenario of the player that needs this map.
+    pub fn user_of(&self, map: &Path) -> Option<String> {
+        let key = own_key(map);
+        let mut scenarios = self
+            .scenarios()
+            .into_iter()
+            .filter_map(|(_, scenario)| scenario.ok());
+        scenarios
+            .find(|scenario| scenario.map == key)
+            .map(|scenario| scenario.name.fr)
+    }
+
+    /// A name that no scenario has yet, of the player or of the game: with a number if need be.
+    pub fn new_scenario_name(&self, data: &GameData, wanted: &str) -> String {
+        let scenarios = self.scenarios().into_iter();
+        // Those of the player come from their files: the ones in memory may be old.
+        let of_the_game = data.scenarios.iter().filter(|(key, _)| !key.starts_with(OWN));
+        let taken: Vec<String> = scenarios
+            .filter_map(|(_, scenario)| Some(scenario.ok()?.name.fr))
+            .chain(of_the_game.map(|(_, scenario)| scenario.name.fr.clone()))
+            .collect();
+        unused(&taken, wanted)
     }
 
     /// How many battles of each campaign have been won.
@@ -283,6 +411,52 @@ pub mod tests {
         }
         store.add(&save()).expect("written");
         assert_eq!(store.list().len(), REPLACED + 1, "the player's own saves stay");
+    }
+
+    #[test]
+    fn a_scenario_of_the_player_comes_with_its_map() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../rules/tests/data");
+        let mut data = GameData::load(&folder).expect("data folder");
+        let store = empty("own");
+        let text = data.maps["farm"].to_file(&data.terrains);
+        let map = store.keep_map(None, &text).expect("written");
+        let mut scenario = data.scenarios["farm"].clone();
+        scenario.map = own_key(&map);
+        assert_eq!(store.user_of(&map), None);
+        let file = scenario.to_file().expect("a file");
+        let key = store.keep_scenario(None, &file).expect("written");
+        assert_eq!(store.keep_scenario(Some(&key), &file).expect("again"), key);
+        assert_eq!(store.scenarios().len(), 1);
+        store.bring(&mut data, &key).expect("sound");
+        assert_eq!(data.scenarios[&key], scenario);
+        assert_eq!(data.maps[&scenario.map], data.maps["farm"]);
+        assert_eq!(store.user_of(&map), Some(scenario.name.fr.clone()));
+        assert_eq!(
+            store.new_scenario_name(&data, &scenario.name.fr),
+            scenario.name.fr.clone() + " 2"
+        );
+        // One that is not finished stays out.
+        scenario.objectives.clear();
+        let file = scenario.to_file().expect("a file");
+        let other = store.keep_scenario(None, &file).expect("written");
+        assert!(store.bring(&mut data, &other).is_err() && !data.scenarios.contains_key(&other));
+        store.delete_scenario(&key).expect("deleted");
+        assert!(store.bring(&mut data, &key).is_err());
+    }
+
+    #[test]
+    fn a_key_never_leads_out_of_the_folder() {
+        let store = empty("keys");
+        for key in [
+            "farm",
+            "joueur/",
+            "joueur/../cartes/1",
+            "joueur//etc/hosts",
+            "joueur/a.b",
+        ] {
+            assert_eq!(store.own(SCENARIOS, key), None, "{key}");
+        }
+        assert!(store.own(SCENARIOS, "joueur/12").is_some());
     }
 
     #[test]

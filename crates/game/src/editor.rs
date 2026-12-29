@@ -17,10 +17,10 @@ use lisiere_rules::map::{HIGHEST, Map};
 use crate::layout::{centre, hex_at, outline};
 use crate::menu::{Menu, Request, said, seed};
 use crate::play::{News, Tone};
-use crate::store::Store;
+use crate::store::{OWN, Store};
 use crate::ui::{FADED, INK, Opened, Pen, column, row, sheet, spread};
 use crate::view::Pointed;
-use crate::{Game, board, ground, texts};
+use crate::{Editing, Game, board, ground, texts};
 
 /// The place of the edited map among those of the game.
 pub const KEY: &str = "éditeur";
@@ -30,8 +30,8 @@ const UNDONE: usize = 50;
 const PATCHES: usize = 60;
 /// Sizes offered here: columns, then rows.
 const SIZES: [(usize, usize); 2] = [(10, 60), (10, 40)];
-/// Longest name of a map.
-const NAME: usize = 40;
+/// Longest name of a map, or of a scenario.
+pub const NAME: usize = 40;
 /// Most roads and largest share offered here.
 const ROADS: u8 = 6;
 const SHARE: u8 = 90;
@@ -339,7 +339,7 @@ fn show(game: &mut Game, map: Map) {
     game.scenario = scenario;
     game.stage = None;
     game.news.clear();
-    game.editing = true;
+    game.editing = Some(Editing::Map);
     game.playing = true;
     game.number += 1;
 }
@@ -358,11 +358,40 @@ fn put(game: &mut Game, map: Map) {
 
 /// Whether the map editor is open.
 pub fn editing(game: Res<Game>) -> bool {
-    game.editing
+    game.editing == Some(Editing::Map)
 }
 
+/// Whether there is a battle, and no editor.
 pub fn not_editing(game: Res<Game>) -> bool {
-    !game.editing
+    game.editing.is_none()
+}
+
+/// What becomes of a text after a key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Typed {
+    Going,
+    Kept,
+    Dropped,
+}
+
+/// Types a key at the end of a text, `most` letters long.
+pub fn write(text: &mut String, key: &KeyboardInput, most: usize) -> Typed {
+    match &key.logical_key {
+        Key::Enter => return Typed::Kept,
+        Key::Escape => return Typed::Dropped,
+        Key::Backspace => {
+            text.pop();
+        }
+        _ => {
+            let typed = key.text.as_deref().unwrap_or_default();
+            // What would be escaped cannot be read back from the file of a map.
+            let plain = |letter: &char| !letter.escape_debug().to_string().starts_with("\\u");
+            let room = most.saturating_sub(text.chars().count());
+            let letters = typed.chars().filter(|letter| !letter.is_control());
+            text.extend(letters.filter(plain).take(room));
+        }
+    }
+    Typed::Going
 }
 
 /// Types the name of the map. Runs first: no other key works meanwhile.
@@ -376,7 +405,7 @@ pub fn type_name(
         typed.clear();
         return;
     }
-    if !game.editing {
+    if game.editing != Some(Editing::Map) {
         editor.naming = None;
         return;
     }
@@ -385,8 +414,8 @@ pub fn type_name(
         let Some(name) = &mut editor.naming else {
             return;
         };
-        match &key.logical_key {
-            Key::Enter => {
+        match write(name, key, NAME) {
+            Typed::Kept => {
                 let name = name.trim().to_owned();
                 editor.naming = None;
                 if !name.is_empty() && name != game.map().name.fr {
@@ -397,24 +426,14 @@ pub fn type_name(
                     }
                 }
             }
-            Key::Escape => editor.naming = None,
-            Key::Backspace => {
-                name.pop();
-            }
-            _ => {
-                let text = key.text.as_deref().unwrap_or_default();
-                // What would be escaped cannot be read back from the file.
-                let plain = |letter: &char| !letter.escape_debug().to_string().starts_with("\\u");
-                let room = NAME.saturating_sub(name.chars().count());
-                let letters = text.chars().filter(|letter| !letter.is_control());
-                name.extend(letters.filter(plain).take(room));
-            }
+            Typed::Dropped => editor.naming = None,
+            Typed::Going => {}
         }
     }
 }
 
 /// The hexagons from one to another, both included.
-fn line(from: Hex, to: Hex) -> impl Iterator<Item = Hex> {
+pub fn line(from: Hex, to: Hex) -> impl Iterator<Item = Hex> {
     let steps = from.distance(to).max(1);
     let (start, end) = (centre(from), centre(to));
     (0..=steps).map(move |step| hex_at(start.lerp(end, step as f32 / steps as f32)))
@@ -547,7 +566,7 @@ fn tool(change: impl Fn(&mut Editor) + Send + Sync + 'static) -> impl Bundle {
     observe(move |_: On<Activate>, mut editor: ResMut<Editor>| change(&mut editor))
 }
 
-fn wrapped() -> Node {
+pub fn wrapped() -> Node {
     Node {
         flex_wrap: FlexWrap::Wrap,
         row_gap: px(5),
@@ -749,6 +768,12 @@ fn knob(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor, dial: Dial)
     });
 }
 
+/// The maps that come with the game, with their keys.
+pub fn of_the_game(game: &Game) -> impl Iterator<Item = (&String, &Map)> {
+    let maps = game.data.maps.iter();
+    maps.filter(|(key, _)| *key != KEY && !key.starts_with(OWN))
+}
+
 /// The page of the menu: a new map, those of the player, and those of the game to copy.
 pub fn maps(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     let ask = |request: Request| {
@@ -782,7 +807,7 @@ pub fn maps(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     }
     body.spawn(pen.bold(texts::GAME_MAPS, 15.0, INK));
     body.spawn(wrapped()).with_children(|line| {
-        for (key, map) in game.data.maps.iter().filter(|(key, _)| *key != KEY) {
+        for (key, map) in of_the_game(game) {
             line.spawn((
                 pen.button(&map.name.fr, false),
                 ask(Request::Edit(Source::Game(key.clone()))),
@@ -815,6 +840,7 @@ mod tests {
             .init_resource::<Opened>()
             .init_resource::<Menu>()
             .init_resource::<Editor>()
+            .init_resource::<crate::draft::Draft>()
             .init_resource::<Selection>()
             .init_resource::<view::Pointed>()
             .init_resource::<Tracer>()
@@ -1010,7 +1036,7 @@ mod tests {
         asks(&mut app, Request::DeleteMap(path.clone()));
         assert!(path.exists(), "the map under the pencil stays");
         asks(&mut app, Request::Start("farm".into(), 0, None));
-        assert!(!app.world().resource::<Game>().editing);
+        assert!(app.world().resource::<Game>().editing.is_none());
         asks(&mut app, Request::Edit(Source::File(path.clone())));
         assert!(same(map(&app), &drawing));
         asks(&mut app, Request::Start("farm".into(), 0, None));

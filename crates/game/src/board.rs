@@ -69,6 +69,13 @@ type Old = Or<(
     With<Patch>,
 )>;
 
+/// Whether the flags and the counters are no longer the right ones: as [`another`], or in the
+/// scenario editor.
+pub fn laid_again(game: Res<Game>, mut last: Local<Option<(u32, u32, u32)>>) -> bool {
+    let now = (game.number, game.redrawn, game.relaid);
+    last.replace(now) != Some(now)
+}
+
 /// Clears the board for another battle.
 pub fn clear(mut commands: Commands, old: Query<Entity, Old>) {
     for entity in &old {
@@ -141,13 +148,28 @@ pub fn draw_changes(
     }
 }
 
-/// Marks the objectives when a battle begins.
+/// The flag of an objective.
+#[derive(Debug, Component)]
+pub struct Flag;
+
+/// Takes the counters away: their units may be gone, or have other numbers.
+pub fn lift_counters(mut commands: Commands, counters: Query<Entity, With<Counter>>) {
+    for counter in &counters {
+        commands.entity(counter).despawn();
+    }
+}
+
+/// Marks the objectives.
 pub fn draw_objectives(
     mut commands: Commands,
+    flags: Query<Entity, With<Flag>>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     game: Res<Game>,
 ) {
+    for flag in &flags {
+        commands.entity(flag).despawn();
+    }
     let pole = meshes.add(Rectangle::new(1.8, 26.0));
     let cloth = meshes.add(Rectangle::new(15.0, 10.0));
     let (ink, red) = (materials.add(INK), materials.add(FLAG));
@@ -159,13 +181,13 @@ pub fn draw_objectives(
             Mesh2d(pole.clone()),
             MeshMaterial2d(ink.clone()),
             Transform::from_translation(foot),
-            Printed,
+            Flag,
         ));
         commands.spawn((
             Mesh2d(cloth.clone()),
             MeshMaterial2d(red.clone()),
             Transform::from_translation(foot + Vec3::new(8.0, 8.0, 0.1)),
-            Printed,
+            Flag,
         ));
     }
 }
@@ -235,6 +257,9 @@ fn printed(game: &Game, unit: usize) -> String {
 #[derive(Debug, Default, Resource)]
 pub struct Cards(pub HashMap<String, Handle<Image>>);
 
+/// For which battle counters have been made, and up to which unit.
+type Known = ((u32, u32), usize);
+
 /// Makes the counters of the units that have none: all at the start, then the reinforcements.
 /// [`crate::play::march`] puts them in their place.
 pub fn draw_counters(
@@ -244,11 +269,12 @@ pub fn draw_counters(
     mut materials: ResMut<Assets<ColorMaterial>>,
     (game, fonts): (Res<Game>, Res<Fonts>),
     mut cards: ResMut<Cards>,
-    (drawn, mut known): (Query<&Counter>, Local<(u32, usize)>),
+    (drawn, mut known): (Query<&Counter>, Local<Known>),
 ) {
     // The counters of the lost units are gone, but their numbers are not used again.
-    if known.0 != game.number {
-        *known = (game.number, 0);
+    let now = (game.number, game.relaid);
+    if known.0 != now {
+        *known = (now, 0);
     }
     known.1 = drawn
         .iter()

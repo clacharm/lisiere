@@ -11,12 +11,13 @@ use lisiere_rules::battle::Battle;
 use lisiere_rules::data::{Campaign, Control, Scenario};
 use lisiere_rules::save::{Stage, Unusable, played_by};
 
+use crate::draft::{self, Draft};
 use crate::editor::{Editor, Source};
 use crate::play::{News, Selection, Tone, Tracer, next_decision};
-use crate::store::{Kept, Store};
+use crate::store::{Kept, OWN, Store};
 use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, RED, column, row, sheet, spread};
 use crate::view::Pointed;
-use crate::{Game, pages, texts};
+use crate::{Editing, Game, pages, texts};
 
 /// What a button of the menu asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +34,10 @@ pub enum Request {
     Edit(Source),
     /// Asks once more before.
     DeleteMap(PathBuf),
+    /// Opens the scenario editor.
+    Draft(draft::Source),
+    /// Asks once more before.
+    DeleteScenario(String),
     Quit,
 }
 
@@ -45,6 +50,8 @@ pub struct Menu {
     pub won: BTreeMap<String, usize>,
     /// The maps of the player: their files and their names, or why they cannot be read.
     pub maps: Vec<(PathBuf, Result<String, String>)>,
+    /// The scenarios of the player: their keys, and what they hold or why they cannot be read.
+    pub scenarios: Vec<(String, Result<Scenario, String>)>,
     /// The file about to be deleted.
     sure: Option<PathBuf>,
     /// What went well, or not.
@@ -107,12 +114,17 @@ pub fn refresh(
     *last = opened.page;
     menu.sure = None;
     menu.said = None;
-    read(&mut menu, &store, &game, opened.page == Some(Page::Maps));
+    read(&mut menu, &store, &game, opened.page);
 }
 
-fn read(menu: &mut Menu, store: &Store, game: &Game, maps: bool) {
+fn read(menu: &mut Menu, store: &Store, game: &Game, page: Option<Page>) {
     // Reading maps takes time: only when they are shown.
-    menu.maps = if maps { store.maps(&game.data) } else { Vec::new() };
+    menu.maps = if matches!(page, Some(Page::Maps | Page::Drafts)) {
+        store.maps(&game.data)
+    } else {
+        Vec::new()
+    };
+    menu.scenarios = store.scenarios();
     menu.saves = store.list();
     menu.current = store.current();
     menu.won = store.campaigns();
@@ -129,14 +141,16 @@ fn replace(game: &mut Game, key: String, scenario: Scenario, battle: Battle, see
     game.news.clear();
     game.number += 1;
     game.playing = true;
-    game.editing = false;
+    game.editing = None;
     game.untouched = 0;
     next_decision(game);
 }
 
-fn load(game: &mut Game, kept: &Kept) -> Result<(), Unusable> {
-    let save = kept.save.clone()?;
-    let (scenario, battle) = save.restore(&game.data)?;
+fn load(game: &mut Game, store: &Store, kept: &Kept) -> Result<(), String> {
+    let save = kept.save.clone().map_err(|why| why.to_string())?;
+    store.bring(&mut game.data, &save.scenario)?;
+    let restored = save.restore(&game.data);
+    let (scenario, battle) = restored.map_err(|why| why.to_string())?;
     game.level = save.level.parse().unwrap_or(game.level);
     game.stage = save.stage;
     replace(game, save.scenario, scenario, battle, save.seed, save.player);
@@ -148,7 +162,7 @@ pub fn serve(
     mut game: ResMut<Game>,
     (mut menu, mut opened): (ResMut<Menu>, ResMut<Opened>),
     store: Res<Store>,
-    mut editor: ResMut<Editor>,
+    (mut editor, mut draft): (ResMut<Editor>, ResMut<Draft>),
     (mut selection, mut pointed, mut tracer): (ResMut<Selection>, ResMut<Pointed>, ResMut<Tracer>),
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -164,6 +178,10 @@ pub fn serve(
     let before = game.number;
     match asked {
         Request::Start(key, player, stage) => {
+            if let Err(why) = store.bring(&mut game.data, &key) {
+                menu.said = failed(&why);
+                return;
+            }
             let Some(scenario) = game.data.scenarios.get(&key) else {
                 return;
             };
@@ -177,14 +195,14 @@ pub fn serve(
         }
         Request::Resume => {
             if let Some(kept) = store.current()
-                && let Err(why) = load(&mut game, &kept)
+                && let Err(why) = load(&mut game, &store, &kept)
             {
                 menu.said = failed(&why);
             }
         }
         Request::Load(path) => {
             let kept = store.list().into_iter().find(|kept| kept.path == path);
-            match kept.map(|kept| load(&mut game, &kept)) {
+            match kept.map(|kept| load(&mut game, &store, &kept)) {
                 Some(Ok(())) => {
                     // The one just loaded is in memory, and written again at once.
                     let _ = store.set_aside();
@@ -217,8 +235,11 @@ pub fn serve(
             }
         }
         // It would be written again.
-        Request::DeleteMap(path) if game.editing && editor.holds(&path) => {
+        Request::DeleteMap(path) if game.editing == Some(Editing::Map) && editor.holds(&path) => {
             menu.said = Some((texts::MAP_OPEN.into(), false));
+        }
+        Request::DeleteMap(path) if let Some(user) = store.user_of(&path) => {
+            menu.said = Some((texts::map_used(&user), false));
         }
         Request::DeleteMap(path) if sure.as_ref() == Some(&path) => {
             if let Err(error) = store.delete_map(&path) {
@@ -226,24 +247,38 @@ pub fn serve(
             }
         }
         Request::DeleteMap(path) => menu.sure = Some(path),
+        Request::Draft(source) => {
+            if let Err(why) = draft.open(&mut game, &store, &source) {
+                menu.said = Some((why, false));
+            }
+        }
+        Request::DeleteScenario(key) if game.editing == Some(Editing::Scenario) && draft.holds(&key) => {
+            menu.said = Some((texts::SCENARIO_OPEN.into(), false));
+        }
+        Request::DeleteScenario(key) if sure.as_deref() == Some(Path::new(&key)) => {
+            if let Err(error) = store.delete_scenario(&key) {
+                menu.said = failed(&error);
+            }
+        }
+        Request::DeleteScenario(key) => menu.sure = Some(key.into()),
         Request::Quit => {
             exit.write(AppExit::Success);
         }
     }
     if game.number != before {
         opened.page = None;
-        opened.troops &= !game.editing;
+        opened.troops &= game.editing.is_none();
         *selection = Selection::default();
         *tracer = Tracer::default();
         *pointed = Pointed::default();
     }
-    read(&mut menu, &store, &game, opened.page == Some(Page::Maps));
+    read(&mut menu, &store, &game, opened.page);
 }
 
 /// Keeps the game under way after each order, and the victories of a campaign.
 pub fn keep(game: Res<Game>, store: Res<Store>, mut last: Local<(u32, usize)>) {
     let now = (game.number, game.battle.orders.len());
-    if !game.playing || game.editing || store.0.is_none() || *last == now {
+    if !game.playing || game.editing.is_some() || store.0.is_none() || *last == now {
         return;
     }
     *last = now;
@@ -264,7 +299,7 @@ pub fn keep(game: Res<Game>, store: Res<Store>, mut last: Local<(u32, usize)>) {
 }
 
 /// What a click on a button asks.
-fn ask(request: Request) -> impl Bundle {
+pub fn ask(request: Request) -> impl Bundle {
     observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.asked = Some(request.clone()))
 }
 
@@ -286,15 +321,20 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
             pen.choice(texts::GO_ON),
             observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.page = None),
         ));
-        if !game.editing && !game.battle.is_over() {
+        if game.editing.is_none() && !game.battle.is_over() {
             body.spawn((pen.choice(texts::SAVE), ask(Request::Save)));
         }
+        // After having tried it.
+        if game.editing.is_none() && game.key.starts_with(OWN) {
+            let source = draft::Source::Own(game.key.clone());
+            body.spawn((pen.choice(texts::EDIT_AGAIN), ask(Request::Draft(source))));
+        }
     }
-    if (!game.playing || game.editing)
+    if (!game.playing || game.editing.is_some())
         && let Some(kept) = &menu.current
     {
         body.spawn((pen.choice(texts::RESUME), ask(Request::Resume)));
-        body.spawn(pen.plain(about(game, kept), 13.0, FADED));
+        body.spawn(pen.plain(about(game, menu, kept), 13.0, FADED));
     }
     body.spawn((pen.choice(texts::NEW_GAME), open(Page::Scenarios)));
     if !game.data.campaigns.is_empty() {
@@ -302,6 +342,7 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     }
     body.spawn((pen.choice(texts::LOAD), open(Page::Saves)));
     body.spawn((pen.choice(texts::EDITOR), open(Page::Maps)));
+    body.spawn((pen.choice(texts::DRAFTS), open(Page::Drafts)));
     body.spawn((pen.choice(texts::SETTINGS), open(Page::Settings)));
     body.spawn((pen.choice(texts::HELP_TITLE), open(Page::Help)));
     body.spawn((pen.choice(texts::RULES), pages::read(None)));
@@ -310,14 +351,27 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
 }
 
 /// Every scenario, with a button for each side.
-pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
+pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
+    said(body, pen, menu);
     body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
-    for (key, scenario) in &game.data.scenarios {
+    let own = menu.scenarios.iter();
+    let own = own.filter_map(|(key, scenario)| Some((key, scenario.as_ref().ok()?)));
+    // Those of the player are listed from their files, where they may have changed.
+    let of_the_game = game
+        .data
+        .scenarios
+        .iter()
+        .filter(|(key, _)| !key.starts_with(OWN));
+    for (key, scenario) in own.chain(of_the_game) {
         body.spawn(sheet()).with_children(|card| {
             card.spawn(pen.bold(scenario.name.fr.clone(), 17.0, INK));
             card.spawn(pen.plain(scenario.briefing.fr.clone(), 13.0, INK));
-            let (width, height) = game.data.maps[&scenario.map].size();
-            card.spawn(pen.plain(texts::size(width, height, scenario.turns), 12.0, FADED));
+            // The maps of the player are only read when they are needed.
+            let size = match game.data.maps.get(&scenario.map) {
+                Some(map) if !key.starts_with(OWN) => texts::size(map.size(), scenario.turns),
+                _ => texts::own_size(scenario.turns),
+            };
+            card.spawn(pen.plain(size, 12.0, FADED));
             card.spawn(row(8.0)).with_children(|line| {
                 line.spawn(pen.plain(texts::PLAY_AS, 13.0, FADED));
                 for (number, side) in scenario.sides.iter().enumerate() {
@@ -365,10 +419,12 @@ pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
 }
 
 /// The scenario, the turn and the age of a saved game.
-fn about(game: &Game, kept: &Kept) -> String {
+fn about(game: &Game, menu: &Menu, kept: &Kept) -> String {
     let what = match &kept.save {
         Ok(save) => {
-            let scenario = game.data.scenarios.get(&save.scenario);
+            let own = menu.scenarios.iter().find(|(key, _)| *key == save.scenario);
+            let own = own.and_then(|(_, scenario)| scenario.as_ref().ok());
+            let scenario = own.or_else(|| game.data.scenarios.get(&save.scenario));
             let name = scenario.map_or(save.scenario.as_str(), |scenario| &scenario.name.fr);
             texts::saved_game(name, save.turn, save.stage.is_some())
         }
@@ -390,7 +446,7 @@ pub fn saves(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Men
                     if kept.previous {
                         text.spawn(pen.plain(texts::PREVIOUS, 12.0, FADED));
                     }
-                    text.spawn(pen.plain(about(game, kept), 14.0, INK));
+                    text.spawn(pen.plain(about(game, menu, kept), 14.0, INK));
                 });
                 line.spawn(row(8.0)).with_children(|end| {
                     if kept.save.is_ok() {
@@ -432,6 +488,7 @@ mod tests {
             })
             .init_resource::<Menu>()
             .init_resource::<Editor>()
+            .init_resource::<Draft>()
             .init_resource::<Selection>()
             .init_resource::<Pointed>()
             .init_resource::<Tracer>()

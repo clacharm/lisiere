@@ -1044,7 +1044,7 @@ pub fn show_ready(
         commands.entity(entity).despawn();
     }
     // The computer's own choices stay secret.
-    let playing = player_acts(&game) && !game.battle.is_over();
+    let playing = player_acts(&game) && !game.battle.is_over() && game.editing.is_none();
     let piles = if playing { ready(&game) } else { BTreeMap::new() };
     let mut broken: BTreeMap<Hex, usize> = BTreeMap::new();
     let mut hidden: BTreeMap<Hex, (usize, usize, usize, usize)> = BTreeMap::new();

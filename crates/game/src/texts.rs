@@ -11,11 +11,13 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
 use lisiere_rules::turn::Phase;
 
-use crate::Game;
+use std::collections::BTreeMap;
+
 use crate::editor::Dial;
 use crate::play::{News, Tone};
 use crate::troops::Choice;
 use crate::ui::Slot;
+use crate::{Editing, Game, draft};
 
 /// What to do, and how.
 pub const HELP: &[(&str, &str)] = &[
@@ -150,6 +152,86 @@ pub const NO_OWN_MAP: &str = "Aucune carte pour l'instant.";
 pub const GAME_MAPS: &str = "Partir d'une copie d'une carte du jeu";
 pub const NEW_MAP: &str = "Nouvelle carte";
 pub const NO_MAP: &str = "Carte introuvable";
+pub const DRAFTS: &str = "Éditeur de scénarios";
+pub const MY_SCENARIO: &str = "Mon scénario";
+pub const MY_SCENARIOS: &str = "Mes scénarios";
+pub const NO_OWN_SCENARIO: &str = "Aucun scénario pour l'instant.";
+pub const NO_SCENARIO: &str = "Scénario introuvable";
+pub const NEW_SCENARIO: &str = "Nouveau scénario : choisissez sa carte";
+pub const GAME_SCENARIOS: &str = "Partir d'une copie d'un scénario du jeu";
+pub const SCENARIO_OPEN: &str = "Ce scénario est ouvert : ouvrez-en un autre avant de le supprimer.";
+pub const SCENARIO_NOT_KEPT: &str = "Scénario non enregistré : aucun dossier pour le garder.";
+pub const EDIT_AGAIN: &str = "Modifier ce scénario";
+pub const ATTACKERS: &str = "Attaquants";
+pub const DEFENDERS: &str = "Défenseurs";
+pub const NAME: &str = "Nom";
+pub const BRIEFING: &str = "Présentation";
+pub const NO_BRIEFING: &str = "Aucune présentation.";
+pub const WRITE: &str = "Écrire";
+pub const TURNS: &str = "Nombre de tours";
+pub const TRY: &str = "Essayer la bataille, en jouant :";
+pub const TO_FINISH: &str = "Avant de jouer, il reste à corriger :";
+pub const ADD_SIDE: &str = "Ajouter un camp";
+pub const REMOVE_SIDE: &str = "Retirer ce camp";
+pub const NATION: &str = "Nation (en changer retire ses unités)";
+pub const TEAM: &str = "Équipe (même numéro : alliés)";
+pub const ATTACKS: &str = "Attaque : doit tenir tous les objectifs";
+pub const DEFENDS: &str = "Défend";
+pub const LET_ATTACK: &str = "Faire attaquer";
+pub const ORDER: &str = "Les camps jouent dans cet ordre.";
+pub const REMOVE: &str = "Retirer";
+pub const PUT_UNITS: &str = "Un clic sur la carte pose l'unité choisie, 3 au plus par case.";
+pub const SCROLLS: &str = "La liste continue plus bas : faites-la défiler.";
+pub const TAKE_UNITS: &str = "Un clic sur la carte retire une unité, de n'importe quel camp.";
+pub const PUT_WORKS: &str = "Cliquez ou glissez sur la carte. Partir d'un obstacle déjà posé : en retirer.";
+pub const TAKE_WORKS: &str = "Cliquez ou glissez sur la carte pour tout retirer d'une case.";
+pub const PUT_GOALS: &str = "Un clic sur la carte pose un objectif ; un second clic le retire.";
+pub const NO_GOAL: &str = "Aucun objectif.";
+pub const ARRIVAL: &str = "Tour d'arrivée";
+pub const FROM_TURN: &str = "à partir du tour";
+
+pub const fn editing(editing: Editing) -> &'static str {
+    match editing {
+        Editing::Map => EDITOR,
+        Editing::Scenario => DRAFTS,
+    }
+}
+
+pub const fn draft_tab(tab: draft::Tab) -> &'static str {
+    match tab {
+        draft::Tab::Battle => "Bataille",
+        draft::Tab::Sides => "Camps",
+        draft::Tab::Units => "Unités",
+        draft::Tab::Works => "Obstacles",
+        draft::Tab::Air => "Avions",
+        draft::Tab::Goals => "Objectifs",
+    }
+}
+
+pub fn numbered_side(number: usize) -> String {
+    format!("Camp {number}")
+}
+
+pub fn numbered_goal(number: usize) -> String {
+    format!("Objectif {number}")
+}
+
+/// How many units of a side come at each turn: `(turn, units)`.
+pub fn waves(waves: &BTreeMap<u32, usize>) -> String {
+    if waves.is_empty() {
+        return "Aucune unité.".into();
+    }
+    let list: Vec<String> = waves
+        .iter()
+        .map(|(turn, units)| format!("tour {turn} : {units}"))
+        .collect();
+    format!("Unités du camp, {}", list.join(", "))
+}
+
+pub fn map_used(scenario: &str) -> String {
+    format!("Cette carte sert au scénario « {scenario} » : supprimez-le d'abord.")
+}
+
 pub const MAP_OPEN: &str = "Cette carte est ouverte : ouvrez-en une autre avant de la supprimer.";
 pub const OPEN: &str = "Ouvrir";
 pub const RENAME: &str = "Renommer";
@@ -575,13 +657,18 @@ pub fn blasted(unit: &Unit, impact: Impact, own: bool) -> News {
 }
 
 /// Engineers have tried to clear a hexagon.
-pub fn cleared(kind: Obstacle, at: Hex, success: bool, own: bool) -> News {
-    let place = position_name(at).unwrap_or_default();
-    let what = match kind {
+/// An obstacle in a word.
+pub const fn obstacle_name(kind: Obstacle) -> &'static str {
+    match kind {
         Obstacle::Wire => "Barbelés",
         Obstacle::Mines => "Mines",
         Obstacle::Shelter => "Retranchement",
-    };
+    }
+}
+
+pub fn cleared(kind: Obstacle, at: Hex, success: bool, own: bool) -> News {
+    let place = position_name(at).unwrap_or_default();
+    let what = obstacle_name(kind);
     let (effect, tone) = match (success, own) {
         (true, true) => ("Passage dégagé", Tone::Good),
         (true, false) => ("Dégagés par l'ennemi", Tone::Bad),
@@ -768,8 +855,13 @@ pub fn level_now(level: Level) -> String {
     format!("Ordinateur : niveau {level}. Il se change dans les réglages.")
 }
 
-pub fn size(width: usize, height: usize, turns: u32) -> String {
+pub fn size((width, height): (usize, usize), turns: u32) -> String {
     format!("Carte de {width} × {height}, {turns} tours")
+}
+
+/// The same for a scenario of the player.
+pub fn own_size(turns: u32) -> String {
+    format!("Votre scénario, {turns} tours")
 }
 
 pub fn saved_game(scenario: &str, turn: u32, campaign: bool) -> String {

@@ -9,7 +9,7 @@ use crate::menu::{self, Menu};
 use crate::rulebook::{self, Line};
 use crate::sound::{Sound, Volume};
 use crate::ui::{FADED, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
-use crate::{Fonts, Game, board, editor, scenery, texts};
+use crate::{Fonts, Game, board, draft, editor, scenery, texts};
 
 pub fn build(mut commands: Commands) {
     commands.spawn((
@@ -135,13 +135,16 @@ pub fn follow(
                                 Page::Campaigns => texts::CAMPAIGNS,
                                 Page::Saves => texts::SAVES,
                                 Page::Maps => texts::EDITOR,
+                                Page::Drafts => texts::DRAFTS,
                                 Page::Settings => texts::SETTINGS,
                                 Page::Help => texts::HELP_TITLE,
                                 Page::Rules => texts::RULES,
                             };
                             line.spawn(pen.title(title, 24.0));
-                            let inner =
-                                matches!(page, Page::Scenarios | Page::Campaigns | Page::Saves | Page::Maps);
+                            let inner = matches!(
+                                page,
+                                Page::Scenarios | Page::Campaigns | Page::Saves | Page::Maps | Page::Drafts
+                            );
                             line.spawn((
                                 pen.button(if inner { texts::BACK } else { texts::CLOSE }, false),
                                 observe(|_: On<Activate>, game: Res<Game>, mut opened: ResMut<Opened>| {
@@ -157,10 +160,11 @@ pub fn follow(
                     };
                     body.spawn((long, Long)).with_children(|body| match page {
                         Page::Home => menu::home(body, &pen, &game, &menu),
-                        Page::Scenarios => menu::scenarios(body, &pen, &game),
+                        Page::Scenarios => menu::scenarios(body, &pen, &game, &menu),
                         Page::Campaigns => menu::campaigns(body, &pen, &game, &menu),
                         Page::Saves => menu::saves(body, &pen, &game, &menu),
                         Page::Maps => editor::maps(body, &pen, &game, &menu),
+                        Page::Drafts => draft::list(body, &pen, &game, &menu),
                         Page::Settings => settings(body, &pen, &game, &volume),
                         Page::Help => help(body, &pen),
                         Page::Rules => rules(body, &pen, &game, opened.rules.as_deref()),

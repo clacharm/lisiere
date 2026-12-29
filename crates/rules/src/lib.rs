@@ -9,6 +9,7 @@ pub mod battle;
 pub mod building;
 pub mod computer;
 pub mod data;
+pub mod draft;
 pub mod engineers;
 pub mod fire;
 pub mod generator;
