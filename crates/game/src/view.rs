@@ -16,6 +16,8 @@ pub struct Pointed {
     pub hovered: Option<Hex>,
     /// Clicked.
     pub chosen: Option<Hex>,
+    /// Set to ignore the real cursor, when capturing an image.
+    pub frozen: bool,
 }
 
 /// The rectangle that holds the centres of all the hexagons.
@@ -139,6 +141,9 @@ pub fn point(
     buttons: Res<ButtonInput<MouseButton>>,
     mut pointed: ResMut<Pointed>,
 ) {
+    if pointed.frozen {
+        return;
+    }
     let (camera, place) = *camera;
     let hovered = window
         .cursor_position()

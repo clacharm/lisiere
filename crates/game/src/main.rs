@@ -6,6 +6,7 @@ mod ground;
 mod layout;
 mod noise;
 mod panel;
+mod play;
 mod texts;
 mod view;
 
@@ -14,9 +15,9 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use clap::Parser;
-use lisiere_rules::battle::{Battle, choose};
+use lisiere_rules::battle::{Battle, Order, choose};
 use lisiere_rules::data::{Control, GameData, Scenario};
-use lisiere_rules::map::Map;
+use lisiere_rules::map::{Map, parse_position};
 
 /// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
 #[derive(Debug, Parser)]
@@ -30,6 +31,15 @@ struct Arguments {
     /// Enregistre une image de la fenêtre dans ce fichier PNG, puis quitte
     #[arg(long)]
     capture: Option<PathBuf>,
+    /// Choisit d'avance les unités d'un hexagone, pour essayer l'affichage
+    #[arg(long, hide = true)]
+    select: Option<String>,
+    /// Fait comme si le curseur était sur cet hexagone, pour essayer l'affichage
+    #[arg(long, hide = true)]
+    hover: Option<String>,
+    /// Déplace d'avance les unités choisies, pour essayer l'affichage
+    #[arg(long, hide = true, requires = "select")]
+    go: Option<String>,
 }
 
 /// The battle shown and everything it refers to.
@@ -96,6 +106,28 @@ fn main() -> AppExit {
         .position(|side| side.control == Control::Human)
         .unwrap_or(0);
 
+    let mut game = Game {
+        data,
+        scenario,
+        battle,
+        viewer,
+    };
+    play::next_decision(&mut game);
+    let mut selection = play::Selection::default();
+    if let Some(hex) = arguments.select.as_deref().and_then(parse_position) {
+        let units = (0..game.battle.units.len()).filter(|unit| game.battle.units[*unit].hex == hex);
+        let units: Vec<_> = units.collect();
+        selection.choose(&game, units.clone(), units);
+    }
+
+    if let Some(to) = arguments.go.as_deref().and_then(parse_position) {
+        let units = std::mem::take(&mut selection).units;
+        if let Err(refusal) = game.battle.apply(&game.data, Order::Move { units, to }) {
+            eprintln!("{refusal}");
+        }
+    }
+
+    let hovered = arguments.hover.as_deref().and_then(parse_position);
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
@@ -105,14 +137,15 @@ fn main() -> AppExit {
         ..default()
     }))
     .insert_resource(ClearColor(Color::srgb_u8(0x4a, 0x45, 0x39)))
-    .insert_resource(Game {
-        data,
-        scenario,
-        battle,
-        viewer,
-    })
+    .insert_resource(game)
+    .insert_resource(selection)
+    .init_resource::<play::EndAsked>()
     .init_resource::<Fonts>()
-    .init_resource::<view::Pointed>()
+    .insert_resource(view::Pointed {
+        hovered,
+        chosen: None,
+        frozen: hovered.is_some(),
+    })
     .add_systems(
         Startup,
         (
@@ -129,8 +162,16 @@ fn main() -> AppExit {
             view::fit,
             view::navigate,
             view::point,
+            play::act,
+            play::show_reach.run_if(resource_changed::<play::Selection>),
+            play::preview,
+            play::march,
+            play::show_ready.run_if(resource_changed::<Game>),
             view::highlight,
+            play::outline_chosen,
             panel::describe,
+            panel::list_pile.run_if(resource_changed::<play::Selection>),
+            panel::follow_clock.run_if(resource_changed::<Game>),
         )
             .chain(),
     );

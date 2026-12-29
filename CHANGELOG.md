@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Déplacement des unités à la souris, seules ou en pile : contour de la zone accessible, trajet et coût sous la souris, unités encore disponibles signalées, le terrain coûte des points.
 - Carte peinte par le programme, vue d'avion : bois arbre par arbre, toits, blé, chemins. Pions en carton avec silhouettes de soldats.
 - Piles d'unités : 3 au plus par hexagone.
 - Fenêtre : carte dessinée, pions, objectifs, panneau d'informations, zoom et déplacement. `--capture` enregistre une image.
