@@ -2,6 +2,8 @@
 
 Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat, pendant la Seconde Guerre mondiale. Pour Mac et Linux, libre et gratuit.
 
+![La page d'accueil : à l'aube, une colonne de soldats suit un char au bord d'un bois](docs/images/accueil.jpg)
+
 ![La carte du premier scénario : une ferme au carrefour, des bois, du blé, et les pions des deux camps](docs/images/ferme.jpg)
 
 > **Début du projet.** On peut déplacer ses unités, les empiler et tirer, tour après tour. L'ordinateur tient le camp adverse, à trois niveaux.
@@ -27,10 +29,14 @@ Puis, sur Mac comme sur Linux :
 ```bash
 git clone https://github.com/clacharm/lisiere.git
 cd lisiere
-cargo run -j 4             # La ferme à la lisière
-cargo run -j 4 -- village  # Le village du carrefour, plus grand, avec mortiers et canons
-cargo run -j 4 -- plateau  # Les chars sur le plateau : vous défendez
+cargo run -j 4                 # le menu
+cargo run -j 4 -- village      # directement un scénario : farm, village, plateau ou bridge
+cargo run -j 4 -- --reprendre  # directement la partie en cours
 ```
+
+Le menu propose une nouvelle partie (scénario et camp au choix), une campagne, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. En campagne, une victoire ouvre la bataille suivante ; les pertes ne passent pas d'une bataille à l'autre.
+
+Les parties sont dans `~/Library/Application Support/lisiere` sur Mac et `~/.local/share/lisiere` sous Linux ; `--parties` choisit un autre dossier. Une partie sauvegardée avec d'autres règles ou un scénario modifié depuis est refusée avec un message, et son fichier reste en place.
 
 ## Fabriquer des cartes
 
@@ -56,7 +62,7 @@ Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à po
 
 ## Créer une carte ou un scénario
 
-Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour.
+Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
 
 Après une modification, cette commande explique chaque erreur en français :
 

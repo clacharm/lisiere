@@ -5,33 +5,36 @@ mod board;
 mod figures;
 mod ground;
 mod layout;
+mod menu;
 mod noise;
 mod pages;
 mod panel;
 mod play;
+mod scenery;
 mod sound;
+mod store;
 mod texts;
 mod troops;
 mod ui;
 mod view;
 
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use clap::Parser;
 use lisiere_rules::battle::{Battle, Order, choose};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Control, GameData, Scenario};
+use lisiere_rules::data::{GameData, Scenario};
 use lisiere_rules::map::{Map, parse_position};
+use lisiere_rules::save::{Save, Stage};
 use lisiere_rules::turn::Phase;
 
 /// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
 #[derive(Debug, Parser)]
 #[command(version)]
 struct Arguments {
-    /// Scénario à ouvrir : nom de son fichier, sans « .toml »
+    /// Scénario à ouvrir sans passer par le menu : nom de son fichier, sans « .toml »
     scenario: Option<String>,
     /// Niveau de l'ordinateur : facile, normal ou difficile
     #[arg(long, default_value_t)]
@@ -45,6 +48,12 @@ struct Arguments {
     /// Dossier des fichiers du jeu
     #[arg(long, default_value = "data")]
     data: PathBuf,
+    /// Reprend la partie en cours sans passer par le menu
+    #[arg(long, conflicts_with = "scenario")]
+    reprendre: bool,
+    /// Dossier des parties sauvegardées (par défaut, celui du système)
+    #[arg(long)]
+    parties: Option<PathBuf>,
     /// Enregistre une image de la fenêtre dans ce fichier PNG, puis quitte
     #[arg(long)]
     capture: Option<PathBuf>,
@@ -69,6 +78,9 @@ struct Arguments {
     /// Ouvre l'aide dès le départ
     #[arg(long, hide = true)]
     aide: bool,
+    /// Ouvre une page du menu dès le départ : scenarios, campagnes ou parties
+    #[arg(long, hide = true)]
+    page: Option<String>,
     /// Ouvre les réglages dès le départ
     #[arg(long, hide = true)]
     reglages: bool,
@@ -83,6 +95,20 @@ pub struct Game {
     pub data: GameData,
     pub scenario: Scenario,
     pub battle: Battle,
+    /// Key of the scenario.
+    pub key: String,
+    /// The dice it began with.
+    pub seed: u64,
+    /// The campaign it belongs to.
+    pub stage: Option<Stage>,
+    /// Changes with each battle: what was drawn or thought for another one is out of date.
+    pub number: u32,
+    /// Orders given before the player could do anything: until then, there is nothing to keep.
+    pub untouched: usize,
+    /// Whether the player has begun. Otherwise the battle is only there behind the menu.
+    pub playing: bool,
+    /// The side of the player.
+    pub player: usize,
     /// The side whose eyes the window shows.
     pub viewer: usize,
     /// How well the computer plays.
@@ -94,6 +120,37 @@ pub struct Game {
 }
 
 impl Game {
+    pub fn new(data: GameData, scenario: Scenario, battle: Battle) -> Self {
+        let player = menu::usual_side(&scenario);
+        Self {
+            data,
+            scenario,
+            battle,
+            key: String::new(),
+            seed: 0,
+            stage: None,
+            number: 0,
+            untouched: 0,
+            playing: true,
+            player,
+            viewer: player,
+            level: Level::default(),
+            sounds: sound::Queue::default(),
+            news: Vec::new(),
+        }
+    }
+
+    /// Whether the player has won, once the battle is over.
+    pub fn won(&self) -> Option<bool> {
+        let attacks = self.battle.teams[self.player] == self.battle.attacker;
+        self.battle.attackers_won().map(|won| won == attacks)
+    }
+
+    pub fn save(&self) -> Save {
+        let (level, stage) = (self.level.to_string(), self.stage.clone());
+        Save::new(&self.battle, &self.key, self.seed, self.player, &level, stage)
+    }
+
     pub fn map(&self) -> &Map {
         // Loading the data has checked that the scenario names an existing map.
         &self.data.maps[&self.scenario.map]
@@ -139,12 +196,13 @@ fn main() -> AppExit {
             return AppExit::error();
         }
     };
-    let Some((_, scenario)) = choose(&data, arguments.scenario.as_deref()) else {
+    let Some((key, scenario)) = choose(&data, arguments.scenario.as_deref()) else {
         let known: Vec<_> = data.scenarios.keys().map(String::as_str).collect();
         eprintln!("Scénario introuvable. Scénarios présents : {}", known.join(", "));
         return AppExit::error();
     };
-    let mut scenario = scenario.clone();
+    let (key, mut scenario) = (key.clone(), scenario.clone());
+    let map_alone = arguments.carte.is_some();
     if let Some(key) = arguments.carte {
         let Some(map) = data.maps.get(&key) else {
             let known: Vec<_> = data.maps.keys().map(String::as_str).collect();
@@ -159,26 +217,22 @@ fn main() -> AppExit {
         }
     }
     // Other dice for each battle.
-    let seed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |time| time.as_secs() ^ u64::from(time.subsec_nanos()));
+    let seed = menu::seed();
     let battle = Battle::new(&data, &scenario, seed);
-    let viewer = scenario
-        .sides
-        .iter()
-        .position(|side| side.control == Control::Human)
-        .unwrap_or(0);
-
-    let mut game = Game {
-        data,
-        scenario,
-        battle,
-        viewer,
-        level: arguments.niveau,
-        news: Vec::new(),
-        sounds: sound::Queue::default(),
-    };
+    let mut game = Game::new(data, scenario, battle);
+    game.key = key;
+    game.seed = seed;
+    game.level = arguments.niveau;
+    // Without anything to open, the menu comes first.
+    game.playing = arguments.scenario.is_some() || map_alone;
+    // Images and maps alone are not games.
+    let kept = arguments.capture.is_none() && !map_alone || arguments.parties.is_some();
+    let store = store::Store(arguments.parties.or_else(store::usual).filter(|_| kept));
+    if arguments.scenario.is_some() {
+        let _ = store.set_aside();
+    }
     play::next_decision(&mut game);
+    game.untouched = game.battle.orders.len();
     // To try the display of a movement.
     while arguments.go.is_some() && game.battle.clock.phase != Phase::Movement {
         if game.battle.apply(&game.data, Order::EndPhase).is_err() {
@@ -225,16 +279,22 @@ fn main() -> AppExit {
         ..default()
     }))
     .insert_resource(ClearColor(Color::srgb_u8(0x4a, 0x45, 0x39)))
-    .insert_resource(game)
     .insert_resource(selection)
+    .insert_resource(store)
+    .insert_resource(menu::Menu::asking(
+        arguments.reprendre.then_some(menu::Request::Resume),
+    ))
     .init_resource::<play::EndAsked>()
     .insert_resource(ui::Opened {
         troops: arguments.troupes,
         page: arguments
             .aide
             .then_some(ui::Page::Help)
-            .or(arguments.reglages.then_some(ui::Page::Settings)),
+            .or(arguments.reglages.then_some(ui::Page::Settings))
+            .or(arguments.page.as_deref().and_then(ui::Page::named))
+            .or((!game.playing).then_some(ui::Page::Home)),
     })
+    .insert_resource(game)
     .init_resource::<play::Tracer>()
     .init_resource::<Fonts>()
     .init_resource::<board::Cards>()
@@ -253,18 +313,25 @@ fn main() -> AppExit {
         (
             open_eyes,
             sound::prepare,
-            board::draw_map,
-            board::draw_objectives,
-            board::draw_counters,
             panel::build,
             bar::build,
             troops::build,
             pages::build,
+            pages::hang.run_if(|game: Res<Game>| !game.playing),
         ),
     )
     .add_systems(
         Update,
         (
+            (
+                menu::serve,
+                menu::refresh,
+                board::clear.run_if(board::another),
+                board::draw_map.run_if(board::another),
+                board::draw_objectives.run_if(board::another),
+                board::draw_counters.run_if(resource_changed::<Game>),
+            )
+                .chain(),
             view::fit,
             view::navigate,
             view::focus,
@@ -282,6 +349,9 @@ fn main() -> AppExit {
             play::outline_chosen,
             play::flash,
             (
+                menu::keep.run_if(resource_changed::<Game>),
+                pages::scroll,
+                pages::cover,
                 panel::follow,
                 bar::follow.run_if(resource_changed::<Game>),
                 troops::follow,

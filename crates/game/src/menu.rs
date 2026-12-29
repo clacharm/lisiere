@@ -1,0 +1,483 @@
+//! The menu: new games, campaigns, saved games. It changes the battle without closing the window.
+
+use std::collections::BTreeMap;
+use std::io;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use bevy::prelude::*;
+use bevy::ui_widgets::{Activate, observe};
+use lisiere_rules::battle::Battle;
+use lisiere_rules::data::{Campaign, Control, Scenario};
+use lisiere_rules::save::{Stage, Unusable, played_by};
+
+use crate::play::{News, Selection, Tone, Tracer, next_decision};
+use crate::store::{Kept, Store};
+use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, RED, column, row, sheet, spread};
+use crate::view::Pointed;
+use crate::{Game, texts};
+
+/// What a button of the menu asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Request {
+    /// Begins a battle: the scenario, the side of the player, and the campaign.
+    Start(String, usize, Option<Stage>),
+    /// Goes on with the game under way.
+    Resume,
+    Load(PathBuf),
+    Save,
+    /// Asks once more before.
+    Delete(PathBuf),
+    Quit,
+}
+
+/// What the menu shows, and what it has been asked.
+#[derive(Debug, Default, Resource)]
+pub struct Menu {
+    pub asked: Option<Request>,
+    pub saves: Vec<Kept>,
+    pub current: Option<Kept>,
+    pub won: BTreeMap<String, usize>,
+    /// The game about to be deleted.
+    sure: Option<PathBuf>,
+    /// What went well, or not.
+    said: Option<(String, bool)>,
+}
+
+impl Menu {
+    /// A menu with something to do as soon as the window opens.
+    pub fn asking(asked: Option<Request>) -> Self {
+        Self { asked, ..default() }
+    }
+}
+
+/// The dice of a new battle.
+pub fn seed() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_secs() ^ u64::from(time.subsec_nanos()))
+}
+
+/// The side of the player, as the scenario suggests.
+pub fn usual_side(scenario: &Scenario) -> usize {
+    let human = |side: &lisiere_rules::data::ScenarioSide| side.control == Control::Human;
+    scenario.sides.iter().position(human).unwrap_or(0)
+}
+
+/// The next battle of the campaign, after a victory.
+pub fn next_battle(game: &Game) -> Option<Request> {
+    let stage = game.stage.as_ref()?;
+    let campaign = game.data.campaigns.get(&stage.campaign)?;
+    game.won()?.then_some(())?;
+    battle_of(game, &stage.campaign, campaign, stage.battle + 1)
+}
+
+fn battle_of(game: &Game, key: &str, campaign: &Campaign, battle: usize) -> Option<Request> {
+    let scenario = campaign.battles.get(battle)?;
+    let side = usual_side(game.data.scenarios.get(scenario)?);
+    let stage = Stage {
+        campaign: key.into(),
+        battle,
+    };
+    Some(Request::Start(scenario.clone(), side, Some(stage)))
+}
+
+/// Reads the folder again when a page opens.
+pub fn refresh(
+    opened: Res<Opened>,
+    store: Res<Store>,
+    mut menu: ResMut<Menu>,
+    mut last: Local<Option<Page>>,
+) {
+    if opened.page == *last {
+        return;
+    }
+    *last = opened.page;
+    menu.sure = None;
+    menu.said = None;
+    read(&mut menu, &store);
+}
+
+fn read(menu: &mut Menu, store: &Store) {
+    menu.saves = store.list();
+    menu.current = store.current();
+    menu.won = store.campaigns();
+}
+
+/// Puts another battle in the place of the present one.
+fn replace(game: &mut Game, key: String, scenario: Scenario, battle: Battle, seed: u64, player: usize) {
+    game.key = key;
+    game.scenario = scenario;
+    game.battle = battle;
+    game.seed = seed;
+    game.viewer = player;
+    game.player = player;
+    game.news.clear();
+    game.number += 1;
+    game.playing = true;
+    game.untouched = 0;
+    next_decision(game);
+}
+
+fn load(game: &mut Game, kept: &Kept) -> Result<(), Unusable> {
+    let save = kept.save.clone()?;
+    let (scenario, battle) = save.restore(&game.data)?;
+    game.level = save.level.parse().unwrap_or(game.level);
+    game.stage = save.stage;
+    replace(game, save.scenario, scenario, battle, save.seed, save.player);
+    Ok(())
+}
+
+/// Does what the menu has been asked.
+pub fn serve(
+    mut game: ResMut<Game>,
+    (mut menu, mut opened): (ResMut<Menu>, ResMut<Opened>),
+    store: Res<Store>,
+    (mut selection, mut pointed, mut tracer): (ResMut<Selection>, ResMut<Pointed>, ResMut<Tracer>),
+    mut exit: MessageWriter<AppExit>,
+) {
+    if menu.asked.is_none() {
+        return;
+    }
+    let Some(asked) = menu.asked.take() else {
+        return;
+    };
+    menu.said = None;
+    let sure = menu.sure.take();
+    let failed = |error: &dyn std::fmt::Display| Some((texts::failed(error), false));
+    let before = game.number;
+    match asked {
+        Request::Start(key, player, stage) => {
+            let Some(scenario) = game.data.scenarios.get(&key) else {
+                return;
+            };
+            let (scenario, seed) = (played_by(scenario, player), seed());
+            let battle = Battle::new(&game.data, &scenario, seed);
+            // Without a folder there is nothing to put aside.
+            let _ = store.set_aside();
+            game.stage = stage;
+            replace(&mut game, key, scenario, battle, seed, player);
+            game.untouched = game.battle.orders.len();
+        }
+        Request::Resume => {
+            if let Some(kept) = store.current()
+                && let Err(why) = load(&mut game, &kept)
+            {
+                menu.said = failed(&why);
+            }
+        }
+        Request::Load(path) => {
+            let kept = store.list().into_iter().find(|kept| kept.path == path);
+            match kept.map(|kept| load(&mut game, &kept)) {
+                Some(Ok(())) => {
+                    // The one just loaded is in memory, and written again at once.
+                    let _ = store.set_aside();
+                }
+                Some(Err(why)) => menu.said = failed(&why),
+                None => menu.said = failed(&Unusable::Unreadable),
+            }
+        }
+        Request::Save => {
+            let saved = store.add(&game.save());
+            menu.said = match &saved {
+                Ok(()) => Some((texts::SAVED.into(), true)),
+                Err(error) => failed(error),
+            };
+            game.news = vec![News {
+                what: texts::SAVE.into(),
+                effect: saved.map_or_else(|error| texts::failed(&error), |()| texts::SAVED.into()),
+                tone: Tone::Neutral,
+            }];
+        }
+        Request::Delete(path) if sure.as_ref() == Some(&path) => {
+            if let Err(error) = store.delete(&path) {
+                menu.said = failed(&error);
+            }
+        }
+        Request::Delete(path) => menu.sure = Some(path),
+        Request::Quit => {
+            exit.write(AppExit::Success);
+        }
+    }
+    if game.number != before {
+        opened.page = None;
+        *selection = Selection::default();
+        *tracer = Tracer::default();
+        *pointed = Pointed::default();
+    }
+    read(&mut menu, &store);
+}
+
+/// Keeps the game under way after each order, and the victories of a campaign.
+pub fn keep(game: Res<Game>, store: Res<Store>, mut last: Local<(u32, usize)>) {
+    let now = (game.number, game.battle.orders.len());
+    if !game.playing || store.0.is_none() || *last == now {
+        return;
+    }
+    *last = now;
+    let kept: io::Result<()> = if game.battle.is_over() {
+        let won = match &game.stage {
+            Some(stage) if game.won() == Some(true) => store.win(stage),
+            _ => Ok(()),
+        };
+        won.and_then(|()| store.finish())
+    } else if game.battle.orders.len() <= game.untouched {
+        Ok(())
+    } else {
+        store.follow(&game.save())
+    };
+    if let Err(error) = kept {
+        warn!("{error}");
+    }
+}
+
+/// What a click on a button asks.
+fn ask(request: Request) -> impl Bundle {
+    observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.asked = Some(request.clone()))
+}
+
+fn open(page: Page) -> impl Bundle {
+    observe(move |_: On<Activate>, mut opened: ResMut<Opened>| opened.page = Some(page))
+}
+
+fn said(body: &mut ChildSpawnerCommands, pen: &Pen, menu: &Menu) {
+    if let Some((text, good)) = &menu.said {
+        body.spawn(pen.bold(text.clone(), 14.0, if *good { GREEN } else { RED }));
+    }
+}
+
+/// The first page, also reached during a battle.
+pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
+    said(body, pen, menu);
+    if game.playing {
+        body.spawn((
+            pen.choice(texts::GO_ON),
+            observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.page = None),
+        ));
+        if !game.battle.is_over() {
+            body.spawn((pen.choice(texts::SAVE), ask(Request::Save)));
+        }
+    } else if let Some(kept) = &menu.current {
+        body.spawn((pen.choice(texts::RESUME), ask(Request::Resume)));
+        body.spawn(pen.plain(about(game, kept), 13.0, FADED));
+    }
+    body.spawn((pen.choice(texts::NEW_GAME), open(Page::Scenarios)));
+    if !game.data.campaigns.is_empty() {
+        body.spawn((pen.choice(texts::CAMPAIGNS), open(Page::Campaigns)));
+    }
+    body.spawn((pen.choice(texts::LOAD), open(Page::Saves)));
+    body.spawn((pen.choice(texts::SETTINGS), open(Page::Settings)));
+    body.spawn((pen.choice(texts::HELP_TITLE), open(Page::Help)));
+    body.spawn((pen.choice(texts::QUIT), ask(Request::Quit)));
+}
+
+/// Every scenario, with a button for each side.
+pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
+    body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
+    for (key, scenario) in &game.data.scenarios {
+        body.spawn(sheet()).with_children(|card| {
+            card.spawn(pen.bold(scenario.name.fr.clone(), 17.0, INK));
+            card.spawn(pen.plain(scenario.briefing.fr.clone(), 13.0, INK));
+            let (width, height) = game.data.maps[&scenario.map].size();
+            card.spawn(pen.plain(texts::size(width, height, scenario.turns), 12.0, FADED));
+            card.spawn(row(8.0)).with_children(|line| {
+                line.spawn(pen.plain(texts::PLAY_AS, 13.0, FADED));
+                for (number, side) in scenario.sides.iter().enumerate() {
+                    line.spawn((
+                        pen.button(&side.name.fr, false),
+                        ask(Request::Start(key.clone(), number, None)),
+                    ));
+                }
+            });
+        });
+    }
+}
+
+/// The campaigns: battles won, the one to play, and those to come.
+pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
+    body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
+    for (key, campaign) in &game.data.campaigns {
+        let won = menu.won.get(key).copied().unwrap_or(0);
+        body.spawn(sheet()).with_children(|card| {
+            card.spawn(pen.bold(campaign.name.fr.clone(), 17.0, INK));
+            card.spawn(pen.plain(campaign.briefing.fr.clone(), 13.0, INK));
+            for (rank, battle) in campaign.battles.iter().enumerate() {
+                card.spawn(spread()).with_children(|line| {
+                    let name = &game.data.scenarios[battle].name.fr;
+                    let ink = if rank > won { FADED } else { INK };
+                    line.spawn(pen.plain(format!("{}. {name}", rank + 1), 14.0, ink));
+                    line.spawn(row(8.0)).with_children(|end| {
+                        if rank < won {
+                            end.spawn(pen.chip(texts::BATTLE_WON, GREEN, true));
+                        }
+                        match battle_of(game, key, campaign, rank).filter(|_| rank <= won) {
+                            Some(start) => {
+                                let text = if rank < won { texts::REPLAY } else { texts::PLAY };
+                                end.spawn((pen.button(text, rank == won), ask(start)));
+                            }
+                            None => {
+                                end.spawn(pen.chip(texts::LOCKED, FADED, false));
+                            }
+                        }
+                    });
+                });
+            }
+        });
+    }
+}
+
+/// The scenario, the turn and the age of a saved game.
+fn about(game: &Game, kept: &Kept) -> String {
+    let what = match &kept.save {
+        Ok(save) => {
+            let scenario = game.data.scenarios.get(&save.scenario);
+            let name = scenario.map_or(save.scenario.as_str(), |scenario| &scenario.name.fr);
+            texts::saved_game(name, save.turn, save.stage.is_some())
+        }
+        Err(why) => why.to_string(),
+    };
+    format!("{what}, {}", texts::age(kept.age))
+}
+
+/// The saved games, to load or to delete.
+pub fn saves(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
+    said(body, pen, menu);
+    if menu.saves.is_empty() {
+        body.spawn(pen.plain(texts::NO_SAVE, 14.0, FADED));
+    }
+    for kept in &menu.saves {
+        body.spawn(sheet()).with_children(|card| {
+            card.spawn(spread()).with_children(|line| {
+                line.spawn(column(1.0)).with_children(|text| {
+                    if kept.previous {
+                        text.spawn(pen.plain(texts::PREVIOUS, 12.0, FADED));
+                    }
+                    text.spawn(pen.plain(about(game, kept), 14.0, INK));
+                });
+                line.spawn(row(8.0)).with_children(|end| {
+                    if kept.save.is_ok() {
+                        end.spawn((
+                            pen.button(texts::LOAD, false),
+                            ask(Request::Load(kept.path.clone())),
+                        ));
+                    }
+                    let sure = menu.sure.as_ref() == Some(&kept.path);
+                    let text = if sure { texts::SURE } else { texts::DELETE };
+                    end.spawn((pen.button(text, sure), ask(Request::Delete(kept.path.clone()))));
+                });
+            });
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::tests::empty;
+    use lisiere_rules::battle::Order;
+    use lisiere_rules::data::GameData;
+    use std::path::Path;
+
+    fn app(name: &str) -> App {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["farm"].clone();
+        let battle = Battle::new(&data, &scenario, 1);
+        let mut game = Game::new(data, scenario, battle);
+        game.playing = false;
+        let mut app = App::new();
+        app.insert_resource(game)
+            .insert_resource(empty(name))
+            .insert_resource(Opened {
+                page: Some(Page::Home),
+                ..default()
+            })
+            .init_resource::<Menu>()
+            .init_resource::<Selection>()
+            .init_resource::<Pointed>()
+            .init_resource::<Tracer>()
+            .add_message::<AppExit>()
+            .add_systems(Update, (serve, refresh, keep).chain());
+        app.update();
+        app
+    }
+
+    fn asks(app: &mut App, request: Request) {
+        app.world_mut().resource_mut::<Menu>().asked = Some(request);
+        app.update();
+    }
+
+    fn game(app: &App) -> &Game {
+        app.world().resource::<Game>()
+    }
+
+    #[test]
+    fn a_game_is_begun_saved_and_found_again() {
+        let mut app = app("menu");
+        assert!(app.world().resource::<Menu>().current.is_none(), "nothing yet");
+        asks(&mut app, Request::Start("village".into(), 0, None));
+        assert_eq!((game(&app).key.as_str(), game(&app).number), ("village", 1));
+        assert!(game(&app).playing && app.world().resource::<Opened>().page.is_none());
+        assert!(
+            app.world().resource::<Store>().current().is_none(),
+            "nothing played, nothing kept"
+        );
+        asks(&mut app, Request::Save);
+        let saved = game(&app).battle.clone();
+        // On goes the battle, then another one takes its place.
+        let mut now = app.world_mut().resource_mut::<Game>();
+        let Game { data, battle, .. } = &mut *now;
+        battle.apply(data, Order::EndPhase).expect("next phase");
+        let later = battle.clone();
+        app.update();
+        asks(&mut app, Request::Start("farm".into(), 1, None));
+        assert_eq!(game(&app).viewer, 1, "the other side");
+        let saves = app.world().resource::<Menu>().saves.clone();
+        assert_eq!(saves.len(), 2);
+        for kept in saves {
+            asks(&mut app, Request::Load(kept.path.clone()));
+            let expected = if kept.previous { &later } else { &saved };
+            assert_eq!(&game(&app).battle, expected);
+        }
+        // As after closing the window.
+        let last = game(&app).battle.clone();
+        asks(&mut app, Request::Resume);
+        assert_eq!(game(&app).battle, last);
+    }
+
+    #[test]
+    fn deleting_asks_twice() {
+        let mut app = app("delete");
+        asks(&mut app, Request::Start("farm".into(), 0, None));
+        asks(&mut app, Request::Save);
+        let path = app.world().resource::<Menu>().saves[0].path.clone();
+        asks(&mut app, Request::Delete(path.clone()));
+        assert!(path.exists());
+        asks(&mut app, Request::Delete(path.clone()));
+        assert!(!path.exists() && app.world().resource::<Menu>().saves.is_empty());
+    }
+
+    #[test]
+    fn winning_opens_the_next_battle_of_the_campaign() {
+        let mut app = app("campaign");
+        let campaign = game(&app).data.campaigns["may1940"].clone();
+        let first = battle_of(game(&app), "may1940", &campaign, 0).expect("a battle");
+        asks(&mut app, first);
+        assert_eq!(next_battle(game(&app)), None, "not won yet");
+        let mut now = app.world_mut().resource_mut::<Game>();
+        for unit in &mut now.battle.units {
+            if unit.side != 0 {
+                unit.state = lisiere_rules::battle::State::Lost;
+            }
+        }
+        now.battle.orders.push(Order::EndPhase);
+        app.update();
+        let store = app.world().resource::<Store>();
+        assert_eq!(store.campaigns()["may1940"], 1);
+        assert!(store.current().is_none(), "a finished game is not resumed");
+        let Some(Request::Start(next, _, stage)) = next_battle(game(&app)) else {
+            panic!("no next battle");
+        };
+        assert_eq!((next.as_str(), stage.expect("a stage").battle), ("village", 1));
+    }
+}

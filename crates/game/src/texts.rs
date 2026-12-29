@@ -50,6 +50,10 @@ pub const HELP: &[(&str, &str)] = &[
         "Renforts",
         "Des unités peuvent arriver en cours de partie. Mes troupes (T) dit quand et où.",
     ),
+    (
+        "Menu, sauvegarder",
+        "F10, F5. La partie en cours est aussi gardée toute seule.",
+    ),
     ("Aide, réglages, muet", "F1, F2, M"),
 ];
 pub const HELP_TITLE: &str = "Aide";
@@ -376,6 +380,58 @@ pub fn reinforcements(units: usize, place: &str, friends: bool) -> News {
             _ => format!("{units} unités arrivent, vers {place}"),
         },
         tone,
+    }
+}
+
+pub const GAME: &str = "Lisière";
+pub const SUBTITLE: &str = "Jeu tactique de la Seconde Guerre mondiale";
+pub const MENU: &str = "Menu";
+pub const BACK: &str = "Retour";
+pub const GO_ON: &str = "Continuer";
+pub const RESUME: &str = "Reprendre la partie";
+pub const NEW_GAME: &str = "Nouvelle partie";
+pub const CAMPAIGNS: &str = "Campagnes";
+pub const SAVES: &str = "Parties sauvegardées";
+pub const LOAD: &str = "Charger";
+pub const SAVE: &str = "Sauvegarder";
+pub const SAVED: &str = "Partie sauvegardée";
+pub const DELETE: &str = "Supprimer";
+pub const SURE: &str = "Vraiment ?";
+pub const QUIT: &str = "Quitter";
+pub const NO_SAVE: &str = "Aucune partie sauvegardée.";
+pub const PREVIOUS: &str = "Partie précédente, gardée toute seule";
+pub const PLAY: &str = "Jouer";
+pub const REPLAY: &str = "Rejouer";
+pub const PLAY_AS: &str = "Jouer :";
+pub const BATTLE_WON: &str = "gagnée";
+pub const LOCKED: &str = "à venir";
+pub const NEXT_BATTLE: &str = "Bataille suivante";
+
+pub fn failed(why: &dyn std::fmt::Display) -> String {
+    format!("Impossible : {why}")
+}
+
+pub fn level_now(level: Level) -> String {
+    format!("Ordinateur : niveau {level}. Il se change dans les réglages.")
+}
+
+pub fn size(width: usize, height: usize, turns: u32) -> String {
+    format!("Carte de {width} × {height}, {turns} tours")
+}
+
+pub fn saved_game(scenario: &str, turn: u32, campaign: bool) -> String {
+    let campaign = if campaign { ", campagne" } else { "" };
+    format!("{scenario}{campaign}, tour {turn}")
+}
+
+/// How long ago, from seconds.
+pub fn age(seconds: u64) -> String {
+    match seconds {
+        0..60 => "à l'instant".into(),
+        60..3_600 => format!("il y a {} min", seconds / 60),
+        3_600..86_400 => format!("il y a {} h", seconds / 3_600),
+        86_400..172_800 => "hier".into(),
+        _ => format!("il y a {} jours", seconds / 86_400),
     }
 }
 

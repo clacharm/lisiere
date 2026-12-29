@@ -185,7 +185,7 @@ fn card(point: Vec2) -> f32 {
 }
 
 /// Distance to the nearest soldier, negative inside.
-fn soldiers(point: Vec2, figures: Figures) -> f32 {
+pub fn soldiers(point: Vec2, figures: Figures) -> f32 {
     let figure = |limbs: &[Limb], x: f32, y: f32, scale: f32| {
         let local = (point - Vec2::new(x, y)) / scale;
         limbs

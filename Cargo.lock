@@ -3502,6 +3502,7 @@ dependencies = [
  "bevy",
  "clap",
  "lisiere-rules",
+ "serde_json",
 ]
 
 [[package]]
