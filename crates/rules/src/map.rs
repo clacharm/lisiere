@@ -2,7 +2,7 @@
 //!
 //! Columns are vertical and every second one (B, D, F…) sits half a hexagon lower.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use crate::data::{Terrain, Text};
 use crate::fire::clear_line;
@@ -18,8 +18,8 @@ const LARGEST: usize = 200;
 /// What a hexagon costs to enter, and its cover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Ground {
-    /// Movement points on foot.
-    pub foot: u8,
+    /// Movement points on foot. None: nobody can enter.
+    pub foot: Option<u8>,
     /// Movement points for vehicles. None: they cannot enter.
     pub vehicles: Option<u8>,
     pub cover: u8,
@@ -28,7 +28,7 @@ pub(crate) struct Ground {
 impl Ground {
     /// Movement points for units that go together, with or without vehicles.
     pub(crate) fn cost(self, vehicles: bool) -> Option<u8> {
-        if vehicles { self.vehicles } else { Some(self.foot) }
+        if vehicles { self.vehicles } else { self.foot }
     }
 }
 
@@ -97,6 +97,71 @@ impl Map {
         }
     }
 
+    /// A map made of terrain keys, row by row.
+    pub(crate) fn from_rows(
+        name: Text,
+        rows: Vec<Vec<String>>,
+        terrains: &BTreeMap<String, Terrain>,
+    ) -> Self {
+        let mut map = Self {
+            name,
+            rows,
+            sight: Vec::new(),
+            ground: Vec::new(),
+        };
+        map.survey(terrains);
+        map
+    }
+
+    /// Columns and rows.
+    #[must_use]
+    pub fn size(&self) -> (usize, usize) {
+        (self.rows.first().map_or(0, Vec::len), self.rows.len())
+    }
+
+    /// The text of a map file, that [`crate::data::GameData::load`] reads back.
+    #[must_use]
+    pub fn to_file(&self, terrains: &BTreeMap<String, Terrain>) -> String {
+        let row = |keys: &Vec<String>| -> String {
+            keys.iter()
+                .map(|key| terrains[key].symbol)
+                .chain(['\n'])
+                .collect()
+        };
+        let grid: String = self.rows.iter().map(row).collect();
+        // A debug string is escaped as TOML wants it.
+        format!("name.fr = {:?}\ngrid = '''\n{grid}'''\n", self.name.fr)
+    }
+
+    /// Hexagons to cross from everywhere to the nearest goal, on foot or not, by a possible way.
+    /// `None` when nothing bars the way: then the range says the same.
+    pub(crate) fn marches(&self, goals: &[Hex], vehicle: bool) -> Option<Vec<u32>> {
+        if self.ground.iter().all(|ground| ground.cost(vehicle).is_some()) {
+            return None;
+        }
+        let mut steps = vec![u32::MAX; self.ground.len()];
+        let mut waiting: VecDeque<Hex> = VecDeque::new();
+        for goal in goals {
+            if let Some(rank) = self.rank(*goal) {
+                steps[rank] = 0;
+                waiting.push_back(*goal);
+            }
+        }
+        while let Some(hex) = waiting.pop_front() {
+            let next = self.rank(hex).map_or(0, |rank| steps[rank]) + 1;
+            for hex in hex.neighbours() {
+                if let Some(rank) = self.rank(hex)
+                    && steps[rank] == u32::MAX
+                    && self.ground[rank].cost(vehicle).is_some()
+                {
+                    steps[rank] = next;
+                    waiting.push_back(hex);
+                }
+            }
+        }
+        Some(steps)
+    }
+
     /// Key of the terrain at `hex`, or `None` outside the map.
     #[must_use]
     pub fn terrain(&self, hex: Hex) -> Option<&str> {
@@ -126,7 +191,7 @@ impl Map {
         self.ground = self
             .hexes()
             .map(|(_, key)| Ground {
-                foot: terrains[key].movement,
+                foot: Some(terrains[key].movement).filter(|points| *points > 0),
                 vehicles: terrains[key].vehicles(),
                 cover: terrains[key].cover,
             })
@@ -151,7 +216,7 @@ impl Map {
     }
 
     /// The place of a hexagon in the order of [`Map::hexes`].
-    fn rank(&self, hex: Hex) -> Option<usize> {
+    pub(crate) fn rank(&self, hex: Hex) -> Option<usize> {
         let (column, row) = to_grid(hex)?;
         let width = self.rows.first()?.len();
         (column < width && row < self.rows.len()).then_some(row * width + column)
@@ -201,12 +266,12 @@ fn column_name(column: usize) -> String {
     }
 }
 
-fn from_grid(column: usize, row: usize) -> Option<Hex> {
+pub(crate) fn from_grid(column: usize, row: usize) -> Option<Hex> {
     let q = i16::try_from(column).ok()?;
     Some(Hex::new(q, i16::try_from(row).ok()?.checked_sub(q / 2)?))
 }
 
-fn to_grid(hex: Hex) -> Option<(usize, usize)> {
+pub(crate) fn to_grid(hex: Hex) -> Option<(usize, usize)> {
     let column = usize::try_from(hex.q).ok()?;
     let row = usize::try_from(i32::from(hex.r) + i32::from(hex.q) / 2).ok()?;
     Some((column, row))

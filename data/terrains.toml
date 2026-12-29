@@ -1,7 +1,7 @@
 # Les terrains.
-# symbol : la lettre qui les dessine dans les cartes. movement : points dépensés pour entrer.
+# symbol : la lettre qui les dessine dans les cartes. movement : points dépensés pour entrer, 0 pour l'eau profonde.
 # vehicles : la même chose pour les véhicules, 0 s'ils ne passent pas (facultatif : comme à pied).
-# color : couleur du dessin (feuillage, blé, terre, tuiles), ou de l'herbe sans dessin. drawing : dessin, "road", "trees", "wheat" ou "house" (facultatif).
+# color : couleur du dessin (feuillage, blé, terre, tuiles), ou de l'herbe sans dessin. drawing : dessin, "road", "trees", "wheat", "house", "water", "bridge", "ford", "rocks" ou "sand" (facultatif).
 # cover : protection contre les tirs, 0 pour aucune. blocks_sight : arrête la vue.
 [open]
 name.fr = "Terrain découvert"
@@ -49,3 +49,51 @@ movement = 2
 vehicles = 0
 cover = 4
 blocks_sight = true
+
+[water]
+name.fr = "Eau profonde"
+symbol = "~"
+color = "#4f7f94"
+drawing = "water"
+movement = 0
+cover = 0
+blocks_sight = false
+
+[bridge]
+name.fr = "Pont"
+symbol = "#"
+color = "#8d8474"
+drawing = "bridge"
+movement = 1
+cover = 0
+blocks_sight = false
+
+[ford]
+name.fr = "Gué"
+symbol = "g"
+color = "#7fa3a6"
+drawing = "ford"
+movement = 4
+vehicles = 5
+cover = 0
+blocks_sight = false
+
+[rocks]
+name.fr = "Rochers"
+symbol = "r"
+color = "#8f8a7e"
+drawing = "rocks"
+movement = 4
+vehicles = 0
+cover = 3
+blocks_sight = true
+
+[sand]
+name.fr = "Sable"
+symbol = "s"
+color = "#d8bd84"
+drawing = "sand"
+movement = 2
+vehicles = 2
+cover = 0
+blocks_sight = false

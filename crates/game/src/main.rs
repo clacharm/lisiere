@@ -36,6 +36,9 @@ struct Arguments {
     /// Niveau de l'ordinateur : facile, normal ou difficile
     #[arg(long, default_value_t)]
     niveau: Level,
+    /// Montre une carte seule, sans bataille : nom de son fichier, sans « .toml »
+    #[arg(long, conflicts_with = "scenario")]
+    carte: Option<String>,
     /// Coupe le son
     #[arg(long)]
     muet: bool,
@@ -141,7 +144,20 @@ fn main() -> AppExit {
         eprintln!("Scénario introuvable. Scénarios présents : {}", known.join(", "));
         return AppExit::error();
     };
-    let scenario = scenario.clone();
+    let mut scenario = scenario.clone();
+    if let Some(key) = arguments.carte {
+        let Some(map) = data.maps.get(&key) else {
+            let known: Vec<_> = data.maps.keys().map(String::as_str).collect();
+            eprintln!("Carte introuvable. Cartes présentes : {}", known.join(", "));
+            return AppExit::error();
+        };
+        scenario.name = map.name.clone();
+        scenario.map = key;
+        scenario.objectives.clear();
+        for side in &mut scenario.sides {
+            side.units.clear();
+        }
+    }
     // Other dice for each battle.
     let seed = SystemTime::now()
         .duration_since(UNIX_EPOCH)

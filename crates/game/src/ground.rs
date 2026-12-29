@@ -24,6 +24,31 @@ const TREE_SPACING: f32 = 9.5;
 /// Direction of the sun, from the upper left.
 const SUN: Vec3 = Vec3::new(-0.49, 0.57, 0.66);
 
+/// Every drawing, in the order of their declaration.
+const DRAWINGS: [Drawing; 9] = [
+    Drawing::Road,
+    Drawing::Trees,
+    Drawing::Wheat,
+    Drawing::House,
+    Drawing::Water,
+    Drawing::Bridge,
+    Drawing::Ford,
+    Drawing::Rocks,
+    Drawing::Sand,
+];
+
+/// Bridges and fords are water too.
+const fn family(drawing: Option<Drawing>) -> Option<Drawing> {
+    match drawing {
+        Some(Drawing::Bridge | Drawing::Ford) => Some(Drawing::Water),
+        other => other,
+    }
+}
+
+const fn is_road(drawing: Option<Drawing>) -> bool {
+    matches!(drawing, Some(Drawing::Road | Drawing::Bridge))
+}
+
 /// The painted map.
 #[derive(Debug)]
 pub struct Picture {
@@ -58,7 +83,8 @@ struct Painter {
     cells: HashMap<Hex, Cell>,
     crowns: HashMap<(i32, i32), Crown>,
     grass: Vec3,
-    colors: [Vec3; 4],
+    /// In the order of [`DRAWINGS`].
+    colors: [Vec3; DRAWINGS.len()],
 }
 
 /// Paints a whole map.
@@ -125,10 +151,15 @@ impl Painter {
                     drawing: drawing_here,
                     alike: hex
                         .neighbours()
-                        .filter(|other| drawing_here.is_some() && drawing(*other) == drawing_here)
+                        .filter(|other| {
+                            let own = family(drawing_here);
+                            // Rivers and seas go on beyond the map.
+                            let beyond = own == Some(Drawing::Water) && map.terrain(*other).is_none();
+                            own.is_some() && (family(drawing(*other)) == own || beyond)
+                        })
                         .map(centre)
                         .collect(),
-                    road: if drawing_here == Some(Drawing::Road) {
+                    road: if is_road(drawing_here) {
                         road(hex, map, terrains)
                     } else {
                         Vec::new()
@@ -141,19 +172,14 @@ impl Painter {
             cells,
             crowns: HashMap::new(),
             grass: color(None),
-            colors: [Drawing::Road, Drawing::Trees, Drawing::Wheat, Drawing::House].map(|it| color(Some(it))),
+            colors: DRAWINGS.map(|drawing| color(Some(drawing))),
         };
         painter.plant(place);
         painter
     }
 
     const fn tint(&self, drawing: Drawing) -> Vec3 {
-        self.colors[match drawing {
-            Drawing::Road => 0,
-            Drawing::Trees => 1,
-            Drawing::Wheat => 2,
-            Drawing::House => 3,
-        }]
+        self.colors[drawing as usize]
     }
 
     /// Chooses where the trees stand.
@@ -183,7 +209,7 @@ impl Painter {
         let point = point + shift * 2.0 * wander;
         let mut nearest = f32::MAX;
         for (centre, cell) in self.around(point) {
-            if cell.drawing == Some(drawing) {
+            if family(cell.drawing) == Some(drawing) {
                 nearest = nearest.min(point.distance(centre) - radius);
                 for other in &cell.alike {
                     nearest = nearest.min(to_segment(point, centre, *other) - link);
@@ -205,8 +231,12 @@ impl Painter {
         let hex = hex_at(point);
         self.cells.get(&hex)?;
         let mut color = self.meadow(point);
+        color = self.sand(point, color);
         color = self.wheat(point, color);
+        color = self.crags(point, color);
+        color = self.water(point, color);
         color = self.track(point, color);
+        color = self.deck(point, color);
         color = self.yard(point, color);
         // Under the trees, the ground is dark.
         color *= 1.0 - 0.45 * fade(4.0, -6.0, self.outside(point, Drawing::Trees, 33.0, 25.0, 17.0));
@@ -230,6 +260,96 @@ impl Painter {
         let patches = cloudy(point / 22.0, 22) - 0.5;
         let blades = smooth(point * Vec2::new(1.1, 0.7), 23) - 0.5;
         color * (1.0 + 0.24 * patches + 0.11 * blades)
+    }
+
+    fn sand(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let edge = self.outside(point, Drawing::Sand, 38.0, 36.0, 12.0);
+        if edge > 6.0 {
+            return under;
+        }
+        // Ripples left by the wind, on large dunes.
+        let bend = 14.0 * cloudy(point / 60.0, 81);
+        let ripples = ((point.dot(Vec2::from_angle(1.0)) + bend) * 0.9).sin();
+        let dunes = cloudy(point / 45.0, 82) - cloudy((point + Vec2::new(-9.0, 9.0)) / 45.0, 82);
+        let light = 1.0 + 0.045 * ripples + 1.5 * dunes + 0.08 * (smooth(point * 1.4, 83) - 0.5);
+        under.lerp(self.tint(Drawing::Sand) * light, fade(6.0, -6.0, edge))
+    }
+
+    /// Bare rocks, lit from the upper left.
+    fn crags(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let edge = self.outside(point, Drawing::Rocks, 35.0, 31.0, 15.0);
+        if edge > 5.0 {
+            return under;
+        }
+        let height = |point: Vec2| {
+            let broken = (cloudy(point / 13.0, 84) - 0.5).abs() * 2.0;
+            11.0 * (1.0 - broken) + 4.0 * smooth(point / 3.5, 85)
+        };
+        let step = 1.2;
+        let here = height(point);
+        let slope = Vec2::new(
+            here - height(point + Vec2::X * step),
+            here - height(point + Vec2::Y * step),
+        ) / step;
+        let facing = slope.extend(1.0).normalize().dot(SUN).max(0.0);
+        let light = 0.35 + 0.95 * facing + 0.12 * (smooth(point * 1.2, 86) - 0.5);
+        under
+            .lerp(under * 0.6, fade(5.0, 0.0, edge))
+            .lerp(self.tint(Drawing::Rocks) * light, fade(1.0, -1.5, edge))
+    }
+
+    fn water(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let edge = self.outside(point, Drawing::Water, 30.0, 27.0, 9.0);
+        if edge > 7.0 {
+            return under;
+        }
+        let bank = under.lerp(self.tint(Drawing::Road) * 0.85, 0.7 * fade(7.0, 0.5, edge));
+        // Deeper far from the land.
+        let land = self
+            .around(point)
+            .filter(|(_, cell)| family(cell.drawing) != Some(Drawing::Water));
+        let land = land
+            .map(|(centre, _)| point.distance(centre))
+            .fold(f32::MAX, f32::min);
+        let deep = fade(48.0, 86.0, land);
+        let waves = smooth(Vec2::new(point.x / 9.0, point.y / 2.6), 87) - 0.5;
+        let glints = fade(0.72, 0.9, smooth(Vec2::new(point.x / 6.0, point.y / 1.7), 88));
+        let light = 1.18 - 0.38 * deep + 0.12 * waves;
+        let mut color = self.tint(Drawing::Water) * light + Vec3::splat(0.09 * glints);
+        // Fords: the bottom shows, with stones.
+        let shallow = self
+            .around(point)
+            .filter(|(_, cell)| cell.drawing == Some(Drawing::Ford))
+            .map(|(centre, _)| fade(38.0, 20.0, point.distance(centre)))
+            .fold(0.0, f32::max);
+        if shallow > 0.0 {
+            let stones = fade(0.62, 0.7, smooth(point / 3.2, 89));
+            let bottom = self.tint(Drawing::Ford) * (0.95 + 0.3 * stones + 0.1 * waves);
+            color = color.lerp(bottom, 0.85 * shallow);
+        }
+        bank.lerp(color, fade(0.8, -0.8, edge))
+    }
+
+    /// The stones of a bridge, over the road that it carries.
+    fn deck(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let Some(cell) = self.cells.get(&hex_at(point)) else {
+            return under;
+        };
+        if cell.drawing != Some(Drawing::Bridge) {
+            return under;
+        }
+        let far = cell.road.iter().map(|[from, to]| to_segment(point, *from, *to));
+        let far = far.fold(f32::MAX, f32::min);
+        if far > 14.0 {
+            return under;
+        }
+        let stone = self.tint(Drawing::Bridge) * (0.9 + 0.25 * smooth(point / 2.4, 90));
+        // The parapets stand out, and throw a shadow on the water.
+        let wall = fade(1.9, 1.3, (far - 9.5).abs());
+        under
+            .lerp(Vec3::splat(0.08), 0.45 * fade(14.0, 11.0, far))
+            .lerp(stone, fade(9.6, 9.0, far))
+            .lerp(stone * 1.4, wall)
     }
 
     fn wheat(&self, point: Vec2, under: Vec3) -> Vec3 {
@@ -385,7 +505,7 @@ fn roads(hex: Hex, map: &Map, terrains: &BTreeMap<String, Terrain>) -> Vec<Hex> 
     hex.neighbours()
         .filter(|other| {
             map.terrain(*other)
-                .is_some_and(|key| terrains[key].drawing == Some(Drawing::Road))
+                .is_some_and(|key| is_road(terrains[key].drawing))
         })
         .collect()
 }
@@ -459,6 +579,13 @@ mod tests {
         assert_eq!(joined("H5"), ["H4", "H6"]);
         assert_eq!(joined("G6"), ["F6", "H6"]);
         assert_eq!(joined("A6"), ["B6"]);
+    }
+
+    #[test]
+    fn drawings_are_in_order() {
+        for (rank, drawing) in DRAWINGS.into_iter().enumerate() {
+            assert_eq!(drawing as usize, rank);
+        }
     }
 
     #[test]

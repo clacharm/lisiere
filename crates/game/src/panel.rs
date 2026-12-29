@@ -122,6 +122,10 @@ pub fn follow(
 }
 
 fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
+    if game.battle.units.is_empty() {
+        body.spawn(pen.plain(texts::MAP_ALONE, 15.0, INK));
+        return;
+    }
     let own = Some(game.battle.teams[game.viewer]);
     let objectives = game.battle.objectives.iter();
     let held = objectives.filter(|(_, holder)| *holder == own).count();

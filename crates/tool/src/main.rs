@@ -1,10 +1,15 @@
-use std::path::PathBuf;
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use lisiere_rules::battle::{Battle, Refusal, choose};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{GameData, Scenario};
+use lisiere_rules::data::{GameData, Scenario, Text};
+use lisiere_rules::generator::{self, Kind, Recipe};
+use lisiere_rules::hex::Hex;
+use lisiere_rules::map::{Map, parse_position};
 use lisiere_rules::turn::Phase;
 
 /// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
@@ -39,12 +44,129 @@ enum Command {
         #[arg(long, default_value = "data")]
         data: PathBuf,
     },
+    /// Fabrique une carte, ou refait une partie d'une carte
+    Generer(Order),
     /// Vérifie les cartes, les unités et les scénarios
     Verifier {
         /// Dossier des fichiers du jeu
         #[arg(default_value = "data")]
         dossier: PathBuf,
     },
+}
+
+/// What to make, and how.
+#[derive(Debug, clap::Args)]
+struct Order {
+    /// Nom du fichier de la carte, sans « .toml »
+    carte: String,
+    /// Paysage : plaine, foret, riviere, cote, montagne, desert ou ville
+    #[arg(long = "type", default_value_t)]
+    kind: Kind,
+    /// Colonnes
+    #[arg(long, default_value_t = 34)]
+    largeur: usize,
+    /// Lignes
+    #[arg(long, default_value_t = 22)]
+    hauteur: usize,
+    /// Une autre graine donne une autre carte
+    #[arg(long, default_value_t = 1)]
+    graine: u64,
+    /// Part de bois, sur 100 (par défaut, celle du type ; de même pour les suivantes)
+    #[arg(long)]
+    bois: Option<u8>,
+    /// Part de champs
+    #[arg(long)]
+    champs: Option<u8>,
+    /// Part de maisons
+    #[arg(long)]
+    maisons: Option<u8>,
+    /// Part de rochers
+    #[arg(long)]
+    rochers: Option<u8>,
+    /// Part de sable
+    #[arg(long)]
+    sable: Option<u8>,
+    /// Part de mer, le long d'un côté
+    #[arg(long)]
+    mer: Option<u8>,
+    /// Une rivière traverse la carte, ou non
+    #[arg(long)]
+    riviere: Option<bool>,
+    /// Nombre de routes
+    #[arg(long)]
+    routes: Option<u8>,
+    /// Refait seulement une partie d'une carte existante, d'un coin à l'autre : « D3:K9 »
+    #[arg(long)]
+    refaire: Option<String>,
+    /// Remplace le fichier s'il existe
+    #[arg(long)]
+    remplacer: bool,
+    /// Dossier des fichiers du jeu
+    #[arg(long, default_value = "data")]
+    data: PathBuf,
+}
+
+/// Makes a map and writes its file. What to tell the user, or what went wrong.
+fn make(data: &GameData, order: &Order) -> Result<String, String> {
+    let name = &order.carte;
+    let simple =
+        |letter: char| letter.is_ascii_lowercase() || letter.is_ascii_digit() || "_-".contains(letter);
+    if name.is_empty() || !name.chars().all(simple) {
+        return Err("nom de carte : lettres minuscules sans accent, chiffres, « - » et « _ »".into());
+    }
+    let mut recipe = Recipe::new(order.kind, order.largeur, order.hauteur, order.graine);
+    for (share, wanted) in [
+        (&mut recipe.woods, order.bois),
+        (&mut recipe.fields, order.champs),
+        (&mut recipe.houses, order.maisons),
+        (&mut recipe.rocks, order.rochers),
+        (&mut recipe.sand, order.sable),
+        (&mut recipe.sea, order.mer),
+        (&mut recipe.roads, order.routes),
+    ] {
+        *share = wanted.unwrap_or(*share);
+    }
+    recipe.river = order.riviere.unwrap_or(recipe.river);
+    let path = order.data.join("maps").join(format!("{name}.toml"));
+    let map = if let Some(area) = &order.refaire {
+        let map = data
+            .maps
+            .get(name)
+            .ok_or_else(|| format!("carte « {name} » inconnue"))?;
+        generator::redraw(map, &rectangle(map, area)?, &recipe, &data.terrains)
+    } else {
+        // Drawing again a part of a map is meant to change its file.
+        if path.exists() && !order.remplacer {
+            return Err(format!("{} existe déjà : ajouter --remplacer", path.display()));
+        }
+        let name = Text {
+            fr: name.clone(),
+            en: None,
+        };
+        generator::generate(name, &recipe, &data.terrains)
+    };
+    let map = map.map_err(|trouble| trouble.to_string())?;
+    write(&path, &map.to_file(&data.terrains))?;
+    let (width, height) = map.size();
+    Ok(format!("{} : {width} × {height} hexagones.", path.display()))
+}
+
+/// The hexagons between two corners, such as `D3:K9`.
+fn rectangle(map: &Map, area: &str) -> Result<HashSet<Hex>, String> {
+    let corners = area.split_once(':').and_then(|(one, other)| {
+        let grid = |text| parse_position(text).map(|hex| (hex.q, hex.r + hex.q / 2));
+        Some((grid(one)?, grid(other)?))
+    });
+    let (one, other) = corners.ok_or_else(|| format!("zone « {area} » mal écrite : attendu D3:K9"))?;
+    let between = |value: i16, one: i16, other: i16| (one.min(other)..=one.max(other)).contains(&value);
+    let hexes = map.hexes().map(|(hex, _)| hex);
+    Ok(hexes
+        .filter(|hex| between(hex.q, one.0, other.0) && between(hex.r + hex.q / 2, one.1, other.1))
+        .collect())
+}
+
+fn write(path: &Path, text: &str) -> Result<(), String> {
+    fs::write(path, text).map_err(|error| format!("{} : {error}", path.display()))
 }
 
 fn main() -> ExitCode {
@@ -70,6 +192,18 @@ fn main() -> ExitCode {
                 return ExitCode::FAILURE;
             }
         },
+        Command::Generer(order) => {
+            let made = GameData::load(&order.data)
+                .map_err(|problems| problems.iter().map(|problem| format!("{problem}\n")).collect())
+                .and_then(|data| make(&data, &order));
+            match made {
+                Ok(done) => println!("{done}"),
+                Err(problem) => {
+                    eprintln!("{problem}");
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
         Command::Verifier { dossier } => match GameData::load(&dossier) {
             Ok(data) => println!(
                 "Fichiers corrects : {} nations, {} terrains, {} unités, {} carte(s), {} scénario(s).",

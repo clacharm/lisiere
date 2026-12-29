@@ -93,6 +93,16 @@ pub enum Drawing {
     Wheat,
     /// A house seen from above.
     House,
+    /// A river, or the sea.
+    Water,
+    /// A road over the water.
+    Bridge,
+    /// Shallow water.
+    Ford,
+    /// Bare rocks.
+    Rocks,
+    /// Sand.
+    Sand,
 }
 
 /// What covers a hexagon.
@@ -107,7 +117,7 @@ pub struct Terrain {
     pub color: Color,
     /// What is drawn over the grass.
     pub drawing: Option<Drawing>,
-    /// Movement points spent to enter.
+    /// Movement points spent to enter. 0: nobody can, only for water.
     pub movement: u8,
     /// The same for vehicles, 0 where they cannot go. As on foot by default.
     vehicles: Option<u8>,
@@ -535,6 +545,9 @@ impl GameData {
                     match position_on(map, position) {
                         Err(message) => messages.push(format!("{name} : {message}")),
                         Ok(hex) => {
+                            if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) {
+                                messages.push(format!("{name} : {position} est dans l'eau"));
+                            }
                             let vehicle = self.units.get(&placement.unit).is_some_and(Unit::is_vehicle);
                             if vehicle && map.ground(hex).is_some_and(|ground| ground.vehicles.is_none()) {
                                 messages.push(format!("{name} : aucun véhicule ne peut être en {position}"));
@@ -580,7 +593,7 @@ fn check_terrains(terrains: &BTreeMap<String, Terrain>, problems: &mut Problems)
                 format!("{key} : le symbole ne peut pas être un espace"),
             );
         }
-        if terrain.movement == 0 {
+        if terrain.movement == 0 && terrain.drawing != Some(Drawing::Water) {
             problems.add(
                 "terrains.toml",
                 format!("{key} : movement doit valoir au moins 1"),

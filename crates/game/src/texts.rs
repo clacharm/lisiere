@@ -71,6 +71,7 @@ pub const LOST: &str = "Défaite";
 pub const OVER: &str = "La bataille est finie";
 pub const YOU_PLAY: &str = "À vous de jouer";
 pub const COMPUTER_PLAYS: &str = "L'ordinateur joue";
+pub const MAP_ALONE: &str = "Une carte seule, sans bataille.";
 pub const WAIT: &str = "Rien à faire : l'adversaire joue.";
 pub const NOBODY: &str = "Personne. Cliquez sur une unité à pastille verte, ou Tab.";
 pub const NOTHING_NOW: &str = "Rien à faire dans cette phase.";
@@ -386,6 +387,9 @@ pub fn ready(units: usize, phase: Phase) -> String {
 }
 
 pub fn terrain(terrain: &Terrain) -> String {
+    if terrain.movement == 0 {
+        return "Infranchissable, vue libre".into();
+    }
     let cover = match terrain.cover {
         0 => "Aucun abri".into(),
         cover => format!("Abri {cover}"),

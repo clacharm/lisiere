@@ -57,6 +57,12 @@ impl Dice {
         u8::try_from(number).unwrap_or(most)
     }
 
+    /// A number below `count`, each as likely. 0 when there is no choice.
+    pub(crate) fn below(&mut self, count: usize) -> usize {
+        let count = u64::try_from(count.max(1)).unwrap_or(1);
+        usize::try_from(self.throw() % count).unwrap_or(0)
+    }
+
     /// Other dice, which tell nothing about the next throws of these.
     pub(crate) const fn aside(&self) -> Self {
         let mut copy = Self(self.0 ^ 0x5851_f42d_4c95_7f2d);
