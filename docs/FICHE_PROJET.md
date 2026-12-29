@@ -51,7 +51,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : éditeur de scénarios dans la fenêtre (camps, unités, renforts, obstacles, avions, objectifs), allers-retours entre une carte et son scénario, panneaux en images, carte affichée en moins d'une seconde ; souris et clavier essayés seulement par les tests.
 
-**En cours** (à relire) : barges de débarquement, contre-tireur américain et dixième scénario, « La plage aux deux sorties », où l'attaque gagne 65 % de 200 parties entre ordinateurs.
+**Aussi fait** : barges de débarquement, contre-tireur américain et dixième scénario, « La plage aux deux sorties ».
+
+**En cours** (à relire) : navires de guerre, bombardiers sur 2 ou 3 cases, avions visibles à l'écran, et débarquement rendu plus facile après l'essai de Cédric : l'attaque y gagne 95 % de 100 parties entre ordinateurs.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 

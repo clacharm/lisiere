@@ -1,5 +1,6 @@
 //! The texts of the window, apart from the code that shows them.
 
+use bevy::color::Color;
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
 use lisiere_rules::building::{Done, Task};
@@ -40,7 +41,7 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "Appui aérien",
-        "Pendant le tir : V ou le bouton, puis une case que vos hommes voient. L'avion frappe après votre mouvement. Il peut dévier d'une case, et n'épargne pas vos troupes.",
+        "Pendant le tir : V ou le bouton, puis une case que vos hommes voient. Un chasseur mitraille 1 case, un bombardier en touche 2 ou 3 en ligne. Il frappe après votre mouvement, peut dévier d'une case, et n'épargne pas vos troupes.",
     ),
     (
         "Rallier",
@@ -537,18 +538,9 @@ pub fn called(aircraft: &Aircraft, at: Hex) -> News {
     }
 }
 
-/// What an aircraft did, in short: men and vehicles lost on each side.
-pub fn raid(game: &Game, raid: &Raid) -> News {
-    let support = &game.battle.air[raid.support];
+/// Men and vehicles lost to a raid, as far as the player knows: friends, then enemies.
+fn raid_losses(game: &Game, raid: &Raid) -> (u8, u8) {
     let team = game.battle.teams[game.viewer];
-    let own = game.battle.teams[support.side] == team;
-    let name = &game.data.aircraft[&support.aircraft].name.fr;
-    let place = position_name(raid.fell).unwrap_or_default();
-    let what = match (own, raid.fell == raid.aimed) {
-        (true, true) => format!("{name} sur {place}"),
-        (true, false) => format!("{name}, tombé à côté, sur {place}"),
-        (false, _) => format!("Avion ennemi, {name}, sur {place}"),
-    };
     let lost = |friends: bool| -> u8 {
         let hit = raid.impacts.iter().filter(|impact| {
             let there = game.battle.teams[game.battle.units[impact.unit].side] == team;
@@ -557,8 +549,38 @@ pub fn raid(game: &Game, raid: &Raid) -> News {
         });
         hit.map(|impact| impact.losses).sum()
     };
-    let (friends, enemies) = (lost(true), lost(false));
-    let (effect, tone) = match (friends, enemies) {
+    (lost(true), lost(false))
+}
+
+/// The same in a few words, for the board, and their colour behind.
+pub fn toll(game: &Game, raid: &Raid) -> (String, Color) {
+    let (green, red, grey) = (
+        Color::srgb(0.16, 0.42, 0.20),
+        Color::srgb(0.70, 0.16, 0.12),
+        Color::srgb(0.25, 0.24, 0.21),
+    );
+    match raid_losses(game, raid) {
+        (0, 0) if raid.fell.first() == Some(&raid.aimed) => ("Aucun effet visible".into(), grey),
+        (0, 0) => ("Tombé à côté".into(), grey),
+        (0, enemies) => (format!("Ennemi : {}", losses_so_far(enemies)), green),
+        (friends, _) => (format!("Chez vous : {}", losses_so_far(friends)), red),
+    }
+}
+
+/// What an aircraft did, in short: men and vehicles lost on each side.
+pub fn raid(game: &Game, raid: &Raid) -> News {
+    let support = &game.battle.air[raid.support];
+    let team = game.battle.teams[game.viewer];
+    let own = game.battle.teams[support.side] == team;
+    let name = &game.data.aircraft[&support.aircraft].name.fr;
+    let places: Vec<String> = raid.fell.iter().filter_map(|hex| position_name(*hex)).collect();
+    let place = places.join(", ");
+    let what = match (own, raid.fell.first() == Some(&raid.aimed)) {
+        (true, true) => format!("{name} sur {place}"),
+        (true, false) => format!("{name}, tombé à côté, sur {place}"),
+        (false, _) => format!("Avion ennemi, {name}, sur {place}"),
+    };
+    let (effect, tone) = match raid_losses(game, raid) {
         (0, 0) => ("aucun effet visible".into(), Tone::Neutral),
         (0, enemies) => (format!("ennemi : {}", losses_so_far(enemies)), Tone::Good),
         (friends, 0) => (format!("chez vous : {}", losses_so_far(friends)), Tone::Bad),
@@ -871,7 +893,11 @@ pub fn expected_aircraft(aircraft: &Aircraft, turn: u32) -> String {
 }
 
 pub fn drift(aircraft: &Aircraft) -> String {
-    format!("{} % de risque de tomber sur une case voisine", aircraft.drift)
+    let hits = match aircraft.hexes {
+        1 => "Mitraille 1 case".into(),
+        hexes => format!("Bombarde {hexes} cases en ligne"),
+    };
+    format!("{hits}, {} % de risque de tomber à côté", aircraft.drift)
 }
 
 pub const GAME: &str = "Lisière";

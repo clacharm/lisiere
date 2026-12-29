@@ -1,6 +1,6 @@
 # Combat imaginaire de juin 1944 : un débarquement, par vagues. Une unité posée en mer est à bord de la barge de sa case.
 name.fr = "La plage aux deux sorties"
-briefing.fr = "Juin 1944, à l'aube. Les barges approchent d'une plage dominée par une falaise. Deux ravins mènent à l'intérieur : les seuls passages pour les chars. Échouez les barges sur le sable, débarquez, puis renvoyez-les au large pour faire place aux vagues suivantes : des hommes et du matériel arrivent tous les deux ou trois tours. Prenez le carrefour de la sortie ouest, puis le village."
+briefing.fr = "Juin 1944, à l'aube. Les barges approchent d'une plage dominée par une falaise. Deux ravins mènent à l'intérieur : les seuls passages pour les chars. Échouez les barges sur le sable, débarquez, puis renvoyez-les au large pour faire place aux vagues suivantes : des hommes et du matériel arrivent tous les deux ou trois tours. Vos navires, au large, tirent là où un de vos hommes voit l'ennemi ; chasseurs et bombardiers répondent à votre appel. Prenez le carrefour de la sortie ouest, puis le village."
 map = "beach"
 turns = 16
 attacker = 1
@@ -10,8 +10,14 @@ name.fr = "Vagues d'assaut"
 nation = "usa"
 team = 1
 control = "human"
-air = [{ aircraft = "thunderbolt", count = 2, turn = 2 }]
+air = [
+  { aircraft = "thunderbolt", count = 2, turn = 1 },
+  { aircraft = "havoc", count = 2, turn = 2 },
+]
 units = [
+  # Au large : ils tirent là où un homme voit l'ennemi.
+  { unit = "us_destroyer", at = ["D2", "S3"] },
+  { unit = "us_cruiser", at = ["P1"] },
   # Première vague : l'infanterie et les sapeurs, avec les premiers chars.
   { unit = "us_barge", at = ["F4", "H4", "J4", "L4", "X3", "Z3"] },
   { unit = "us_engineers", at = ["J4", "Z3"] },
@@ -66,6 +72,15 @@ units = [
   { unit = "german_sniper", at = ["M14"] },
   { unit = "german_late_assault", at = ["R19"] },
   { unit = "german_late_machine_gun", at = ["Q19"] },
+  # La garnison de la falaise.
+  { unit = "german_late_assault", at = ["H12", "X12"] },
+  { unit = "german_late_support", at = ["Y14"] },
+  { unit = "german_late_machine_gun", at = ["S11"] },
+  { unit = "german_late_assault", at = ["M12", "R19"] },
+  { unit = "german_mortar", at = ["Z17"] },
+  { unit = "german_late_antitank_gun", at = ["Z15"] },
+  { unit = "german_late_machine_gun", at = ["I13"] },
+  { unit = "german_late_support", at = ["M12"] },
   # La réserve monte de l'intérieur.
   { unit = "german_late_assault", at = ["R26", "R26", "AH17"], turn = 4 },
   { unit = "german_halftrack", at = ["R26"], turn = 7 },

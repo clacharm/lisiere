@@ -182,6 +182,22 @@ const TANK_BARGE: [Limb; 9] = [
     (0.0, 0.4, 14.6, 0.4, 0.35),
 ];
 
+/// A warship from the side: hull, turrets and their guns, bridge, funnel, mast.
+const SHIP: [Limb; 12] = [
+    (-12.6, 3.6, 12.0, 3.6, 1.5),
+    (-13.4, 5.4, 14.6, 5.8, 1.0),
+    (6.6, 7.4, 8.4, 7.4, 1.4),
+    (8.4, 7.8, 13.0, 9.0, 0.5),
+    (-9.4, 7.4, -7.6, 7.4, 1.4),
+    (-9.4, 7.8, -13.8, 9.0, 0.5),
+    (1.6, 7.6, 1.6, 12.4, 1.9),
+    (-3.6, 7.4, -3.9, 12.0, 1.3),
+    (1.4, 12.4, 1.2, 18.6, 0.4),
+    (-0.8, 16.0, 3.2, 16.0, 0.35),
+    (-15.0, 1.0, -5.0, 1.0, 0.35),
+    (0.0, 1.0, 14.6, 1.0, 0.35),
+];
+
 /// A mine detector: its handle and its plate on the ground. Goes with a man looking down.
 const DETECTOR: [Limb; 2] = [(3.4, 9.4, 11.0, 1.2, 0.55), (9.0, 0.8, 13.4, 0.8, 0.8)];
 
@@ -275,6 +291,7 @@ pub fn soldiers(point: Vec2, figures: Figures) -> f32 {
         Figures::HalfTrack => figure(&HALF_TRACK, 0.0, -8.0, 1.5),
         Figures::Barge => figure(&BARGE, 0.0, -8.0, 1.45),
         Figures::TankBarge => figure(&TANK_BARGE, 0.0, -8.0, 1.45),
+        Figures::Ship => figure(&SHIP, 0.0, -9.0, 1.4),
         Figures::Engineers => figure(&RUNNING, -12.5, -8.0, 1.12)
             .min(figure(&WATCHING, 5.0, -8.0, 1.3))
             .min(figure(&DETECTOR, 5.0, -8.0, 1.3)),
@@ -378,6 +395,7 @@ mod tests {
             Figures::HalfTrack,
             Figures::Barge,
             Figures::TankBarge,
+            Figures::Ship,
             Figures::Engineers,
         ] {
             for step in -320..=320i16 {

@@ -570,6 +570,7 @@ impl Battle {
                         side,
                         turn: air.turn,
                         sent: None,
+                        toward: 0,
                         gone: false,
                     };
                     std::iter::repeat_n(support, usize::from(air.count))
@@ -764,7 +765,12 @@ impl Battle {
         let boats = units.iter().filter(|unit| self.is_boat(data, **unit)).count();
         match boats {
             0 => ground.cost(self.with_vehicle(data, units)),
-            _ if boats == units.len() => ground.sail(),
+            _ if boats == units.len() => {
+                let lands = units
+                    .iter()
+                    .all(|unit| data.units[&self.units[*unit].kind].carries > 0);
+                ground.sail(lands)
+            }
             _ => None,
         }
     }
@@ -1033,6 +1039,7 @@ impl Battle {
             }
             Order::Strike { support, at } => {
                 self.can_call(data, *support, *at)?;
+                self.air[*support].toward = self.heading(*support, *at);
                 self.air[*support].sent = Some(*at);
                 Event::Called {
                     support: *support,
