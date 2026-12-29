@@ -244,6 +244,11 @@ impl Store {
         Some(folder.join(format!("{name}.toml")))
     }
 
+    /// The file of a map of the player.
+    pub fn map_file(&self, key: &str) -> Option<PathBuf> {
+        self.own(MAPS, key)
+    }
+
     /// Puts a map of the player among those of the game. Those of the game are already there.
     pub fn bring_map(&self, data: &mut GameData, key: &str) -> Result<(), String> {
         if let Some(path) = self.own(MAPS, key) {

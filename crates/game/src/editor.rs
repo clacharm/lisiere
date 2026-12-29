@@ -1,24 +1,28 @@
 //! The map editor: draws terrains and heights with the mouse, makes whole maps, or makes a part of
 //! one again. Every change is written at once in the folder of the player.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
-use bevy::ui_widgets::{Activate, observe};
+use bevy::ui_widgets::{
+    Activate, Slider, SliderOrientation, SliderRange, SliderStep, SliderThumb, SliderValue, TrackClick,
+    ValueChange, observe,
+};
 use lisiere_rules::battle::Battle;
-use lisiere_rules::data::Text as Words;
-use lisiere_rules::generator::{self, Kind, Recipe};
+use lisiere_rules::data::{Drawing, Landscape, Terrain, Text as Words};
+use lisiere_rules::generator::{self, Kind, LARGEST_SHARE, Recipe};
 use lisiere_rules::hex::Hex;
-use lisiere_rules::map::{HIGHEST, Map};
+use lisiere_rules::map::{HIGHEST, Map, parse_position};
 
+use crate::draft::Draft;
 use crate::layout::{centre, hex_at, outline};
 use crate::menu::{Menu, Request, said, seed};
 use crate::play::{News, Tone};
-use crate::store::{OWN, Store};
-use crate::ui::{FADED, INK, Opened, Pen, column, row, sheet, spread};
+use crate::store::{OWN, Store, own_key};
+use crate::ui::{EARTH, FADED, INK, LINE, Opened, Pen, RED, TAKEN, column, grid, row, sheet, spread};
 use crate::view::Pointed;
 use crate::{Editing, Game, board, ground, texts};
 
@@ -33,8 +37,13 @@ const SIZES: [(usize, usize); 2] = [(10, 60), (10, 40)];
 /// Longest name of a map, or of a scenario.
 pub const NAME: usize = 40;
 /// Most roads and largest share offered here.
-const ROADS: u8 = 6;
-const SHARE: u8 = 90;
+const ROADS: usize = 6;
+const SHARE: usize = 90;
+/// Width of the pictures of the tools, in pixels, and what they show of the board.
+const SAMPLE: f32 = 160.0;
+const SEEN: Vec2 = Vec2::new(132.0, 78.0);
+/// Width of the handle of a slider.
+const HANDLE: f32 = 10.0;
 
 /// What the panel offers.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -70,6 +79,15 @@ pub enum Dial {
 
 impl Dial {
     const SIZE: [Self; 2] = [Self::Width, Self::Height];
+    /// Those that share the map between them.
+    const SHARES: [Self; 6] = [
+        Self::Woods,
+        Self::Fields,
+        Self::Houses,
+        Self::Rocks,
+        Self::Sand,
+        Self::Sea,
+    ];
     const CONTENT: [Self; 8] = [
         Self::Woods,
         Self::Fields,
@@ -96,32 +114,56 @@ impl Dial {
         }
     }
 
-    fn step(self, recipe: &mut Recipe, more: bool) {
-        let size = |value: &mut usize, (least, most): (usize, usize)| {
-            let next = if more { *value + 2 } else { value.saturating_sub(2) };
-            *value = next.clamp(least, most);
-        };
-        let share = |value: &mut u8, step: u8, most: u8| {
-            // On round numbers.
-            let next = if more {
-                (*value / step + 1) * step
-            } else {
-                value.div_ceil(step).saturating_sub(1) * step
-            };
-            *value = next.min(most);
-        };
+    /// The least, the most, and the step between two values.
+    const fn range(self) -> (usize, usize, usize) {
         match self {
-            Self::Width => size(&mut recipe.width, SIZES[0]),
-            Self::Height => size(&mut recipe.height, SIZES[1]),
-            Self::Woods => share(&mut recipe.woods, 5, SHARE),
-            Self::Fields => share(&mut recipe.fields, 5, SHARE),
-            Self::Houses => share(&mut recipe.houses, 5, SHARE),
-            Self::Rocks => share(&mut recipe.rocks, 5, SHARE),
-            Self::Sand => share(&mut recipe.sand, 5, SHARE),
-            Self::Sea => share(&mut recipe.sea, 5, SHARE),
-            Self::Hills => share(&mut recipe.hills, 5, SHARE),
-            Self::Roads => share(&mut recipe.roads, 1, ROADS),
+            Self::Width => (SIZES[0].0, SIZES[0].1, 2),
+            Self::Height => (SIZES[1].0, SIZES[1].1, 2),
+            Self::Roads => (0, ROADS, 1),
+            _ => (0, SHARE, 5),
         }
+    }
+
+    /// Sets the nearest possible value.
+    fn set(self, recipe: &mut Recipe, value: f32) {
+        let (least, most, step) = self.range();
+        let value = (value / step as f32).round().max(0.0) as usize * step;
+        self.put(recipe, value.clamp(least, most));
+    }
+
+    fn put(self, recipe: &mut Recipe, value: usize) {
+        let share = u8::try_from(value).unwrap_or(u8::MAX);
+        match self {
+            Self::Width => recipe.width = value,
+            Self::Height => recipe.height = value,
+            Self::Woods => recipe.woods = share,
+            Self::Fields => recipe.fields = share,
+            Self::Houses => recipe.houses = share,
+            Self::Rocks => recipe.rocks = share,
+            Self::Sand => recipe.sand = share,
+            Self::Sea => recipe.sea = share,
+            Self::Hills => recipe.hills = share,
+            Self::Roads => recipe.roads = share,
+        }
+    }
+
+    /// Takes from the largest other shares what is too much for a single map.
+    fn make_room(self, recipe: &mut Recipe) {
+        let total: usize = Self::SHARES.iter().map(|dial| dial.value(recipe)).sum();
+        for _ in LARGEST_SHARE as usize..total {
+            let others = Self::SHARES.into_iter().filter(|dial| *dial != self);
+            let Some(largest) = others.max_by_key(|dial| dial.value(recipe)) else {
+                return;
+            };
+            let less = largest.value(recipe).saturating_sub(1);
+            largest.put(recipe, less);
+        }
+    }
+
+    /// Where a value stands between the least and the most, in percent.
+    fn place(self, value: usize) -> f32 {
+        let (least, most, _) = self.range();
+        100.0 * value.saturating_sub(least) as f32 / (most - least) as f32
     }
 }
 
@@ -130,6 +172,8 @@ impl Dial {
 pub struct Editor {
     pub tab: Tab,
     pub brush: Brush,
+    /// Only the terrains found there are offered, or all of them.
+    pub landscape: Option<Landscape>,
     /// Whether the brush also covers the hexagons around.
     pub wide: bool,
     pub kind: Kind,
@@ -144,6 +188,10 @@ pub struct Editor {
     file: Option<PathBuf>,
     /// Whether the player has drawn on it: another whole map then goes into another file.
     drawn: bool,
+    /// The recipe has changed: the map follows once the mouse is released.
+    changed: bool,
+    /// The slider that the player has just moved.
+    moved: Option<Dial>,
     /// Something is not written yet.
     unsaved: bool,
     /// The last hexagon of the stroke under way.
@@ -159,6 +207,7 @@ impl Default for Editor {
         Self {
             tab: Tab::Draw,
             brush: Brush::Height(1),
+            landscape: None,
             wide: false,
             kind,
             recipe: Recipe::new(kind, 30, 20, 1),
@@ -167,6 +216,8 @@ impl Default for Editor {
             past: Vec::new(),
             file: None,
             drawn: false,
+            changed: false,
+            moved: None,
             unsaved: false,
             stroke: None,
             erasing: false,
@@ -239,6 +290,11 @@ impl Editor {
         self.past.push(map.clone());
     }
 
+    /// The key of the map among those of the player, once it has been written.
+    fn key(&self) -> Option<String> {
+        self.file.as_deref().map(own_key)
+    }
+
     /// Whether this file is the one being edited.
     pub fn holds(&self, path: &Path) -> bool {
         self.file.as_deref() == Some(path)
@@ -256,9 +312,20 @@ impl Editor {
         }
     }
 
-    /// Makes a whole map. What the player has drawn stays in its own file.
+    /// Gives the map the name that has been typed.
+    fn name(&mut self, game: &mut Game) {
+        let name = self.naming.take().unwrap_or_default().trim().to_owned();
+        if !name.is_empty() && name != game.map().name.fr {
+            self.unsaved = true;
+            game.scenario.name.fr.clone_from(&name);
+            if let Some(map) = game.data.maps.get_mut(KEY) {
+                map.name.fr = name;
+            }
+        }
+    }
+
+    /// Makes a whole map with the present recipe. What the player has drawn stays in its own file.
     fn make(&mut self, game: &mut Game, store: &Store) {
-        self.recipe.seed = seed();
         let mut name = game.map().name.clone();
         if self.drawn {
             name.fr = store.new_map_name(&game.data, texts::MY_MAP);
@@ -296,20 +363,23 @@ impl Editor {
     }
 
     /// Writes the map if it has changed.
-    fn write(&mut self, game: &mut Game, store: &Store) {
-        if !self.unsaved {
-            return;
+    fn write(&mut self, game: &mut Game, store: &Store) -> bool {
+        if !std::mem::take(&mut self.unsaved) {
+            return self.file.is_some();
         }
-        self.unsaved = false;
         if store.0.is_none() {
             tell(game, texts::NOT_KEPT.into(), false);
-            return;
+            return false;
         }
         let text = game.map().to_file(&game.data.terrains);
         match store.keep_map(self.file.as_deref(), &text) {
             Ok(path) => self.file = Some(path),
-            Err(error) => tell(game, texts::failed(&error), false),
+            Err(error) => {
+                tell(game, texts::failed(&error), false);
+                return false;
+            }
         }
+        true
     }
 }
 
@@ -415,17 +485,7 @@ pub fn type_name(
             return;
         };
         match write(name, key, NAME) {
-            Typed::Kept => {
-                let name = name.trim().to_owned();
-                editor.naming = None;
-                if !name.is_empty() && name != game.map().name.fr {
-                    editor.unsaved = true;
-                    game.scenario.name.fr.clone_from(&name);
-                    if let Some(map) = game.data.maps.get_mut(KEY) {
-                        map.name.fr = name;
-                    }
-                }
-            }
+            Typed::Kept => editor.name(&mut game),
             Typed::Dropped => editor.naming = None,
             Typed::Going => {}
         }
@@ -545,10 +605,138 @@ pub fn draw(
     }
 }
 
+/// Makes the map follow the recipe, once the mouse is released: a slider must not be built again
+/// in the hand of the player. A drawing is only replaced when the player asks with the button.
+pub fn follow_recipe(
+    buttons: Res<ButtonInput<MouseButton>>,
+    mut editor: ResMut<Editor>,
+    mut game: ResMut<Game>,
+    store: Res<Store>,
+) {
+    if !editor.changed || buttons.pressed(MouseButton::Left) {
+        return;
+    }
+    editor.changed = false;
+    if let Some(dial) = editor.moved.take() {
+        dial.make_room(&mut editor.recipe);
+    }
+    if editor.tab == Tab::Make && !editor.drawn {
+        editor.make(&mut game, &store);
+    }
+}
+
 /// Writes the changes, once the mouse is released.
-pub fn save(mut editor: ResMut<Editor>, mut game: ResMut<Game>, store: Res<Store>) {
-    if editor.unsaved && editor.stroke.is_none() {
-        editor.write(&mut game, &store);
+pub fn save(mut editor: ResMut<Editor>, mut draft: ResMut<Draft>, mut game: ResMut<Game>, store: Res<Store>) {
+    if !editor.unsaved || editor.stroke.is_some() || !editor.write(&mut game, &store) {
+        return;
+    }
+    // The map may have gone to another file: the scenario that waits goes with it.
+    if let Some(key) = editor.key()
+        && draft.parked().is_some_and(|scenario| scenario.map != key)
+    {
+        draft.follow_map(&mut game, &store, &key);
+    }
+}
+
+/// Goes from the map to its scenario, or from the scenario to its map. Both are written first, and
+/// both keep their tools and the changes that can be taken back.
+///
+/// # Errors
+/// What to tell the player, who then stays there.
+pub fn swap(editor: &mut Editor, draft: &mut Draft, game: &mut Game, store: &Store) -> Result<(), String> {
+    game.news.clear();
+    // What went wrong has already been told.
+    let told = |game: &mut Game| {
+        let news = game.news.pop();
+        Err(news.map_or_else(String::new, |news| news.effect))
+    };
+    if game.editing == Some(Editing::Map) {
+        editor.name(game);
+        (editor.stroke, editor.changed) = (None, false);
+        // Even if an earlier attempt has failed: the scenario reads the file.
+        editor.unsaved = true;
+        let written = editor.write(game, store);
+        let Some(key) = editor.key().filter(|_| written) else {
+            return told(game);
+        };
+        if draft.parked().is_some() {
+            draft.unpark(game, store, &key)?;
+            return Ok(());
+        }
+        let mut made = store.scenarios().into_iter();
+        let made = made.find(|(_, scenario)| scenario.as_ref().is_ok_and(|scenario| scenario.map == key));
+        let source = made.map_or(crate::draft::Source::On(key), |(own, _)| {
+            crate::draft::Source::Own(own)
+        });
+        return draft.open(game, store, &source);
+    }
+    if !draft.park(game, store) {
+        return told(game);
+    }
+    let map = game.scenario.map.clone();
+    if editor.key().as_ref() == Some(&map) {
+        let map = game.map().clone();
+        show(game, map);
+        return Ok(());
+    }
+    let own = store.map_file(&map);
+    let copied = own.is_none();
+    let opened = editor.open(game, store, &own.map_or(Source::Game(map), Source::File));
+    if opened.is_err() {
+        draft.part();
+        return opened;
+    }
+    if copied && let Some(key) = editor.key() {
+        draft.follow_map(game, store, &key);
+        if game.news.is_empty() {
+            let effect = texts::copied(&game.map().name.fr);
+            tell(game, effect, true);
+        }
+    }
+    Ok(())
+}
+
+/// Writes the map and its scenario when the player asks, each in its own file, with the text being
+/// typed, and says so.
+pub fn save_now(
+    _: On<Activate>,
+    mut editor: ResMut<Editor>,
+    mut draft: ResMut<Draft>,
+    mut game: ResMut<Game>,
+    store: Res<Store>,
+) {
+    game.news.clear();
+    let (map, scenario) = match game.editing {
+        Some(Editing::Map) => {
+            editor.name(&mut game);
+            editor.unsaved = true;
+            if editor.write(&mut game, &store)
+                && let Some(key) = editor.key()
+            {
+                draft.follow_map(&mut game, &store, &key);
+            }
+            let scenario = draft.parked().map(|scenario| scenario.name.fr.clone());
+            (Some(game.map().name.fr.clone()), scenario)
+        }
+        Some(Editing::Scenario) => {
+            draft.keep(&mut game, &store);
+            let mut map = None;
+            // Those of the game are never written.
+            if let Some(file) = store.map_file(&game.scenario.map) {
+                let text = game.map().to_file(&game.data.terrains);
+                if let Err(error) = store.keep_map(Some(&file), &text) {
+                    tell(&mut game, texts::failed(&error), false);
+                }
+                map = Some(game.map().name.fr.clone());
+            }
+            (map, Some(game.scenario.name.fr.clone()))
+        }
+        None => return,
+    };
+    // Anything said meanwhile is a trouble.
+    if game.news.is_empty() {
+        let effect = texts::saved(map.as_deref(), scenario.as_deref());
+        tell(&mut game, effect, true);
     }
 }
 
@@ -575,7 +763,12 @@ pub fn wrapped() -> Node {
 }
 
 /// Fills the card of the editor.
-pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, editor: &Editor) {
+pub fn tools(
+    body: &mut ChildSpawnerCommands,
+    pen: &Pen,
+    game: &Game,
+    (editor, samples): (&Editor, &Samples),
+) {
     let (width, height) = game.map().size();
     if let Some(name) = &editor.naming {
         body.spawn(pen.bold(format!("{name}_"), 15.0, INK));
@@ -605,28 +798,41 @@ pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, editor: &E
             }
         });
     });
-    body.spawn(row(5.0)).with_children(|line| {
+    body.spawn(grid(3)).with_children(|line| {
         for (tab, text) in [
             (Tab::Draw, texts::DRAW),
             (Tab::Make, texts::MAKE),
             (Tab::Again, texts::AGAIN),
         ] {
             line.spawn((
-                pen.button(text, editor.tab == tab),
+                pen.segment(text, editor.tab == tab),
                 tool(move |editor| editor.tab = tab),
             ));
         }
     });
+    // Said here: below, it would be out of the window.
+    if editor.tab != Tab::Draw {
+        for news in game.news.iter().filter(|news| news.tone == Tone::Bad) {
+            body.spawn(pen.bold(news.effect.clone(), 13.0, RED));
+        }
+    }
     match editor.tab {
-        Tab::Draw => brushes(body, pen, game, editor),
+        Tab::Draw => brushes(body, pen, game, (editor, samples)),
         Tab::Make => {
             body.spawn((
-                pen.choice(texts::MAKE_MAP),
+                pen.choice(if editor.drawn {
+                    texts::MAKE_MAP
+                } else {
+                    texts::MAKE_ANOTHER
+                }),
                 observe(
                     |_: On<Activate>,
                      mut game: ResMut<Game>,
                      mut editor: ResMut<Editor>,
-                     store: Res<Store>| editor.make(&mut game, &store),
+                     store: Res<Store>| {
+                        editor.recipe.seed = seed();
+                        editor.make(&mut game, &store);
+                    },
                 ),
             ));
             body.spawn(pen.plain(
@@ -638,20 +844,11 @@ pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, editor: &E
                 12.0,
                 FADED,
             ));
-            for dial in Dial::SIZE {
-                knob(body, pen, editor, dial);
-            }
-            recipe(body, pen, editor);
+            recipe(body, pen, (editor, samples));
         }
         Tab::Again => {
             body.spawn(pen.plain(texts::CHOOSE_AREA, 12.0, FADED));
-            body.spawn(spread()).with_children(|line| {
-                widths(line, pen, editor);
-                line.spawn((
-                    pen.button(texts::NO_AREA, false),
-                    tool(|editor| editor.area.clear()),
-                ));
-            });
+            widths(body, pen, editor);
             if editor.area.is_empty() {
                 body.spawn(pen.plain(texts::EMPTY_AREA, 13.0, FADED));
             } else {
@@ -663,108 +860,373 @@ pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, editor: &E
                         },
                     ),
                 ));
+                body.spawn((
+                    pen.segment(texts::NO_AREA, false),
+                    tool(|editor| editor.area.clear()),
+                ));
             }
-            recipe(body, pen, editor);
+            recipe(body, pen, (editor, samples));
         }
     }
 }
 
-fn brushes(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, editor: &Editor) {
-    body.spawn(pen.plain(texts::TERRAIN, 12.0, FADED));
-    body.spawn(wrapped()).with_children(|line| {
-        for (key, terrain) in &game.data.terrains {
-            let brush = Brush::Terrain(key.clone());
+/// The small pictures of the tools, painted like the map. Empty until an editor opens.
+#[derive(Debug, Default, Resource)]
+pub struct Samples {
+    terrains: HashMap<String, Handle<Image>>,
+    landscapes: Vec<(Kind, Handle<Image>)>,
+}
+
+/// A map to show a terrain in the middle: alone, crossed by it, or covered with it.
+fn specimen(game: &Game, terrain: &Terrain) -> Option<Map> {
+    let symbol = |drawing: Option<Drawing>| {
+        let mut terrains = game.data.terrains.values();
+        terrains
+            .find(|terrain| terrain.drawing == drawing)
+            .map(|terrain| terrain.symbol)
+    };
+    let around = match terrain.drawing {
+        Some(Drawing::Road | Drawing::House) => symbol(None)?,
+        Some(Drawing::Bridge | Drawing::Ford) => symbol(Some(Drawing::Water))?,
+        _ => terrain.symbol,
+    };
+    let alone = terrain.drawing == Some(Drawing::House);
+    let row = |row: usize| -> String {
+        let here = |column| column == 2 && (row == 2 || !alone);
+        (0..5)
+            .map(|column| if here(column) { terrain.symbol } else { around })
+            .collect()
+    };
+    let rows: Vec<String> = (0..5).map(row).collect();
+    // The symbols are single letters, and never quotes: the maps of the game are written so.
+    let file = format!("name.fr = \"\"\ngrid = '''\n{}\n'''\n", rows.join("\n"));
+    game.data.read_map(&file).ok()
+}
+
+/// Paints the pictures of the tools, the first time that an editor opens.
+pub fn paint_samples(
+    mut samples: ResMut<Samples>,
+    mut images: ResMut<Assets<Image>>,
+    (game, mut editor): (Res<Game>, ResMut<Editor>),
+) {
+    if !samples.landscapes.is_empty() {
+        return;
+    }
+    let terrains = &game.data.terrains;
+    let mut add = |map: &Map, place: Rect| {
+        let picture = ground::sample(map, terrains, place, SAMPLE);
+        images.add(board::image(picture.width, picture.height, picture.pixels))
+    };
+    for (key, terrain) in terrains {
+        if let (Some(map), Some(middle)) = (specimen(&game, terrain), parse_position("C3")) {
+            let place = Rect::from_center_size(centre(middle), SEEN);
+            samples.terrains.insert(key.clone(), add(&map, place));
+        }
+    }
+    for kind in Kind::ALL {
+        let name = Words {
+            fr: String::new(),
+            en: None,
+        };
+        let recipe = Recipe::new(kind, 16, 12, 3);
+        if let (Ok(map), Some(middle)) = (generator::generate(name, &recipe, terrains), parse_position("I6"))
+        {
+            let place = Rect::from_center_size(centre(middle), SEEN * 7.0);
+            samples.landscapes.push((kind, add(&map, place)));
+        }
+    }
+    // The tools may already be shown without them.
+    editor.set_changed();
+}
+
+/// A picture that fills the width of its tile.
+fn illustration(image: Handle<Image>) -> impl Bundle {
+    (
+        ImageNode::new(image),
+        Node {
+            width: percent(100),
+            aspect_ratio: Some(SEEN.x / SEEN.y),
+            border_radius: BorderRadius::all(px(3)),
+            ..default()
+        },
+    )
+}
+
+fn brushes(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, (editor, samples): (&Editor, &Samples)) {
+    body.spawn(pen.heading(texts::TERRAIN));
+    body.spawn(grid(3)).with_children(|line| {
+        for landscape in [None].into_iter().chain(Landscape::ALL.map(Some)) {
+            let text = landscape.map_or(texts::EVERY_TERRAIN, texts::country);
             line.spawn((
-                pen.button(&terrain.name.fr, editor.brush == brush),
-                tool(move |editor| editor.brush = brush.clone()),
+                pen.segment(text, editor.landscape == landscape),
+                tool(move |editor| editor.landscape = landscape),
             ));
         }
     });
-    body.spawn(pen.plain(texts::HEIGHT, 12.0, FADED));
-    body.spawn(wrapped()).with_children(|line| {
+    let offered = |terrain: &Terrain| {
+        editor
+            .landscape
+            .is_none_or(|landscape| terrain.belongs(landscape))
+    };
+    body.spawn(grid(4)).with_children(|line| {
+        for (key, terrain) in game.data.terrains.iter().filter(|(_, terrain)| offered(terrain)) {
+            let brush = Brush::Terrain(key.clone());
+            let image = samples.terrains.get(key).cloned();
+            line.spawn((
+                Pen::tile(editor.brush == brush),
+                tool(move |editor| editor.brush = brush.clone()),
+            ))
+            .with_children(|tile| {
+                if let Some(image) = image {
+                    tile.spawn(illustration(image));
+                }
+                tile.spawn(pen.caption(&terrain.name.fr));
+            });
+        }
+    });
+    body.spawn(pen.heading(texts::HEIGHT));
+    body.spawn(grid(4)).with_children(|line| {
         for level in 0..=HIGHEST {
             let brush = Brush::Height(level);
             line.spawn((
-                pen.button(&texts::metres(level), editor.brush == brush),
+                Pen::tile(editor.brush == brush),
                 tool(move |editor| editor.brush = brush.clone()),
-            ));
+            ))
+            .with_children(|tile| {
+                // The ground, as high as the level.
+                tile.spawn((
+                    Node {
+                        width: percent(100),
+                        height: px(22),
+                        align_items: AlignItems::FlexEnd,
+                        ..default()
+                    },
+                    children![(
+                        Node {
+                            width: percent(100),
+                            height: px(3.0 + 6.0 * f32::from(level)),
+                            border_radius: BorderRadius::all(px(2)),
+                            ..default()
+                        },
+                        BackgroundColor(EARTH),
+                    )],
+                ));
+                tile.spawn(pen.caption(&texts::metres(level)));
+            });
         }
     });
-    body.spawn(pen.plain(texts::BRUSH, 12.0, FADED));
-    body.spawn(row(5.0))
-        .with_children(|line| widths(line, pen, editor));
+    widths(body, pen, editor);
 }
 
-fn widths(line: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor) {
-    line.spawn(row(5.0)).with_children(|line| {
-        for (wide, text) in [(false, texts::NARROW), (true, texts::WIDE)] {
-            line.spawn((
-                pen.button(text, editor.wide == wide),
-                tool(move |editor| editor.wide = wide),
-            ));
-        }
+fn widths(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor) {
+    body.spawn(spread()).with_children(|line| {
+        line.spawn(pen.heading(texts::BRUSH));
+        line.spawn(Node {
+            width: px(170),
+            ..grid(2)
+        })
+        .with_children(|line| {
+            for (wide, text) in [(false, texts::NARROW), (true, texts::WIDE)] {
+                line.spawn((
+                    pen.segment(text, editor.wide == wide),
+                    tool(move |editor| editor.wide = wide),
+                ));
+            }
+        });
     });
 }
 
-/// The kind of landscape, then what it holds.
-fn recipe(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor) {
-    body.spawn(wrapped()).with_children(|line| {
+/// The kind of landscape, then its size and what it holds.
+fn recipe(body: &mut ChildSpawnerCommands, pen: &Pen, (editor, samples): (&Editor, &Samples)) {
+    body.spawn(pen.heading(texts::LANDSCAPE));
+    body.spawn(grid(4)).with_children(|line| {
         for kind in Kind::ALL {
+            let mut landscapes = samples.landscapes.iter();
+            let image = landscapes.find(|(other, _)| *other == kind);
+            let image = image.map(|(_, image)| image.clone());
             line.spawn((
-                pen.button(texts::landscape(kind), editor.kind == kind),
+                Pen::tile(editor.kind == kind),
                 tool(move |editor| {
                     let Recipe { width, height, .. } = editor.recipe;
                     editor.kind = kind;
-                    editor.recipe = Recipe::new(kind, width, height, 1);
+                    let seed = editor.recipe.seed;
+                    editor.recipe = Recipe::new(kind, width, height, seed);
+                    editor.changed = true;
                 }),
-            ));
+            ))
+            .with_children(|tile| {
+                if let Some(image) = image {
+                    tile.spawn(illustration(image));
+                }
+                tile.spawn(pen.caption(texts::landscape(kind)));
+            });
         }
     });
+    if editor.tab == Tab::Make {
+        body.spawn(pen.heading(texts::SIZE));
+        for dial in Dial::SIZE {
+            slider(body, pen, editor, dial);
+        }
+    }
+    body.spawn(pen.heading(texts::CONTENT));
     for dial in Dial::CONTENT {
-        knob(body, pen, editor, dial);
+        // Roads that enter the area go on: their number is not a choice there.
+        if dial != Dial::Roads || editor.tab == Tab::Make {
+            slider(body, pen, editor, dial);
+        }
     }
     if editor.tab == Tab::Make {
         body.spawn(spread()).with_children(|line| {
             line.spawn(pen.plain(texts::RIVER, 13.0, INK));
-            let text = if editor.recipe.river {
-                texts::YES
-            } else {
-                texts::NO
-            };
-            line.spawn((
-                pen.button(text, editor.recipe.river),
-                tool(|editor| editor.recipe.river = !editor.recipe.river),
-            ));
+            line.spawn(Node {
+                width: px(110),
+                ..grid(2)
+            })
+            .with_children(|line| {
+                for (river, text) in [(false, texts::NO), (true, texts::YES)] {
+                    line.spawn((
+                        pen.segment(text, editor.recipe.river == river),
+                        tool(move |editor| {
+                            editor.recipe.river = river;
+                            editor.changed = true;
+                        }),
+                    ));
+                }
+            });
         });
     }
 }
 
-/// A number with a button on each side.
-fn knob(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor, dial: Dial) {
-    // Roads that enter the area go on: their number is not a choice there.
-    if dial == Dial::Roads && editor.tab == Tab::Again {
-        return;
+/// The value written beside a slider.
+#[derive(Debug, Component)]
+struct Reading(Dial);
+
+/// The part of a slider before its handle.
+#[derive(Debug, Component)]
+struct Filled;
+
+type Handles<'w, 's> = Query<'w, 's, (&'static mut Node, Has<Filled>), Or<(With<Filled>, With<SliderThumb>)>>;
+
+/// Moves a slider with the mouse. Only what it shows changes: building the tools again would take
+/// it out of the hand of the player.
+fn slide(
+    dial: Dial,
+    change: On<ValueChange<f32>>,
+    mut commands: Commands,
+    mut editor: ResMut<Editor>,
+    children: Query<&Children>,
+    mut handles: Handles,
+    mut readings: Query<(&Reading, &mut Text)>,
+) {
+    let editor = editor.bypass_change_detection();
+    dial.set(&mut editor.recipe, change.value);
+    (editor.changed, editor.moved) = (true, Some(dial));
+    let value = dial.value(&editor.recipe);
+    commands.entity(change.source).insert(SliderValue(value as f32));
+    for part in children.iter_descendants(change.source) {
+        if let Ok((mut node, filled)) = handles.get_mut(part) {
+            let place = percent(dial.place(value));
+            if filled {
+                node.width = place;
+            } else {
+                node.left = place;
+            }
+        }
     }
-    body.spawn(spread()).with_children(|line| {
-        line.spawn(pen.plain(texts::dial(dial), 13.0, INK));
-        line.spawn(row(6.0)).with_children(|line| {
-            line.spawn((
-                pen.button("−", false),
-                tool(move |editor| dial.step(&mut editor.recipe, false)),
-            ));
-            line.spawn((
-                Node {
-                    width: px(38),
-                    justify_content: JustifyContent::Center,
-                    ..default()
+    for (_, mut text) in readings.iter_mut().filter(|(reading, _)| reading.0 == dial) {
+        text.0 = texts::dialled(dial, value);
+    }
+}
+
+/// A number to choose with a handle, or with a click on its line.
+fn slider(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor, dial: Dial) {
+    let value = dial.value(&editor.recipe);
+    let (least, most, step) = dial.range();
+    let place = percent(dial.place(value));
+    let bar = |width| Node {
+        position_type: PositionType::Absolute,
+        left: px(0),
+        width,
+        top: px(6),
+        height: px(4),
+        border_radius: BorderRadius::all(px(2)),
+        ..default()
+    };
+    body.spawn(row(8.0)).with_children(|line| {
+        line.spawn((
+            Node {
+                width: px(62),
+                flex_shrink: 0.0,
+                ..default()
+            },
+            children![pen.plain(texts::dial(dial), 13.0, INK)],
+        ));
+        line.spawn((
+            Slider {
+                track_click: TrackClick::Snap,
+                orientation: SliderOrientation::Horizontal,
+            },
+            SliderValue(value as f32),
+            SliderRange::new(least as f32, most as f32),
+            SliderStep(step as f32),
+            Node {
+                flex_grow: 1.0,
+                height: px(16),
+                ..default()
+            },
+            observe(
+                move |change: On<ValueChange<f32>>,
+                      commands: Commands,
+                      editor: ResMut<Editor>,
+                      children: Query<&Children>,
+                      handles: Handles,
+                      readings: Query<(&Reading, &mut Text)>| {
+                    slide(dial, change, commands, editor, children, handles, readings);
                 },
-                children![pen.bold(texts::dialled(dial, dial.value(&editor.recipe)), 13.0, INK)],
-            ));
-            line.spawn((
-                pen.button("+", false),
-                tool(move |editor| dial.step(&mut editor.recipe, true)),
-            ));
+            ),
+        ))
+        .with_children(|track| {
+            track.spawn((bar(percent(100)), BackgroundColor(LINE), Pickable::IGNORE));
+            // As wide as the way of the handle.
+            track
+                .spawn((
+                    Node {
+                        position_type: PositionType::Absolute,
+                        left: px(0),
+                        right: px(HANDLE),
+                        top: px(0),
+                        bottom: px(0),
+                        ..default()
+                    },
+                    Pickable::IGNORE,
+                ))
+                .with_children(|way| {
+                    way.spawn((bar(place), BackgroundColor(EARTH), Filled, Pickable::IGNORE));
+                    way.spawn((
+                        SliderThumb,
+                        Node {
+                            position_type: PositionType::Absolute,
+                            left: place,
+                            width: px(HANDLE),
+                            height: px(16),
+                            border: UiRect::all(px(1)),
+                            border_radius: BorderRadius::all(px(4)),
+                            ..default()
+                        },
+                        BackgroundColor(TAKEN),
+                        BorderColor::all(INK),
+                    ));
+                });
         });
+        line.spawn((
+            Node {
+                width: px(38),
+                flex_shrink: 0.0,
+                justify_content: JustifyContent::FlexEnd,
+                ..default()
+            },
+            children![(pen.bold(texts::dialled(dial, value), 13.0, INK), Reading(dial))],
+        ));
     });
 }
 
@@ -823,7 +1285,6 @@ mod tests {
     use crate::store::tests::empty;
     use crate::{menu, view};
     use lisiere_rules::data::GameData;
-    use lisiere_rules::map::parse_position;
 
     fn at(position: &str) -> Hex {
         parse_position(position).expect(position)
@@ -854,8 +1315,7 @@ mod tests {
                 (
                     type_name,
                     menu::serve,
-                    draw.run_if(editing),
-                    save.run_if(editing),
+                    (draw, follow_recipe, save).chain().run_if(editing),
                     menu::keep,
                 )
                     .chain(),
@@ -1048,12 +1508,179 @@ mod tests {
 
     #[test]
     fn dials_stay_on_round_numbers() {
-        let mut recipe = Recipe::new(Kind::Plain, 59, 20, 1);
-        Dial::Width.step(&mut recipe, true);
-        Dial::Woods.step(&mut recipe, true);
-        Dial::Fields.step(&mut recipe, false);
-        Dial::Rocks.step(&mut recipe, false);
-        assert_eq!((recipe.width, recipe.woods), (60, 15));
-        assert_eq!((recipe.fields, recipe.rocks), (20, 0));
+        let mut recipe = Recipe::new(Kind::Plain, 20, 20, 1);
+        for (dial, asked, expected) in [
+            (Dial::Width, 60.9, 60),
+            (Dial::Width, 24.8, 24),
+            (Dial::Height, 0.0, 10),
+            (Dial::Woods, 13.0, 15),
+            (Dial::Sea, 500.0, 90),
+            (Dial::Rocks, -3.0, 0),
+            (Dial::Roads, 2.4, 2),
+        ] {
+            dial.set(&mut recipe, asked);
+            assert_eq!(dial.value(&recipe), expected, "{dial:?}");
+        }
+        assert_eq!((Dial::Width.place(10), Dial::Width.place(60)), (0.0, 100.0));
+    }
+
+    #[test]
+    fn a_slider_moves_without_being_built_again() {
+        let mut app = app("slider");
+        let pen_fonts = crate::Fonts {
+            title: Handle::default(),
+            bold: Handle::default(),
+            medium: Handle::default(),
+        };
+        app.world_mut().commands().spawn_empty().with_children(|body| {
+            slider(body, &Pen(&pen_fonts), &Editor::default(), Dial::Woods);
+        });
+        app.update();
+        app.world_mut().clear_trackers();
+        let mut sliders = app.world_mut().query_filtered::<Entity, With<Slider>>();
+        let source = sliders.single(app.world()).expect("one slider");
+        app.world_mut().trigger(ValueChange {
+            source,
+            value: 43.0_f32,
+            is_final: false,
+        });
+        app.update();
+        assert_eq!(app.world().resource::<Editor>().recipe.woods, 45);
+        assert_eq!(app.world().get::<SliderValue>(source), Some(&SliderValue(45.0)));
+        let mut texts = app.world_mut().query_filtered::<&Text, With<Reading>>();
+        assert_eq!(texts.single(app.world()).expect("a value").0, "45 %");
+        let mut handles = app.world_mut().query_filtered::<&Node, With<SliderThumb>>();
+        assert_eq!(handles.single(app.world()).expect("a handle").left, percent(50));
+        assert!(!app.world().resource_ref::<Editor>().is_changed());
+    }
+
+    #[test]
+    fn the_button_saves_the_map_with_the_name_being_typed() {
+        let mut app = app("button");
+        let button = app.world_mut().spawn(observe(save_now)).id();
+        asks(&mut app, Request::Edit(Source::New));
+        change(&mut app, |editor, _, _| editor.naming = Some("Le gué".into()));
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert_eq!(files(&app)[0].1.name.fr, "Le gué");
+        let news = &app.world().resource::<Game>().news;
+        assert!(news[0].tone == Tone::Good && news[0].effect.contains("Le gué"));
+        // Without a folder, it must not claim to have saved.
+        app.insert_resource(Store(None));
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert!(app.world().resource::<Game>().news[0].tone == Tone::Bad);
+    }
+
+    #[test]
+    fn nothing_is_lost_between_the_map_and_its_scenario() {
+        let mut app = app("swap");
+        let button = app.world_mut().spawn(observe(save_now)).id();
+        let past = |app: &App| app.world().resource::<Editor>().past.len();
+        let scenario = |app: &App| app.world().resource::<Game>().scenario.clone();
+        asks(&mut app, Request::Edit(Source::New));
+        change(&mut app, |editor, _, _| {
+            (editor.tab, editor.brush) = (Tab::Draw, Brush::Height(3))
+        });
+        stroke(&mut app, &["C3"]);
+        assert_eq!(past(&app), 1);
+        asks(&mut app, Request::Swap);
+        let game = app.world().resource::<Game>();
+        assert_eq!(game.editing, Some(Editing::Scenario));
+        assert!(game.scenario.map.starts_with(OWN));
+        app.world_mut().resource_scope(|_, mut game: Mut<Game>| {
+            game.scenario.toggle_objective("Le bois", "C3");
+            game.scenario.turns = 7;
+        });
+        asks(&mut app, Request::Swap);
+        assert_eq!(app.world().resource::<Game>().editing, Some(Editing::Map));
+        assert_eq!(past(&app), 1, "the changes can still be taken back");
+        assert_eq!(files(&app).len(), 1, "the same map");
+        // The objective is now under water.
+        change(&mut app, |editor, _, _| {
+            editor.brush = Brush::Terrain("water".into())
+        });
+        stroke(&mut app, &["C3"]);
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert!(app.world().resource::<Game>().news[0].tone == Tone::Good);
+        let store = app.world().resource::<Store>();
+        assert_eq!(store.scenarios().len(), 1);
+        assert_eq!(
+            store.scenarios()[0].1.as_ref().map(|written| written.turns),
+            Ok(7)
+        );
+        asks(&mut app, Request::Swap);
+        let back = scenario(&app);
+        assert_eq!((back.turns, back.objectives.len()), (7, 1));
+        assert_ne!(back.objectives[0].at, "C3", "on the shore");
+        assert!(
+            app.world().resource::<Game>().news[0].tone == Tone::Bad,
+            "it says so"
+        );
+        assert_eq!(map(&app).terrain(at("C3")), Some("water"));
+    }
+
+    #[test]
+    fn the_map_of_the_game_is_copied_for_its_scenario() {
+        let mut app = app("swap-copy");
+        asks(
+            &mut app,
+            Request::Draft(crate::draft::Source::Game("farm".into())),
+        );
+        let before = app.world().resource::<Game>().scenario.clone();
+        assert!(!before.map.starts_with(OWN));
+        asks(&mut app, Request::Swap);
+        assert_eq!(files(&app).len(), 1);
+        asks(&mut app, Request::Swap);
+        let mut after = app.world().resource::<Game>().scenario.clone();
+        assert!(after.map.starts_with(OWN));
+        after.map.clone_from(&before.map);
+        assert_eq!(after, before);
+        // Without a folder, the player stays where the work is.
+        app.insert_resource(Store(None));
+        app.world_mut().resource_mut::<Game>().scenario.turns = 3;
+        asks(&mut app, Request::Swap);
+        assert_eq!(app.world().resource::<Game>().scenario.turns, 3);
+    }
+
+    #[test]
+    fn the_map_follows_the_recipe_but_never_replaces_a_drawing() {
+        let mut app = app("follow");
+        asks(&mut app, Request::Edit(Source::New));
+        let sand = |app: &App| map(app).hexes().filter(|(_, key)| *key == "sand").count();
+        assert_eq!(sand(&app), 0);
+        change(&mut app, |editor, _, _| {
+            editor.recipe = Recipe::new(Kind::Desert, 20, 20, 5);
+            editor.changed = true;
+        });
+        assert!(sand(&app) > 200);
+        // More woods than there is room for: the sand gives way.
+        change(&mut app, |editor, _, _| {
+            Dial::Woods.set(&mut editor.recipe, 60.0);
+            (editor.changed, editor.moved) = (true, Some(Dial::Woods));
+        });
+        let woods = map(&app).hexes().filter(|(_, key)| *key == "wood").count();
+        assert_eq!(woods, 240, "60 % of 400");
+        assert!(app.world().resource::<Game>().news.is_empty());
+        change(&mut app, |editor, _, _| editor.drawn = true);
+        let before = map(&app).clone();
+        change(&mut app, |editor, _, _| {
+            editor.recipe = Recipe::new(Kind::Town, 20, 20, 5);
+            editor.changed = true;
+        });
+        assert!(same(map(&app), &before));
+        assert_eq!(files(&app).len(), 1);
+    }
+
+    #[test]
+    fn every_tool_has_its_picture() {
+        let mut app = app("samples");
+        app.init_resource::<Samples>().add_systems(Update, paint_samples);
+        app.update();
+        let samples = app.world().resource::<Samples>();
+        let game = app.world().resource::<Game>();
+        assert_eq!(samples.terrains.len(), game.data.terrains.len());
+        assert_eq!(samples.landscapes.len(), Kind::ALL.len());
     }
 }

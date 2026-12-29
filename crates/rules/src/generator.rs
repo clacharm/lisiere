@@ -17,7 +17,7 @@ const SIZES: std::ops::RangeInclusive<usize> = 8..=200;
 /// River hexagons for each ford.
 const FORD_EVERY: usize = 16;
 /// What all the shares together can take, in percent: roads need room.
-const LARGEST_SHARE: u32 = 94;
+pub const LARGEST_SHARE: u32 = 94;
 /// From this share of houses, they form a town with its streets.
 const TOWN: u8 = 15;
 /// Hexagons from one street to the next.

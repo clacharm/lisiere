@@ -17,7 +17,7 @@ use crate::editor::{NAME, Typed, line, of_the_game, wrapped, write};
 use crate::menu::{Menu, Request, ask, said};
 use crate::play::{News, Tone};
 use crate::store::{OWN, Store, own_key};
-use crate::ui::{FADED, INK, Opened, Pen, RED, row, sheet, spread};
+use crate::ui::{FADED, INK, Opened, Pen, RED, column, grid, row, sheet, spread};
 use crate::view::Pointed;
 use crate::{Editing, Game, texts};
 
@@ -119,6 +119,8 @@ pub struct Draft {
     pub side: usize,
     /// The turn when the units put down arrive. Only those of this turn are shown.
     pub turn: u32,
+    /// Whether the units are listed with their turns, instead of being put down.
+    pub listing: bool,
     /// The key of the unit to put down, or none to take some away.
     pub unit: Option<String>,
     /// The obstacle to lay, or none to take some away.
@@ -131,6 +133,8 @@ pub struct Draft {
     key: Option<String>,
     /// Something is not written yet.
     unsaved: bool,
+    /// The scenario, while its map is being edited.
+    parked: Option<Scenario>,
     stroke: Option<Stroke>,
 }
 
@@ -140,12 +144,14 @@ impl Default for Draft {
             tab: Tab::default(),
             side: 0,
             turn: 1,
+            listing: false,
             unit: None,
             work: Some(Obstacle::Wire),
             typing: None,
             past: Vec::new(),
             key: None,
             unsaved: false,
+            parked: None,
             stroke: None,
         }
     }
@@ -203,6 +209,20 @@ impl Draft {
             return Err(game.data.scenario_problems(&scenario).join("\n"));
         }
         *self = fresh;
+        self.enter(game, scenario);
+        self.write(game, store);
+        Ok(())
+    }
+
+    /// Shows a scenario in the place of the battle or of the map editor.
+    fn enter(&mut self, game: &mut Game, mut scenario: Scenario) {
+        // Its map may have changed since.
+        let before = scenario.clone();
+        let (moved, lost) = game.data.refit(&mut scenario);
+        if moved + lost > 0 {
+            self.remember(before);
+            self.unsaved = true;
+        }
         game.scenario = scenario;
         game.key.clear();
         game.stage = None;
@@ -210,10 +230,68 @@ impl Draft {
         game.editing = Some(Editing::Scenario);
         game.playing = true;
         game.number += 1;
-        self.unit = first_unit(game, 0);
+        if self.unit.is_none() {
+            self.unit = first_unit(game, self.side);
+        }
         self.show(game);
-        self.write(game, store);
+        if moved + lost > 0 {
+            tell(game, texts::refitted(moved, lost));
+        }
+    }
+
+    /// Leaves the scenario for its map, without losing anything. Whether it is written.
+    pub fn park(&mut self, game: &mut Game, store: &Store) -> bool {
+        self.typed(game);
+        self.stroke = None;
+        self.unsaved = true;
+        let written = self.write(game, store);
+        if written {
+            self.parked = Some(game.scenario.clone());
+        }
+        written
+    }
+
+    /// The scenario that waits while its map is edited.
+    pub const fn parked(&self) -> Option<&Scenario> {
+        self.parked.as_ref()
+    }
+
+    /// Forgets that a scenario waits: its file stays.
+    pub fn part(&mut self) {
+        self.parked = None;
+    }
+
+    /// Comes back from the map with this key.
+    ///
+    /// # Errors
+    /// What to tell the player. The scenario still waits.
+    pub fn unpark(&mut self, game: &mut Game, store: &Store, map: &str) -> Result<(), String> {
+        store.bring_map(&mut game.data, map)?;
+        if let Some(mut scenario) = self.parked.take() {
+            self.unsaved |= scenario.map != map;
+            scenario.map = map.into();
+            self.enter(game, scenario);
+        }
         Ok(())
+    }
+
+    /// Writes the scenario that waits, on the map with this key. Whether that is done.
+    pub fn follow_map(&mut self, game: &mut Game, store: &Store, map: &str) -> bool {
+        let Some(mut scenario) = self.parked.take() else {
+            return true;
+        };
+        scenario.map = map.into();
+        let written = self.write_down(&scenario, game, store);
+        self.parked = Some(scenario);
+        written
+    }
+
+    /// Keeps the scenario as it was before a change.
+    fn remember(&mut self, before: Scenario) {
+        if self.past.len() == UNDONE {
+            self.past.remove(0);
+        }
+        self.past.push(before);
     }
 
     /// Whether this scenario is the one being edited.
@@ -259,10 +337,7 @@ impl Draft {
         let before = std::mem::replace(&mut game.scenario, next);
         // A whole stroke is taken back at once.
         if !kept {
-            if self.past.len() == UNDONE {
-                self.past.remove(0);
-            }
-            self.past.push(before);
+            self.remember(before);
             if let Some(stroke) = &mut self.stroke {
                 stroke.kept = true;
             }
@@ -287,13 +362,34 @@ impl Draft {
         }
     }
 
+    /// Makes a group of units arrive one turn later, or sooner, and shows its new turn.
+    fn delay(&mut self, game: &mut Game, side: usize, rank: usize, later: bool) {
+        self.attempt(game, |next| {
+            let turns = next.turns.max(1);
+            if let Some(placement) = next.sides[side].units.get_mut(rank) {
+                placement.turn = stepped(placement.turn, later, turns);
+            }
+        });
+        if let Some(placement) = game.scenario.sides[side].units.get(rank)
+            && placement.turn != self.turn
+        {
+            self.turn = placement.turn;
+            let news = std::mem::take(&mut game.news);
+            self.show(game);
+            game.news = news;
+        }
+    }
+
     pub const fn can_undo(&self) -> bool {
         !self.past.is_empty()
     }
 
     /// Takes the last change back.
     fn undo(&mut self, game: &mut Game) {
-        if let Some(scenario) = self.past.pop() {
+        if let Some(mut scenario) = self.past.pop() {
+            // The map may have changed since: it is not taken back.
+            scenario.map.clone_from(&game.scenario.map);
+            game.data.refit(&mut scenario);
             game.scenario = scenario;
             self.typing = None;
             self.unsaved = true;
@@ -301,24 +397,55 @@ impl Draft {
         }
     }
 
-    /// Writes the scenario if it has changed.
-    fn write(&mut self, game: &mut Game, store: &Store) {
-        if !self.unsaved {
+    /// Puts the text that has been typed in its place.
+    fn typed(&mut self, game: &mut Game) {
+        let Some((field, text)) = self.typing.take() else {
             return;
+        };
+        let text = text.trim().to_owned();
+        if !text.is_empty() || field == Field::Briefing {
+            self.edit(game, |next| {
+                if let Some(place) = field.of(next) {
+                    *place = text;
+                }
+            });
         }
-        self.unsaved = false;
+    }
+
+    /// Writes the scenario because the player asks, with the text being typed.
+    pub fn keep(&mut self, game: &mut Game, store: &Store) {
+        self.typed(game);
+        self.unsaved = true;
+        self.write(game, store);
+    }
+
+    /// Writes this scenario in the file of the present one. Whether that is done.
+    fn write_down(&mut self, scenario: &Scenario, game: &mut Game, store: &Store) -> bool {
         if store.0.is_none() {
             tell(game, texts::SCENARIO_NOT_KEPT.into());
-            return;
+            return false;
         }
-        let kept = game.scenario.to_file().and_then(|text| {
+        let kept = scenario.to_file().and_then(|text| {
             let key = store.keep_scenario(self.key.as_deref(), &text);
             key.map_err(|error| error.to_string())
         });
         match kept {
             Ok(key) => self.key = Some(key),
-            Err(why) => tell(game, texts::failed(&why)),
+            Err(why) => {
+                tell(game, texts::failed(&why));
+                return false;
+            }
         }
+        true
+    }
+
+    /// Writes the scenario if it has changed. Whether its file is up to date.
+    fn write(&mut self, game: &mut Game, store: &Store) -> bool {
+        if !std::mem::take(&mut self.unsaved) {
+            return self.key.is_some();
+        }
+        let scenario = game.scenario.clone();
+        self.write_down(&scenario, game, store)
     }
 
     /// Does what the mouse asks on the hexagons it has just crossed.
@@ -415,17 +542,7 @@ pub fn type_text(
         match write(text, key, field.longest()) {
             Typed::Going => {}
             Typed::Dropped => draft.typing = None,
-            Typed::Kept => {
-                let (field, text) = (*field, text.trim().to_owned());
-                draft.typing = None;
-                if !text.is_empty() || field == Field::Briefing {
-                    draft.edit(&mut game, |next| {
-                        if let Some(place) = field.of(next) {
-                            *place = text;
-                        }
-                    });
-                }
-            }
+            Typed::Kept => draft.typed(&mut game),
         }
     }
 }
@@ -734,6 +851,18 @@ fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
 fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
     let side = &game.scenario.sides[draft.side];
     which_side(body, pen, game, draft);
+    body.spawn(grid(2)).with_children(|line| {
+        for (listing, text) in [(false, texts::PUT), (true, texts::ARRIVALS)] {
+            line.spawn((
+                pen.segment(text, draft.listing == listing),
+                tool(move |draft, _| draft.listing = listing),
+            ));
+        }
+    });
+    if draft.listing {
+        arrivals(body, pen, game, draft);
+        return;
+    }
     knob(body, pen, (texts::ARRIVAL, draft.turn), |draft, game, more| {
         draft.turn = stepped(draft.turn, more, game.scenario.turns.max(1));
         draft.show(game);
@@ -769,6 +898,41 @@ fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
             ));
         }
     });
+}
+
+/// Every group of units of the side, by turn, each with its own turn to set.
+fn arrivals(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
+    let side = draft.side;
+    let mut entries: Vec<_> = game.scenario.sides[side].units.iter().enumerate().collect();
+    entries.sort_by_key(|(_, placement)| placement.turn);
+    let help = if entries.is_empty() {
+        texts::NOBODY_YET
+    } else {
+        texts::ARRIVALS_HELP
+    };
+    body.spawn(pen.plain(help, 12.0, FADED));
+    for (rank, placement) in entries {
+        let Some(unit) = game.data.units.get(&placement.unit) else {
+            continue;
+        };
+        let (key, turn) = (placement.unit.clone(), placement.turn);
+        body.spawn(column(1.0)).with_children(|entry| {
+            entry.spawn(row(0.0)).with_children(|line| {
+                line.spawn((
+                    pen.button(&texts::entry(&unit.name.fr, &placement.at), draft.turn == turn),
+                    tool(move |draft, game| {
+                        draft.turn = turn;
+                        draft.unit = Some(key.clone());
+                        draft.show(game);
+                    }),
+                ));
+            });
+            let places = placement.at.join(", ");
+            knob(entry, pen, (&places, turn), move |draft, game, more| {
+                draft.delay(game, side, rank, more);
+            });
+        });
+    }
 }
 
 fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
@@ -968,6 +1132,21 @@ mod tests {
     }
 
     #[test]
+    fn the_button_saves_the_scenario_with_the_text_being_typed() {
+        let mut app = app("button");
+        let button = app.world_mut().spawn(observe(editor::save_now)).id();
+        asks(&mut app, Request::Draft(Source::Game("farm".into())));
+        change(&mut app, |draft, _| {
+            draft.typing = Some((Field::Name, "Le gué".into()))
+        });
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert_eq!(files(&app).len(), 1);
+        assert_eq!(game(&app).scenario.name.fr, "Le gué");
+        assert!(game(&app).news[0].tone == Tone::Good);
+    }
+
+    #[test]
     fn a_scenario_is_made_from_nothing_then_played_and_found_again() {
         let mut app = app("made");
         // On a map of the player.
@@ -1091,6 +1270,23 @@ mod tests {
         assert_eq!(laid(&app), 4);
         change(&mut app, Draft::undo);
         assert_eq!(laid(&app), 0);
+    }
+
+    #[test]
+    fn a_group_arrives_later() {
+        let mut app = app("later");
+        asks(&mut app, Request::Draft(Source::Game("farm".into())));
+        let group = game(&app).scenario.sides[1].units[1].clone();
+        change(&mut app, |draft, game| draft.delay(game, 1, 1, false));
+        assert_eq!(
+            game(&app).scenario.sides[1].units[1],
+            group,
+            "never before turn 1"
+        );
+        change(&mut app, |draft, game| draft.delay(game, 1, 1, true));
+        assert_eq!(files(&app)[0].1.sides[1].units[1].turn, 2);
+        assert_eq!(app.world().resource::<Draft>().turn, 2);
+        assert_eq!(counters(&mut app), group.at.len(), "only that group");
     }
 
     #[test]

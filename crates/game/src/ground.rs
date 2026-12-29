@@ -2,19 +2,24 @@
 //!
 //! Everything is computed here, nothing comes from an existing picture.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::f32::consts::FRAC_PI_3;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use bevy::math::{Rect, Vec2, Vec3};
 use lisiere_rules::data::{Drawing, Terrain};
 use lisiere_rules::hex::Hex;
-use lisiere_rules::map::Map;
+use lisiere_rules::map::{Map, to_grid};
 
 use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at};
 use crate::noise::{cloudy, fade, hash, smooth, to_segment};
 
 /// Pixels per unit of the board, on maps of an ordinary size.
 const DETAIL: f32 = 2.5;
+/// The same, for the picture shown while the fine one is being painted.
+const COARSE: f32 = 0.8;
+/// For the pictures that nothing stops.
+static GO_ON: AtomicBool = AtomicBool::new(false);
 /// Largest side of the picture: what every graphics card accepts.
 const LARGEST: f32 = 8000.0;
 /// Threads painting at the same time.
@@ -48,6 +53,10 @@ const fn family(drawing: Option<Drawing>) -> Option<Drawing> {
         Some(Drawing::Bridge | Drawing::Ford) => Some(Drawing::Water),
         other => other,
     }
+}
+
+const fn bit(drawing: Drawing) -> u16 {
+    1 << drawing as u16
 }
 
 const fn is_road(drawing: Option<Drawing>) -> bool {
@@ -84,11 +93,22 @@ struct Cell {
     level: f32,
     /// Pieces of road.
     road: Vec<[Vec2; 2]>,
+    /// Families of drawings up to two hexagons away, one bit each: the others have no effect here,
+    /// and need no computing.
+    near: u16,
+    /// Whether the ground is flat up to two hexagons away.
+    flat: bool,
 }
 
 struct Painter {
-    cells: HashMap<Hex, Cell>,
-    crowns: HashMap<(i32, i32), Crown>,
+    /// Row by row, as in [`Map::hexes`]. They are looked up many times for each pixel.
+    cells: Vec<Cell>,
+    /// Columns and rows.
+    size: (usize, usize),
+    /// Row by row, in squares of the side of [`TREE_SPACING`].
+    crowns: Vec<Option<Crown>>,
+    /// The first square, and how many there are in each row.
+    wood: ((i32, i32), usize),
     grass: Vec3,
     /// Whether there are heights to draw.
     hilly: bool,
@@ -96,28 +116,67 @@ struct Painter {
     colors: [Vec3; DRAWINGS.len()],
 }
 
-/// Paints a whole map.
-pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
-    paint_around(map, terrains, None)
+/// Paints a whole map coarsely, to show something at once.
+pub fn sketch(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
+    let place = extent(map, |_| true);
+    render(
+        map,
+        terrains,
+        place,
+        sharpest(place).min(COARSE),
+        |_| true,
+        &GO_ON,
+    )
+}
+
+/// Paints a whole map, unless `stop` becomes true meanwhile: the picture is then unfinished.
+pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>, stop: &AtomicBool) -> Picture {
+    let place = extent(map, |_| true);
+    render(map, terrains, place, sharpest(place), |_| true, stop)
+}
+
+/// What these hexagons cover.
+fn extent(map: &Map, near: impl Fn(Hex) -> bool) -> Rect {
+    let hexes = map.hexes().map(|(hex, _)| hex).filter(|hex| near(*hex));
+    hexes.fold(Rect::EMPTY, |place, hex| {
+        place.union(Rect::from_center_half_size(
+            centre(hex),
+            Vec2::new(RADIUS, INNER_RADIUS),
+        ))
+    })
+}
+
+fn sharpest(place: Rect) -> f32 {
+    DETAIL.min(LARGEST / place.size().max_element())
 }
 
 /// Paints a map, or only a hexagon and its neighbours, exactly as the whole map would show them.
 pub fn paint_around(map: &Map, terrains: &BTreeMap<String, Terrain>, only: Option<Hex>) -> Picture {
     let near = |hex: Hex| only.is_none_or(|only| only.distance(hex) <= 1);
-    let mut place = Rect::EMPTY;
-    for (hex, _) in map.hexes().filter(|(hex, _)| near(*hex)) {
-        place = place.union(Rect::from_center_half_size(
-            centre(hex),
-            Vec2::new(RADIUS, INNER_RADIUS),
-        ));
-    }
-    let detail = DETAIL.min(LARGEST / place.size().max_element());
+    let place = extent(map, near);
+    render(map, terrains, place, sharpest(place), near, &GO_ON)
+}
+
+/// Paints a part of a map, `width` pixels wide, to show it in small.
+pub fn sample(map: &Map, terrains: &BTreeMap<String, Terrain>, place: Rect, width: f32) -> Picture {
+    render(map, terrains, place, width / place.width(), |_| true, &GO_ON)
+}
+
+/// Paints the hexagons that are `near`, with `detail` pixels per unit of the board.
+fn render(
+    map: &Map,
+    terrains: &BTreeMap<String, Terrain>,
+    place: Rect,
+    detail: f32,
+    near: impl Fn(Hex) -> bool + Sync,
+    stop: &AtomicBool,
+) -> Picture {
     let size = (place.size() * detail).ceil();
     let (width, height) = (size.x as usize, size.y as usize);
     let painter = Painter::new(map, terrains, place);
 
     let mut pixels = vec![0; width * height * 4];
-    let rows = height.div_ceil(THREADS * 4).max(1);
+    let rows = height.div_ceil(THREADS * 16).max(1);
     // Bands shared out in turn, so that every thread gets its part of the woods.
     let mut shares: Vec<Vec<(usize, &mut [u8])>> = (0..THREADS).map(|_| Vec::new()).collect();
     for (band, part) in pixels.chunks_mut(rows * width * 4).enumerate() {
@@ -125,8 +184,12 @@ pub fn paint_around(map: &Map, terrains: &BTreeMap<String, Terrain>, only: Optio
     }
     std::thread::scope(|scope| {
         for share in shares {
-            scope.spawn(|| {
+            let (near, painter) = (&near, &painter);
+            scope.spawn(move || {
                 for (first, part) in share {
+                    if stop.load(Ordering::Relaxed) {
+                        return;
+                    }
                     for (number, pixel) in part.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                         let at = Vec2::new((number % width) as f32, (first + number / width) as f32) + 0.5;
                         let point = Vec2::new(place.min.x + at.x / detail, place.max.y - at.y / detail);
@@ -164,7 +227,7 @@ impl Painter {
             .hexes()
             .map(|(hex, key)| {
                 let drawing_here = terrains[key].drawing;
-                let cell = Cell {
+                Cell {
                     drawing: drawing_here,
                     level: map.level(hex).into(),
                     alike: hex
@@ -182,17 +245,21 @@ impl Painter {
                     } else {
                         Vec::new()
                     },
-                };
-                (hex, cell)
+                    near: 0,
+                    flat: true,
+                }
             })
             .collect();
         let mut painter = Self {
             cells,
-            crowns: HashMap::new(),
+            size: map.size(),
+            crowns: Vec::new(),
+            wood: ((0, 0), 1),
             grass: color(None),
             hilly: map.is_hilly(),
             colors: DRAWINGS.map(|drawing| color(Some(drawing))),
         };
+        painter.look_around(map);
         // Trees just outside still spread their leaves and their shadow inside.
         painter.plant(place.inflate(20.0));
         painter
@@ -202,29 +269,66 @@ impl Painter {
         self.colors[drawing as usize]
     }
 
+    /// Notes what is near each hexagon.
+    fn look_around(&mut self, map: &Map) {
+        for (place, (hex, _)) in map.hexes().enumerate() {
+            let near = hex.neighbours().flat_map(|next| next.neighbours().chain([next]));
+            let (mut families, mut flat) = (0, true);
+            for cell in near.chain([hex]).filter_map(|hex| self.cell(hex)) {
+                families |= family(cell.drawing).map_or(0, bit);
+                flat &= cell.level <= 0.0;
+            }
+            (self.cells[place].near, self.cells[place].flat) = (families, flat);
+        }
+    }
+
+    fn cell(&self, hex: Hex) -> Option<&Cell> {
+        let (column, row) = to_grid(hex)?;
+        let (width, height) = self.size;
+        (column < width && row < height).then(|| &self.cells[row * width + column])
+    }
+
+    /// Whether a drawing may show at a point. Unknown beyond the map: it may.
+    fn may_have(&self, point: Vec2, drawing: Drawing) -> bool {
+        self.cell(hex_at(point))
+            .is_none_or(|cell| cell.near & bit(drawing) != 0)
+    }
+
+    fn crown(&self, x: i32, y: i32) -> Option<&Crown> {
+        let ((left, bottom), width) = self.wood;
+        let column = usize::try_from(x - left).ok().filter(|column| *column < width)?;
+        let row = usize::try_from(y - bottom).ok()?;
+        self.crowns.get(row * width + column)?.as_ref()
+    }
+
     /// Chooses where the trees stand.
     fn plant(&mut self, place: Rect) {
         let (from, to) = (
             (place.min / TREE_SPACING).floor(),
             (place.max / TREE_SPACING).ceil(),
         );
-        for x in from.x as i32..=to.x as i32 {
-            for y in from.y as i32..=to.y as i32 {
+        let (from, to) = (from.as_ivec2(), to.as_ivec2());
+        self.wood = ((from.x, from.y), (to.x - from.x + 1) as usize);
+        for y in from.y..=to.y {
+            for x in from.x..=to.x {
                 let jitter = Vec2::new(hash(x, y, 1), hash(x, y, 2));
                 let centre = (Vec2::new(x as f32, y as f32) + jitter) * TREE_SPACING;
                 let depth = -self.outside(centre, Drawing::Trees, 33.0, 25.0, 17.0);
                 // Smaller trees and bushes along the edge.
-                if depth > 0.0 {
-                    let radius = (4.2 + depth * 0.25).min(6.4) + 2.4 * hash(x, y, 3);
-                    let tint = hash(x, y, 4);
-                    self.crowns.insert((x, y), Crown { centre, radius, tint });
-                }
+                self.crowns.push((depth > 0.0).then(|| Crown {
+                    centre,
+                    radius: (4.2 + depth * 0.25).min(6.4) + 2.4 * hash(x, y, 3),
+                    tint: hash(x, y, 4),
+                }));
             }
         }
     }
 
     /// Distance to an area with irregular edges, negative inside. Alike neighbours are joined.
     fn outside(&self, point: Vec2, drawing: Drawing, radius: f32, link: f32, wander: f32) -> f32 {
+        if !self.may_have(point, drawing) {
+            return f32::MAX;
+        }
         let shift = Vec2::new(cloudy(point / 26.0, 11), cloudy(point / 26.0, 17)) - 0.5;
         let point = point + shift * 2.0 * wander;
         let mut nearest = f32::MAX;
@@ -244,12 +348,12 @@ impl Painter {
         let hex = hex_at(point);
         std::iter::once(hex)
             .chain(hex.neighbours())
-            .filter_map(|hex| Some((centre(hex), self.cells.get(&hex)?)))
+            .filter_map(|hex| Some((centre(hex), self.cell(hex)?)))
     }
 
     fn color(&self, point: Vec2) -> Option<Vec3> {
         let hex = hex_at(point);
-        self.cells.get(&hex)?;
+        let flat = self.cell(hex)?.flat;
         let mut color = self.meadow(point);
         color = self.sand(point, color);
         color = self.wheat(point, color);
@@ -271,7 +375,7 @@ impl Painter {
         if let Some(leaves) = self.leaves(point) {
             color = leaves;
         }
-        if self.hilly {
+        if self.hilly && !flat {
             color = self.relief(point, color);
         }
         Some(grid(point, hex, color).clamp(Vec3::ZERO, Vec3::ONE))
@@ -385,7 +489,7 @@ impl Painter {
 
     /// The stones of a bridge, over the road that it carries.
     fn deck(&self, point: Vec2, under: Vec3) -> Vec3 {
-        let Some(cell) = self.cells.get(&hex_at(point)) else {
+        let Some(cell) = self.cell(hex_at(point)) else {
             return under;
         };
         if cell.drawing != Some(Drawing::Bridge) {
@@ -443,17 +547,23 @@ impl Painter {
     /// Beaten earth around the houses.
     fn yard(&self, point: Vec2, under: Vec3) -> Vec3 {
         let edge = self.outside(point, Drawing::House, 28.0, 14.0, 12.0);
+        if edge > 5.0 {
+            return under;
+        }
         let earth = self.tint(Drawing::Road) * (0.8 + 0.25 * cloudy(point / 6.0, 51));
         under.lerp(earth, 0.8 * fade(5.0, -7.0, edge))
     }
 
     fn leaves(&self, point: Vec2) -> Option<Vec3> {
+        if !self.may_have(point, Drawing::Trees) {
+            return None;
+        }
         let cell = (point / TREE_SPACING).floor();
         let ragged = 1.0 + 0.5 * (smooth(point * 0.55, 61) - 0.5);
         let mut top: Option<(f32, Vec2, Crown)> = None;
         for x in -1..=1 {
             for y in -1..=1 {
-                let Some(crown) = self.crowns.get(&(cell.x as i32 + x, cell.y as i32 + y)) else {
+                let Some(crown) = self.crown(cell.x as i32 + x, cell.y as i32 + y) else {
                     continue;
                 };
                 let offset = (point - crown.centre) * ragged / crown.radius;
@@ -478,7 +588,7 @@ impl Painter {
 
     fn roof(&self, point: Vec2) -> Option<Vec3> {
         let hex = hex_at(point);
-        if self.cells.get(&hex)?.drawing != Some(Drawing::House) {
+        if self.cell(hex)?.drawing != Some(Drawing::House) {
             return None;
         }
         let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);

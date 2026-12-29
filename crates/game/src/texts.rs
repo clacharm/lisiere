@@ -4,7 +4,7 @@ use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
 use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Aircraft, Armour, Obstacle, Terrain, Unit};
+use lisiere_rules::data::{Aircraft, Armour, Landscape, Obstacle, Terrain, Unit};
 use lisiere_rules::fire::Impact;
 use lisiere_rules::generator::Kind;
 use lisiere_rules::hex::Hex;
@@ -145,6 +145,9 @@ pub const YOU_PLAY: &str = "À vous de jouer";
 pub const COMPUTER_PLAYS: &str = "L'ordinateur joue";
 pub const EDITOR: &str = "Éditeur de cartes";
 pub const ALWAYS_SAVED: &str = "Chaque changement est enregistré aussitôt.";
+pub const MAP: &str = "Carte";
+pub const SCENARIO: &str = "Scénario";
+pub const KEEP: &str = "Enregistrer";
 pub const NOT_KEPT: &str = "Carte non enregistrée : aucun dossier pour la garder.";
 pub const MY_MAP: &str = "Ma carte";
 pub const MY_MAPS: &str = "Mes cartes";
@@ -182,6 +185,11 @@ pub const ORDER: &str = "Les camps jouent dans cet ordre.";
 pub const REMOVE: &str = "Retirer";
 pub const PUT_UNITS: &str = "Un clic sur la carte pose l'unité choisie, 3 au plus par case.";
 pub const SCROLLS: &str = "La liste continue plus bas : faites-la défiler.";
+pub const PUT: &str = "Poser";
+pub const ARRIVALS: &str = "Arrivées";
+pub const ARRIVALS_HELP: &str =
+    "Réglez le tour d'arrivée. Tour 1 : là dès le début. Clic sur un nom : voir ce tour sur la carte.";
+pub const NOBODY_YET: &str = "Aucune unité dans ce camp.";
 pub const TAKE_UNITS: &str = "Un clic sur la carte retire une unité, de n'importe quel camp.";
 pub const PUT_WORKS: &str = "Cliquez ou glissez sur la carte. Partir d'un obstacle déjà posé : en retirer.";
 pub const TAKE_WORKS: &str = "Cliquez ou glissez sur la carte pour tout retirer d'une case.";
@@ -189,6 +197,30 @@ pub const PUT_GOALS: &str = "Un clic sur la carte pose un objectif ; un second c
 pub const NO_GOAL: &str = "Aucun objectif.";
 pub const ARRIVAL: &str = "Tour d'arrivée";
 pub const FROM_TURN: &str = "à partir du tour";
+
+/// What has just been saved.
+pub fn saved(map: Option<&str>, scenario: Option<&str>) -> String {
+    let what = match (map, scenario) {
+        (Some(map), Some(scenario)) => format!("Carte « {map} » et scénario « {scenario} » enregistrés"),
+        (Some(map), None) => format!("Carte « {map} » enregistrée"),
+        (None, scenario) => format!("Scénario « {} » enregistré", scenario.unwrap_or_default()),
+    };
+    format!("{what}. À retrouver dans le menu.")
+}
+
+/// The map of the game that a scenario used has been copied.
+pub fn copied(name: &str) -> String {
+    format!("« {name} » : votre copie. La carte du jeu ne change pas.")
+}
+
+/// What no longer had its place on the map.
+pub fn refitted(moved: usize, lost: usize) -> String {
+    let mut text = format!("La carte a changé. Déplacés sur la case possible la plus proche : {moved}.");
+    if lost > 0 {
+        text.push_str(&format!(" Retirés, faute de place : {lost}."));
+    }
+    text
+}
 
 pub const fn editing(editing: Editing) -> &'static str {
     match editing {
@@ -228,6 +260,11 @@ pub fn waves(waves: &BTreeMap<u32, usize>) -> String {
     format!("Unités du camp, {}", list.join(", "))
 }
 
+/// A line of the arrivals: how many units of a type, and where.
+pub fn entry(unit: &str, places: &[String]) -> String {
+    format!("{} × {unit}", places.len())
+}
+
 pub fn map_used(scenario: &str) -> String {
     format!("Cette carte sert au scénario « {scenario} » : supprimez-le d'abord.")
 }
@@ -240,13 +277,18 @@ pub const UNDO: &str = "Annuler";
 pub const DRAW: &str = "Dessiner";
 pub const MAKE: &str = "Générer";
 pub const AGAIN: &str = "Refaire";
-pub const TERRAIN: &str = "Terrain";
-pub const HEIGHT: &str = "Hauteur";
-pub const BRUSH: &str = "Pinceau";
+pub const TERRAIN: &str = "TERRAIN";
+pub const HEIGHT: &str = "HAUTEUR";
+pub const BRUSH: &str = "PINCEAU";
+pub const EVERY_TERRAIN: &str = "Tous";
+pub const LANDSCAPE: &str = "PAYSAGE";
+pub const SIZE: &str = "TAILLE";
+pub const CONTENT: &str = "CONTENU";
 pub const NARROW: &str = "1 case";
 pub const WIDE: &str = "7 cases";
-pub const MAKE_MAP: &str = "Générer la carte";
-pub const MAKES_AGAIN: &str = "Remplace cette carte. Chaque essai en donne une autre.";
+pub const MAKE_MAP: &str = "Générer une nouvelle carte";
+pub const MAKE_ANOTHER: &str = "Une autre carte au hasard";
+pub const MAKES_AGAIN: &str = "La carte suit chaque réglage. Le bouton en tire une autre, avec les mêmes.";
 pub const MAKES_ANOTHER: &str = "Votre dessin est gardé : la nouvelle carte aura son propre fichier.";
 pub const CHOOSE_AREA: &str = "Choisissez les cases avec la souris. Partir d'une case choisie : en retirer.";
 pub const NO_AREA: &str = "Aucune case";
@@ -257,6 +299,16 @@ pub const NO: &str = "Non";
 
 pub fn map_size(width: usize, height: usize) -> String {
     format!("{width} × {height} cases")
+}
+
+pub const fn country(landscape: Landscape) -> &'static str {
+    match landscape {
+        Landscape::Europe => "Europe",
+        Landscape::Desert => "Désert",
+        Landscape::Mountain => "Montagne",
+        Landscape::Sea => "Mer",
+        Landscape::Town => "Ville",
+    }
 }
 
 pub fn metres(level: u8) -> String {

@@ -376,6 +376,7 @@ fn main() -> AppExit {
     ))
     .init_resource::<play::EndAsked>()
     .insert_resource(editor)
+    .init_resource::<editor::Samples>()
     .insert_resource(draft)
     .insert_resource(ui::Opened {
         troops: arguments.troupes,
@@ -393,6 +394,8 @@ fn main() -> AppExit {
     .insert_resource(selection)
     .insert_resource(game)
     .init_resource::<play::Tracer>()
+    .add_observer(ui::flash)
+    .add_systems(Update, (ui::hover, ui::fade))
     .init_resource::<Fonts>()
     .init_resource::<board::Cards>()
     .insert_resource(sound::Volume {
@@ -436,12 +439,18 @@ fn main() -> AppExit {
                 board::draw_counters.run_if(resource_changed::<Game>),
             )
                 .chain(),
-            view::fit,
+            (board::finish_map, view::fit).chain(),
             view::navigate,
             view::focus,
             view::point,
             play::act.run_if(no_page).run_if(editor::not_editing),
-            (editor::draw, editor::save, editor::show_area)
+            (
+                editor::draw,
+                editor::follow_recipe,
+                editor::save,
+                editor::show_area,
+                editor::paint_samples,
+            )
                 .chain()
                 .run_if(editor::editing),
             ui::keys,
@@ -491,9 +500,13 @@ fn capture(
     mut commands: Commands,
     path: Res<Capture>,
     time: Res<Time>,
+    painting: Query<(), With<board::Painting>>,
     mut waited: Local<f32>,
     mut exit: MessageWriter<AppExit>,
 ) {
+    if !painting.is_empty() {
+        return;
+    }
     let before = *waited;
     *waited += time.delta_secs();
     if before < 4.0 && *waited >= 4.0 {

@@ -11,7 +11,7 @@ use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
 
 use crate::draft::{self, Draft};
-use crate::editor::{self, Editor, Tab};
+use crate::editor::{self, Editor, Samples, Tab};
 use crate::menu::{self, Menu};
 use crate::play::{EndAsked, Selection, Tone};
 use crate::ui::{
@@ -99,7 +99,7 @@ fn place(pointed: &Pointed, game: &Game, selection: &Selection) -> Option<Hex> {
 pub fn follow(
     mut commands: Commands,
     (game, pointed, selection, fonts): (Res<Game>, Res<Pointed>, Res<Selection>, Res<Fonts>),
-    (editor, draft): (Res<Editor>, Res<Draft>),
+    (editor, draft, samples): (Res<Editor>, Res<Draft>, Res<Samples>),
     slots: Query<(Entity, &Slot)>,
     mut cards: Query<(&Card, &mut Node), Without<Fighting>>,
     mut fighting: Query<&mut Node, With<Fighting>>,
@@ -116,13 +116,19 @@ pub fn follow(
         return;
     }
     let playing = play::player_acts(&game) && !game.battle.is_over();
-    let described = place.is_some() && !is_tall(&game, &editor, &draft);
+    let roomy = !is_tall(&game, &editor, &draft);
+    let described = place.is_some() && roomy;
     for (card, mut node) in &mut cards {
         let shown = match card.0 {
             Slot::Tools => game.editing.is_some(),
             Slot::Todo => game.editing.is_none(),
             Slot::Chosen => playing && game.editing.is_none(),
             Slot::Place => described,
+            // The bar tells what has been saved, and the tools that need all the room say the rest.
+            Slot::News if game.editing.is_some() => {
+                game.news.iter().any(|news| news.tone == Tone::Bad)
+                    && (game.editing != Some(Editing::Map) || roomy)
+            }
             Slot::News => !game.news.is_empty(),
             _ => true,
         };
@@ -139,7 +145,7 @@ pub fn follow(
     match game.editing {
         Some(Editing::Map) if editor.is_changed() || game.is_changed() => {
             refill(&mut commands, &slots, Slot::Tools, |body| {
-                editor::tools(body, &pen, &game, &editor);
+                editor::tools(body, &pen, &game, (&editor, &samples));
             });
         }
         Some(Editing::Scenario) if draft.is_changed() || game.is_changed() => {
@@ -192,7 +198,7 @@ pub fn fit(
     (game, editor, draft): (Res<Game>, Res<Editor>, Res<Draft>),
     mut tools: Query<(&Slot, &mut Node)>,
 ) {
-    let most = vh(if is_tall(&game, &editor, &draft) { 76 } else { 58 });
+    let most = vh(if is_tall(&game, &editor, &draft) { 83 } else { 67 });
     for (slot, mut node) in &mut tools {
         if *slot == Slot::Tools && node.max_height != most {
             node.max_height = most;
@@ -661,6 +667,7 @@ mod tests {
             .init_resource::<Opened>()
             .init_resource::<Menu>()
             .init_resource::<Editor>()
+            .init_resource::<Samples>()
             .init_resource::<Draft>()
             .init_resource::<EndAsked>()
             .init_resource::<ButtonInput<KeyCode>>()
@@ -747,12 +754,12 @@ mod tests {
         app.world_mut().resource_mut::<Game>().editing = Some(Editing::Map);
         app.update();
         assert_eq!(count(&mut app, texts::NOBODY), 1, "hidden, not removed");
-        assert_eq!(count(&mut app, texts::BRUSH), 1);
+        assert_eq!(count(&mut app, texts::HEIGHT), 1);
         assert_eq!(count(&mut app, texts::YOU_PLAY), 0);
-        for (tab, text) in [(Tab::Make, texts::MAKE_MAP), (Tab::Again, texts::EMPTY_AREA)] {
+        for (tab, text) in [(Tab::Make, texts::MAKE_ANOTHER), (Tab::Again, texts::EMPTY_AREA)] {
             app.world_mut().resource_mut::<Editor>().tab = tab;
             app.update();
-            assert_eq!((count(&mut app, text), count(&mut app, texts::BRUSH)), (1, 0));
+            assert_eq!((count(&mut app, text), count(&mut app, texts::HEIGHT)), (1, 0));
         }
         press(&mut app, KeyCode::KeyT);
         assert_eq!(count(&mut app, texts::TROOPS), 0);
