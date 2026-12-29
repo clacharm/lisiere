@@ -625,6 +625,7 @@ pub const SAVED: &str = "Partie sauvegardée";
 pub const DELETE: &str = "Supprimer";
 pub const SURE: &str = "Vraiment ?";
 pub const QUIT: &str = "Quitter";
+pub const VERSION: &str = concat!("Version ", env!("CARGO_PKG_VERSION"));
 pub const NO_SAVE: &str = "Aucune partie sauvegardée.";
 pub const PREVIOUS: &str = "Partie précédente, gardée toute seule";
 pub const PLAY: &str = "Jouer";

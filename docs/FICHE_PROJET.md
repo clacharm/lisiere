@@ -4,7 +4,7 @@ resume: Jeu de plateau tactique au tour par tour sur la Seconde Guerre mondiale,
 categorie: application de bureau
 etat: en développement
 niveau: 3
-version: 0.2.0
+version: 0.0.1
 prochaine_etape: Éditeur de scénarios, puis extension sur des guerres plus récentes.
 verifie_le: 2026-12-29
 ---
@@ -39,7 +39,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : transport (camions, semi-chenillés) et génie (sapeurs, mines, barbelés), et huitième scénario, « La ligne barbelée », où l'attaque gagne 58 % de 200 parties entre ordinateurs.
 
-**En cours** (à relire) : ouvrages des sapeurs (barbelés, mines, retranchements, ponts construits, réparés ou détruits), commandos cachés sur tous les terrains, et neuvième scénario, « Le passage de la rivière », où l'attaque gagne 55 % de 400 parties entre ordinateurs.
+**Aussi fait** : ouvrages des sapeurs (barbelés, mines, retranchements, ponts construits, réparés ou détruits), commandos cachés sur tous les terrains, et neuvième scénario, « Le passage de la rivière », où l'attaque gagne 55 % de 400 parties entre ordinateurs.
+
+**Aussi fait** : version 0.0.1 et script d'installation, essayé sur Mac seulement.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
@@ -58,6 +60,7 @@ cargo run -p lisiere-tool -- verifier
 cargo run -p lisiere-tool -- simuler
 cargo run -p lisiere-tool -- generer ma-carte --type ville
 scripts/ci.sh
+scripts/installer.sh
 ```
 
 ## Dépôts et mise en service

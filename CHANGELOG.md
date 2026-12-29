@@ -2,6 +2,9 @@
 
 ## Non publié
 
+## 0.0.1 (2026-12-29)
+
+- Première version numérotée. `scripts/installer.sh` installe le jeu, avec son icône : Lisière.app sur Mac, une entrée dans le menu sous Linux. Le numéro de version est affiché dans le menu.
 - Ouvrages : pendant le mouvement, des sapeurs qui n'ont ni bougé ni tiré posent des barbelés ou des mines, creusent un retranchement (abri 2), construisent un pont en trois tours de travail ou en réparent un en deux. Ils peuvent aussi faire sauter un pont (70 %) : qui est dessus tombe avec lui. Chaque ouvrage, chaque tour de travail et chaque explosion prend une charge (`charges` dans `data/units.toml`). Un pont qui est un objectif ne peut pas être détruit.
 - Commandos, dans les armées allemande, américaine, soviétique et italienne : ils se cachent sur tous les terrains, moins bien à découvert (`open`), et leurs charges détruisent ponts, obstacles, véhicules et canons voisins. L'explosion les trahit. Le corps franc français a les mêmes capacités.
 - Scénario « Le passage de la rivière », automne 1943, sur une carte de 30 × 20 : `cargo run -- crossing`. L'ordinateur construit, détruit et répare lui aussi.
