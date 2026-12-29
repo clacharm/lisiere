@@ -4,7 +4,7 @@ Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat, pen
 
 ![La carte du premier scénario : une ferme au carrefour, des bois, du blé, et les pions des deux camps](docs/images/ferme.jpg)
 
-> **Pas encore jouable.** La fenêtre montre un premier scénario, sa carte et ses unités, mais les pions ne bougent pas. Le mouvement est l'étape suivante.
+> **Début du projet.** On peut déplacer ses unités et les empiler, tour après tour. Le tir et l'ordinateur adverse ne sont pas encore faits.
 
 ## L'idée
 
@@ -31,6 +31,8 @@ cargo run -j 4
 ```
 
 La première compilation prend plusieurs minutes. Le jeu est essayé sur Mac ; sous Linux, seule la compilation est vérifiée pour l'instant, sur Ubuntu.
+
+Un clic choisit une unité ou une pile, un second clic la déplace. Recliquer sur une pile choisit ses unités une par une. Entrée finit le mouvement, Échap annule le choix.
 
 | Pour | Trackpad | Souris | Clavier |
 |---|---|---|---|

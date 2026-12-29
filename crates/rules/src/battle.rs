@@ -1,9 +1,15 @@
-//! A battle being played: the units on the map and the clock.
+//! A battle being played: the units on the map, the clock and the orders given.
+//!
+//! The state only changes through [`Battle::apply`]. The same orders on the same scenario
+//! always give the same battle: this is what saving and replaying will rely on.
+
+use std::cmp::Reverse;
+use std::collections::{BinaryHeap, HashMap};
 
 use crate::data::{GameData, Scenario};
 use crate::hex::Hex;
 use crate::map::parse_position;
-use crate::turn::Clock;
+use crate::turn::{Clock, Phase};
 
 /// How many units can share a hexagon.
 pub const STACK_LIMIT: usize = 3;
@@ -17,17 +23,115 @@ pub struct BattleUnit {
     pub side: usize,
     /// Where it stands.
     pub hex: Hex,
+    /// Movement points spent in the current phase.
+    pub spent: u8,
+}
+
+/// What a side can ask for. Units are numbered as in [`Battle::units`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Order {
+    /// Moves units of the same hexagon together, by the cheapest way.
+    Move {
+        /// The units that move.
+        units: Vec<usize>,
+        /// Where they stop.
+        to: Hex,
+    },
+    /// Leaves the current phase.
+    EndPhase,
+}
+
+/// What an order caused, for the window to show.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Event {
+    /// Units went along a path, from their old hexagon to the new one.
+    Moved {
+        /// The units that moved.
+        units: Vec<usize>,
+        /// Every hexagon crossed, both ends included.
+        path: Vec<Hex>,
+    },
+    /// Another phase begins.
+    PhaseBegan(Clock),
+    /// The last turn has been played.
+    Over,
+}
+
+/// Why an order is not allowed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum Refusal {
+    /// The last turn has been played.
+    #[error("la bataille est finie")]
+    Over,
+    /// Units only move in the movement phase.
+    #[error("on ne se déplace que pendant la phase de mouvement")]
+    WrongPhase,
+    /// No unit, an unknown one, or the same one twice.
+    #[error("unités mal choisies")]
+    BadUnits,
+    /// The unit belongs to a side that is not playing now.
+    #[error("ce n'est pas à cette unité de jouer")]
+    NotYours,
+    /// Units that move together start from the same hexagon.
+    #[error("ces unités ne sont pas dans le même hexagone")]
+    Apart,
+    /// Too far, occupied by an enemy, or no room left.
+    #[error("cet hexagone ne peut pas être atteint")]
+    OutOfReach,
+}
+
+/// Where units can go in one move.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Reach {
+    /// Every hexagon crossed: points spent since the start, and hexagon before it.
+    steps: HashMap<Hex, (u8, Hex)>,
+    /// Those where there is room to stop.
+    stops: Vec<Hex>,
+}
+
+impl Reach {
+    /// Where the units can stop.
+    #[must_use]
+    pub fn stops(&self) -> &[Hex] {
+        &self.stops
+    }
+
+    /// Movement points spent to stop at `hex`, or `None` if it is out of reach.
+    #[must_use]
+    pub fn cost(&self, hex: Hex) -> Option<u8> {
+        self.stops.contains(&hex).then(|| self.steps[&hex].0)
+    }
+
+    /// The hexagons crossed to reach `hex`, both ends included.
+    fn path(&self, hex: Hex) -> Vec<Hex> {
+        let mut path = vec![hex];
+        let mut at = hex;
+        while let Some((_, before)) = self.steps.get(&at)
+            && *before != at
+        {
+            at = *before;
+            path.push(at);
+        }
+        path.reverse();
+        path
+    }
 }
 
 /// The state of a game.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Battle {
+    /// Key of the map.
+    pub map: String,
+    /// Number of turns.
+    pub turns: u32,
     /// Team of each side, in playing order.
     pub teams: Vec<u8>,
     /// Every unit on the map.
     pub units: Vec<BattleUnit>,
     /// Turn, side and phase.
     pub clock: Clock,
+    /// Every order obeyed since the beginning.
+    pub orders: Vec<Order>,
 }
 
 impl Battle {
@@ -42,15 +146,25 @@ impl Battle {
                         kind: placement.unit.clone(),
                         side,
                         hex: parse_position(position)?,
+                        spent: 0,
                     })
                 }));
             }
         }
         Self {
+            map: scenario.map.clone(),
+            turns: scenario.turns,
             teams: scenario.sides.iter().map(|side| side.team).collect(),
             units,
             clock: Clock::start(),
+            orders: Vec::new(),
         }
+    }
+
+    /// Whether the last turn has been played.
+    #[must_use]
+    pub const fn is_over(&self) -> bool {
+        self.clock.turn > self.turns
     }
 
     /// Whether a side sees a unit. The window and the computer player must both ask here.
@@ -68,9 +182,119 @@ impl Battle {
             .filter(move |unit| unit.hex == hex && self.sees(side, unit))
     }
 
-    /// Moves the clock to the next step.
-    pub fn advance(&mut self) {
-        self.clock = self.clock.advance(&self.teams);
+    /// Movement points a unit still has in this phase.
+    #[must_use]
+    pub fn movement_left(&self, data: &GameData, unit: usize) -> u8 {
+        self.units
+            .get(unit)
+            .and_then(|unit| Some(data.units.get(&unit.kind)?.movement.saturating_sub(unit.spent)))
+            .unwrap_or(0)
+    }
+
+    /// Where units of the same hexagon can go together: as far as the slowest of them.
+    ///
+    /// They may cross a full hexagon of their team, but not stop there. Enemies block the way.
+    ///
+    /// # Errors
+    /// Why these units cannot move now.
+    pub fn reach(&self, data: &GameData, units: &[usize]) -> Result<Reach, Refusal> {
+        if self.is_over() {
+            return Err(Refusal::Over);
+        }
+        if self.clock.phase != Phase::Movement {
+            return Err(Refusal::WrongPhase);
+        }
+        let first = units
+            .first()
+            .and_then(|unit| self.units.get(*unit))
+            .ok_or(Refusal::BadUnits)?;
+        for (rank, number) in units.iter().enumerate() {
+            let unit = self.units.get(*number).ok_or(Refusal::BadUnits)?;
+            if units[..rank].contains(number) {
+                return Err(Refusal::BadUnits);
+            }
+            if unit.side != self.clock.acting {
+                return Err(Refusal::NotYours);
+            }
+            if unit.hex != first.hex {
+                return Err(Refusal::Apart);
+            }
+        }
+        let budget = units
+            .iter()
+            .map(|unit| self.movement_left(data, *unit))
+            .min()
+            .unwrap_or(0);
+
+        let own = self.teams[first.side];
+        let mut present: HashMap<Hex, (usize, bool)> = HashMap::new();
+        for unit in &self.units {
+            let (count, enemy) = present.entry(unit.hex).or_default();
+            *count += 1;
+            *enemy |= self.teams[unit.side] != own;
+        }
+        let map = &data.maps[&self.map];
+        let mut reach = Reach::default();
+        reach.steps.insert(first.hex, (0, first.hex));
+        let mut waiting = BinaryHeap::from([Reverse((0, first.hex))]);
+        while let Some(Reverse((spent, hex))) = waiting.pop() {
+            if spent > reach.steps[&hex].0 {
+                continue;
+            }
+            for next in hex.neighbours() {
+                let Some(terrain) = map.terrain(next) else {
+                    continue;
+                };
+                let (count, enemy) = present.get(&next).copied().unwrap_or_default();
+                let Some(cost) = spent.checked_add(data.terrains[terrain].movement) else {
+                    continue;
+                };
+                if enemy || cost > budget || reach.steps.get(&next).is_some_and(|(known, _)| *known <= cost) {
+                    continue;
+                }
+                if count + units.len() <= STACK_LIMIT && !reach.stops.contains(&next) {
+                    reach.stops.push(next);
+                }
+                reach.steps.insert(next, (cost, hex));
+                waiting.push(Reverse((cost, next)));
+            }
+        }
+        Ok(reach)
+    }
+
+    /// Obeys an order, or refuses it and changes nothing.
+    ///
+    /// # Errors
+    /// Why the order is not allowed.
+    pub fn apply(&mut self, data: &GameData, order: Order) -> Result<Event, Refusal> {
+        let event = match &order {
+            Order::Move { units, to } => {
+                let reach = self.reach(data, units)?;
+                let cost = reach.cost(*to).ok_or(Refusal::OutOfReach)?;
+                for unit in units {
+                    self.units[*unit].hex = *to;
+                    self.units[*unit].spent += cost;
+                }
+                Event::Moved {
+                    units: units.clone(),
+                    path: reach.path(*to),
+                }
+            }
+            Order::EndPhase if self.is_over() => return Err(Refusal::Over),
+            Order::EndPhase => {
+                self.clock = self.clock.advance(&self.teams);
+                for unit in &mut self.units {
+                    unit.spent = 0;
+                }
+                if self.is_over() {
+                    Event::Over
+                } else {
+                    Event::PhaseBegan(self.clock)
+                }
+            }
+        };
+        self.orders.push(order);
+        Ok(event)
     }
 }
 
@@ -88,26 +312,172 @@ mod tests {
     use super::*;
     use std::path::Path;
 
-    #[test]
-    fn a_scenario_is_set_up() {
+    fn at(position: &str) -> Hex {
+        parse_position(position).expect(position)
+    }
+
+    /// The first scenario, at the first movement phase. Units 0 to 4 are French, in B2, C3, B4,
+    /// B4 and B8; units 5 to 8 are German, in G5, G5, I7 and L2.
+    fn moving() -> (GameData, Battle) {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
         let data = GameData::load(&folder).expect("data folder");
-        assert_eq!(choose(&data, Some("unknown")), None);
-        let (key, scenario) = choose(&data, None).expect("a scenario");
-        assert_eq!(choose(&data, Some(key)), Some((key, scenario)));
-
+        let (_, scenario) = choose(&data, Some("farm")).expect("farm");
         let mut battle = Battle::new(scenario);
+        while battle.clock.phase != Phase::Movement {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        (data, battle)
+    }
+
+    fn go(units: &[usize], to: &str) -> Order {
+        Order::Move {
+            units: units.to_vec(),
+            to: at(to),
+        }
+    }
+
+    #[test]
+    fn a_scenario_is_set_up() {
+        let (data, battle) = moving();
+        assert_eq!(choose(&data, Some("unknown")), None);
+        assert_eq!(choose(&data, None), choose(&data, Some("farm")));
         assert_eq!(
             (battle.units.len(), battle.teams.as_slice()),
             (9, [1, 2].as_slice())
         );
-        let hex = parse_position("G5").expect("position");
         let seen: Vec<_> = battle
-            .seen_at(0, hex)
+            .seen_at(0, at("G5"))
             .map(|unit| (unit.side, unit.kind.as_str()))
             .collect();
         assert_eq!(seen, [(1, "german_rifle_squad"); 2]);
-        battle.advance();
-        assert_ne!(battle.clock, Clock::start());
+    }
+
+    #[test]
+    fn terrain_costs_movement_points() {
+        let (data, battle) = moving();
+        let reach = battle.reach(&data, &[1]).expect("reach");
+        // From the edge of the wood: open ground costs 1, the wood 3.
+        assert_eq!(reach.cost(at("D3")), Some(1));
+        assert_eq!(reach.cost(at("C2")), Some(3));
+        assert_eq!(reach.cost(at("G4")), Some(5));
+        assert_eq!(reach.cost(at("J3")), None);
+        assert_eq!(reach.cost(at("C3")), None, "staying is not moving");
+        assert_eq!(reach.path(at("D3")), [at("C3"), at("D3")]);
+    }
+
+    #[test]
+    fn a_unit_moves_until_its_points_are_spent() {
+        let (data, mut battle) = moving();
+        let event = battle.apply(&data, go(&[1], "E3")).expect("move");
+        let Event::Moved { units, path } = event else {
+            panic!("{event:?}")
+        };
+        assert_eq!((units, path.len()), (vec![1], 3));
+        assert_eq!(
+            (battle.units[1].hex, battle.movement_left(&data, 1)),
+            (at("E3"), 4)
+        );
+        assert_eq!(battle.apply(&data, go(&[1], "J3")), Err(Refusal::OutOfReach));
+        battle.apply(&data, go(&[1], "I3")).expect("move again");
+        assert_eq!(battle.movement_left(&data, 1), 0);
+        assert!(battle.reach(&data, &[1]).expect("reach").stops().is_empty());
+    }
+
+    #[test]
+    fn a_pile_moves_together_or_splits() {
+        let (data, mut battle) = moving();
+        battle.apply(&data, go(&[2, 3], "C5")).expect("together");
+        assert_eq!((battle.units[2].hex, battle.units[3].hex), (at("C5"), at("C5")));
+        battle.apply(&data, go(&[3], "D5")).expect("alone");
+        assert_eq!((battle.units[2].hex, battle.units[3].hex), (at("C5"), at("D5")));
+        // The pile goes at the pace of its slowest unit.
+        battle.units[2].hex = at("D5");
+        let (tired, fresh) = (battle.movement_left(&data, 3), battle.movement_left(&data, 2));
+        assert!(tired < fresh);
+        let farthest = battle.reach(&data, &[2, 3]).expect("reach");
+        assert!(
+            farthest
+                .stops()
+                .iter()
+                .all(|hex| farthest.cost(*hex) <= Some(tired))
+        );
+    }
+
+    #[test]
+    fn a_full_hexagon_is_crossed_but_not_joined() {
+        let (data, mut battle) = moving();
+        for unit in [0, 2, 3] {
+            battle.units[unit].hex = at("D3");
+        }
+        let reach = battle.reach(&data, &[1]).expect("reach");
+        assert_eq!(reach.cost(at("D3")), None);
+        assert!(reach.steps.contains_key(&at("D3")));
+        // With two units there, one more fits but not two.
+        battle.units[0].hex = at("C3");
+        assert!(battle.reach(&data, &[1]).expect("one").cost(at("D3")).is_some());
+        assert!(
+            battle
+                .reach(&data, &[0, 1])
+                .expect("two")
+                .cost(at("D3"))
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn enemies_block_the_way() {
+        let (data, mut battle) = moving();
+        battle.units[1].hex = at("F5");
+        let reach = battle.reach(&data, &[1]).expect("reach");
+        assert_eq!(reach.cost(at("G5")), None);
+        assert!(!reach.steps.contains_key(&at("G5")));
+    }
+
+    #[test]
+    fn wrong_orders_are_refused_and_change_nothing() {
+        let (data, mut battle) = moving();
+        let before = battle.clone();
+        for (order, refusal) in [
+            (go(&[], "D3"), Refusal::BadUnits),
+            (go(&[99], "D3"), Refusal::BadUnits),
+            (go(&[1, 99], "D3"), Refusal::BadUnits),
+            (go(&[1, 1], "D3"), Refusal::BadUnits),
+            (go(&[5], "F5"), Refusal::NotYours),
+            (go(&[0, 1], "D3"), Refusal::Apart),
+            (go(&[1], "N10"), Refusal::OutOfReach),
+        ] {
+            assert_eq!(battle.apply(&data, order), Err(refusal));
+        }
+        assert_eq!(battle, before);
+        assert_eq!(battle.movement_left(&data, 99), 0);
+        battle.apply(&data, Order::EndPhase).expect("next phase");
+        assert_eq!(battle.apply(&data, go(&[1], "D3")), Err(Refusal::WrongPhase));
+    }
+
+    #[test]
+    fn points_come_back_and_the_battle_ends() {
+        let (data, mut battle) = moving();
+        battle.apply(&data, go(&[1], "E3")).expect("move");
+        battle.apply(&data, Order::EndPhase).expect("next phase");
+        assert_eq!(battle.units[1].spent, 0);
+        let mut last = None;
+        while !battle.is_over() {
+            last = battle.apply(&data, Order::EndPhase).ok();
+        }
+        assert_eq!(last, Some(Event::Over));
+        assert_eq!(battle.apply(&data, Order::EndPhase), Err(Refusal::Over));
+        assert_eq!(battle.reach(&data, &[1]), Err(Refusal::Over));
+    }
+
+    #[test]
+    fn the_same_orders_give_the_same_battle() {
+        let (data, mut battle) = moving();
+        battle.apply(&data, go(&[2, 3], "D5")).expect("move");
+        battle.apply(&data, Order::EndPhase).expect("next phase");
+        let mut replayed = Battle::new(&data.scenarios["farm"]);
+        for order in battle.orders.clone() {
+            replayed.apply(&data, order).expect("same order");
+        }
+        assert_eq!(replayed, battle);
     }
 }

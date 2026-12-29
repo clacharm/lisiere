@@ -1,15 +1,15 @@
 //! Lays out the painted map, the names of the hexagons, the objectives and the counters.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use lisiere_rules::data::{self, Drawing};
-use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 
 use crate::layout::{INNER_RADIUS, centre};
+use crate::play::Counter;
 use crate::{Fonts, Game, figures, ground};
 
 const INK: Color = Color::srgb_u8(0x1e, 0x1d, 0x18);
@@ -17,7 +17,7 @@ const PALE: Color = Color::srgb_u8(0xf4, 0xf1, 0xe4);
 const FLAG: Color = Color::srgb_u8(0xb5, 0x2a, 0x22);
 
 /// How far each counter of a pile sits from the one below.
-const PILE_STEP: Vec2 = Vec2::new(4.5, 5.0);
+pub const PILE_STEP: Vec2 = Vec2::new(4.5, 5.0);
 
 fn image(width: u32, height: u32, pixels: Vec<u8>) -> Image {
     let size = Extent3d {
@@ -98,7 +98,7 @@ pub fn draw_objectives(
     }
 }
 
-/// Lays the counters on the map, piled up when they share a hexagon.
+/// Makes the counters. [`crate::play::march`] puts them in their place.
 pub fn draw_counters(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
@@ -106,9 +106,8 @@ pub fn draw_counters(
     fonts: Res<Fonts>,
 ) {
     let mut cards: HashMap<&str, Handle<Image>> = HashMap::new();
-    let mut piles: HashMap<Hex, u8> = HashMap::new();
-    let units = game.battle.units.iter();
-    for unit in units.filter(|unit| game.battle.sees(game.viewer, unit)) {
+    let units = game.battle.units.iter().enumerate();
+    for (number, unit) in units.filter(|(_, unit)| game.battle.sees(game.viewer, unit)) {
         let kind = &game.data.units[&unit.kind];
         let nation = &game.data.nations[&kind.nation];
         let card = cards.entry(&unit.kind).or_insert_with(|| {
@@ -116,10 +115,6 @@ pub fn draw_counters(
             let (side, pixels) = figures::counter(color, nation.emblem, kind.reconnaissance);
             images.add(image(side, side, pixels))
         });
-        let below = piles.entry(unit.hex).or_default();
-        let level = f32::from(*below);
-        *below += 1;
-        let at = centre(unit.hex) + PILE_STEP * level;
         let values = format!("{}-{}-{}", kind.fire, kind.range, kind.morale);
         commands.spawn((
             Sprite {
@@ -127,7 +122,11 @@ pub fn draw_counters(
                 custom_size: Some(Vec2::splat(figures::SIDE)),
                 ..default()
             },
-            Transform::from_translation(at.extend(10.0 + level)),
+            Transform::from_translation(centre(unit.hex).extend(10.0)),
+            Counter {
+                unit: number,
+                way: VecDeque::new(),
+            },
             children![text(values, &fonts.bold, 14.0, INK, Vec3::new(0.0, -17.5, 0.5))],
         ));
     }

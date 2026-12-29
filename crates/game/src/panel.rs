@@ -1,9 +1,11 @@
 //! The panel on the right: scenario, clock, and what the player points at.
 
 use bevy::prelude::*;
+use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 
+use crate::play::{EndAsked, Selection};
 use crate::view::Pointed;
 use crate::{Fonts, Game, texts};
 
@@ -18,6 +20,14 @@ const FADED: Color = Color::srgb_u8(0x75, 0x6b, 0x55);
 #[derive(Debug, Component)]
 pub struct Details;
 
+/// The text about the turn.
+#[derive(Debug, Component)]
+pub struct ClockText;
+
+/// The button that ends the phase.
+#[derive(Debug, Component)]
+pub struct EndButton;
+
 /// Builds the panel once, when the window opens.
 pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
     let scenario = &game.scenario;
@@ -29,8 +39,6 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
         };
         (Text::new(text), font, TextColor(color))
     };
-    let clock = game.battle.clock;
-    let acting = &scenario.sides[clock.acting].name.fr;
     commands
         .spawn((
             Node {
@@ -50,11 +58,19 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
         .with_children(|panel| {
             panel.spawn(write(scenario.name.fr.clone(), &fonts.title, 25.0, INK));
             panel.spawn(write(scenario.briefing.fr.clone(), &fonts.medium, 14.0, INK));
-            panel.spawn(write(
-                texts::clock(clock, scenario.turns, acting),
-                &fonts.bold,
-                16.0,
-                INK,
+            panel.spawn((write(clock(&game), &fonts.bold, 16.0, INK), ClockText));
+            panel.spawn((
+                Button,
+                EndButton,
+                Node {
+                    padding: UiRect::axes(px(14), px(9)),
+                    justify_content: JustifyContent::Center,
+                    border_radius: BorderRadius::all(px(4)),
+                    ..default()
+                },
+                BackgroundColor(INK),
+                observe(|_: On<Activate>, mut asked: ResMut<EndAsked>| asked.0 = true),
+                children![write(texts::END_PHASE.into(), &fonts.bold, 15.0, PAPER)],
             ));
             for (number, side) in scenario.sides.iter().enumerate() {
                 let units = game
@@ -92,14 +108,47 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
 }
 
 /// Describes the hexagon under the cursor, or else the one clicked.
-pub fn describe(game: Res<Game>, pointed: Res<Pointed>, mut details: Single<&mut Text, With<Details>>) {
-    if pointed.is_changed() {
+pub fn describe(
+    game: Res<Game>,
+    pointed: Res<Pointed>,
+    selection: Res<Selection>,
+    mut details: Single<&mut Text, With<Details>>,
+) {
+    if pointed.is_changed() || game.is_changed() || selection.is_changed() {
         let hex = pointed.hovered.or(pointed.chosen);
-        details.0 = hex.map_or_else(|| texts::NOTHING_CHOSEN.into(), |hex| description(&game, hex));
+        details.0 = hex.map_or_else(
+            || texts::NOTHING_CHOSEN.into(),
+            |hex| description(&game, &selection, hex),
+        );
     }
 }
 
-fn description(game: &Game, hex: Hex) -> String {
+/// Keeps the turn up to date, and removes the button at the end of the battle.
+pub fn follow_clock(
+    game: Res<Game>,
+    mut text: Single<&mut Text, With<ClockText>>,
+    mut button: Single<&mut Node, With<EndButton>>,
+) {
+    text.0 = clock(&game);
+    if game.battle.is_over() {
+        button.display = Display::None;
+    }
+}
+
+fn clock(game: &Game) -> String {
+    let clock = game.battle.clock;
+    if game.battle.is_over() {
+        texts::over(game.battle.turns)
+    } else {
+        texts::clock(
+            clock,
+            game.battle.turns,
+            &game.scenario.sides[clock.acting].name.fr,
+        )
+    }
+}
+
+fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
     let mut parts = Vec::new();
     if let (Some(name), Some(key)) = (position_name(hex), game.map().terrain(hex)) {
         parts.push(texts::terrain(&name, &game.data.terrains[key]));
@@ -109,11 +158,13 @@ fn description(game: &Game, hex: Hex) -> String {
             parts.push(texts::objective(&objective.name.fr));
         }
     }
+    if let Some(cost) = selection.reach.cost(hex) {
+        parts.push(texts::arrival(cost));
+    }
     for unit in game.battle.seen_at(game.viewer, hex) {
-        parts.push(texts::unit(
-            &game.data.units[&unit.kind],
-            &game.scenario.sides[unit.side].name.fr,
-        ));
+        let kind = &game.data.units[&unit.kind];
+        let left = kind.movement.saturating_sub(unit.spent);
+        parts.push(texts::unit(kind, &game.scenario.sides[unit.side].name.fr, left));
     }
     parts.join("\n\n")
 }

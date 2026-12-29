@@ -1,7 +1,7 @@
 //! The hexagonal board, in axial coordinates.
 
 /// One hexagon of the board: `q` is the column, `r` runs along it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Hex {
     /// Column.
     pub q: i16,

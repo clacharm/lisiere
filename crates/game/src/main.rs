@@ -6,6 +6,7 @@ mod ground;
 mod layout;
 mod noise;
 mod panel;
+mod play;
 mod texts;
 mod view;
 
@@ -16,7 +17,7 @@ use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use clap::Parser;
 use lisiere_rules::battle::{Battle, choose};
 use lisiere_rules::data::{Control, GameData, Scenario};
-use lisiere_rules::map::Map;
+use lisiere_rules::map::{Map, parse_position};
 
 /// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
 #[derive(Debug, Parser)]
@@ -30,6 +31,9 @@ struct Arguments {
     /// Enregistre une image de la fenêtre dans ce fichier PNG, puis quitte
     #[arg(long)]
     capture: Option<PathBuf>,
+    /// Choisit d'avance les unités d'un hexagone, pour essayer l'affichage
+    #[arg(long, hide = true)]
+    select: Option<String>,
 }
 
 /// The battle shown and everything it refers to.
@@ -96,6 +100,19 @@ fn main() -> AppExit {
         .position(|side| side.control == Control::Human)
         .unwrap_or(0);
 
+    let mut game = Game {
+        data,
+        scenario,
+        battle,
+        viewer,
+    };
+    play::next_decision(&mut game);
+    let mut selection = play::Selection::default();
+    if let Some(hex) = arguments.select.as_deref().and_then(parse_position) {
+        let units = (0..game.battle.units.len()).filter(|unit| game.battle.units[*unit].hex == hex);
+        selection.choose(&game, units.collect());
+    }
+
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
@@ -105,12 +122,9 @@ fn main() -> AppExit {
         ..default()
     }))
     .insert_resource(ClearColor(Color::srgb_u8(0x4a, 0x45, 0x39)))
-    .insert_resource(Game {
-        data,
-        scenario,
-        battle,
-        viewer,
-    })
+    .insert_resource(game)
+    .insert_resource(selection)
+    .init_resource::<play::EndAsked>()
     .init_resource::<Fonts>()
     .init_resource::<view::Pointed>()
     .add_systems(
@@ -129,8 +143,13 @@ fn main() -> AppExit {
             view::fit,
             view::navigate,
             view::point,
+            play::act,
+            play::show_reach.run_if(resource_changed::<play::Selection>),
+            play::march,
             view::highlight,
+            play::outline_chosen,
             panel::describe,
+            panel::follow_clock.run_if(resource_changed::<Game>),
         )
             .chain(),
     );
