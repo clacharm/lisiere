@@ -17,6 +17,7 @@ mod texts;
 mod troops;
 mod ui;
 mod view;
+mod works;
 
 use std::path::PathBuf;
 
@@ -73,6 +74,9 @@ struct Arguments {
     /// Fait tirer d'avance les unités choisies, pour essayer l'affichage
     #[arg(long, hide = true, requires = "select")]
     fire: Option<String>,
+    /// Fait embarquer d'avance les unités choisies, pour essayer l'affichage
+    #[arg(long, hide = true, requires = "select")]
+    charge: bool,
     /// Finit d'avance la première phase, pour voir jouer l'ordinateur
     #[arg(long, hide = true)]
     pass: bool,
@@ -241,7 +245,7 @@ fn main() -> AppExit {
     play::next_decision(&mut game);
     game.untouched = game.battle.orders.len();
     // To try the display of a movement.
-    while arguments.go.is_some() && game.battle.clock.phase != Phase::Movement {
+    while (arguments.go.is_some() || arguments.charge) && game.battle.clock.phase != Phase::Movement {
         if game.battle.apply(&game.data, Order::EndPhase).is_err() {
             break;
         }
@@ -251,6 +255,10 @@ fn main() -> AppExit {
         let units = (0..game.battle.units.len()).filter(|unit| game.battle.units[*unit].hex == hex);
         let units: Vec<_> = units.collect();
         selection.choose(&game, units.clone(), units);
+    }
+
+    if arguments.charge {
+        play::load(&mut game, &mut selection);
     }
 
     if let Some(to) = arguments.go.as_deref().and_then(parse_position) {
@@ -358,7 +366,7 @@ fn main() -> AppExit {
             play::preview,
             play::march,
             play::show_ready.run_if(resource_changed::<Game>),
-            (board::count_men, board::show_facing).run_if(resource_changed::<Game>),
+            (board::count_men, board::show_facing, works::show).run_if(resource_changed::<Game>),
             view::highlight,
             play::outline_chosen,
             play::flash,

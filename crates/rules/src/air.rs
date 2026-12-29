@@ -92,7 +92,10 @@ impl Battle {
     /// The same, for everyone there.
     fn bombed(&self, data: &GameData, aircraft: &Aircraft, at: Hex) -> Vec<Threat> {
         let there = (0..self.units.len()).filter(|unit| {
-            self.units[*unit].hex == at && self.units[*unit].state != State::Lost && self.leads(*unit)
+            self.units[*unit].hex == at
+                && self.units[*unit].state != State::Lost
+                && self.leads(*unit)
+                && self.units[*unit].aboard.is_none()
         });
         let threats = there.filter_map(|unit| {
             let kind = &data.units[&self.units[unit].kind];
@@ -142,12 +145,11 @@ impl Battle {
             let side = self.clock.active;
             let mut impacts = Vec::new();
             for threat in self.bombed(data, aircraft, fell) {
-                let impact = self.suffer(data, threat);
-                let unit = &mut self.units[threat.unit];
-                unit.spotted |= impact.losses > 0;
-                let seen = &self.units[threat.unit];
-                if self.sees(side, seen) {
-                    impacts.push(impact);
+                for impact in self.suffer(data, threat) {
+                    self.units[impact.unit].spotted |= impact.losses > 0;
+                    if self.sees(side, &self.units[impact.unit]) {
+                        impacts.push(impact);
+                    }
                 }
             }
             raids.push(Raid {

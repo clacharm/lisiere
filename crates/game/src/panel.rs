@@ -279,6 +279,9 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
                 pen.plain(means, 12.0, ink),
             ],
         ));
+        for passenger in game.battle.passengers(*unit) {
+            body.spawn(pen.plain(texts::aboard(game, passenger), 12.0, ink));
+        }
     }
     if selection
         .pile
@@ -304,6 +307,30 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
                 ));
             }
         });
+    }
+    if let Some(order) = play::loading(game, selection) {
+        let off = matches!(order, Order::Alight { .. });
+        body.spawn((
+            pen.button(if off { texts::ALIGHT } else { texts::BOARD }, false),
+            observe(
+                |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                    play::load(&mut game, &mut selection);
+                },
+            ),
+        ));
+    }
+    for unit in selection.units.iter().copied() {
+        for (at, chance) in play::clearable(game, unit) {
+            let kinds = game.battle.works_at(game.viewer, at).map(|work| work.kind);
+            body.spawn((
+                pen.button(&texts::clear(kinds, at, chance), false),
+                observe(
+                    move |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                        play::clear(&mut game, &mut selection, unit, at);
+                    },
+                ),
+            ));
+        }
     }
     if let Some(order) = play::regroup(game, selection) {
         let parts = matches!(order, Order::Split { .. });
@@ -337,6 +364,11 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
             let held = game.battle.objectives.contains(&(hex, own));
             body.spawn(pen.bold(texts::objective(&objective.name.fr, held), 13.0, INK));
         }
+    }
+    for work in game.battle.works_at(game.viewer, hex) {
+        let friends = game.battle.teams[work.side] == game.battle.teams[game.viewer];
+        let color = if friends { INK } else { RED };
+        body.spawn(pen.bold(texts::obstacle(work.kind, friends), 13.0, color));
     }
     if let Some((text, possible)) = possible(game, selection, hex) {
         body.spawn(pen.bold(text, 14.0, if possible { GREEN } else { RED }));
@@ -406,7 +438,9 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
         body.spawn(column(0.0)).with_children(|body| {
             body.spawn(spread()).with_children(|line| {
                 line.spawn(pen.bold(kind.name.fr.clone(), 13.0, INK));
-                if unit.state == State::Broken {
+                if unit.aboard.is_some() {
+                    line.spawn(pen.chip(texts::ABOARD, FADED, true));
+                } else if unit.state == State::Broken {
                     line.spawn(pen.chip(texts::BROKEN, FADED, true));
                 } else if !unit.spotted {
                     line.spawn(pen.chip(texts::HIDDEN, GREEN, true));

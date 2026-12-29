@@ -174,6 +174,8 @@ impl Battle {
                     && self.sees(self.clock.acting, there)
                     // A group is a single target: it does not share what it receives.
                     && self.leads(*unit)
+                    // Passengers are behind their vehicle.
+                    && there.aboard.is_none()
             })
             .collect();
         if targets.is_empty() {
@@ -333,11 +335,14 @@ impl Battle {
                 self.units[*unit].spotted = self.dice.succeeds(stealth.firing);
             }
         }
-        threats.iter().map(|threat| self.suffer(data, *threat)).collect()
+        threats
+            .iter()
+            .flat_map(|threat| self.suffer(data, *threat))
+            .collect()
     }
 
-    /// Throws the dice for a unit under fire.
-    pub(crate) fn suffer(&mut self, data: &GameData, threat: Threat) -> Impact {
+    /// Throws the dice for a unit under fire, and for its passengers if it is destroyed.
+    pub(crate) fn suffer(&mut self, data: &GameData, threat: Threat) -> Vec<Impact> {
         let mut group = self.group(threat.unit);
         let mut losses = 0;
         let mut state = self.units[threat.unit].state;
@@ -367,18 +372,23 @@ impl Battle {
                 }
             }
         }
-        Impact {
+        let mut impacts = vec![Impact {
             unit: threat.unit,
             losses,
             state,
+        }];
+        if state == State::Lost {
+            impacts.extend(self.spill(data, threat.unit));
         }
+        impacts
     }
 
     /// Whether a unit knows how to hide, and has something to hide behind.
     pub(crate) fn can_hide(&self, data: &GameData, unit: usize) -> bool {
         let unit = &self.units[unit];
         let terrain = data.maps[&self.map].terrain(unit.hex);
-        data.units[&unit.kind].stealth.is_some()
+        unit.aboard.is_none()
+            && data.units[&unit.kind].stealth.is_some()
             && terrain.is_some_and(|terrain| data.terrains[terrain].cover > 0)
     }
 
@@ -406,6 +416,7 @@ impl Battle {
                 self.units[unit].spotted = true;
             }
         }
+        self.probe(data);
     }
 
     /// At the beginning of a player turn, units that can hide are looked for again: those that

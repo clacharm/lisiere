@@ -28,9 +28,14 @@ impl Battle {
             return reach;
         }
         let own = self.teams[self.clock.acting];
+        let load = self.with_passengers(units).len();
+        let on_foot = units.iter().any(|unit| !self.with_vehicle(data, &[*unit]));
         for next in from.neighbours() {
             let friends = self.alive_at(next).filter(|unit| self.team(*unit) == own);
-            if self.fits(data, units, next) && friends.count() + units.len() <= STACK_LIMIT {
+            if self.fits(data, units, next)
+                && friends.count() + load <= STACK_LIMIT
+                && !(on_foot && self.wired(next))
+            {
                 reach.add(next, 1, from, true);
             }
         }
@@ -65,6 +70,10 @@ impl Battle {
             };
             if !both(self) {
                 continue;
+            }
+            // Nobody stays in a vehicle to fight.
+            for unit in self.units.iter_mut().filter(|unit| unit.hex == hex) {
+                unit.aboard = None;
             }
             for _ in 0..ROUNDS {
                 if self.strike(data, hex, |team| team != attackers) {

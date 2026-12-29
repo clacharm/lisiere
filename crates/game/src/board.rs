@@ -10,6 +10,7 @@ use lisiere_rules::map::{parse_position, position_name};
 
 use crate::layout::{INNER_RADIUS, centre};
 use crate::play::{Counter, Preview, Ready, Within};
+use crate::works::Barrier;
 use crate::{Fonts, Game, figures, ground};
 
 const INK: Color = Color::srgb_u8(0x1e, 0x1d, 0x18);
@@ -62,6 +63,7 @@ type Old = Or<(
     With<Within>,
     With<Preview>,
     With<Ready>,
+    With<Barrier>,
 )>;
 
 /// Clears the board for another battle.
