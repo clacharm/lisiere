@@ -33,6 +33,7 @@ pub fn traits(unit: &Unit) -> Vec<&'static str> {
         ("chef", unit.leader),
         ("véhicule", vehicle),
         ("transport", unit.carries > 0 || !vehicle),
+        ("barge", unit.boat),
         ("sapeur", unit.engineer),
         ("charges", unit.charges > 0),
         ("équipe", team),

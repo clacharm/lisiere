@@ -38,11 +38,14 @@ impl Battle {
         if self.clock.phase != Phase::Movement {
             return Err(Refusal::NotLoading);
         }
-        let room = usize::from(data.units[&self.units[carrier].kind].carries);
+        let vehicle = &data.units[&self.units[carrier].kind];
+        let room = usize::from(vehicle.carries);
         if room == 0 {
             return Err(Refusal::NotCarrier);
         }
-        if self.with_vehicle(data, units) {
+        // Ferries take vehicles too, but nothing that is already loaded.
+        let loaded = |unit: &usize| self.is_boat(data, *unit) || self.passengers(*unit).next().is_some();
+        if self.with_vehicle(data, units) && !vehicle.ferry || units.iter().any(loaded) {
             return Err(Refusal::NotPassengers);
         }
         self.whole(units)?;
@@ -63,7 +66,7 @@ impl Battle {
     ///
     /// # Errors
     /// Why they cannot.
-    pub fn can_alight(&self, carrier: usize) -> Result<(), Refusal> {
+    pub fn can_alight(&self, data: &GameData, carrier: usize) -> Result<(), Refusal> {
         if self.is_over() {
             return Err(Refusal::Over);
         }
@@ -76,6 +79,9 @@ impl Battle {
         }
         if self.passengers(carrier).next().is_none() {
             return Err(Refusal::Empty);
+        }
+        if !self.can_stand(data, carrier) {
+            return Err(Refusal::AtSea);
         }
         Ok(())
     }
@@ -91,7 +97,7 @@ impl Battle {
     }
 
     /// The passengers of a vehicle that has just been destroyed jump out: some are lost with it,
-    /// and the others may break.
+    /// and the others may break. At sea, only those who reach a shore next door are saved.
     pub(crate) fn spill(&mut self, data: &GameData, carrier: usize) -> Vec<Impact> {
         let passengers: Vec<usize> = self.passengers(carrier).collect();
         let mut impacts = Vec::new();
@@ -104,7 +110,14 @@ impl Battle {
             };
             // Nobody commands in a burning truck.
             let holds = self.dice.succeeds((kind.morale * 10).min(100));
+            let shore = if self.fits(data, &[number], self.units[number].hex) {
+                Some(self.units[number].hex)
+            } else {
+                self.ashore(data, number)
+            };
+            let losses = if shore.is_some() { losses } else { left };
             let unit = &mut self.units[number];
+            unit.hex = shore.unwrap_or(unit.hex);
             unit.aboard = None;
             unit.group = None;
             unit.moved = true;
@@ -230,15 +243,15 @@ mod tests {
         battle.units[2].shots = 0;
         battle.units[2].kind = "truck".into();
         assert_eq!(battle.apply(&data, board(&[2])), Err(Refusal::NotPassengers));
-        assert_eq!(battle.can_alight(99), Err(Refusal::BadUnits));
-        assert_eq!(battle.can_alight(6), Err(Refusal::NotYours));
+        assert_eq!(battle.can_alight(&data, 99), Err(Refusal::BadUnits));
+        assert_eq!(battle.can_alight(&data, 6), Err(Refusal::NotYours));
         battle.apply(&data, Order::EndPhase).expect("next phase");
         assert_eq!(battle.can_board(&data, &[0], 1), Err(Refusal::NotYours));
         while battle.clock.phase != Phase::Advance {
             battle.apply(&data, Order::EndPhase).expect("next phase");
         }
         assert_eq!(battle.can_board(&data, &[0], 1), Err(Refusal::NotLoading));
-        assert_eq!(battle.can_alight(1), Err(Refusal::NotLoading));
+        assert_eq!(battle.can_alight(&data, 1), Err(Refusal::NotLoading));
     }
 
     #[test]

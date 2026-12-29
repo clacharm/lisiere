@@ -3,6 +3,7 @@
 # vehicles : la même chose pour les véhicules, 0 s'ils ne passent pas (facultatif : comme à pied).
 # color : couleur du dessin (feuillage, blé, terre, tuiles), ou de l'herbe sans dessin. drawing : dessin, "road", "trees", "wheat", "house", "water", "bridge", "ford", "rocks" ou "sand" (facultatif).
 # cover : protection contre les tirs, 0 pour aucune. blocks_sight : arrête la vue.
+# landing : les barges peuvent s'y échouer pour débarquer (facultatif).
 # landscapes : où l'éditeur de cartes propose ce terrain, "europe", "desert", "mountain", "sea" ou "town" (facultatif : partout).
 [open]
 name.fr = "Terrain découvert"
@@ -103,6 +104,7 @@ landscapes = ["desert", "sea"]
 symbol = "s"
 color = "#d8bd84"
 drawing = "sand"
+landing = true
 movement = 2
 vehicles = 2
 cover = 0

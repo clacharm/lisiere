@@ -144,7 +144,7 @@ pub fn can_act(game: &Game, unit: usize) -> bool {
         .is_ok_and(|reach| !reach.stops().is_empty())
         || !game.battle.targets(&game.data, &[unit]).is_empty()
         || game.battle.rally_chance(&game.data, unit).is_ok()
-        || game.battle.can_alight(unit).is_ok()
+        || game.battle.can_alight(&game.data, unit).is_ok()
         || !clearable(game, unit).is_empty()
 }
 
@@ -184,7 +184,7 @@ pub fn loading(game: &Game, selection: &Selection) -> Option<Order> {
         selection.units.iter().copied().partition(|unit| carries(*unit));
     if units.is_empty() {
         let mut full = vehicles.into_iter();
-        let carrier = full.find(|unit| game.battle.can_alight(*unit).is_ok())?;
+        let carrier = full.find(|unit| game.battle.can_alight(&game.data, *unit).is_ok())?;
         return Some(Order::Alight { carrier });
     }
     let there = (0..game.battle.units.len()).filter(|unit| {

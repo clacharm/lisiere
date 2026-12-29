@@ -10,6 +10,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::battle::STACK_LIMIT;
+use crate::boats::Berths;
 use crate::map::{Map, parse_position};
 
 /// The file of the aircraft.
@@ -156,6 +157,9 @@ pub struct Terrain {
     vehicles: Option<u8>,
     /// Protection against fire.
     pub cover: u8,
+    /// Whether boats can run aground there, to put their passengers down.
+    #[serde(default)]
+    pub landing: bool,
     /// Whether it stops the line of sight.
     pub blocks_sight: bool,
 }
@@ -215,6 +219,10 @@ pub enum Figures {
     Truck,
     /// Wheels in front, tracks behind, and an open body.
     HalfTrack,
+    /// A landing craft, its ramp in front.
+    Barge,
+    /// A larger one, with a tank on board.
+    TankBarge,
     /// A man kneeling with a mine detector, and another one running.
     Engineers,
 }
@@ -320,6 +328,12 @@ pub struct Unit {
     /// For vehicles: how many units on foot, or guns, it can carry.
     #[serde(default)]
     pub carries: u8,
+    /// For vehicles: whether it sails. It only goes on deep water, and aground where it can land.
+    #[serde(default)]
+    pub boat: bool,
+    /// For boats: whether it also carries vehicles.
+    #[serde(default)]
+    pub ferry: bool,
     /// Whether it finds mines and clears obstacles.
     #[serde(default)]
     pub engineer: bool,
@@ -738,7 +752,23 @@ impl GameData {
 
         // Reinforcements only have to fit with those of their turn: the others will have moved.
         let mut occupied: HashMap<_, (u8, usize)> = HashMap::new();
-        for side in &scenario.sides {
+        let mut berths: HashMap<_, Berths> = HashMap::new();
+        for (number, side) in scenario.sides.iter().enumerate() {
+            for placement in &side.units {
+                let Some(boat) = self.units.get(&placement.unit).filter(|unit| unit.boat) else {
+                    continue;
+                };
+                for hex in placement
+                    .at
+                    .iter()
+                    .filter_map(|position| parse_position(position))
+                {
+                    let there = berths.entry((hex, placement.turn, number)).or_default();
+                    there.add(0, boat);
+                }
+            }
+        }
+        for (number, side) in scenario.sides.iter().enumerate() {
             let name = &side.name.fr;
             if !self.nations.contains_key(&side.nation) {
                 messages.push(format!("{name} : nation « {} » inconnue", side.nation));
@@ -797,10 +827,25 @@ impl GameData {
                     match position_on(map, position) {
                         Err(message) => messages.push(format!("{name} : {message}")),
                         Ok(hex) => {
-                            if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) {
-                                messages.push(format!("{name} : {position} est dans l'eau"));
+                            let unit = self.units.get(&placement.unit);
+                            let boat = unit.is_some_and(|unit| unit.boat);
+                            let sea = map.ground(hex).is_some_and(|ground| ground.foot.is_none());
+                            if boat && map.ground(hex).is_some_and(|ground| ground.sail().is_none()) {
+                                messages.push(format!(
+                                    "{name} : une barge ne va que sur l'eau ou une plage, pas en {position}"
+                                ));
                             }
-                            let vehicle = self.units.get(&placement.unit).is_some_and(Unit::is_vehicle);
+                            // At sea, they come aboard a boat.
+                            let mut aboard = || {
+                                let there = berths.get_mut(&(hex, placement.turn, number))?;
+                                there.take(unit?)
+                            };
+                            if sea && !boat && aboard().is_none() {
+                                messages.push(format!(
+                                    "{name} : {position} est dans l'eau, il faut d'abord une barge avec de la place"
+                                ));
+                            }
+                            let vehicle = !boat && !sea && unit.is_some_and(Unit::is_vehicle);
                             if vehicle && map.ground(hex).is_some_and(|ground| ground.vehicles.is_none()) {
                                 messages.push(format!("{name} : aucun véhicule ne peut être en {position}"));
                             }
@@ -899,6 +944,12 @@ fn check_units(
                     "{key} : carries est réservé aux véhicules, et vaut {} au plus",
                     STACK_LIMIT - 1
                 ),
+            );
+        }
+        if unit.boat && unit.carries == 0 || unit.ferry && !unit.boat {
+            problems.add(
+                "units.toml",
+                format!("{key} : boat demande carries, et ferry demande boat"),
             );
         }
         if !(1..=10).contains(&unit.morale) {

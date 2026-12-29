@@ -31,6 +31,8 @@ pub(crate) struct Ground {
     /// Movement points for vehicles. None: they cannot enter.
     pub vehicles: Option<u8>,
     pub cover: u8,
+    /// Whether boats can run aground there.
+    pub landing: bool,
 }
 
 impl Ground {
@@ -39,6 +41,7 @@ impl Ground {
             foot: Some(terrain.movement).filter(|points| *points > 0),
             vehicles: terrain.vehicles(),
             cover: terrain.cover,
+            landing: terrain.landing,
         }
     }
 

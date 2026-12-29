@@ -5,7 +5,7 @@ use std::fmt;
 use std::str::FromStr;
 use std::thread;
 
-use crate::battle::{Battle, BattleUnit, Order, STACK_LIMIT, State};
+use crate::battle::{Battle, BattleUnit, Order, Reach, STACK_LIMIT, State};
 use crate::building::Task;
 use crate::data::{GameData, Obstacle};
 use crate::fire::{Dice, Threat};
@@ -536,6 +536,13 @@ impl Battle {
             let near = goals.iter().map(|goal| goal.distance(from)).min().unwrap_or(0);
             let staying = |unit: &usize| {
                 let kind = &data.units[&self.units[*unit].kind];
+                // Boats go to the beach first, or leave it.
+                let awaited = |unit: usize| {
+                    self.passengers(unit).next().is_some() || !self.at_sea(data, self.units[unit].hex)
+                };
+                if self.clock.phase == Phase::PrepFire && self.is_boat(data, *unit) && awaited(*unit) {
+                    return bold;
+                }
                 bold || self.clock.phase != Phase::PrepFire
                     || !attacking
                     || f32::from(kind.movement) <= style.slow
@@ -578,6 +585,10 @@ impl Battle {
                 let Ok(reach) = self.reach(data, &group) else {
                     continue;
                 };
+                if self.is_boat(data, *unit) {
+                    ideas.extend(self.sailings(data, &goals, *unit, &reach));
+                    continue;
+                }
                 // Leaders go where units must rally.
                 let shaken = self.shaken(data, *unit);
                 let goals = if shaken.is_empty() { &goals } else { &shaken };
@@ -609,6 +620,49 @@ impl Battle {
             }
         }
         sorted(ideas)
+    }
+
+    /// Loaded boats go to the beach from which the way to the goals is the shortest. Empty ones go
+    /// back to sea, to make room.
+    fn sailings(&self, data: &GameData, goals: &[Hex], unit: usize, reach: &Reach) -> Ideas {
+        let from = self.units[unit].hex;
+        let order = |to: Hex| Order::Move {
+            units: self.group(unit),
+            to,
+        };
+        let load = self.passengers(unit).count();
+        if load == 0 {
+            if self.at_sea(data, from) {
+                return Vec::new();
+            }
+            let shore = |hex: &Hex| hex.distance(from);
+            let away = reach.stops().iter().copied().max_by_key(shore);
+            return away.map(|to| (RIDE / 2.0, order(to))).into_iter().collect();
+        }
+        let vehicles = self.passengers(unit).any(|unit| self.with_vehicle(data, &[unit]));
+        let walk = Goals::new(self, data, goals, vehicles);
+        let beaches: Vec<(Hex, u32)> = data.maps[&self.map]
+            .hexes()
+            .map(|(hex, _)| hex)
+            .filter(|hex| self.ground(data, *hex).is_some_and(|ground| ground.landing))
+            .filter(|hex| hex.neighbours().any(|next| self.at_sea(data, next)))
+            .filter(|hex| *hex == from || self.has_room(1 + load, *hex))
+            .map(|hex| (hex, walk.away(self, data, hex)))
+            .collect();
+        // Sailing along the coast costs less than walking under fire.
+        let far = |from: Hex| {
+            let ways = beaches.iter().map(|(hex, walk)| 2 * walk + hex.distance(from));
+            ways.min()
+        };
+        let Some(now) = far(from) else {
+            return Vec::new();
+        };
+        let mut ideas = Vec::new();
+        for to in reach.stops() {
+            let gain = now as f32 - far(*to).unwrap_or(now) as f32;
+            ideas.push((gain, order(*to)));
+        }
+        ideas
     }
 
     /// Where units on foot have a long way to go, for the trucks.
@@ -650,8 +704,8 @@ impl Battle {
                     there.hex.distance(from) <= range && self.in_sight(data, there.hex, from)
                 });
                 // The same reasons to get off and not to get on: nobody wastes a turn doing both.
-                if near || watched || !attacking {
-                    if self.can_alight(carrier).is_ok() {
+                if near || watched || !attacking || self.is_boat(data, carrier) {
+                    if self.can_alight(data, carrier).is_ok() {
                         ideas.push((RIDE, Order::Alight { carrier }));
                     }
                     continue;
