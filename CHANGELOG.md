@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Bandeau au-dessus de la carte : qui joue, le tour et toutes les phases, celle en cours allumée.
+- Panneau de droite réorganisé en cartes : à faire, sélection, case survolée, ce qui vient de se passer.
+- Liste des troupes, à ouvrir à gauche (bouton ou touche T) : effectif, position et ce que chaque unité peut encore faire. Un clic la choisit.
+- Réglages (F2) et aide (F1) dans une fenêtre à part. Le niveau de l'ordinateur s'y règle.
 - Tireurs d'élite : portée de 12 hexagones (600 m, à 50 m par hexagone).
 - Trois niveaux pour l'ordinateur : facile, normal, difficile (`--niveau`, ou les boutons du panneau). Le difficile imagine la suite avant chaque ordre.
 - `lisiere-tool simuler` oppose les niveaux (`--attaque`, `--defense`) et joue plusieurs parties à la fois (`--taches`).

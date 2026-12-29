@@ -30,7 +30,7 @@ const BROKEN: Color = Color::srgb(1.0, 0.55, 0.5);
 /// Seconds between two orders of the computer.
 const COMPUTER_PACE: f32 = 1.1;
 /// Lines of news kept.
-const NEWS_LINES: usize = 7;
+const NEWS_LINES: usize = 3;
 /// How long a shot stays visible, in seconds.
 const FLASH: f32 = 0.9;
 
@@ -159,7 +159,10 @@ fn end_phase(game: &mut Game) {
     for unit in rallied {
         let unit = &game.battle.units[unit];
         if game.battle.sees(game.viewer, unit) {
-            tell(game, texts::rallied(&game.data.units[&unit.kind]));
+            tell(
+                game,
+                texts::rallied(&game.data.units[&unit.kind], unit.side == game.viewer),
+            );
         }
     }
     for fight in fights {
@@ -167,13 +170,30 @@ fn end_phase(game: &mut Game) {
         let winner = sides.iter().find(|side| side.team == fight.winner);
         let place = position_name(fight.hex).unwrap_or_default();
         let name = winner.map_or("", |side| &side.name.fr);
-        tell(game, texts::fight(&place, name));
+        let won = game.battle.teams[game.viewer] == fight.winner;
+        tell(game, texts::fight(&place, name, won));
     }
 }
 
-/// Adds a line to the news, and forgets the oldest ones.
-fn tell(game: &mut Game, line: String) {
-    game.news.push(line);
+/// Something that has just happened.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct News {
+    pub what: String,
+    pub effect: String,
+    pub tone: Tone,
+}
+
+/// Whether some news is good for the player.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Good,
+    Bad,
+    Neutral,
+}
+
+/// Adds some news, and forgets the oldest.
+fn tell(game: &mut Game, news: News) {
+    game.news.push(news);
     if game.news.len() > NEWS_LINES {
         game.news.remove(0);
     }
@@ -203,15 +223,12 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         Event::Fired { units, at, impacts } => {
             let shooter = &game.battle.units[units[0]];
             let seen = game.battle.sees(game.viewer, shooter);
-            if !own {
-                let name = seen.then(|| game.data.units[&shooter.kind].name.fr.clone());
-                tell(game, texts::enemy_fire(name.as_deref()));
-            }
+            let name = seen.then(|| game.data.units[&shooter.kind].name.fr.clone());
             // A hidden enemy does not show where it fires from.
             carried.shot = Some((if seen { from } else { at }, at, FLASH));
             for impact in impacts {
                 let kind = &game.data.units[&game.battle.units[impact.unit].kind];
-                tell(game, texts::impact(kind, impact));
+                tell(game, texts::impact(kind, impact, own, name.as_deref()));
             }
             if own {
                 for unit in units {
@@ -228,10 +245,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             ambushed,
         } => {
             if ambushed {
-                tell(
-                    game,
-                    if own { texts::AMBUSH } else { texts::ENEMY_AMBUSHED }.into(),
-                );
+                tell(game, texts::ambush(own));
             }
             carried.walk = Some((units, path));
         }
@@ -541,7 +555,7 @@ pub fn preview(
     } else {
         reach.path(hex)
     };
-    let line = if target.is_some() { FORBIDDEN } else { Color::WHITE };
+    let line = if target.is_some() { CHOSEN } else { Color::WHITE };
     for pair in way.windows(2) {
         let (from, to) = (centre(pair[0]), centre(pair[1]));
         for (width, color, z) in [(8.0, SHADE, 6.3), (4.5, line, 6.4)] {
@@ -947,8 +961,7 @@ mod tests {
         let order = game.battle.decide(&game.data, game.level);
         let carried = computer_step(&mut game, order);
         assert!(carried.shot.is_some());
-        assert!(game.news[0].starts_with("L'ennemi tire"), "{:?}", game.news);
-        assert!(game.news.len() >= 2);
+        assert!(game.news[0].what.contains("ennemi"), "{:?}", game.news);
     }
 
     #[test]

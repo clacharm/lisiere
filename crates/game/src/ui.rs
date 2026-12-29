@@ -1,0 +1,193 @@
+//! What the bar, the panels and the windows share: colours, texts, buttons, and what is open.
+
+use bevy::prelude::*;
+use bevy::ui_widgets::Button;
+
+use crate::{Fonts, Game, board};
+
+pub const PAPER: Color = Color::srgb_u8(0xdf, 0xd4, 0xb6);
+pub const SHEET: Color = Color::srgb_u8(0xf8, 0xf2, 0xe1);
+pub const INK: Color = Color::srgb_u8(0x33, 0x2e, 0x26);
+pub const FADED: Color = Color::srgb_u8(0x75, 0x6b, 0x55);
+pub const LINE: Color = Color::srgb_u8(0xc9, 0xbc, 0x9a);
+/// Only for the player's losses, and for what is forbidden.
+pub const RED: Color = Color::srgb_u8(0xa8, 0x32, 0x2a);
+/// What can be done now.
+pub const GREEN: Color = Color::srgb_u8(0x2a, 0x6b, 0x34);
+pub const TAKEN: Color = Color::srgb_u8(0xff, 0xd8, 0x3d);
+
+/// A part of the window that is filled again when the battle changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Component)]
+pub enum Slot {
+    /// The bar above the map: who plays, and which phase it is.
+    Bar,
+    /// What to do now.
+    Todo,
+    /// The units about to receive an order.
+    Chosen,
+    /// The hexagon pointed at.
+    Place,
+    /// What has just happened.
+    News,
+    /// The list of the player's units.
+    Troops,
+    /// The window over the map.
+    Page,
+}
+
+/// What fills the window over the map.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Page {
+    Settings,
+    Help,
+}
+
+/// What the player has opened.
+#[derive(Debug, Default, Resource)]
+pub struct Opened {
+    pub troops: bool,
+    pub page: Option<Page>,
+}
+
+impl Opened {
+    /// Opens a page, or closes it.
+    pub fn turn(&mut self, page: Page) {
+        self.page = (self.page != Some(page)).then_some(page);
+    }
+}
+
+/// Opens and closes with the keyboard.
+pub fn keys(keys: Res<ButtonInput<KeyCode>>, mut opened: ResMut<Opened>) {
+    if keys.just_pressed(KeyCode::KeyT) {
+        opened.troops = !opened.troops;
+    }
+    if keys.just_pressed(KeyCode::F1) {
+        opened.turn(Page::Help);
+    }
+    if keys.just_pressed(KeyCode::F2) {
+        opened.turn(Page::Settings);
+    }
+    if opened.page.is_some() && keys.just_pressed(KeyCode::Escape) {
+        opened.page = None;
+    }
+}
+
+type Written = (Text, TextFont, TextColor);
+
+/// Writes with the fonts of the game.
+pub struct Pen<'a>(pub &'a Fonts);
+
+impl Pen<'_> {
+    fn write(text: impl Into<String>, font: &Handle<Font>, size: f32, color: Color) -> Written {
+        let font = TextFont {
+            font: font.clone().into(),
+            font_size: FontSize::Px(size),
+            ..default()
+        };
+        (Text::new(text), font, TextColor(color))
+    }
+
+    pub fn title(&self, text: impl Into<String>, size: f32) -> Written {
+        Self::write(text, &self.0.title, size, INK)
+    }
+
+    pub fn bold(&self, text: impl Into<String>, size: f32, color: Color) -> Written {
+        Self::write(text, &self.0.bold, size, color)
+    }
+
+    pub fn plain(&self, text: impl Into<String>, size: f32, color: Color) -> Written {
+        Self::write(text, &self.0.medium, size, color)
+    }
+
+    /// A button, yellow when it is on. What it does is added with `observe`.
+    pub fn button(&self, text: &str, on: bool) -> impl Bundle + use<> {
+        (
+            Button,
+            Node {
+                padding: UiRect::axes(px(9), px(4)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(4)),
+                ..default()
+            },
+            BackgroundColor(if on { TAKEN } else { SHEET }),
+            BorderColor::all(FADED),
+            children![self.bold(text, 13.0, INK)],
+        )
+    }
+
+    /// A small word in a frame, filled when it is about now.
+    pub fn chip(&self, text: &str, color: Color, filled: bool) -> impl Bundle + use<> {
+        let ink = if filled { SHEET } else { color };
+        (
+            Node {
+                padding: UiRect::axes(px(6), px(1)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(8)),
+                ..default()
+            },
+            BackgroundColor(if filled { color } else { Color::NONE }),
+            BorderColor::all(color),
+            children![self.bold(text, 11.0, ink)],
+        )
+    }
+}
+
+/// A line with its first item on the left and its last one on the right.
+pub fn spread() -> Node {
+    Node {
+        justify_content: JustifyContent::SpaceBetween,
+        align_items: AlignItems::Center,
+        column_gap: px(6),
+        ..default()
+    }
+}
+
+/// Items side by side.
+pub fn row(gap: f32) -> Node {
+    Node {
+        align_items: AlignItems::Center,
+        column_gap: px(gap),
+        ..default()
+    }
+}
+
+pub fn column(gap: f32) -> Node {
+    Node {
+        flex_direction: FlexDirection::Column,
+        row_gap: px(gap),
+        ..default()
+    }
+}
+
+/// A sheet of paper with a border.
+pub fn sheet() -> impl Bundle {
+    (
+        Node {
+            padding: UiRect::axes(px(11), px(9)),
+            border: UiRect::all(px(1)),
+            border_radius: BorderRadius::all(px(6)),
+            flex_shrink: 0.0,
+            ..column(5.0)
+        },
+        BackgroundColor(SHEET),
+        BorderColor::all(LINE),
+    )
+}
+
+/// Fills a slot again.
+pub fn refill(
+    commands: &mut Commands,
+    slots: &Query<(Entity, &Slot)>,
+    slot: Slot,
+    write: impl FnOnce(&mut ChildSpawnerCommands),
+) {
+    if let Some((entity, _)) = slots.iter().find(|(_, other)| **other == slot) {
+        commands.entity(entity).despawn_children().with_children(write);
+    }
+}
+
+/// The colour of a side, dark enough for texts.
+pub fn side_color(game: &Game, side: usize) -> Color {
+    let nation = &game.scenario.sides[side].nation;
+    board::color(game.data.nations[nation].color).darker(0.35)
+}
