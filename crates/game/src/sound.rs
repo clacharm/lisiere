@@ -33,6 +33,8 @@ pub enum Sound {
     Blast,
     /// Men walking.
     Steps,
+    /// Vehicles on the move.
+    Engine,
     /// A unit rallies.
     Rally,
     /// A unit of the player is lost.
@@ -44,7 +46,7 @@ pub enum Sound {
 }
 
 impl Sound {
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 13] = [
         Self::Rifles,
         Self::Burst,
         Self::Marksman,
@@ -52,6 +54,7 @@ impl Sound {
         Self::Gun,
         Self::Blast,
         Self::Steps,
+        Self::Engine,
         Self::Rally,
         Self::Lost,
         Self::Turn,
@@ -65,7 +68,7 @@ impl Sound {
             Self::Marksman
         } else if unit.indirect {
             Self::Mortar
-        } else if unit.heavy {
+        } else if unit.heavy || unit.is_vehicle() {
             Self::Gun
         } else if unit.weapon == "machinegun" {
             Self::Burst
@@ -113,6 +116,7 @@ impl Sound {
                     wave.bang(f32::from(step) * 0.17, 0.028, 0.1, 85.0, gain);
                 }
             }
+            Self::Engine => wave.engine(1.5),
             Self::Rally => wave.tune(&[(0.0, 392.0), (0.13, 523.3)], 0.3),
             Self::Lost => wave.tune(&[(0.0, 233.1), (0.2, 174.6)], 0.45),
             Self::Turn => wave.tune(&[(0.0, 587.3)], 0.25),
@@ -152,6 +156,21 @@ impl Wave {
             let body = (turn * TAU).sin() * (-time / (fade * 1.4)).exp();
             let attack = (time / 0.001).min(1.0);
             gain * attack * (0.6 * noise * (-time / fade).exp() + 0.5 * body)
+        });
+    }
+
+    /// An engine and its tracks, that comes and goes in `long` seconds.
+    fn engine(&mut self, long: f32) {
+        let (mut step, mut heard, mut turn) = (0, 0.0, 0.0);
+        self.add(0.0, long, |time| {
+            step += 1;
+            let share = time / long;
+            heard += (hash(step, 1, 9) * 2.0 - 1.0 - heard) * 0.12;
+            turn += (38.0 + 14.0 * (share * 3.0).min(1.0)) / RATE;
+            // Uneven strokes of the pistons.
+            let stroke = (turn * TAU).sin() + 0.6 * (turn * 2.0 * TAU).sin() + 0.4 * (turn * 3.5 * TAU).sin();
+            let clatter = heard * (1.0 + (turn * 0.5 * TAU).sin());
+            (share * std::f32::consts::PI).sin() * (0.28 * stroke + 0.9 * clatter)
         });
     }
 

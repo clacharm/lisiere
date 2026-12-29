@@ -109,10 +109,30 @@ pub struct Terrain {
     pub drawing: Option<Drawing>,
     /// Movement points spent to enter.
     pub movement: u8,
+    /// The same for vehicles, 0 where they cannot go. As on foot by default.
+    vehicles: Option<u8>,
     /// Protection against fire.
     pub cover: u8,
     /// Whether it stops the line of sight.
     pub blocks_sight: bool,
+}
+
+impl Terrain {
+    /// Movement points that a vehicle spends to enter, or `None` where it cannot go.
+    #[must_use]
+    pub fn vehicles(&self) -> Option<u8> {
+        Some(self.vehicles.unwrap_or(self.movement)).filter(|points| *points > 0)
+    }
+}
+
+/// The protection of a vehicle, in steps of about one centimetre of steel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Armour {
+    /// Against what comes from the front.
+    pub front: u8,
+    /// Against what comes from the sides and from behind.
+    pub side: u8,
 }
 
 /// Which soldiers are drawn on a counter.
@@ -134,6 +154,12 @@ pub enum Figures {
     Gun,
     /// A man standing, binoculars in hand.
     Leader,
+    /// A tank with a small turret.
+    LightTank,
+    /// A larger tank.
+    Tank,
+    /// An armoured car, on wheels.
+    ArmouredCar,
 }
 
 /// What the strength of a unit counts.
@@ -227,6 +253,11 @@ pub struct Unit {
     /// Whether cover only protects half as well from it.
     #[serde(default)]
     pub piercing: bool,
+    /// For vehicles: their protection.
+    pub armour: Option<Armour>,
+    /// The armour that its fire goes through half of the time. 0: it does nothing to vehicles.
+    #[serde(default)]
+    pub pierce: u8,
     /// Whether it helps the units around to rally.
     #[serde(default)]
     pub leader: bool,
@@ -329,6 +360,26 @@ pub struct GameData {
 }
 
 impl Unit {
+    /// Whether it is a vehicle: it has armour, looks one way, and cannot go everywhere.
+    #[must_use]
+    pub const fn is_vehicle(&self) -> bool {
+        self.armour.is_some()
+    }
+
+    /// The part of its fire, in percent, that hurts `target`, hit in front or not.
+    #[must_use]
+    pub fn effect(&self, target: &Self, front: bool) -> u32 {
+        let Some(armour) = target.armour else {
+            return 100;
+        };
+        if self.pierce == 0 {
+            return 0;
+        }
+        let armour = i32::from(if front { armour.front } else { armour.side });
+        let chance = 50 + 20 * (i32::from(self.pierce) - armour);
+        chance.clamp(0, 95).unsigned_abs()
+    }
+
     /// Shots per player turn with `left` men.
     #[must_use]
     pub fn shots(&self, left: u8) -> u8 {
@@ -484,6 +535,10 @@ impl GameData {
                     match position_on(map, position) {
                         Err(message) => messages.push(format!("{name} : {message}")),
                         Ok(hex) => {
+                            let vehicle = self.units.get(&placement.unit).is_some_and(Unit::is_vehicle);
+                            if vehicle && map.ground(hex).is_some_and(|ground| ground.vehicles.is_none()) {
+                                messages.push(format!("{name} : aucun véhicule ne peut être en {position}"));
+                            }
                             let (team, pile) = occupied.entry(hex).or_insert((side.team, 0));
                             *pile += 1;
                             if *team != side.team {

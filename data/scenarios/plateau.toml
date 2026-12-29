@@ -1,0 +1,51 @@
+# Combat imaginaire, sur une grande carte : les premiers blindés. Cette fois, le joueur défend.
+name.fr = "Les chars sur le plateau"
+briefing.fr = "Mai 1940. Des blindés allemands débouchent sur le plateau et foncent vers le carrefour. Une compagnie française, deux canons antichars et quelques chars doivent les arrêter."
+map = "plateau"
+turns = 10
+attacker = 2
+
+[[sides]]
+name.fr = "Groupement allemand"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_panzer3", at = ["D12", "D9", "C11"] },
+  { unit = "german_panzer4", at = ["C13"] },
+  { unit = "german_panzer2", at = ["E15", "E8"] },
+  { unit = "german_armoured_car", at = ["F12"] },
+  { unit = "german_leader", at = ["C9", "C15"] },
+  { unit = "german_assault", at = ["D8", "D10", "D14", "D16"] },
+  { unit = "german_flankers", at = ["E7", "E10", "E14", "E17"] },
+  { unit = "german_support", at = ["D8", "D10", "D14", "D16"] },
+  { unit = "german_machine_gun", at = ["C9", "C15"] },
+  { unit = "german_mortar", at = ["A12"] },
+]
+
+[[sides]]
+name.fr = "Compagnie française"
+nation = "france"
+team = 1
+control = "human"
+units = [
+  { unit = "french_somua", at = ["Z12"] },
+  { unit = "french_hotchkiss", at = ["Y16"] },
+  { unit = "french_panhard", at = ["O12"] },
+  { unit = "french_antitank_gun", at = ["V11", "R15"] },
+  { unit = "french_infantry_gun", at = ["AA13"] },
+  { unit = "french_leader", at = ["W11"] },
+  { unit = "french_assault", at = ["M11", "W11", "V13"] },
+  { unit = "french_flankers", at = ["M13", "Y10"] },
+  { unit = "french_support", at = ["M11", "W10", "V13"] },
+  { unit = "french_machine_gun", at = ["N11", "W14"] },
+  { unit = "french_sniper", at = ["L5"] },
+]
+
+[[objectives]]
+name.fr = "La ferme du plateau"
+at = "M11"
+
+[[objectives]]
+name.fr = "Le carrefour"
+at = "X12"

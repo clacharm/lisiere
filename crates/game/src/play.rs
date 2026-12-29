@@ -229,7 +229,9 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         Order::Fire { units, .. } | Order::Move { units, .. } | Order::Join { units } => {
             game.battle.units.get(*units.first()?)?.hex
         }
-        Order::Rally { unit } | Order::Split { unit } => game.battle.units.get(*unit)?.hex,
+        Order::Rally { unit } | Order::Split { unit } | Order::Turn { unit, .. } => {
+            game.battle.units.get(*unit)?.hex
+        }
         Order::EndPhase => return None,
     };
     let mut carried = Carried::default();
@@ -283,7 +285,13 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
                 .iter()
                 .any(|unit| game.battle.sees(game.viewer, &game.battle.units[*unit]))
             {
-                game.sounds.play(Sound::Steps);
+                let drives = |unit: &usize| game.data.units[&game.battle.units[*unit].kind].is_vehicle();
+                let sound = if units.iter().any(drives) {
+                    Sound::Engine
+                } else {
+                    Sound::Steps
+                };
+                game.sounds.play(sound);
             }
             if ambushed {
                 tell(game, texts::ambush(own));
@@ -302,7 +310,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             };
             tell(game, news);
         }
-        Event::Regrouped { .. } | Event::PhaseBegan { .. } | Event::Over => {}
+        Event::Turned { .. } | Event::Regrouped { .. } | Event::PhaseBegan { .. } | Event::Over => {}
     }
     Some(carried)
 }
@@ -393,6 +401,26 @@ pub fn regroup(game: &Game, selection: &Selection) -> Option<Order> {
     }
 }
 
+/// The order that turns the chosen vehicle by a sixth, to the right or to the left.
+pub fn pivot(game: &Game, selection: &Selection, right: bool) -> Option<Order> {
+    let [unit] = selection.units[..] else {
+        return None;
+    };
+    // Sides are numbered clockwise.
+    let facing = (game.battle.units[unit].facing + if right { 1 } else { 5 }) % 6;
+    let allowed = game.battle.can_turn(&game.data, unit, facing).is_ok();
+    allowed.then_some(Order::Turn { unit, facing })
+}
+
+/// Turns the chosen vehicle, which stays chosen.
+pub fn turn(game: &mut Game, selection: &mut Selection, right: bool) {
+    if let Some(order) = pivot(game, selection, right) {
+        carry_out(game, order);
+        let (pile, units) = (selection.pile.clone(), selection.units.clone());
+        selection.choose(game, pile, units);
+    }
+}
+
 /// Turns clicks and keys into orders.
 pub fn act(
     mut game: ResMut<Game>,
@@ -426,6 +454,10 @@ pub fn act(
     if keys.just_pressed(KeyCode::Tab) {
         let pile = next_pile(&game, &selection);
         selection.choose(&game, pile.clone(), pile);
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyR) {
+        turn(&mut game, &mut selection, true);
         return;
     }
     for (rank, key) in [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3]
@@ -939,6 +971,28 @@ mod tests {
         assert_eq!(click(&mut app, "C3"), [1]);
         press(&mut app, KeyCode::Escape);
         assert!(app.world().resource::<Selection>().units.is_empty());
+    }
+
+    #[test]
+    fn a_key_turns_the_chosen_vehicle() {
+        let mut app = app();
+        {
+            let mut game = app.world_mut().resource_mut::<Game>();
+            let mut tank = game.data.units[&game.battle.units[1].kind].clone();
+            tank.armour = Some(lisiere_rules::data::Armour { front: 3, side: 1 });
+            game.data.units.insert("tank".into(), tank);
+            game.battle.units[1].kind = "tank".into();
+            game.battle.units[1].facing = 5;
+        }
+        click(&mut app, "C3");
+        press(&mut app, KeyCode::KeyR);
+        assert_eq!(app.world().resource::<Game>().battle.units[1].facing, 0);
+        assert_eq!(app.world().resource::<Selection>().units, [1], "still chosen");
+        // Men do not turn.
+        let game = app.world().resource::<Game>();
+        let mut men = Selection::default();
+        men.choose(game, vec![4], vec![4]);
+        assert_eq!(pivot(game, &men, true), None);
     }
 
     #[test]

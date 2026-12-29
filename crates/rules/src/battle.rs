@@ -52,6 +52,8 @@ pub struct BattleUnit {
     pub exposed: bool,
     /// Whether its enemies know where it is.
     pub spotted: bool,
+    /// The side of its hexagon that it looks at, as in [`Hex::direction`]. Only matters for vehicles.
+    pub facing: u8,
     /// Number of the group it has joined.
     pub group: Option<usize>,
 }
@@ -65,6 +67,13 @@ pub enum Order {
         units: Vec<usize>,
         /// Where they stop.
         to: Hex,
+    },
+    /// A vehicle turns on the spot, one movement point for each sixth of a turn.
+    Turn {
+        /// The vehicle.
+        unit: usize,
+        /// The side of its hexagon that it will look at.
+        facing: u8,
     },
     /// Units of the same hexagon fire together at the enemies of another one.
     Fire {
@@ -103,6 +112,11 @@ pub enum Event {
         path: Vec<Hex>,
         /// Whether a hidden enemy has stopped them on the way.
         ambushed: bool,
+    },
+    /// A vehicle has turned.
+    Turned {
+        /// The vehicle.
+        unit: usize,
     },
     /// Units fired.
     Fired {
@@ -204,6 +218,15 @@ pub enum Refusal {
     /// Something stops the view.
     #[error("la vue est cachée")]
     Hidden,
+    /// None of the weapons goes through the armour.
+    #[error("ces armes ne percent pas ce blindage")]
+    Armoured,
+    /// Vehicles do not cross woods and houses.
+    #[error("les véhicules ne passent pas ici")]
+    Impassable,
+    /// Men look all around.
+    #[error("seuls les véhicules pivotent")]
+    NotVehicle,
     /// Units that act together start from the same hexagon.
     #[error("ces unités ne sont pas dans le même hexagone")]
     Apart,
@@ -328,6 +351,7 @@ impl Battle {
                         shots: 0,
                         exposed: false,
                         spotted: true,
+                        facing: 0,
                         group: None,
                     })
                 }));
@@ -350,6 +374,12 @@ impl Battle {
         };
         for unit in 0..battle.units.len() {
             battle.units[unit].spotted = !battle.can_hide(data, unit);
+            // Towards the nearest enemy.
+            let hex = battle.units[unit].hex;
+            let enemies = (0..battle.units.len()).filter(|other| battle.team(*other) != battle.team(unit));
+            let enemies = enemies.map(|other| battle.units[other].hex);
+            let nearest = enemies.min_by_key(|enemy| (enemy.distance(hex), *enemy));
+            battle.units[unit].facing = nearest.map_or(0, |enemy| hex.direction(enemy));
         }
         battle.uncover(data);
         battle.occupy();
@@ -399,7 +429,20 @@ impl Battle {
 
     /// The cover of a hexagon, 0 in the open.
     pub(crate) fn cover(&self, data: &GameData, hex: Hex) -> u8 {
-        data.maps[&self.map].ground(hex).map_or(0, |(_, cover)| cover)
+        data.maps[&self.map].ground(hex).map_or(0, |ground| ground.cover)
+    }
+
+    /// Whether there is a vehicle among these units.
+    pub(crate) fn with_vehicle(&self, data: &GameData, units: &[usize]) -> bool {
+        units
+            .iter()
+            .any(|unit| data.units[&self.units[*unit].kind].is_vehicle())
+    }
+
+    /// Whether these units can be in a hexagon, together, whatever it costs.
+    pub(crate) fn fits(&self, data: &GameData, units: &[usize], hex: Hex) -> bool {
+        let ground = data.maps[&self.map].ground(hex);
+        ground.is_some_and(|ground| ground.cost(self.with_vehicle(data, units)).is_some())
     }
 
     /// Checks that units can obey an order together, and gives their hexagon.
@@ -473,6 +516,10 @@ impl Battle {
             *enemy |= self.teams[unit.side] != own;
         }
         let map = &data.maps[&self.map];
+        let vehicles = self.with_vehicle(data, units);
+        let on_foot = units
+            .iter()
+            .any(|unit| !data.units[&self.units[*unit].kind].is_vehicle());
         let mut reach = Reach::starting(from);
         let mut waiting = BinaryHeap::from([Reverse((0, from))]);
         while let Some(Reverse((spent, hex))) = waiting.pop() {
@@ -480,9 +527,14 @@ impl Battle {
                 continue;
             }
             for next in hex.neighbours() {
-                let Some((points, _)) = map.ground(next) else {
+                let Some(ground) = map.ground(next) else {
                     continue;
                 };
+                let Some(points) = ground.cost(vehicles) else {
+                    continue;
+                };
+                // Together, at the pace of the slowest.
+                let points = if on_foot { points.max(ground.foot) } else { points };
                 let (count, enemy) = present.get(&next).copied().unwrap_or_default();
                 let Some(cost) = spent.checked_add(points) else {
                     continue;
@@ -535,7 +587,7 @@ impl Battle {
 
     /// Why units that can move cannot stop at `hex`.
     #[must_use]
-    pub fn obstacle(&self, units: &[usize], hex: Hex) -> Refusal {
+    pub fn obstacle(&self, data: &GameData, units: &[usize], hex: Hex) -> Refusal {
         let Some(own) = units.first().and_then(|unit| self.units.get(*unit)) else {
             return Refusal::BadUnits;
         };
@@ -551,6 +603,8 @@ impl Battle {
             Refusal::Enemy
         } else if hex != own.hex && there.len() + units.len() > STACK_LIMIT {
             Refusal::Full
+        } else if !self.fits(data, units, hex) {
+            Refusal::Impassable
         } else if self.clock.phase == Phase::Rout {
             Refusal::Unsafe
         } else {
@@ -566,9 +620,13 @@ impl Battle {
         let event = match &order {
             Order::Move { units, to } => {
                 let reach = self.reach(data, units)?;
-                reach.cost(*to).ok_or_else(|| self.obstacle(units, *to))?;
+                reach.cost(*to).ok_or_else(|| self.obstacle(data, units, *to))?;
                 let (path, ambushed) = self.advance(units, reach.path(*to));
                 let end = path.last().copied().unwrap_or(*to);
+                let last = path
+                    .len()
+                    .checked_sub(2)
+                    .map(|before| path[before].direction(end));
                 for unit in units {
                     let cost = if ambushed {
                         self.movement_left(data, *unit)
@@ -577,6 +635,7 @@ impl Battle {
                     };
                     let unit = &mut self.units[*unit];
                     unit.hex = end;
+                    unit.facing = last.unwrap_or(unit.facing);
                     unit.spent += cost;
                     unit.moved = true;
                 }
@@ -587,6 +646,15 @@ impl Battle {
                     path,
                     ambushed,
                 }
+            }
+            Order::Turn { unit, facing } => {
+                self.can_turn(data, *unit, *facing)?;
+                let cost = turning(self.units[*unit].facing, *facing);
+                let turned = &mut self.units[*unit];
+                turned.facing = *facing;
+                turned.spent += cost;
+                turned.moved = true;
+                Event::Turned { unit: *unit }
             }
             Order::Fire { units, at } => {
                 let shot = self.aim(data, units, *at)?;
@@ -664,6 +732,27 @@ impl Battle {
         self.tie();
         self.orders.push(order);
         Ok(event)
+    }
+
+    /// Whether a vehicle can turn towards a side of its hexagon.
+    ///
+    /// # Errors
+    /// Why it cannot.
+    pub fn can_turn(&self, data: &GameData, unit: usize, facing: u8) -> Result<(), Refusal> {
+        self.check(&[unit])?;
+        if self.clock.phase != Phase::Movement {
+            return Err(Refusal::WrongPhase);
+        }
+        if !self.with_vehicle(data, &[unit]) {
+            return Err(Refusal::NotVehicle);
+        }
+        if self.units[unit].shots > 0 {
+            return Err(Refusal::HasFired);
+        }
+        if facing > 5 || turning(self.units[unit].facing, facing) > self.movement_left(data, unit) {
+            return Err(Refusal::TooFar);
+        }
+        Ok(())
     }
 
     /// The units that act as one with this one, itself included, in order. Alone, only itself.
@@ -745,6 +834,12 @@ impl Battle {
             }
         }
     }
+}
+
+/// Sixths of a turn between two sides of a hexagon, the shortest way.
+pub(crate) fn turning(from: u8, to: u8) -> u8 {
+    let gap = from.abs_diff(to) % 6;
+    gap.min(6 - gap)
 }
 
 /// The scenario called `key`, or the first one, with its key.
@@ -862,7 +957,7 @@ mod tests {
         assert_eq!(reach.cost(at("D3")), None);
         assert!(reach.crosses(at("D3")) && reach.crossed().any(|hex| hex == at("D3")));
         assert_eq!(battle.apply(&data, go(&[1], "D3")), Err(Refusal::Full));
-        assert_eq!(battle.obstacle(&[], at("D3")), Refusal::BadUnits);
+        assert_eq!(battle.obstacle(&data, &[], at("D3")), Refusal::BadUnits);
         // With two units there, one more fits but not two.
         battle.units[0].hex = at("C3");
         assert!(battle.reach(&data, &[1]).expect("one").cost(at("D3")).is_some());
@@ -932,5 +1027,44 @@ mod tests {
             replayed.apply(&data, order).expect("same order");
         }
         assert_eq!(replayed, battle);
+    }
+
+    /// The same, with a vehicle instead of unit 1, that the woods and the houses stop.
+    fn driving() -> (GameData, Battle) {
+        let (mut data, mut battle) = moving();
+        let mut tank = data.units[&battle.units[1].kind].clone();
+        tank.armour = Some(crate::data::Armour { front: 3, side: 1 });
+        data.units.insert("tank".into(), tank);
+        battle.units[1].kind = "tank".into();
+        let map = data.maps.get_mut("farm").expect("farm");
+        map.close_to_vehicles(&["wood", "house"]);
+        (data, battle)
+    }
+
+    #[test]
+    fn vehicles_go_round_woods_and_houses() {
+        let (data, mut battle) = driving();
+        let reach = battle.reach(&data, &[1]).expect("reach");
+        assert_eq!(reach.cost(at("D3")), Some(1));
+        assert_eq!((reach.cost(at("C2")), reach.cost(at("G4"))), (None, None));
+        assert_eq!(battle.apply(&data, go(&[1], "C2")), Err(Refusal::Impassable));
+        battle.apply(&data, go(&[1], "D3")).expect("move");
+        assert_eq!(battle.units[1].facing, at("C3").direction(at("D3")));
+    }
+
+    #[test]
+    fn vehicles_turn_for_movement_points() {
+        let (data, mut battle) = driving();
+        battle.units[1].facing = 0;
+        let turn = |unit, facing| Order::Turn { unit, facing };
+        assert_eq!(battle.apply(&data, turn(0, 1)), Err(Refusal::NotVehicle));
+        assert_eq!(battle.apply(&data, turn(1, 6)), Err(Refusal::TooFar));
+        let before = battle.movement_left(&data, 1);
+        battle.apply(&data, turn(1, 4)).expect("turn");
+        assert_eq!(battle.units[1].facing, 4);
+        assert_eq!(battle.movement_left(&data, 1), before - 2, "the shortest way");
+        battle.apply(&data, turn(1, 1)).expect("turn again");
+        battle.units[1].spent = before;
+        assert_eq!(battle.apply(&data, turn(1, 2)), Err(Refusal::TooFar));
     }
 }

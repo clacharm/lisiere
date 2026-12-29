@@ -260,7 +260,7 @@ fn main() -> AppExit {
             play::preview,
             play::march,
             play::show_ready.run_if(resource_changed::<Game>),
-            board::count_men.run_if(resource_changed::<Game>),
+            (board::count_men, board::show_facing).run_if(resource_changed::<Game>),
             view::highlight,
             play::outline_chosen,
             play::flash,

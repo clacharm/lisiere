@@ -228,6 +228,22 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
     {
         body.spawn(pen.plain(texts::PILE, 12.0, FADED));
     }
+    let ways = [(texts::TURN_LEFT, false), (texts::TURN_RIGHT, true)];
+    let ways = ways.map(|(text, right)| (text, right, play::pivot(game, selection, right).is_some()));
+    if ways.iter().any(|(.., allowed)| *allowed) {
+        body.spawn(row(6.0)).with_children(|line| {
+            for (text, right, _) in ways {
+                line.spawn((
+                    pen.button(text, false),
+                    observe(
+                        move |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                            play::turn(&mut game, &mut selection, right);
+                        },
+                    ),
+                ));
+            }
+        });
+    }
     if let Some(order) = play::regroup(game, selection) {
         let parts = matches!(order, Order::Split { .. });
         body.spawn((
@@ -271,6 +287,13 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
                 line.spawn(pen.bold(format!("{} %", threat.chance), 18.0, INK));
                 line.spawn(pen.plain(texts::losses(threat.worst), 12.0, FADED));
             });
+            let vehicle = game.data.units[&game.battle.units[threat.unit].kind].is_vehicle();
+            if let Some(shooter) = selection.units.first().filter(|_| vehicle) {
+                let front = game
+                    .battle
+                    .shows_front(threat.unit, game.battle.units[*shooter].hex);
+                body.spawn(pen.plain(texts::hit_side(front), 12.0, if front { RED } else { GREEN }));
+            }
         }
         // The targets have just been listed with their chances.
         return;
@@ -313,6 +336,12 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
                 }
             });
             body.spawn(pen.plain(texts::values(kind, unit), 12.0, FADED));
+            if let Some(armour) = kind.armour {
+                body.spawn(pen.plain(texts::armour(armour), 12.0, FADED));
+            }
+            if kind.pierce > 0 {
+                body.spawn(pen.plain(texts::pierce(kind.pierce), 12.0, FADED));
+            }
         });
     }
 }
@@ -342,7 +371,7 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
         return None;
     }
     let why = if texts::on_foot(game.battle.clock.phase) {
-        game.battle.obstacle(&selection.units, hex)
+        game.battle.obstacle(&game.data, &selection.units, hex)
     } else {
         let refusal = game.battle.aim(&game.data, &selection.units, hex).err();
         refusal.filter(|why| *why != Refusal::NoTarget)?

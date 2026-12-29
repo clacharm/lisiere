@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: API pour brancher une IA extérieure (Ollama, Caducé).
+prochaine_etape: Générateur de cartes, puis éditeur de scénarios.
 verifie_le: 2026-12-29
 ---
 
@@ -25,11 +25,11 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : repli, ralliement joué, fuite au corps à corps, jonction d'équipes en un seul pion.
 
-**Aussi fait** : appui lourd (mortier, canons, chef de section, contre-tireur) et second scénario, « Le village du carrefour », sur une carte de 26 × 20. Entre ordinateurs de niveau normal, l'attaque gagne 64 % des parties à la ferme et 61 % au village.
+**Aussi fait** : appui lourd (mortier, canons, chef de section, contre-tireur) et second scénario, « Le village du carrefour », sur une carte de 26 × 20 ; sons calculés par le programme, volume dans les réglages. Entre ordinateurs de niveau normal, l'attaque gagne 64 % des parties à la ferme et 61 % au village.
 
-**En cours** (à relire) : sons calculés par le programme, volume dans les réglages. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+**En cours** (à relire) : blindés (blindage, orientation, perçage) et troisième scénario, « Les chars sur le plateau », sur une carte de 34 × 22 ; l'attaque y gagne 62 % des parties entre ordinateurs. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : API pour une IA extérieure, blindés, générateur de cartes, éditeur de scénarios.
+**Reste à faire** : générateur de cartes, éditeur de scénarios, transport et génie, API pour une IA extérieure.
 
 ## Technique
 

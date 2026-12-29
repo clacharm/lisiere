@@ -98,6 +98,38 @@ const GUN: [Limb; 6] = [
     (-1.0, 4.6, -11.0, 0.9, 0.85),
 ];
 
+/// A tank seen from the side: tracks, hull, turret and gun.
+const TANK: [Limb; 7] = [
+    (-10.5, 2.8, 10.5, 2.8, 2.8),
+    (-8.5, 6.6, 9.0, 6.6, 2.0),
+    (9.0, 6.6, 12.0, 4.8, 1.2),
+    (-3.6, 10.6, 2.4, 10.6, 2.4),
+    (-1.4, 13.2, 0.6, 13.2, 1.0),
+    (2.0, 10.8, 15.0, 11.4, 0.7),
+    (14.0, 11.4, 15.0, 11.4, 1.0),
+];
+
+/// A smaller one, with a short gun.
+const LIGHT_TANK: [Limb; 6] = [
+    (-8.0, 2.8, 8.0, 2.8, 2.8),
+    (-6.0, 6.6, 6.0, 6.6, 1.9),
+    (6.0, 6.6, 9.0, 4.8, 1.1),
+    (-2.6, 10.2, 1.2, 10.2, 2.2),
+    (-1.2, 12.6, 0.0, 12.6, 0.9),
+    (1.0, 10.4, 9.0, 10.8, 0.6),
+];
+
+/// An armoured car: two wheels, a sloped body and a small turret.
+const ARMOURED_CAR: [Limb; 7] = [
+    (-6.6, 2.7, -6.6, 2.7, 2.7),
+    (6.4, 2.7, 6.4, 2.7, 2.7),
+    (-8.5, 5.8, 8.8, 5.6, 1.5),
+    (-6.2, 7.8, 5.0, 7.8, 1.6),
+    (-2.8, 11.0, 1.0, 11.0, 1.8),
+    (1.0, 11.0, 10.5, 11.4, 0.55),
+    (-4.0, 9.6, -5.4, 16.0, 0.25),
+];
+
 /// Binoculars, lighter work than a rifle.
 const BINOCULARS: Limb = (3.0, 13.0, 5.0, 13.1, 0.85);
 
@@ -172,6 +204,9 @@ fn soldiers(point: Vec2, figures: Figures) -> f32 {
             .min(figure(&[BINOCULARS], -11.0, -7.0, 1.15))
             .min(figure(&MORTAR, 9.0, -7.0, 1.4)),
         Figures::Gun => figure(&GUN, -2.0, -7.0, 1.55),
+        Figures::Tank => figure(&TANK, -1.5, -8.0, 1.4),
+        Figures::LightTank => figure(&LIGHT_TANK, 0.0, -8.0, 1.5),
+        Figures::ArmouredCar => figure(&ARMOURED_CAR, 0.0, -8.0, 1.55),
         Figures::Leader => figure(&WATCHING, -1.0, -8.0, 1.75).min(figure(&[BINOCULARS], -1.0, -8.0, 1.75)),
     }
 }
@@ -221,6 +256,9 @@ mod tests {
             Figures::Mortar,
             Figures::Gun,
             Figures::Leader,
+            Figures::Tank,
+            Figures::LightTank,
+            Figures::ArmouredCar,
         ] {
             for step in -320..=320i16 {
                 let along = f32::from(step) / 10.0;

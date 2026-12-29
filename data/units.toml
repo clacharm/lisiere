@@ -4,11 +4,15 @@
 # strength : hommes au départ. counted = "weapons" : strength compte des pièces, perdues une par une.
 # fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones.
 # weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts", "gunners",
-#   "sniper", "mortar", "gun" ou "leader".
+#   "sniper", "mortar", "gun", "leader",
+#   "lighttank", "tank" ou "armouredcar".
 # stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
 # Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
 #   indirect : tire par-dessus les obstacles, si une unité de son camp voit la cible. nearest : portée au plus court.
 #   heavy : ne tire pas pendant un tour où elle a bougé. piercing : l'abri protège deux fois moins.
+#   pierce : blindage que l'arme perce une fois sur deux ; 20 points de chance de plus ou de moins par cran d'écart.
+#     Sans pierce, l'arme ne fait rien aux véhicules, sauf au corps à corps.
+#   armour : pour les véhicules, blindage de face (front), de flanc et d'arrière (side), un cran par centimètre environ.
 #   leader : aide à se rallier sur sa case et les cases voisines.
 #   precise : vise une seule unité, que l'abri ne protège plus si elle vient de tirer.
 # morale : de 1 à 10. movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
@@ -199,6 +203,7 @@ counted = "weapons"
 fire = 8
 range = 18
 nearest = 3
+pierce = 1
 morale = 6
 movement = 3
 indirect = true
@@ -213,6 +218,7 @@ strength = 2
 counted = "weapons"
 fire = 10
 range = 16
+pierce = 2
 morale = 6
 movement = 2
 heavy = true
@@ -227,6 +233,7 @@ strength = 2
 counted = "weapons"
 fire = 6
 range = 18
+pierce = 5
 morale = 6
 movement = 3
 heavy = true
@@ -241,6 +248,7 @@ figures = "sniper"
 strength = 2
 fire = 14
 range = 18
+pierce = 1
 morale = 8
 movement = 3
 worst = 2
@@ -271,6 +279,7 @@ counted = "weapons"
 fire = 8
 range = 18
 nearest = 3
+pierce = 1
 morale = 6
 movement = 3
 indirect = true
@@ -285,6 +294,7 @@ strength = 2
 counted = "weapons"
 fire = 10
 range = 16
+pierce = 2
 morale = 6
 movement = 2
 heavy = true
@@ -299,6 +309,7 @@ strength = 2
 counted = "weapons"
 fire = 6
 range = 18
+pierce = 4
 morale = 6
 movement = 3
 heavy = true
@@ -313,9 +324,112 @@ figures = "sniper"
 strength = 2
 fire = 14
 range = 18
+pierce = 1
 morale = 8
 movement = 3
 worst = 2
 precise = true
 piercing = true
 stealth = { quiet = 10, firing = 95 }
+
+# France, blindés : bien protégés, peu mobiles.
+[french_somua]
+name.fr = "Char Somua S35"
+nation = "france"
+weapon = "machinegun"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 9
+range = 16
+pierce = 4
+morale = 7
+movement = 11
+armour = { front = 5, side = 3 }
+
+[french_hotchkiss]
+name.fr = "Char Hotchkiss H35"
+nation = "france"
+weapon = "machinegun"
+figures = "lighttank"
+strength = 3
+counted = "weapons"
+fire = 7
+range = 12
+pierce = 2
+morale = 6
+movement = 8
+armour = { front = 4, side = 3 }
+
+[french_panhard]
+name.fr = "Automitrailleuse Panhard"
+nation = "france"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 3
+counted = "weapons"
+fire = 6
+range = 14
+pierce = 3
+morale = 6
+movement = 15
+armour = { front = 2, side = 1 }
+reconnaissance = true
+
+# Allemagne, blindés : plus rapides, moins protégés.
+[german_panzer2]
+name.fr = "Panzer II"
+nation = "germany"
+weapon = "machinegun"
+figures = "lighttank"
+strength = 3
+counted = "weapons"
+fire = 6
+range = 12
+pierce = 2
+morale = 7
+movement = 12
+armour = { front = 3, side = 1 }
+
+[german_panzer3]
+name.fr = "Panzer III"
+nation = "germany"
+weapon = "machinegun"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 8
+range = 14
+pierce = 3
+morale = 7
+movement = 12
+armour = { front = 3, side = 2 }
+
+[german_panzer4]
+name.fr = "Panzer IV"
+nation = "germany"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 14
+pierce = 3
+morale = 7
+movement = 11
+armour = { front = 3, side = 2 }
+
+[german_armoured_car]
+name.fr = "Automitrailleuse Sd.Kfz. 222"
+nation = "germany"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 3
+counted = "weapons"
+fire = 5
+range = 12
+pierce = 2
+morale = 6
+movement = 15
+armour = { front = 1, side = 1 }
+reconnaissance = true

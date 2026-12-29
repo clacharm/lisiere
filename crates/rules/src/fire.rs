@@ -173,7 +173,8 @@ impl Battle {
         } else {
             targets
         };
-        let mut received = 0;
+        // The fire of each unit, before any armour.
+        let mut shares = Vec::new();
         for number in units {
             let unit = &self.units[*number];
             let kind = &data.units[&unit.kind];
@@ -195,11 +196,8 @@ impl Battle {
             let slope = 2 * u32::from(kind.range).saturating_sub(1).max(1);
             let share = share * (slope - from.distance(at).saturating_sub(1)) / slope;
             // Units that have moved fire half as well.
-            received += if unit.moved && self.clock.phase == Phase::AdvancingFire {
-                share / 2
-            } else {
-                share
-            };
+            let halved = unit.moved && self.clock.phase == Phase::AdvancingFire;
+            shares.push((kind, if halved { share / 2 } else { share }));
         }
         let all = |quality: fn(&Unit) -> bool| {
             units
@@ -222,8 +220,16 @@ impl Battle {
         let cover = data.maps[&self.map]
             .terrain(at)
             .map_or(0, |terrain| u32::from(data.terrains[terrain].cover));
-        let threats = targets.into_iter().map(|target| {
+        let threats = targets.into_iter().filter_map(|target| {
             let kind = &data.units[&self.units[target].kind];
+            let front = self.shows_front(target, from);
+            let received: u32 = shares
+                .iter()
+                .map(|(shooter, share)| share * shooter.effect(kind, front) / 100)
+                .sum();
+            if received == 0 {
+                return None;
+            }
             let morale = u32::from(self.morale(data, target));
             let cover = if alone && self.exposed(target) { 0 } else { cover };
             let all = received + 100 * (morale + cover_weight * cover);
@@ -236,13 +242,24 @@ impl Battle {
                 // Weapons are lost one at a time.
                 Counted::Weapons => 1,
             };
-            Threat {
+            Some(Threat {
                 unit: target,
                 chance: u8::try_from(chance).unwrap_or(100),
                 worst: u8::try_from(worst).unwrap_or(u8::MAX).clamp(1, self.men(target)),
-            }
+            })
         });
-        Ok(threats.collect())
+        let threats: Vec<Threat> = threats.collect();
+        if threats.is_empty() {
+            return Err(Refusal::Armoured);
+        }
+        Ok(threats)
+    }
+
+    /// Whether what comes from a hexagon hits a unit in front.
+    #[must_use]
+    pub fn shows_front(&self, unit: usize, from: Hex) -> bool {
+        let unit = &self.units[unit];
+        unit.hex.in_front(unit.facing, from)
     }
 
     /// Whether a steady unit of the acting team sees a hexagon.
@@ -780,7 +797,7 @@ mod tests {
         battle.apply(&data, Order::EndPhase).expect("movement");
         let reach = battle.reach(&data, &[1]).expect("reach");
         assert!(reach.cost(at("E2")).is_some(), "nothing shows that it is there");
-        assert_eq!(battle.obstacle(&[1], at("E2")), Refusal::TooFar);
+        assert_eq!(battle.obstacle(&data, &[1], at("E2")), Refusal::TooFar);
         let order = Order::Move {
             units: vec![1],
             to: at("E1"),
@@ -826,7 +843,7 @@ mod tests {
             reach.cost(at("E5")).is_none(),
             "in the open, in front of the house"
         );
-        assert_eq!(battle.obstacle(&[0], at("E5")), Refusal::Unsafe);
+        assert_eq!(battle.obstacle(&data, &[0], at("E5")), Refusal::Unsafe);
         let to = reach.stops()[0];
         battle
             .apply(&data, Order::Move { units: vec![0], to })
@@ -1047,5 +1064,43 @@ mod tests {
         let alone = battle.rally_chance(&data, 1).expect("chance");
         battle.units[0].hex = at("B2").neighbours().next().expect("next door");
         assert_eq!(battle.rally_chance(&data, 1), Ok((alone + LEADER).min(95)));
+    }
+
+    /// Gives a unit of the test scenario a turret: front 4, sides 2.
+    fn armoured(data: &mut GameData, battle: &mut Battle, unit: usize) {
+        let kind = battle.units[unit].kind.clone();
+        let mut tank = data.units[&kind].clone();
+        tank.armour = Some(crate::data::Armour { front: 4, side: 2 });
+        tank.counted = Counted::Weapons;
+        tank.strength = 3;
+        data.units.insert("tank".into(), tank);
+        battle.units[unit].kind = "tank".into();
+        battle.units[unit].left = 3;
+    }
+
+    #[test]
+    fn armour_stops_what_cannot_pierce_it() {
+        let (mut data, mut battle) = firing();
+        put(&mut battle, &[0], "D4");
+        put(&mut battle, &[6], "F4");
+        armoured(&mut data, &mut battle, 6);
+        assert_eq!(battle.aim(&data, &[0], at("F4")), Err(Refusal::Armoured));
+        assert!(!battle.targets(&data, &[0]).contains_key(&at("F4")));
+        let kind = battle.units[0].kind.clone();
+        data.units.get_mut(&kind).expect("squad").pierce = 3;
+        let mut chance = |facing| {
+            battle.units[6].facing = facing;
+            let shot = battle.aim(&data, &[0], at("F4")).expect("shot");
+            (shot[0].chance, shot[0].worst)
+        };
+        let side = at("F4").direction(at("D4"));
+        let (front, back) = (chance(side), chance((side + 3) % 6));
+        assert!(front.0 + 10 < back.0, "{front:?} {back:?}");
+        assert_eq!((front.1, back.1), (1, 1), "vehicles are lost one by one");
+        // Men in the same hexagon do not enjoy the armour.
+        put(&mut battle, &[7], "F4");
+        data.units.get_mut(&kind).expect("squad").pierce = 0;
+        let shot = battle.aim(&data, &[0], at("F4")).expect("at the men");
+        assert_eq!(shot.iter().map(|threat| threat.unit).collect::<Vec<_>>(), [7]);
     }
 }

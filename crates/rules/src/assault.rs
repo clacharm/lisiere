@@ -30,7 +30,7 @@ impl Battle {
         let own = self.teams[self.clock.acting];
         for next in from.neighbours() {
             let friends = self.alive_at(next).filter(|unit| self.team(*unit) == own);
-            if data.maps[&self.map].terrain(next).is_some() && friends.count() + units.len() <= STACK_LIMIT {
+            if self.fits(data, units, next) && friends.count() + units.len() <= STACK_LIMIT {
                 reach.add(next, 1, from, true);
             }
         }
@@ -102,6 +102,11 @@ impl Battle {
                 return true;
             };
             let victim = victims[usize::from(self.dice.up_to(count)) - 1];
+            // Grenades do not always stop a vehicle.
+            let steel = self.steel(data, victim);
+            if steel > 0 && self.dice.succeeds(steel) {
+                continue;
+            }
             let unit = &mut self.units[victim];
             unit.left -= 1;
             if unit.left == 0 {
@@ -137,7 +142,7 @@ impl Battle {
             let own = self.team(unit);
             let refuge = hex
                 .neighbours()
-                .filter(|next| data.maps[&self.map].terrain(*next).is_some())
+                .filter(|next| self.fits(data, &[unit], *next))
                 .filter(|next| {
                     self.alive_at(*next).all(|other| self.team(other) == own)
                         && self.alive_at(*next).count() < STACK_LIMIT
@@ -152,6 +157,13 @@ impl Battle {
                 unit.left = 0;
             }
         }
+    }
+
+    /// The chance of a vehicle to resist a blow in close combat, in percent. None on foot.
+    pub(crate) fn steel(&self, data: &GameData, unit: usize) -> u8 {
+        data.units[&self.units[unit].kind]
+            .armour
+            .map_or(0, |armour| (30 + 10 * armour.side.min(5)).min(80))
     }
 
     /// The firepower of a unit with the men it has left, in tenths.
