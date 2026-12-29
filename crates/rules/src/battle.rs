@@ -346,6 +346,9 @@ pub enum Refusal {
     /// Vehicles do not cross woods and houses.
     #[error("on ne passe pas ici")]
     Impassable,
+    /// Vehicles only climb, or go down, one level at a time.
+    #[error("pente trop raide pour un véhicule")]
+    Steep,
     /// Men look all around.
     #[error("seuls les véhicules pivotent")]
     NotVehicle,
@@ -729,6 +732,13 @@ impl Battle {
         ground.is_some_and(|ground| ground.cost(self.with_vehicle(data, units)).is_some())
     }
 
+    /// Whether the slope from these units to the next hexagon stops them.
+    pub(crate) fn too_steep(&self, data: &GameData, units: &[usize], next: Hex) -> bool {
+        let map = &data.maps[&self.map];
+        let from = units.first().map_or(next, |unit| self.units[*unit].hex);
+        map.climb(from, next, self.with_vehicle(data, units)).is_none()
+    }
+
     /// Checks that units can obey an order together, and gives their hexagon.
     pub(crate) fn check(&self, units: &[usize]) -> Result<Hex, Refusal> {
         if self.is_over() {
@@ -803,6 +813,7 @@ impl Battle {
             *enemy |= self.teams[unit.side] != own;
         }
         let vehicles = self.with_vehicle(data, units);
+        let map = &data.maps[&self.map];
         let on_foot = units
             .iter()
             .any(|unit| !data.units[&self.units[*unit].kind].is_vehicle());
@@ -826,7 +837,12 @@ impl Battle {
                 } else {
                     points
                 };
-                let points = points.saturating_add(self.delay(next, on_foot));
+                let Some(slope) = map.climb(hex, next, vehicles) else {
+                    continue;
+                };
+                let points = points
+                    .saturating_add(slope)
+                    .saturating_add(self.delay(next, on_foot));
                 let (count, enemy) = present.get(&next).copied().unwrap_or_default();
                 let Some(cost) = spent.checked_add(points) else {
                     continue;
@@ -897,6 +913,8 @@ impl Battle {
             Refusal::Full
         } else if !self.fits(data, units, hex) {
             Refusal::Impassable
+        } else if own.hex.distance(hex) == 1 && self.too_steep(data, units, hex) {
+            Refusal::Steep
         } else if self.clock.phase == Phase::Rout {
             Refusal::Unsafe
         } else if self.clock.phase == Phase::Advance && self.wired(hex) && own.hex.distance(hex) == 1 {

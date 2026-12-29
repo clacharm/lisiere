@@ -24,6 +24,11 @@ const TREE_SPACING: f32 = 9.5;
 /// Direction of the sun, from the upper left.
 const SUN: Vec3 = Vec3::new(-0.49, 0.57, 0.66);
 
+/// How much the slopes are exaggerated.
+const RELIEF: f32 = 32.0;
+/// Colour of the contour lines.
+const CONTOUR: Vec3 = Vec3::new(0.36, 0.22, 0.1);
+
 /// Every drawing, in the order of their declaration.
 const DRAWINGS: [Drawing; 9] = [
     Drawing::Road,
@@ -75,6 +80,8 @@ struct Cell {
     drawing: Option<Drawing>,
     /// Neighbours with the same drawing.
     alike: Vec<Vec2>,
+    /// How high it is.
+    level: f32,
     /// Pieces of road.
     road: Vec<[Vec2; 2]>,
 }
@@ -83,6 +90,8 @@ struct Painter {
     cells: HashMap<Hex, Cell>,
     crowns: HashMap<(i32, i32), Crown>,
     grass: Vec3,
+    /// Whether there are heights to draw.
+    hilly: bool,
     /// In the order of [`DRAWINGS`].
     colors: [Vec3; DRAWINGS.len()],
 }
@@ -157,6 +166,7 @@ impl Painter {
                 let drawing_here = terrains[key].drawing;
                 let cell = Cell {
                     drawing: drawing_here,
+                    level: map.level(hex).into(),
                     alike: hex
                         .neighbours()
                         .filter(|other| {
@@ -180,6 +190,7 @@ impl Painter {
             cells,
             crowns: HashMap::new(),
             grass: color(None),
+            hilly: map.is_hilly(),
             colors: DRAWINGS.map(|drawing| color(Some(drawing))),
         };
         // Trees just outside still spread their leaves and their shadow inside.
@@ -260,7 +271,40 @@ impl Painter {
         if let Some(leaves) = self.leaves(point) {
             color = leaves;
         }
+        if self.hilly {
+            color = self.relief(point, color);
+        }
         Some(grid(point, hex, color).clamp(Vec3::ZERO, Vec3::ONE))
+    }
+
+    /// How high the ground is, in levels, without any step from one hexagon to the next.
+    fn height(&self, point: Vec2) -> f32 {
+        let (mut sum, mut weight) = (0.0, 0.0);
+        for (centre, cell) in self.around(point) {
+            // Nothing beyond the hexagons around weighs anything.
+            let near = (1.0 - point.distance_squared(centre) / (4.0 * RADIUS * RADIUS)).max(0.0);
+            sum += near.powi(3) * cell.level;
+            weight += near.powi(3);
+        }
+        if weight > 0.0 { sum / weight } else { 0.0 }
+    }
+
+    /// Slopes in the light or in the shade, higher ground lighter, and contour lines.
+    fn relief(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let step = 3.0;
+        let here = self.height(point);
+        let slope = Vec2::new(
+            here - self.height(point + Vec2::X * step),
+            here - self.height(point + Vec2::Y * step),
+        ) / step;
+        if here <= 0.0 {
+            return under;
+        }
+        let facing = (slope * RELIEF).extend(1.0).normalize().dot(SUN).max(0.0) / SUN.z;
+        let color = under * (0.25 + 0.75 * facing).clamp(0.45, 1.4) * (1.0 + 0.05 * here);
+        // Between two levels, whatever the slope, the line is as wide.
+        let far = ((here - 0.5) - (here - 0.5).round()).abs() / slope.length().max(0.001);
+        color.lerp(CONTOUR, 0.6 * fade(1.8, 0.8, far))
     }
 
     fn meadow(&self, point: Vec2) -> Vec3 {

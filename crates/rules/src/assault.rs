@@ -33,6 +33,7 @@ impl Battle {
         for next in from.neighbours() {
             let friends = self.alive_at(next).filter(|unit| self.team(*unit) == own);
             if self.fits(data, units, next)
+                && !self.too_steep(data, units, next)
                 && friends.count() + load <= STACK_LIMIT
                 && !(on_foot && self.wired(next))
             {
@@ -156,7 +157,7 @@ impl Battle {
             let own = self.team(unit);
             let refuge = hex
                 .neighbours()
-                .filter(|next| self.fits(data, &[unit], *next))
+                .filter(|next| self.fits(data, &[unit], *next) && !self.too_steep(data, &[unit], *next))
                 .filter(|next| {
                     self.alive_at(*next).all(|other| self.team(other) == own)
                         && self.alive_at(*next).count() < STACK_LIMIT

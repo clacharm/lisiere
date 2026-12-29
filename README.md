@@ -74,7 +74,7 @@ Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à po
 
 ## Créer une carte ou un scénario
 
-Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `air` lui donne des avions à appeler, `works` des barbelés (`wire`) et des mines (`mines`) : voir `data/scenarios/line.toml`. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
+Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Une seconde grille, `heights`, donne si on veut la hauteur de chaque case, de 0 à 3. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `air` lui donne des avions à appeler, `works` des barbelés (`wire`) et des mines (`mines`) : voir `data/scenarios/line.toml`. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
 
 Après une modification, cette commande explique chaque erreur en français :
 

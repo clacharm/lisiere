@@ -382,6 +382,10 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
             line.spawn(pen.bold(name, 16.0, FADED));
         });
         body.spawn(pen.plain(texts::terrain(terrain), 13.0, INK));
+        let level = game.map().level(hex);
+        if level > 0 {
+            body.spawn(pen.plain(texts::height(level), 13.0, INK));
+        }
         if game.battle.sites.contains_key(&hex) {
             body.spawn(pen.plain(texts::BUILDING, 13.0, INK));
         }

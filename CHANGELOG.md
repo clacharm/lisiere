@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Hauteurs : chaque case peut avoir une hauteur de 0 à 3 (`heights` dans les fichiers de carte, facultatif). D'en haut, on voit par-dessus un bois ou une maison plus bas ; une crête cache ce qui est derrière. Monter coûte plus cher, tirer vers le bas donne 10 % de feu en plus, et un véhicule ne franchit pas 2 niveaux d'un coup. La carte montre les pentes et des courbes de niveau. Le plateau et la ligne barbelée ont maintenant des collines ; les autres cartes restent plates.
+- Générateur de cartes : collines, part au choix avec `--collines`.
 - Jonction : le groupe tire mieux, 10 % de feu en plus par équipe ajoutée.
 - Chef de section : les unités à pied et les canons de sa case ont 15 % de feu, 1 point de moral et 1 point de mouvement de plus, et ne sont pas démoralisés avant d'avoir perdu la moitié de leurs hommes. L'ordinateur garde ses chefs avec leurs hommes.
 - Règles écrites dans `docs/REGLES.md`, et affichées par le jeu : dans le menu, dans l'aide, et par un bouton sur l'unité choisie, qui ne montre que ce qui la concerne.
