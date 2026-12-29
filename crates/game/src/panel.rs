@@ -7,6 +7,7 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
 
+use crate::menu::{self, Menu};
 use crate::play::{EndAsked, Selection, Tone};
 use crate::ui::{
     FADED, GREEN, INK, LINE, Opened, PAPER, Page, Pen, RED, SHEET, Slot, TAKEN, column, refill, row, sheet,
@@ -17,6 +18,10 @@ use crate::{Fonts, Game, play, texts};
 
 /// Width of the panel, in logical pixels.
 pub const WIDTH: f32 = 310.0;
+
+/// The name of the scenario.
+#[derive(Debug, Component)]
+pub struct Title;
 
 /// The sheet around a slot. It hides when it has nothing to say.
 #[derive(Debug, Component)]
@@ -41,8 +46,12 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
             BorderColor::all(FADED),
         ))
         .with_children(|panel| {
-            panel.spawn(pen.title(game.scenario.name.fr.clone(), 20.0));
+            panel.spawn((pen.title(game.scenario.name.fr.clone(), 20.0), Title));
             panel.spawn(row(6.0)).with_children(|line| {
+                line.spawn((
+                    pen.button(texts::MENU, false),
+                    observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.turn(Page::Home)),
+                ));
                 line.spawn((
                     pen.button(texts::TROOPS_BUTTON, false),
                     observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.troops = !opened.troops),
@@ -77,7 +86,13 @@ pub fn follow(
     (game, pointed, selection, fonts): (Res<Game>, Res<Pointed>, Res<Selection>, Res<Fonts>),
     slots: Query<(Entity, &Slot)>,
     mut cards: Query<(&Card, &mut Node)>,
+    mut titles: Query<&mut Text, With<Title>>,
 ) {
+    for mut title in &mut titles {
+        if title.0 != game.scenario.name.fr {
+            title.0.clone_from(&game.scenario.name.fr);
+        }
+    }
     let place = place(&pointed, &game, &selection);
     let battle = game.is_changed() || selection.is_changed();
     if !battle && !pointed.is_changed() {
@@ -131,15 +146,23 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
     let held = objectives.filter(|(_, holder)| *holder == own).count();
     let held = texts::held(held, game.battle.objectives.len());
     if game.battle.is_over() {
-        let attacks = own == Some(game.battle.attacker);
-        let won = game.battle.attackers_won() == Some(attacks);
-        let (text, color) = if won {
+        let (text, color) = if game.won() == Some(true) {
             (texts::WON, GREEN)
         } else {
             (texts::LOST, RED)
         };
         body.spawn(pen.bold(text, 24.0, color));
         body.spawn(pen.plain(held, 14.0, INK));
+        if let Some(next) = menu::next_battle(game) {
+            body.spawn((
+                pen.choice(texts::NEXT_BATTLE),
+                observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.asked = Some(next.clone())),
+            ));
+        }
+        body.spawn((
+            pen.choice(texts::MENU),
+            observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.page = Some(Page::Home)),
+        ));
         return;
     }
     let phase = game.battle.clock.phase;
@@ -400,37 +423,30 @@ mod tests {
         let mut battle = Battle::new(&data, &scenario, 1);
         battle.apply(&data, Order::EndPhase).expect("fire phase");
         let mut app = App::new();
-        app.insert_resource(Game {
-            data,
-            scenario,
-            battle,
-            viewer: 0,
-            level: Level::Normal,
-            news: Vec::new(),
-            sounds: crate::sound::Queue::default(),
-        })
-        .insert_resource(Fonts {
-            title: Handle::default(),
-            bold: Handle::default(),
-            medium: Handle::default(),
-        })
-        .insert_resource(Pointed {
-            hovered: parse_position("G5"),
-            chosen: None,
-            focus: None,
-            frozen: true,
-        })
-        .init_resource::<Selection>()
-        .init_resource::<crate::board::Cards>()
-        .init_resource::<crate::sound::Volume>()
-        .init_resource::<Opened>()
-        .init_resource::<EndAsked>()
-        .init_resource::<ButtonInput<KeyCode>>()
-        .add_systems(Startup, (build, bar::build, troops::build, pages::build))
-        .add_systems(
-            Update,
-            (ui::keys, follow, bar::follow, troops::follow, pages::follow).chain(),
-        );
+        app.insert_resource(Game::new(data, scenario, battle))
+            .insert_resource(Fonts {
+                title: Handle::default(),
+                bold: Handle::default(),
+                medium: Handle::default(),
+            })
+            .insert_resource(Pointed {
+                hovered: parse_position("G5"),
+                chosen: None,
+                focus: None,
+                frozen: true,
+            })
+            .init_resource::<Selection>()
+            .init_resource::<crate::board::Cards>()
+            .init_resource::<crate::sound::Volume>()
+            .init_resource::<Opened>()
+            .init_resource::<Menu>()
+            .init_resource::<EndAsked>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .add_systems(Startup, (build, bar::build, troops::build, pages::build))
+            .add_systems(
+                Update,
+                (ui::keys, follow, bar::follow, troops::follow, pages::follow).chain(),
+            );
         app.update();
         app
     }
@@ -473,6 +489,34 @@ mod tests {
         press(&mut app, KeyCode::KeyT);
         assert_eq!(count(&mut app, texts::EXPECTED), 1);
         assert_eq!(count(&mut app, "tour 3, en B8"), 1);
+    }
+
+    #[test]
+    fn the_menu_opens_during_a_battle_and_cannot_be_left_before_one() {
+        let mut app = app();
+        press(&mut app, KeyCode::F10);
+        for text in [texts::GO_ON, texts::SAVE, texts::NEW_GAME, texts::LOAD] {
+            assert_eq!(count(&mut app, text), 1, "{text}");
+        }
+        press(&mut app, KeyCode::Escape);
+        assert_eq!(count(&mut app, texts::NEW_GAME), 0);
+        app.world_mut().resource_mut::<Game>().playing = false;
+        press(&mut app, KeyCode::F10);
+        press(&mut app, KeyCode::Escape);
+        assert_eq!(
+            (count(&mut app, texts::NEW_GAME), count(&mut app, texts::SAVE)),
+            (1, 0)
+        );
+        app.world_mut().resource_mut::<Opened>().page = Some(Page::Scenarios);
+        press(&mut app, KeyCode::ShiftLeft);
+        assert_eq!(
+            count(&mut app, "La ferme à la lisière"),
+            2,
+            "the panel and the list"
+        );
+        app.world_mut().resource_mut::<Opened>().page = Some(Page::Saves);
+        press(&mut app, KeyCode::ShiftLeft);
+        assert_eq!(count(&mut app, texts::NO_SAVE), 1);
     }
 
     #[test]

@@ -33,7 +33,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : renforts à un tour prévu par le scénario, utilisés sur le plateau.
 
-**En cours** (à relire) : armées américaine et allemande de 1942 à 1945, et quatrième scénario, « Le pont intact », sur une carte de 30 × 20.
+**Aussi fait** : armées américaine et allemande de 1942 à 1945, et quatrième scénario, « Le pont intact », sur une carte de 30 × 20.
+
+**En cours** (à relire) : page d'accueil, choix du scénario et du camp, sauvegardes, reprise, première campagne.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 

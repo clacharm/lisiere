@@ -1,12 +1,14 @@
-//! The window over the map: settings and help. The computer waits while it is open.
+//! The window over the map: menu, settings and help. The computer waits while it is open.
 
+use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::computer::Level;
 
+use crate::menu::{self, Menu};
 use crate::sound::{Sound, Volume};
 use crate::ui::{FADED, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
-use crate::{Fonts, Game, texts};
+use crate::{Fonts, Game, board, scenery, texts};
 
 pub fn build(mut commands: Commands) {
     commands.spawn((
@@ -25,17 +27,80 @@ pub fn build(mut commands: Commands) {
     ));
 }
 
+/// The picture behind the menu, until a battle begins.
+#[derive(Debug, Component)]
+pub struct Backdrop;
+
+/// Paints the picture and writes the name of the game on it.
+pub fn hang(mut commands: Commands, mut images: ResMut<Assets<Image>>, fonts: Res<Fonts>) {
+    let pen = Pen(&fonts);
+    let picture = board::image(scenery::WIDTH, scenery::HEIGHT, scenery::paint());
+    let front = |z| {
+        let node = Node {
+            position_type: PositionType::Absolute,
+            ..default()
+        };
+        (node, GlobalZIndex(z), Backdrop)
+    };
+    commands.spawn((front(8), ImageNode::new(images.add(picture))));
+    let pale = Color::srgb_u8(0xfb, 0xee, 0xd6);
+    let (mut title, mut place) = (pen.title(texts::GAME, 92.0), front(9));
+    title.2.0 = pale;
+    place.0 = Node {
+        position_type: PositionType::Absolute,
+        right: px(56),
+        top: px(36),
+        align_items: AlignItems::FlexEnd,
+        ..column(2.0)
+    };
+    commands.spawn(place).with_children(|lines| {
+        lines.spawn(title);
+        lines.spawn(pen.bold(texts::SUBTITLE, 18.0, pale));
+    });
+}
+
+/// Keeps the picture over the whole window without distorting it, then takes it down.
+pub fn cover(
+    mut commands: Commands,
+    game: Res<Game>,
+    window: Single<&Window>,
+    mut pictures: Query<(Entity, &mut Node, Has<ImageNode>), With<Backdrop>>,
+) {
+    let real = Vec2::new(scenery::WIDTH as f32, scenery::HEIGHT as f32);
+    let size = real * (window.size() / real).max_element();
+    for (entity, mut node, picture) in &mut pictures {
+        if game.playing {
+            commands.entity(entity).despawn();
+        } else if picture && node.width != px(size.x) {
+            // The wood stays on the left, under the menu, and the ground at the bottom.
+            (node.left, node.bottom) = (px(0), px(0));
+            (node.width, node.height) = (px(size.x), px(size.y));
+        }
+    }
+}
+
 pub fn follow(
     mut commands: Commands,
-    (game, opened, fonts, volume): (Res<Game>, Res<Opened>, Res<Fonts>, Res<Volume>),
+    (game, opened, fonts): (Res<Game>, Res<Opened>, Res<Fonts>),
+    (volume, menu): (Res<Volume>, Res<Menu>),
     slots: Query<(Entity, &Slot)>,
-    mut nodes: Query<(&Slot, &mut Node)>,
+    mut nodes: Query<(&Slot, &mut Node, &mut BackgroundColor)>,
 ) {
-    if !opened.is_changed() && !(opened.page.is_some() && (game.is_changed() || volume.is_changed())) {
+    let changed = game.is_changed() || volume.is_changed() || menu.is_changed();
+    if !opened.is_changed() && !(opened.page.is_some() && changed) {
         return;
     }
-    for (slot, mut node) in &mut nodes {
+    for (slot, mut node, mut shade) in &mut nodes {
         if *slot == Slot::Page {
+            // The first page leaves the picture free.
+            let first = opened.page == Some(Page::Home) && !game.playing;
+            let dark = Color::srgba(0.1, 0.1, 0.05, if first { 0.0 } else { 0.6 });
+            shade.set_if_neq(BackgroundColor(dark));
+            (node.justify_content, node.padding) = if first {
+                (JustifyContent::FlexStart, UiRect::left(px(48)))
+            } else {
+                (JustifyContent::Center, UiRect::ZERO)
+            };
             node.display = if opened.page.is_some() {
                 Display::Flex
             } else {
@@ -51,28 +116,75 @@ pub fn follow(
         back.spawn(sheet()).with_children(|sheet| {
             sheet
                 .spawn(Node {
-                    width: px(400),
+                    width: px(match page {
+                        Page::Home => 300,
+                        Page::Settings | Page::Help => 400,
+                        _ => 640,
+                    }),
                     ..column(12.0)
                 })
                 .with_children(|body| {
-                    body.spawn(spread()).with_children(|line| {
-                        let title = match page {
-                            Page::Settings => texts::SETTINGS,
-                            Page::Help => texts::HELP_TITLE,
-                        };
-                        line.spawn(pen.title(title, 24.0));
-                        line.spawn((
-                            pen.button(texts::CLOSE, false),
-                            observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.page = None),
-                        ));
-                    });
-                    match page {
+                    // The name of the game is already on the picture.
+                    let first = page == Page::Home && !game.playing;
+                    if !first {
+                        body.spawn(spread()).with_children(|line| {
+                            let title = match page {
+                                Page::Home => texts::MENU,
+                                Page::Scenarios => texts::NEW_GAME,
+                                Page::Campaigns => texts::CAMPAIGNS,
+                                Page::Saves => texts::SAVES,
+                                Page::Settings => texts::SETTINGS,
+                                Page::Help => texts::HELP_TITLE,
+                            };
+                            line.spawn(pen.title(title, 24.0));
+                            let inner = matches!(page, Page::Scenarios | Page::Campaigns | Page::Saves);
+                            line.spawn((
+                                pen.button(if inner { texts::BACK } else { texts::CLOSE }, false),
+                                observe(|_: On<Activate>, game: Res<Game>, mut opened: ResMut<Opened>| {
+                                    opened.leave(game.playing);
+                                }),
+                            ));
+                        });
+                    }
+                    let long = Node {
+                        max_height: vh(75),
+                        overflow: Overflow::scroll_y(),
+                        ..column(10.0)
+                    };
+                    body.spawn((long, Long)).with_children(|body| match page {
+                        Page::Home => menu::home(body, &pen, &game, &menu),
+                        Page::Scenarios => menu::scenarios(body, &pen, &game),
+                        Page::Campaigns => menu::campaigns(body, &pen, &game, &menu),
+                        Page::Saves => menu::saves(body, &pen, &game, &menu),
                         Page::Settings => settings(body, &pen, &game, &volume),
                         Page::Help => help(body, &pen),
-                    }
+                    });
                 });
         });
     });
+}
+
+/// What scrolls when it is higher than the window.
+#[derive(Debug, Component)]
+pub struct Long;
+
+/// Scrolls the page.
+pub fn scroll(
+    wheel: Res<AccumulatedMouseScroll>,
+    window: Single<&Window>,
+    mut pages: Query<(&ComputedNode, &mut ScrollPosition), With<Long>>,
+) {
+    if wheel.delta.y == 0.0 {
+        return;
+    }
+    let step = match wheel.unit {
+        MouseScrollUnit::Line => wheel.delta.y * 30.0,
+        MouseScrollUnit::Pixel => wheel.delta.y / window.scale_factor(),
+    };
+    for (node, mut place) in &mut pages {
+        let hidden = (node.content_size().y - node.size().y) * node.inverse_scale_factor();
+        place.y = (place.y - step).clamp(0.0, hidden.max(0.0));
+    }
 }
 
 fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Volume) {

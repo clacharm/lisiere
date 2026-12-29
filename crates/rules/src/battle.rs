@@ -6,6 +6,8 @@
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap};
 
+use serde::{Deserialize, Serialize};
+
 use crate::assault::Fight;
 use crate::data::{Counted, GameData, Scenario};
 use crate::fire::{Dice, Impact};
@@ -70,7 +72,7 @@ pub struct Arrival {
 }
 
 /// What a side can ask for. Units are numbered as in [`Battle::units`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Order {
     /// Moves units of the same hexagon together, by the cheapest way.
     Move {

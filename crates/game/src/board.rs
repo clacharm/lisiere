@@ -9,7 +9,7 @@ use lisiere_rules::data::{self, Drawing};
 use lisiere_rules::map::{parse_position, position_name};
 
 use crate::layout::{INNER_RADIUS, centre};
-use crate::play::Counter;
+use crate::play::{Counter, Preview, Ready, Within};
 use crate::{Fonts, Game, figures, ground};
 
 const INK: Color = Color::srgb_u8(0x1e, 0x1d, 0x18);
@@ -20,7 +20,7 @@ const FLAG: Color = Color::srgb_u8(0xb5, 0x2a, 0x22);
 /// How far each counter of a pile sits from the one below.
 pub const PILE_STEP: Vec2 = Vec2::new(4.5, 5.0);
 
-fn image(width: u32, height: u32, pixels: Vec<u8>) -> Image {
+pub fn image(width: u32, height: u32, pixels: Vec<u8>) -> Image {
     let size = Extent3d {
         width,
         height,
@@ -47,7 +47,31 @@ pub fn text(text: String, font: &Handle<Font>, size: f32, color: Color, at: Vec3
     (Text2d::new(text), font, TextColor(color), place)
 }
 
-/// Draws the map, once, when the window opens.
+/// A part of the board that goes away with its battle.
+#[derive(Debug, Component)]
+pub struct Printed;
+
+/// Whether another battle has begun since the last time.
+pub fn another(game: Res<Game>, mut last: Local<Option<u32>>) -> bool {
+    last.replace(game.number) != Some(game.number)
+}
+
+type Old = Or<(
+    With<Printed>,
+    With<Counter>,
+    With<Within>,
+    With<Preview>,
+    With<Ready>,
+)>;
+
+/// Clears the board for another battle.
+pub fn clear(mut commands: Commands, old: Query<Entity, Old>) {
+    for entity in &old {
+        commands.entity(entity).despawn();
+    }
+}
+
+/// Draws the map when a battle begins.
 pub fn draw_map(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
@@ -62,18 +86,22 @@ pub fn draw_map(
             ..default()
         },
         Transform::from_translation(picture.place.center().extend(0.0)),
+        Printed,
     ));
     for (hex, key) in game.map().hexes() {
         let wooded = game.data.terrains[key].drawing == Some(Drawing::Trees);
         let color = if wooded { PALE } else { INK };
         if let Some(name) = position_name(hex) {
             let at = centre(hex).extend(5.0) + Vec3::Y * (INNER_RADIUS - 8.0);
-            commands.spawn(text(name, &fonts.medium, 8.5, color.with_alpha(0.85), at));
+            commands.spawn((
+                text(name, &fonts.medium, 8.5, color.with_alpha(0.85), at),
+                Printed,
+            ));
         }
     }
 }
 
-/// Marks the objectives, once, when the window opens.
+/// Marks the objectives when a battle begins.
 pub fn draw_objectives(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -91,11 +119,13 @@ pub fn draw_objectives(
             Mesh2d(pole.clone()),
             MeshMaterial2d(ink.clone()),
             Transform::from_translation(foot),
+            Printed,
         ));
         commands.spawn((
             Mesh2d(cloth.clone()),
             MeshMaterial2d(red.clone()),
             Transform::from_translation(foot + Vec3::new(8.0, 8.0, 0.1)),
+            Printed,
         ));
     }
 }
@@ -174,14 +204,18 @@ pub fn draw_counters(
     mut materials: ResMut<Assets<ColorMaterial>>,
     (game, fonts): (Res<Game>, Res<Fonts>),
     mut cards: ResMut<Cards>,
-    (drawn, mut known): (Query<&Counter>, Local<usize>),
+    (drawn, mut known): (Query<&Counter>, Local<(u32, usize)>),
 ) {
     // The counters of the lost units are gone, but their numbers are not used again.
-    *known = drawn
+    if known.0 != game.number {
+        *known = (game.number, 0);
+    }
+    known.1 = drawn
         .iter()
         .map(|counter| counter.unit + 1)
-        .fold(*known, usize::max);
-    if *known >= game.battle.units.len() {
+        .fold(known.1, usize::max);
+    let known = known.1;
+    if known >= game.battle.units.len() {
         return;
     }
     // Longer than wide: which way it points must be obvious.
@@ -192,7 +226,7 @@ pub fn draw_counters(
     let (edge, point) = (meshes.add(arrow(12.0)), meshes.add(arrow(8.0)));
     let (dark, yellow) = (materials.add(INK), materials.add(ARROW));
     // The hidden ones too: `show_ready` keeps them out of sight.
-    for (number, unit) in game.battle.units.iter().enumerate().skip(*known) {
+    for (number, unit) in game.battle.units.iter().enumerate().skip(known) {
         let kind = &game.data.units[&unit.kind];
         let nation = &game.data.nations[&kind.nation];
         let card = cards.0.entry(unit.kind.clone()).or_insert_with(|| {
@@ -256,7 +290,6 @@ pub fn color(color: data::Color) -> Color {
 mod tests {
     use super::*;
     use lisiere_rules::battle::{Battle, Event, Order};
-    use lisiere_rules::computer::Level;
     use lisiere_rules::data::GameData;
     use std::path::Path;
 
@@ -268,25 +301,17 @@ mod tests {
         scenario.sides[1].units[1].turn = 2;
         let battle = Battle::new(&data, &scenario, 1);
         let mut app = App::new();
-        app.insert_resource(Game {
-            data,
-            scenario,
-            battle,
-            viewer: 0,
-            level: Level::Normal,
-            news: Vec::new(),
-            sounds: crate::sound::Queue::default(),
-        })
-        .insert_resource(Fonts {
-            title: Handle::default(),
-            bold: Handle::default(),
-            medium: Handle::default(),
-        })
-        .init_resource::<Assets<Image>>()
-        .init_resource::<Assets<Mesh>>()
-        .init_resource::<Assets<ColorMaterial>>()
-        .init_resource::<Cards>()
-        .add_systems(Update, draw_counters);
+        app.insert_resource(Game::new(data, scenario, battle))
+            .insert_resource(Fonts {
+                title: Handle::default(),
+                bold: Handle::default(),
+                medium: Handle::default(),
+            })
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Assets<Mesh>>()
+            .init_resource::<Assets<ColorMaterial>>()
+            .init_resource::<Cards>()
+            .add_systems(Update, draw_counters);
         let count = |app: &mut App| {
             app.update();
             app.update();

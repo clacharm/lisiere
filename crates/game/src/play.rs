@@ -371,10 +371,15 @@ pub enum Plan {
 pub fn play_computer(
     mut game: ResMut<Game>,
     time: Res<Time>,
-    (mut waited, mut plan): (Local<f32>, Local<Plan>),
+    (mut waited, mut plan, mut number): (Local<f32>, Local<Plan>, Local<u32>),
     mut tracer: ResMut<Tracer>,
     mut counters: Query<&mut Counter>,
 ) {
+    if *number != game.number {
+        // What was thought for another battle is worth nothing here.
+        *number = game.number;
+        *plan = Plan::Nothing;
+    }
     if player_acts(&game) || game.battle.is_over() {
         *waited = 0.0;
         return;
@@ -929,15 +934,7 @@ mod tests {
         let data = GameData::load(&folder).expect("data folder");
         let scenario = data.scenarios["farm"].clone();
         let battle = Battle::new(&data, &scenario, 1);
-        let mut game = Game {
-            data,
-            scenario,
-            battle,
-            viewer: 0,
-            level: Level::Normal,
-            news: Vec::new(),
-            sounds: crate::sound::Queue::default(),
-        };
+        let mut game = Game::new(data, scenario, battle);
         while game.battle.clock.phase != Phase::Movement {
             end_phase(&mut game);
         }

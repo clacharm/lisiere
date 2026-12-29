@@ -51,10 +51,10 @@ pub fn fit(
     window: Single<&Window>,
     keys: Res<ButtonInput<KeyCode>>,
     camera: Single<(&mut Transform, &mut Projection), With<Camera2d>>,
-    mut last: Local<(Vec2, bool)>,
+    mut last: Local<(Vec2, bool, u32)>,
 ) {
     let size = window.size();
-    let now = (size, opened.troops);
+    let now = (size, opened.troops, game.number);
     if (now == *last && !keys.just_pressed(KeyCode::Space)) || size.min_element() <= 0.0 {
         return;
     }

@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Page d'accueil, avec un tableau peint par le programme : nouvelle partie (scénario et camp au choix), campagnes, parties sauvegardées, réglages, aide. `cargo run` ouvre maintenant ce menu ; `cargo run -- farm` ouvre directement « La ferme à la lisière ».
+- Sauvegardes : F5 ou le menu (F10) pendant la bataille. La partie en cours est gardée toute seule après chaque ordre et se reprend au lancement, ou avec `--reprendre`. Les trois dernières parties remplacées par une autre restent dans la liste.
+- Première campagne, « Mai 1940 » : trois batailles, chaque victoire ouvre la suivante. Les pertes ne passent pas de l'une à l'autre.
 - Armée américaine de 1942 à 1945 : infanterie, bazooka, mortier, canon de 57, Sherman, Stuart, chasseur de chars M10 et automitrailleuse M8.
 - Armée allemande de 1942 à 1945 : grenadiers, MG 42, Panzerfaust, Panzerschreck, canon de 75, Panzer IV à canon long, Panther et Tigre.
 - Quatrième scénario, « Le pont intact », été 1944, sur une carte de 30 × 20, avec des renforts dans les deux camps : `cargo run -- bridge`.

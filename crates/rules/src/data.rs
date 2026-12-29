@@ -356,6 +356,18 @@ pub struct Scenario {
     pub objectives: Vec<Objective>,
 }
 
+/// Battles to win one after the other.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Campaign {
+    /// Shown to the player.
+    pub name: Text,
+    /// Introduces the campaign.
+    pub briefing: Text,
+    /// Keys of the scenarios, in order.
+    pub battles: Vec<String>,
+}
+
 /// A map as written in its file.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -379,6 +391,8 @@ pub struct GameData {
     pub maps: BTreeMap<String, Map>,
     /// Scenarios.
     pub scenarios: BTreeMap<String, Scenario>,
+    /// Campaigns.
+    pub campaigns: BTreeMap<String, Campaign>,
 }
 
 impl Unit {
@@ -421,7 +435,9 @@ impl GameData {
         let mut names: Vec<String> = ["nations.toml", "terrains.toml", "fire.toml", "units.toml"]
             .map(String::from)
             .into();
-        for subfolder in ["maps", "scenarios"] {
+        // Campaigns are optional.
+        let campaigns = folder.join("campaigns").is_dir().then_some("campaigns");
+        for subfolder in ["maps", "scenarios"].into_iter().chain(campaigns) {
             match toml_files(&folder.join(subfolder)) {
                 Ok(found) => names.extend(found.into_iter().map(|name| format!("{subfolder}/{name}"))),
                 Err(error) => problems.add(subfolder, format!("dossier illisible ({error})")),
@@ -454,6 +470,7 @@ impl GameData {
         let units = problems.table(files, "units.toml");
         let map_files: BTreeMap<String, MapFile> = problems.folder(files, "maps/");
         let scenarios = problems.folder(files, "scenarios/");
+        let campaigns: BTreeMap<String, Campaign> = problems.folder(files, "campaigns/");
         // A file that cannot be read would make every reference to it look wrong.
         if !problems.0.is_empty() {
             return Err(problems.0);
@@ -493,7 +510,26 @@ impl GameData {
             units,
             maps,
             scenarios,
+            campaigns,
         };
+        for (key, campaign) in &data.campaigns {
+            let file = format!("campaigns/{key}.toml");
+            if campaign.battles.is_empty() {
+                problems.add(&file, "il faut au moins une bataille");
+            }
+            for battle in &campaign.battles {
+                match data.scenarios.get(battle) {
+                    None => problems.add(&file, format!("scénario « {battle} » inconnu")),
+                    Some(scenario) if scenario.sides.iter().all(|side| side.control != Control::Human) => {
+                        problems.add(
+                            &file,
+                            format!("scénario « {battle} » : aucun camp pour le joueur"),
+                        );
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
         for (key, scenario) in &data.scenarios {
             for message in data.scenario_problems(scenario) {
                 problems.add(&format!("scenarios/{key}.toml"), message);
@@ -743,9 +779,8 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data")
     }
 
-    /// The problems found once `old` is replaced by `new` in one of the real files.
-    fn problems(file: &str, old: &str, new: &str) -> String {
-        let mut files: BTreeMap<String, String> = FILES
+    fn files() -> BTreeMap<String, String> {
+        FILES
             .iter()
             .map(|name| {
                 (
@@ -753,7 +788,12 @@ mod tests {
                     fs::read_to_string(folder().join(name)).expect(name),
                 )
             })
-            .collect();
+            .collect()
+    }
+
+    /// The problems found once `old` is replaced by `new` in one of the real files.
+    fn problems(file: &str, old: &str, new: &str) -> String {
+        let mut files = files();
         let text = files.get_mut(file).expect(file);
         assert!(text.contains(old), "{old} is not in {file}");
         *text = text.replacen(old, new, 1);
@@ -940,6 +980,21 @@ mod tests {
         }
         scenario.sides.clear();
         assert!(data.scenario_problems(&scenario)[0].contains("0 camp(s)"));
+    }
+
+    #[test]
+    fn a_campaign_only_has_known_battles() {
+        let campaign = |battles: &str| {
+            let text = format!("name.fr = \"A\"\nbriefing.fr = \"B\"\nbattles = {battles}");
+            let mut files = files();
+            files.insert("campaigns/test.toml".into(), text);
+            GameData::parse(&files)
+        };
+        assert_eq!(campaign("[\"farm\"]").expect("sound").campaigns.len(), 1);
+        for (battles, expected) in [("[]", "au moins une bataille"), ("[\"x\"]", "« x » inconnu")] {
+            let found = campaign(battles).expect_err("wrong")[0].to_string();
+            assert!(found.contains(expected), "{found}");
+        }
     }
 
     #[test]

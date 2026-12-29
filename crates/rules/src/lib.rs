@@ -11,4 +11,5 @@ pub mod fire;
 pub mod generator;
 pub mod hex;
 pub mod map;
+pub mod save;
 pub mod turn;

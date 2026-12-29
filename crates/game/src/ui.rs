@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 use bevy::ui_widgets::Button;
 
+use crate::menu::{Menu, Request};
 use crate::{Fonts, Game, board};
 
 pub const PAPER: Color = Color::srgb_u8(0xdf, 0xd4, 0xb6);
@@ -39,8 +40,26 @@ pub enum Slot {
 /// What fills the window over the map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
+    /// The menu.
+    Home,
+    Scenarios,
+    Campaigns,
+    /// The saved games.
+    Saves,
     Settings,
     Help,
+}
+
+impl Page {
+    /// For the command line.
+    pub fn named(name: &str) -> Option<Self> {
+        match name {
+            "scenarios" => Some(Self::Scenarios),
+            "campagnes" => Some(Self::Campaigns),
+            "parties" => Some(Self::Saves),
+            _ => None,
+        }
+    }
 }
 
 /// What the player has opened.
@@ -55,10 +74,21 @@ impl Opened {
     pub fn turn(&mut self, page: Page) {
         self.page = (self.page != Some(page)).then_some(page);
     }
+
+    /// Leaves a page: for the menu it comes from, or for the battle under way.
+    pub fn leave(&mut self, playing: bool) {
+        let inner = matches!(self.page, Some(Page::Scenarios | Page::Campaigns | Page::Saves));
+        self.page = (inner || !playing).then_some(Page::Home);
+    }
 }
 
 /// Opens and closes with the keyboard.
-pub fn keys(keys: Res<ButtonInput<KeyCode>>, mut opened: ResMut<Opened>) {
+pub fn keys(
+    keys: Res<ButtonInput<KeyCode>>,
+    game: Res<Game>,
+    mut opened: ResMut<Opened>,
+    mut menu: ResMut<Menu>,
+) {
     if keys.just_pressed(KeyCode::KeyT) {
         opened.troops = !opened.troops;
     }
@@ -68,8 +98,18 @@ pub fn keys(keys: Res<ButtonInput<KeyCode>>, mut opened: ResMut<Opened>) {
     if keys.just_pressed(KeyCode::F2) {
         opened.turn(Page::Settings);
     }
+    if keys.just_pressed(KeyCode::F10) {
+        opened.turn(Page::Home);
+    }
+    if keys.just_pressed(KeyCode::F5) && game.playing && !game.battle.is_over() {
+        menu.asked = Some(Request::Save);
+    }
     if opened.page.is_some() && keys.just_pressed(KeyCode::Escape) {
-        opened.page = None;
+        opened.leave(game.playing);
+    }
+    // The menu cannot be closed on nothing.
+    if opened.page.is_none() && !game.playing {
+        opened.page = Some(Page::Home);
     }
 }
 
@@ -113,6 +153,23 @@ impl Pen<'_> {
             BackgroundColor(if on { TAKEN } else { SHEET }),
             BorderColor::all(FADED),
             children![self.bold(text, 13.0, INK)],
+        )
+    }
+
+    /// A wide button of the menu.
+    pub fn choice(&self, text: &str) -> impl Bundle + use<> {
+        (
+            Button,
+            Node {
+                padding: UiRect::axes(px(14), px(8)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(5)),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            BackgroundColor(PAPER),
+            BorderColor::all(FADED),
+            children![self.bold(text, 16.0, INK)],
         )
     }
 

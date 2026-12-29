@@ -11,6 +11,7 @@ license.workspace = true
 bevy.workspace = true
 clap.workspace = true
 lisiere-rules.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

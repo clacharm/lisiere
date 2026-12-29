@@ -325,7 +325,6 @@ fn state(chips: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, number: usize
 mod tests {
     use super::*;
     use lisiere_rules::battle::Battle;
-    use lisiere_rules::computer::Level;
     use lisiere_rules::data::GameData;
     use std::path::Path;
 
@@ -335,15 +334,7 @@ mod tests {
         let data = GameData::load(&folder).expect("data folder");
         let scenario = data.scenarios["farm"].clone();
         let battle = Battle::new(&data, &scenario, 1);
-        let mut game = Game {
-            data,
-            scenario,
-            battle,
-            viewer: 0,
-            level: Level::Normal,
-            news: Vec::new(),
-            sounds: crate::sound::Queue::default(),
-        };
+        let mut game = Game::new(data, scenario, battle);
         let (mut selection, mut pointed) = (Selection::default(), Pointed::default());
         // Even in the rally phase, when it has nothing to do.
         pick(&game, &mut selection, &mut pointed, 1);

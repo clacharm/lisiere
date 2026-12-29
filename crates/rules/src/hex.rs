@@ -1,7 +1,9 @@
 //! The hexagonal board, in axial coordinates.
 
+use serde::{Deserialize, Serialize};
+
 /// One hexagon of the board: `q` is the column, `r` runs along it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Hex {
     /// Column.
     pub q: i16,
