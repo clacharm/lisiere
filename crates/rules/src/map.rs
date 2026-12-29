@@ -445,7 +445,8 @@ pub(crate) fn from_grid(column: usize, row: usize) -> Option<Hex> {
     Some(Hex::new(q, i16::try_from(row).ok()?.checked_sub(q / 2)?))
 }
 
-pub(crate) fn to_grid(hex: Hex) -> Option<(usize, usize)> {
+#[must_use]
+pub fn to_grid(hex: Hex) -> Option<(usize, usize)> {
     let column = usize::try_from(hex.q).ok()?;
     let row = usize::try_from(i32::from(hex.r) + i32::from(hex.q) / 2).ok()?;
     Some((column, row))

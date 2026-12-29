@@ -1,13 +1,16 @@
 //! Lays out the painted map, the names of the hexagons, the objectives and the counters.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
 
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use lisiere_rules::building::Changes;
-use lisiere_rules::data::{self, Drawing};
-use lisiere_rules::map::{parse_position, position_name};
+use lisiere_rules::data::{self, Drawing, Terrain};
+use lisiere_rules::map::{Map, parse_position, position_name};
 
 use crate::layout::{INNER_RADIUS, centre};
 use crate::play::{Counter, Preview, Ready, Within};
@@ -83,15 +86,61 @@ pub fn clear(mut commands: Commands, old: Query<Entity, Old>) {
     }
 }
 
-/// Draws the map when a battle begins.
+/// The fine picture of the map, painted while the coarse one is shown. Without it, the painting
+/// stops: another map has taken its place.
+#[derive(Debug, Component)]
+pub struct Painting {
+    done: Mutex<Receiver<ground::Picture>>,
+    stop: Arc<AtomicBool>,
+}
+
+impl Painting {
+    fn begin(map: Map, terrains: BTreeMap<String, Terrain>) -> Self {
+        let (send, done) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopped = Arc::clone(&stop);
+        std::thread::spawn(move || {
+            // Nobody waits for it any more when the map has gone.
+            let _ = send.send(ground::paint(&map, &terrains, &stopped));
+        });
+        Self {
+            done: Mutex::new(done),
+            stop,
+        }
+    }
+}
+
+impl Drop for Painting {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+    }
+}
+
+/// Shows the fine picture of the map once it is painted.
+pub fn finish_map(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    mut maps: Query<(Entity, &Painting, &mut Sprite)>,
+) {
+    for (map, painting, mut sprite) in &mut maps {
+        let picture = painting.done.lock().ok().and_then(|done| done.try_recv().ok());
+        if let Some(picture) = picture {
+            sprite.image = images.add(image(picture.width, picture.height, picture.pixels));
+            commands.entity(map).remove::<Painting>();
+        }
+    }
+}
+
+/// Draws the map when a battle begins: coarsely at once, then finely.
 pub fn draw_map(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
     game: Res<Game>,
     fonts: Res<Fonts>,
 ) {
-    let picture = ground::paint(game.map(), &game.data.terrains);
+    let picture = ground::sketch(game.map(), &game.data.terrains);
     commands.spawn((
+        Painting::begin(game.map().clone(), game.data.terrains.clone()),
         Sprite {
             image: images.add(image(picture.width, picture.height, picture.pixels)),
             custom_size: Some(picture.place.size()),
@@ -393,5 +442,32 @@ mod tests {
             }
         }
         assert_eq!(count(&mut app), 11);
+    }
+
+    #[test]
+    fn the_fine_picture_takes_the_place_of_the_coarse_one() {
+        use std::time::{Duration, Instant};
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = data::GameData::load(&folder).expect("data folder");
+        let begin = |key: &str| Painting::begin(data.maps[key].clone(), data.terrains.clone());
+        let mut app = App::new();
+        app.init_resource::<Assets<Image>>()
+            .add_systems(Update, finish_map);
+        let map = app.world_mut().spawn((Sprite::default(), begin("farm"))).id();
+        let start = Instant::now();
+        while app.world().get::<Painting>(map).is_some() {
+            assert!(start.elapsed() < Duration::from_secs(60), "never painted");
+            std::thread::sleep(Duration::from_millis(20));
+            app.update();
+        }
+        let sprite = app.world().get::<Sprite>(map).expect("still there");
+        let picture = app.world().resource::<Assets<Image>>().get(&sprite.image);
+        let sketch = ground::sketch(&data.maps["farm"], &data.terrains);
+        assert!(picture.expect("a picture").width() > 2 * sketch.width);
+        // Another map in its place: the painting stops.
+        let painting = begin("plateau");
+        let stop = Arc::clone(&painting.stop);
+        drop(painting);
+        assert!(stop.load(Ordering::Relaxed));
     }
 }

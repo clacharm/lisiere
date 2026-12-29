@@ -439,7 +439,7 @@ fn main() -> AppExit {
                 board::draw_counters.run_if(resource_changed::<Game>),
             )
                 .chain(),
-            view::fit,
+            (board::finish_map, view::fit).chain(),
             view::navigate,
             view::focus,
             view::point,
@@ -500,9 +500,13 @@ fn capture(
     mut commands: Commands,
     path: Res<Capture>,
     time: Res<Time>,
+    painting: Query<(), With<board::Painting>>,
     mut waited: Local<f32>,
     mut exit: MessageWriter<AppExit>,
 ) {
+    if !painting.is_empty() {
+        return;
+    }
     let before = *waited;
     *waited += time.delta_secs();
     if before < 4.0 && *waited >= 4.0 {
