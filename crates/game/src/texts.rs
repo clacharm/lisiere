@@ -769,6 +769,11 @@ pub fn terrain(terrain: &Terrain) -> String {
     )
 }
 
+/// How high a hexagon is.
+pub fn height(level: u8) -> String {
+    format!("Hauteur {level} ({} m)", 10 * u32::from(level))
+}
+
 pub fn objective(name: &str, held: bool) -> String {
     let state = if held { "tenu" } else { "à prendre" };
     format!("Objectif {state} : {name}")

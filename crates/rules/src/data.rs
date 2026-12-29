@@ -459,6 +459,8 @@ pub struct Campaign {
 struct MapFile {
     name: Text,
     grid: String,
+    /// How high each hexagon is. Flat by default.
+    heights: Option<String>,
 }
 
 /// Everything the data folder holds, checked. Keys are the names used in the files.
@@ -589,7 +591,11 @@ impl GameData {
         check_units(&units, &nations, &fire, &mut problems);
         let mut maps = BTreeMap::new();
         for (key, file) in map_files {
-            match Map::parse(file.name, &file.grid, &symbols) {
+            let map = Map::parse(file.name, &file.grid, &symbols).and_then(|mut map| {
+                file.heights.map_or(Ok(()), |heights| map.raise(&heights))?;
+                Ok(map)
+            });
+            match map {
                 Ok(mut map) => {
                     map.survey(&terrains);
                     maps.insert(key, map);

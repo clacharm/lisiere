@@ -10,7 +10,7 @@ use std::str::FromStr;
 use crate::data::{Drawing, Terrain, Text};
 use crate::fire::Dice;
 use crate::hex::Hex;
-use crate::map::{Map, from_grid, to_grid};
+use crate::map::{HIGHEST, Map, from_grid, to_grid};
 
 /// Sizes that make sense, in hexagons.
 const SIZES: std::ops::RangeInclusive<usize> = 8..=200;
@@ -107,6 +107,8 @@ pub struct Recipe {
     pub sand: u8,
     /// Share of sea, along one side.
     pub sea: u8,
+    /// Share of hills, whatever covers them.
+    pub hills: u8,
     /// Whether a river crosses the map.
     pub river: bool,
     /// Roads from one side to the other.
@@ -136,15 +138,15 @@ impl Recipe {
     /// The usual recipe of a kind of landscape.
     #[must_use]
     pub const fn new(kind: Kind, width: usize, height: usize, seed: u64) -> Self {
-        // Woods, fields, houses, rocks, sand, sea; river; roads.
-        let ([woods, fields, houses, rocks, sand, sea], river, roads) = match kind {
-            Kind::Plain => ([14, 22, 3, 0, 0, 0], false, 2),
-            Kind::Forest => ([52, 6, 1, 2, 0, 0], false, 1),
-            Kind::River => ([18, 16, 3, 0, 0, 0], true, 2),
-            Kind::Coast => ([12, 10, 3, 3, 6, 24], false, 2),
-            Kind::Mountain => ([22, 4, 1, 28, 0, 0], true, 1),
-            Kind::Desert => ([0, 0, 2, 7, 84, 0], false, 1),
-            Kind::Town => ([5, 6, 27, 0, 0, 0], false, 3),
+        // Woods, fields, houses, rocks, sand, sea; hills; river; roads.
+        let ([woods, fields, houses, rocks, sand, sea], hills, river, roads) = match kind {
+            Kind::Plain => ([14, 22, 3, 0, 0, 0], 20, false, 2),
+            Kind::Forest => ([52, 6, 1, 2, 0, 0], 30, false, 1),
+            Kind::River => ([18, 16, 3, 0, 0, 0], 25, true, 2),
+            Kind::Coast => ([12, 10, 3, 3, 6, 24], 20, false, 2),
+            Kind::Mountain => ([22, 4, 1, 28, 0, 0], 70, true, 1),
+            Kind::Desert => ([0, 0, 2, 7, 84, 0], 25, false, 1),
+            Kind::Town => ([5, 6, 27, 0, 0, 0], 10, false, 3),
         };
         Self {
             width,
@@ -156,6 +158,7 @@ impl Recipe {
             rocks,
             sand,
             sea,
+            hills,
             river,
             roads,
         }
@@ -192,6 +195,7 @@ pub fn generate(name: Text, recipe: &Recipe, terrains: &BTreeMap<String, Terrain
         width: recipe.width,
         height: recipe.height,
         cells: vec![None; count],
+        levels: vec![0; count],
         old: vec![None; count],
         free: vec![true; count],
         dice: Dice::new(recipe.seed),
@@ -233,6 +237,7 @@ pub fn redraw(
         width,
         height,
         cells,
+        levels: map.hexes().map(|(hex, _)| map.level(hex)).collect(),
         old,
         free,
         dice: Dice::new(recipe.seed),
@@ -248,6 +253,7 @@ pub fn redraw(
     Ok(Map::from_rows(
         map.name.clone(),
         rows.chunks(width).map(<[String]>::to_vec).collect(),
+        new.levels,
         terrains,
     ))
 }
@@ -300,6 +306,8 @@ struct Canvas {
     width: usize,
     height: usize,
     cells: Vec<Option<Drawing>>,
+    /// How high each cell is.
+    levels: Vec<u8>,
     /// What was there before.
     old: Vec<Option<Drawing>>,
     /// Whether each cell can change.
@@ -313,7 +321,7 @@ impl Canvas {
         let keys = Palette::new(terrains)?;
         let cells: Vec<String> = self.cells.iter().map(|cell| keys.key(*cell).into()).collect();
         let rows = cells.chunks(self.width).map(<[String]>::to_vec).collect();
-        Ok(Map::from_rows(name, rows, terrains))
+        Ok(Map::from_rows(name, rows, self.levels, terrains))
     }
 
     fn paint(mut self, recipe: &Recipe, whole: bool) -> Self {
@@ -347,7 +355,43 @@ impl Canvas {
         self.spread(Drawing::Trees, count(recipe.woods), 3.6);
         self.spread(Drawing::Wheat, count(recipe.fields), 2.6);
         self.spread(Drawing::Sand, count(recipe.sand), 5.0);
+        self.raise(count(recipe.hills));
         self
+    }
+
+    /// Hills on the `count` highest cells, away from the water. From one cell to the next, there is
+    /// never more than one level: vehicles go everywhere, and slopes go on outside the area.
+    fn raise(&mut self, count: usize) {
+        let free: Vec<usize> = (0..self.cells.len()).filter(|cell| self.free[*cell]).collect();
+        for cell in &free {
+            self.levels[*cell] = 0;
+        }
+        // What the slopes outside ask for, one level lower at each step.
+        for _ in 0..HIGHEST {
+            for cell in &free {
+                let near = self.neighbours(*cell).map(|other| self.levels[other]).max();
+                let asked = near.unwrap_or(0).saturating_sub(1);
+                self.levels[*cell] = self.levels[*cell].max(asked);
+            }
+        }
+        let mut scores: Vec<(f32, usize)> = free
+            .iter()
+            .filter(|cell| !is_water(self.cells[**cell]))
+            .map(|cell| (self.noise(*cell, 6.0, 200), *cell))
+            .collect();
+        scores.sort_by(|one, other| other.0.total_cmp(&one.0).then(one.1.cmp(&other.1)));
+        for (rank, (_, cell)) in scores.into_iter().take(count).enumerate() {
+            // Half of the hills rise to the second level, and a fifth to the third one.
+            let level = 1 + u8::from(rank * 2 < count) + u8::from(rank * 5 < count);
+            self.levels[cell] = self.levels[cell].max(level);
+        }
+        for _ in 0..HIGHEST {
+            for cell in &free {
+                let near = self.neighbours(*cell).map(|other| self.levels[other]).min();
+                let allowed = near.unwrap_or(HIGHEST) + 1;
+                self.levels[*cell] = self.levels[*cell].min(allowed);
+            }
+        }
     }
 
     fn hex(&self, cell: usize) -> Hex {
@@ -851,6 +895,14 @@ mod tests {
         seen.len() == dry.len()
     }
 
+    /// Whether there is never more than one level between neighbours.
+    fn gentle(map: &Map) -> bool {
+        map.hexes().all(|(hex, _)| {
+            let mut near = hex.neighbours().filter(|other| map.terrain(*other).is_some());
+            near.all(|other| map.level(other).abs_diff(map.level(hex)) <= 1)
+        })
+    }
+
     #[test]
     fn maps_follow_their_recipe() {
         let terrains = terrains();
@@ -876,6 +928,10 @@ mod tests {
                 ] {
                     assert_eq!(share(&map, key), usize::from(wanted), "{kind} {seed}: {key}");
                 }
+                let high = map.hexes().filter(|(hex, _)| map.level(*hex) > 0).count();
+                let asked = usize::from(recipe.hills) * 22 * 18 / 100;
+                assert!(high.abs_diff(asked) <= 1, "{kind} {seed}: {high} hills");
+                assert!(gentle(&map), "{kind} {seed}: a cliff");
                 let sea_bridges = map.hexes().filter(|(hex, key)| {
                     let mut near = hex.neighbours().filter_map(|other| map.terrain(other));
                     *key == "bridge" && near.all(|other| other == "water" || other == "bridge")
@@ -915,6 +971,7 @@ mod tests {
                     continue;
                 }
                 assert_eq!(new.terrain(hex), Some(key), "nothing changes outside");
+                assert_eq!(new.level(hex), map.level(hex), "nor the heights");
                 for (what, alike) in [("road", is_road as fn(_) -> _), ("river", is_water)] {
                     let goes_in = |map: &Map, hex: Hex| {
                         let mut near = hex.neighbours().filter(|other| area.contains(other));
@@ -932,6 +989,7 @@ mod tests {
                 }
             }
             assert!(changed > 20, "{seed}: only {changed} changes");
+            assert!(gentle(&new), "{seed}: a cliff");
             assert!(walkable(&new, &terrains), "{seed}: a bank is cut off");
         }
     }

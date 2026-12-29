@@ -110,12 +110,23 @@ fn between(from: Hex, to: Hex, side: i64) -> impl Iterator<Item = Hex> {
     })
 }
 
-/// Whether a line between two hexagons only crosses clear ones. Along the edge between two
+/// Whether nothing rises above the view between two hexagons, given with their levels. `top` says
+/// how high the view is stopped over each hexagon.
+///
+/// The view goes straight from one level to the other. It is stopped by what stands more than half
+/// a level above it: heights are only known to the nearest level. Along the edge between two
 /// hexagons, one of them being clear is enough.
-pub(crate) fn clear_line(from: Hex, to: Hex, clear: impl Fn(Hex) -> bool) -> bool {
+pub(crate) fn clear_line((from, start): (Hex, u8), (to, end): (Hex, u8), top: impl Fn(Hex) -> u8) -> bool {
+    let steps = i64::from(from.distance(to));
+    let (start, end) = (i64::from(start), i64::from(end));
+    let clear = |(step, hex): (i64, Hex)| {
+        // Everything is multiplied by the number of steps, to stay with whole numbers.
+        let view = start * (steps - step) + end * step;
+        2 * (i64::from(top(hex)) * steps - view) <= steps
+    };
     [1, -1]
         .into_iter()
-        .any(|side| between(from, to, side).all(&clear))
+        .any(|side| (1..).zip(between(from, to, side)).all(clear))
 }
 
 /// What a steady comrade in the same hexagon adds to the chance to rally.
@@ -131,6 +142,9 @@ const LEADER: u8 = 30;
 
 /// What a leader adds to the firepower of those of its hexagon, in percent.
 const LED_FIRE: u32 = 15;
+
+/// What firing at a lower hexagon adds to the firepower, in percent.
+const HIGH_FIRE: u32 = 10;
 
 /// What each team that has joined another one adds to the firepower of their group, in percent.
 const JOINED_FIRE: u32 = 10;
@@ -150,15 +164,15 @@ pub(crate) fn worst(received: u32) -> u8 {
 impl Battle {
     /// Whether nothing stops the view between two hexagons. Their own terrain does not count.
     ///
-    /// Along the edge between two hexagons, one of them being clear is enough.
+    /// From above, one sees over what is lower ; a crest hides what is behind. Along the edge
+    /// between two hexagons, one of them being clear is enough.
     #[must_use]
     pub fn in_sight(&self, data: &GameData, from: Hex, to: Hex) -> bool {
         let map = &data.maps[&self.map];
-        let clear = |hex| {
-            map.terrain(hex)
-                .is_none_or(|terrain| !data.terrains[terrain].blocks_sight)
-        };
-        map.sight(from, to).unwrap_or_else(|| clear_line(from, to, clear))
+        map.sight(from, to).unwrap_or_else(|| {
+            let ends = [from, to].map(|hex| (hex, map.level(hex)));
+            clear_line(ends[0], ends[1], |hex| map.top(hex, &data.terrains))
+        })
     }
 
     /// Prepares the fire of units of the same hexagon, together, at the enemies in `at`.
@@ -204,6 +218,12 @@ impl Battle {
         } else {
             targets
         };
+        let map = &data.maps[&self.map];
+        let high = if map.level(from) > map.level(at) {
+            HIGH_FIRE
+        } else {
+            0
+        };
         // The fire of each unit, before any armour.
         let mut shares = Vec::new();
         for number in units {
@@ -231,6 +251,7 @@ impl Battle {
             let share = share * (100 + led) / 100;
             let joined = u32::try_from(self.group(*number).len().saturating_sub(1)).unwrap_or(0);
             let share = share * (100 + JOINED_FIRE * joined) / 100;
+            let share = share * (100 + high) / 100;
             // Units that have moved fire half as well.
             let halved = unit.moved && self.clock.phase == Phase::AdvancingFire;
             shares.push((kind, if halved { share / 2 } else { share }));
@@ -1192,15 +1213,74 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
         let data = GameData::load(&folder).expect("data folder");
         let map = &data.maps["farm"];
-        let clear = |hex| {
-            let terrain = map.terrain(hex);
-            terrain.is_none_or(|terrain| !data.terrains[terrain].blocks_sight)
-        };
+        let top = |hex| map.top(hex, &data.terrains);
         for (from, _) in map.hexes() {
             for (to, _) in map.hexes() {
-                assert_eq!(map.sight(from, to), Some(clear_line(from, to, clear)));
+                assert_eq!(map.sight(from, to), Some(clear_line((from, 0), (to, 0), top)));
             }
         }
+    }
+
+    /// Whether the view is clear along a line of hexagons, given by their levels and their tops.
+    fn profile(levels: &[u8], tops: &[u8]) -> bool {
+        let hex = |rank: usize| Hex::new(0, i16::try_from(rank).expect("short"));
+        let last = levels.len() - 1;
+        let top = |hex: Hex| tops[usize::try_from(hex.r).expect("on the line")];
+        let there = clear_line((hex(0), levels[0]), (hex(last), levels[last]), top);
+        let back = clear_line((hex(last), levels[last]), (hex(0), levels[0]), top);
+        assert_eq!(there, back, "the same both ways");
+        there
+    }
+
+    #[test]
+    fn heights_change_the_view() {
+        let bare = |levels: &[u8]| profile(levels, levels);
+        assert!(bare(&[0, 0, 0]) && bare(&[2, 1, 0]), "even slopes");
+        assert!(!bare(&[0, 1, 0]), "behind a crest");
+        assert!(bare(&[1, 1, 0, 0]), "near the edge of a plateau");
+        assert!(
+            !bare(&[1, 1, 1, 0]),
+            "at the foot of a plateau, far from its edge"
+        );
+        // A wood at the bottom, in the second hexagon or in the fourth one.
+        assert!(profile(&[1, 0, 0, 0, 0], &[1, 1, 0, 0, 0]), "over a wood below");
+        assert!(
+            !profile(&[1, 0, 0, 0, 0], &[1, 0, 0, 1, 0]),
+            "just behind the wood"
+        );
+        assert!(profile(&[2, 0, 0, 0, 0], &[2, 0, 0, 1, 0]), "from higher up");
+        assert!(profile(&[1, 0, 1], &[1, 1, 1]), "from hill to hill");
+        assert!(!profile(&[1, 1, 1], &[1, 2, 1]), "a wood on the hill");
+    }
+
+    #[test]
+    fn firing_downwards_is_better() {
+        let (mut data, mut battle) = firing();
+        put(&mut battle, &[0], "D4");
+        put(&mut battle, &[6], "E4");
+        let chance =
+            |data: &GameData, battle: &Battle| chances(&battle.aim(data, &[0], at("E4")).expect("shot"))[0];
+        let flat = chance(&data, &battle);
+        let (width, height) = data.maps["farm"].size();
+        let raised = |high: &str| -> String {
+            let hexes = data.maps["farm"].hexes().map(|(hex, _)| hex);
+            let digits: Vec<char> = hexes.map(|hex| if hex == at(high) { '1' } else { '0' }).collect();
+            assert_eq!(digits.len(), width * height);
+            digits
+                .chunks(width)
+                .map(|row| row.iter().collect::<String>() + "\n")
+                .collect()
+        };
+        let (above, below) = (raised("D4"), raised("E4"));
+        let map = data.maps.get_mut("farm").expect("farm");
+        map.raise(&above).expect("heights");
+        assert!(chance(&data, &battle) > flat);
+        data.maps
+            .get_mut("farm")
+            .expect("farm")
+            .raise(&below)
+            .expect("heights");
+        assert_eq!(chance(&data, &battle), flat, "nothing is lost upwards");
     }
 
     #[test]

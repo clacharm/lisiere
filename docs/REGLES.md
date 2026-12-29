@@ -109,6 +109,16 @@ Le feu baisse avec les hommes perdus, et avec la distance : la moitié à porté
 
 Un coup au but coûte au plus 1 homme par tranche de 2 points de feu, au hasard.
 
+## Hauteurs
+<!-- pour : tous -->
+
+Une case a une hauteur de 0 à 3 ; un niveau fait 10 m environ. La hauteur est écrite dans le panneau quand on survole la case.
+
+- **Voir** : d'en haut, on voit par-dessus un bois ou une maison plus bas, sauf juste derrière. Une crête cache ce qui est derrière elle, et le bord d'un plateau cache ce qui est à son pied à ceux qui restent en retrait.
+- **Tirer** : 10 % de feu en plus sur une case plus basse.
+- **Monter** : 1 point de mouvement de plus par niveau à pied, 2 en véhicule. Descendre ne coûte rien.
+- **Pente raide** : un véhicule ne peut ni monter ni descendre 2 niveaux d'un coup.
+
 ## Moral et ralliement
 <!-- pour : tous -->
 
@@ -158,6 +168,10 @@ Pour changer une option, il suffit de dire laquelle. Les valeurs du code sont da
 | Ralliement : camarade | +20 points | `fire.rs`, `COMRADE` |
 | Ralliement : chef | +30 points | `fire.rs`, `LEADER` |
 | Jonction : tir, par équipe ajoutée | +10 % | `fire.rs`, `JOINED_FIRE` |
+| Tir vers le bas | +10 % | `fire.rs`, `HIGH_FIRE` |
+| Montée, par niveau | +1 point à pied, +2 en véhicule | `map.rs`, `CLIMB` |
+| Hauteur la plus grande | 3 | `map.rs`, `HIGHEST` |
+| Hauteur d'un bois, d'une maison, de rochers | 1 niveau | `map.rs`, `top` |
 | Chef : tir | +15 % | `fire.rs`, `LED_FIRE` |
 | Chef : moral | +1 | `battle.rs`, `LED_MORALE` |
 | Chef : mouvement | +1 | `battle.rs`, `LED_MOVEMENT` |
