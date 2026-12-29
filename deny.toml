@@ -1,0 +1,48 @@
+# cargo-deny: only free licences, no known vulnerability, no unknown source.
+# Run with `cargo deny check`.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = [
+    # Plus maintenu, mais sans faille connue. Seul winit s'en sert (bordures de fenêtre sous Linux/Wayland),
+    # et aucune version corrigée n'existe. À revoir à la prochaine montée de Bevy, au plus tard le 2027-06-30.
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser, tiré par winit 0.30 ; pas de remplacement possible ici" },
+]
+
+[licenses]
+version = 2
+# The list below is a policy: a licence nobody uses yet is not a problem.
+unused-allowed-license = "allow"
+confidence-threshold = 0.9
+# Free licences accepted for dependencies. Adding one is a reviewed decision.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    # Libres et compatibles avec la GPL : arrayref et encase, tirés par Bevy.
+    "BSD-2-Clause",
+    "MIT-0",
+    "Zlib",
+    "ISC",
+    "Apache-2.0 WITH LLVM-exception",
+    # Weak, file-level copyleft: fine for unmodified dependencies (Tauri's HTML and CSS parsing).
+    "MPL-2.0",
+    "Unicode-3.0",
+]
+
+# Our own crate is never published (publish = false): it may have no licence.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

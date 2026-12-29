@@ -1,0 +1,16 @@
+[package]
+name = "lisiere"
+description = "Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+bevy.workspace = true
+clap.workspace = true
+lisiere-rules.workspace = true
+
+[lints]
+workspace = true

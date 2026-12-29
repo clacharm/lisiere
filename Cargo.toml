@@ -1,0 +1,47 @@
+[workspace]
+members = ["crates/rules", "crates/tool", "crates/game"]
+default-members = ["crates/game"]
+resolver = "3"
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+# Demandé par Bevy 0.20.
+rust-version = "1.97.1"
+# Jamais envoyé sur crates.io par accident.
+publish = false
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+# Version figée : chaque nouvelle version de Bevy change son API. Monter exprès, jamais par hasard.
+bevy = { version = "=0.20.1", default-features = false, features = ["2d", "ui"] }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+lisiere-rules = { path = "crates/rules" }
+thiserror = "2"
+toml = "0.9"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+[profile.dev]
+# La carte est peinte point par point : sans optimisation, la fenêtre tarde à s'ouvrir.
+opt-level = 1
+debug = "line-tables-only"
+
+# Bevy sans optimisation est trop lent pour jouer, même pendant le développement.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+# Un calcul qui déborde arrête le programme au lieu de donner un nombre faux.
+overflow-checks = true

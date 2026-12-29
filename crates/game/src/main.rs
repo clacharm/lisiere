@@ -1,0 +1,165 @@
+//! The window of the game: shows a scenario, its map and its units.
+
+mod board;
+mod figures;
+mod ground;
+mod layout;
+mod noise;
+mod panel;
+mod texts;
+mod view;
+
+use std::path::PathBuf;
+
+use bevy::prelude::*;
+use bevy::render::view::screenshot::{Screenshot, save_to_disk};
+use clap::Parser;
+use lisiere_rules::battle::{Battle, choose};
+use lisiere_rules::data::{Control, GameData, Scenario};
+use lisiere_rules::map::Map;
+
+/// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
+#[derive(Debug, Parser)]
+#[command(version)]
+struct Arguments {
+    /// Scénario à ouvrir : nom de son fichier, sans « .toml »
+    scenario: Option<String>,
+    /// Dossier des fichiers du jeu
+    #[arg(long, default_value = "data")]
+    data: PathBuf,
+    /// Enregistre une image de la fenêtre dans ce fichier PNG, puis quitte
+    #[arg(long)]
+    capture: Option<PathBuf>,
+}
+
+/// The battle shown and everything it refers to.
+#[derive(Debug, Resource)]
+pub struct Game {
+    pub data: GameData,
+    pub scenario: Scenario,
+    pub battle: Battle,
+    /// The side whose eyes the window shows.
+    pub viewer: usize,
+}
+
+impl Game {
+    pub fn map(&self) -> &Map {
+        // Loading the data has checked that the scenario names an existing map.
+        &self.data.maps[&self.scenario.map]
+    }
+}
+
+/// The fonts, included in the program: it never looks for them.
+#[derive(Debug, Resource)]
+pub struct Fonts {
+    pub title: Handle<Font>,
+    pub bold: Handle<Font>,
+    pub medium: Handle<Font>,
+}
+
+impl FromWorld for Fonts {
+    fn from_world(world: &mut World) -> Self {
+        let mut fonts = world.resource_mut::<Assets<Font>>();
+        let mut add = |bytes: &[u8]| fonts.add(Font::from_bytes(bytes.to_vec()));
+        Self {
+            title: add(include_bytes!("../assets/fonts/SpecialElite-Regular.ttf")),
+            bold: add(include_bytes!("../assets/fonts/FiraSans-Bold.ttf")),
+            medium: add(include_bytes!("../assets/fonts/FiraSans-Medium.ttf")),
+        }
+    }
+}
+
+#[derive(Debug, Resource)]
+struct Capture(PathBuf);
+
+fn main() -> AppExit {
+    let arguments = Arguments::parse();
+    let data = match GameData::load(&arguments.data) {
+        Ok(data) => data,
+        Err(problems) => {
+            for problem in problems {
+                eprintln!("{problem}");
+            }
+            return AppExit::error();
+        }
+    };
+    let Some((_, scenario)) = choose(&data, arguments.scenario.as_deref()) else {
+        let known: Vec<_> = data.scenarios.keys().map(String::as_str).collect();
+        eprintln!("Scénario introuvable. Scénarios présents : {}", known.join(", "));
+        return AppExit::error();
+    };
+    let scenario = scenario.clone();
+    let battle = Battle::new(&scenario);
+    let viewer = scenario
+        .sides
+        .iter()
+        .position(|side| side.control == Control::Human)
+        .unwrap_or(0);
+
+    let mut app = App::new();
+    app.add_plugins(DefaultPlugins.set(WindowPlugin {
+        primary_window: Some(Window {
+            title: "Lisière".into(),
+            ..default()
+        }),
+        ..default()
+    }))
+    .insert_resource(ClearColor(Color::srgb_u8(0x4a, 0x45, 0x39)))
+    .insert_resource(Game {
+        data,
+        scenario,
+        battle,
+        viewer,
+    })
+    .init_resource::<Fonts>()
+    .init_resource::<view::Pointed>()
+    .add_systems(
+        Startup,
+        (
+            open_eyes,
+            board::draw_map,
+            board::draw_objectives,
+            board::draw_counters,
+            panel::build,
+        ),
+    )
+    .add_systems(
+        Update,
+        (
+            view::fit,
+            view::navigate,
+            view::point,
+            view::highlight,
+            panel::describe,
+        )
+            .chain(),
+    );
+    if let Some(path) = arguments.capture {
+        app.insert_resource(Capture(path)).add_systems(Update, capture);
+    }
+    app.run()
+}
+
+fn open_eyes(mut commands: Commands) {
+    commands.spawn(Camera2d);
+}
+
+/// Waits until the graphics card has everything, saves an image, then leaves.
+fn capture(
+    mut commands: Commands,
+    path: Res<Capture>,
+    time: Res<Time>,
+    mut waited: Local<f32>,
+    mut exit: MessageWriter<AppExit>,
+) {
+    let before = *waited;
+    *waited += time.delta_secs();
+    if before < 4.0 && *waited >= 4.0 {
+        commands
+            .spawn(Screenshot::primary_window())
+            .observe(save_to_disk(path.0.clone()));
+    }
+    if *waited >= 6.0 {
+        exit.write(AppExit::Success);
+    }
+}

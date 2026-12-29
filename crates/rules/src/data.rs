@@ -1,0 +1,678 @@
+//! The files of the `data/` folder: nations, terrains, units, maps and scenarios.
+//!
+//! Every problem found is reported, with its file, so that an author can fix them all at once.
+
+use std::collections::{BTreeMap, HashMap};
+use std::path::Path;
+use std::{fmt, fs, io};
+
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+use crate::battle::STACK_LIMIT;
+use crate::map::{Map, parse_position};
+
+/// Something wrong in a data file.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{file} : {message}")]
+pub struct Problem {
+    /// Path inside the data folder.
+    pub file: String,
+    /// What is wrong, for the author of the file.
+    pub message: String,
+}
+
+/// A text shown to the player, in each language. French is required.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Text {
+    /// French.
+    pub fr: String,
+    /// English.
+    pub en: Option<String>,
+}
+
+/// The mark of a nation on its counters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Emblem {
+    /// Red, white and blue rings.
+    Roundel,
+    /// A straight black cross with a white edge.
+    Cross,
+}
+
+/// A country taking part in the war.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Nation {
+    /// Shown to the player.
+    pub name: Text,
+    /// Colour of the counters.
+    pub color: Color,
+    /// Mark on the counters.
+    pub emblem: Emblem,
+}
+
+/// A colour, written `#rrggbb`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "String")]
+pub struct Color {
+    /// Red, green and blue.
+    pub rgb: [u8; 3],
+}
+
+impl TryFrom<String> for Color {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, String> {
+        text.strip_prefix('#')
+            .filter(|digits| digits.len() == 6 && digits.bytes().all(|digit| digit.is_ascii_hexdigit()))
+            .and_then(|digits| u32::from_str_radix(digits, 16).ok())
+            .map(|value| {
+                let [_, red, green, blue] = value.to_be_bytes();
+                Self {
+                    rgb: [red, green, blue],
+                }
+            })
+            .ok_or_else(|| {
+                format!("couleur « {text} » : écrire # et six chiffres hexadécimaux, comme #5b7a99")
+            })
+    }
+}
+
+/// What the window draws on a terrain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Drawing {
+    /// A road, joined to the neighbouring roads.
+    Road,
+    /// Trees.
+    Trees,
+    /// Rows of wheat.
+    Wheat,
+    /// A house seen from above.
+    House,
+}
+
+/// What covers a hexagon.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Terrain {
+    /// Shown to the player.
+    pub name: Text,
+    /// The letter that draws it in the map files.
+    pub symbol: char,
+    /// Main colour of its drawing: leaves, wheat, earth, tiles, or grass without a drawing.
+    pub color: Color,
+    /// What is drawn over the grass.
+    pub drawing: Option<Drawing>,
+    /// Movement points spent to enter.
+    pub movement: u8,
+    /// Protection against fire.
+    pub cover: u8,
+    /// Whether it stops the line of sight.
+    pub blocks_sight: bool,
+}
+
+/// A type of unit.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Unit {
+    /// Shown to the player.
+    pub name: Text,
+    /// Key of its nation.
+    pub nation: String,
+    /// Firepower.
+    pub fire: u8,
+    /// Range, in hexagons.
+    pub range: u8,
+    /// Morale, from 1 to 10.
+    pub morale: u8,
+    /// Movement points per turn.
+    pub movement: u8,
+    /// Whether it is trained to find the enemy.
+    #[serde(default)]
+    pub reconnaissance: bool,
+}
+
+/// Who gives the orders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Control {
+    /// A player.
+    Human,
+    /// The program.
+    Computer,
+}
+
+/// Units of one type and where they start.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Placement {
+    /// Key of the unit type.
+    pub unit: String,
+    /// One position per unit, such as `C4`.
+    pub at: Vec<String>,
+}
+
+/// A side of a scenario.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScenarioSide {
+    /// Shown to the player.
+    pub name: Text,
+    /// Key of its nation.
+    pub nation: String,
+    /// Sides with the same number are allies.
+    pub team: u8,
+    /// Who gives the orders.
+    pub control: Control,
+    /// Units at the start.
+    pub units: Vec<Placement>,
+}
+
+/// A hexagon to hold.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Objective {
+    /// Shown to the player.
+    pub name: Text,
+    /// Position, such as `C4`.
+    pub at: String,
+}
+
+/// A battle: a map, sides in playing order, objectives and a length.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Scenario {
+    /// Shown to the player.
+    pub name: Text,
+    /// Introduces the battle.
+    pub briefing: Text,
+    /// Key of the map: its file name without `.toml`.
+    pub map: String,
+    /// Number of turns.
+    pub turns: u32,
+    /// Sides, in playing order.
+    pub sides: Vec<ScenarioSide>,
+    /// Hexagons to hold.
+    pub objectives: Vec<Objective>,
+}
+
+/// A map as written in its file.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MapFile {
+    name: Text,
+    grid: String,
+}
+
+/// Everything the data folder holds, checked. Keys are the names used in the files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GameData {
+    /// Nations.
+    pub nations: BTreeMap<String, Nation>,
+    /// Terrains.
+    pub terrains: BTreeMap<String, Terrain>,
+    /// Unit types.
+    pub units: BTreeMap<String, Unit>,
+    /// Maps.
+    pub maps: BTreeMap<String, Map>,
+    /// Scenarios.
+    pub scenarios: BTreeMap<String, Scenario>,
+}
+
+impl GameData {
+    /// Reads and checks a data folder.
+    ///
+    /// # Errors
+    /// Every problem found: missing or unreadable files, then mistakes in their content.
+    pub fn load(folder: &Path) -> Result<Self, Vec<Problem>> {
+        let mut problems = Problems::default();
+        let mut files = BTreeMap::new();
+        let mut names: Vec<String> = ["nations.toml", "terrains.toml", "units.toml"]
+            .map(String::from)
+            .into();
+        for subfolder in ["maps", "scenarios"] {
+            match toml_files(&folder.join(subfolder)) {
+                Ok(found) => names.extend(found.into_iter().map(|name| format!("{subfolder}/{name}"))),
+                Err(error) => problems.add(subfolder, format!("dossier illisible ({error})")),
+            }
+        }
+        for name in names {
+            match fs::read_to_string(folder.join(&name)) {
+                Ok(text) => {
+                    files.insert(name, text);
+                }
+                Err(error) => problems.add(&name, format!("fichier illisible ({error})")),
+            }
+        }
+        if problems.0.is_empty() {
+            Self::parse(&files)
+        } else {
+            Err(problems.0)
+        }
+    }
+
+    /// Checks files already read: path inside the data folder, then content.
+    ///
+    /// # Errors
+    /// Every problem found.
+    pub fn parse(files: &BTreeMap<String, String>) -> Result<Self, Vec<Problem>> {
+        let mut problems = Problems::default();
+        let nations = problems.table(files, "nations.toml");
+        let terrains = problems.table(files, "terrains.toml");
+        let units = problems.table(files, "units.toml");
+        let map_files: BTreeMap<String, MapFile> = problems.folder(files, "maps/");
+        let scenarios = problems.folder(files, "scenarios/");
+        // A file that cannot be read would make every reference to it look wrong.
+        if !problems.0.is_empty() {
+            return Err(problems.0);
+        }
+
+        let symbols = check_terrains(&terrains, &mut problems);
+        // Same reason: maps are only read with sound terrains.
+        let map_files = if problems.0.is_empty() {
+            map_files
+        } else {
+            BTreeMap::new()
+        };
+        check_units(&units, &nations, &mut problems);
+        let mut maps = BTreeMap::new();
+        for (key, file) in map_files {
+            match Map::parse(file.name, &file.grid, &symbols) {
+                Ok(map) => {
+                    maps.insert(key, map);
+                }
+                Err(messages) => {
+                    for message in messages {
+                        problems.add(&format!("maps/{key}.toml"), message);
+                    }
+                }
+            }
+        }
+        // Same reason: scenarios are only checked against sound maps and units.
+        if !problems.0.is_empty() {
+            return Err(problems.0);
+        }
+
+        let data = Self {
+            nations,
+            terrains,
+            units,
+            maps,
+            scenarios,
+        };
+        for (key, scenario) in &data.scenarios {
+            for message in data.scenario_problems(scenario) {
+                problems.add(&format!("scenarios/{key}.toml"), message);
+            }
+        }
+        if problems.0.is_empty() {
+            Ok(data)
+        } else {
+            Err(problems.0)
+        }
+    }
+
+    fn scenario_problems(&self, scenario: &Scenario) -> Vec<String> {
+        let mut messages = Vec::new();
+        if scenario.turns == 0 {
+            messages.push("turns : il faut au moins un tour".into());
+        }
+        if !(2..=4).contains(&scenario.sides.len()) {
+            messages.push(format!("{} camp(s) : il en faut de 2 à 4", scenario.sides.len()));
+        }
+        if scenario
+            .sides
+            .iter()
+            .all(|side| side.team == scenario.sides[0].team)
+        {
+            messages.push("tous les camps sont dans la même équipe : il faut des adversaires".into());
+        }
+        if scenario.objectives.is_empty() {
+            messages.push("il faut au moins un objectif".into());
+        }
+        let Some(map) = self.maps.get(&scenario.map) else {
+            messages.push(format!("carte « {} » inconnue", scenario.map));
+            return messages;
+        };
+
+        let mut occupied: HashMap<_, (u8, usize)> = HashMap::new();
+        for side in &scenario.sides {
+            let name = &side.name.fr;
+            if !self.nations.contains_key(&side.nation) {
+                messages.push(format!("{name} : nation « {} » inconnue", side.nation));
+            }
+            if side.units.iter().all(|placement| placement.at.is_empty()) {
+                messages.push(format!("{name} : aucune unité"));
+            }
+            for placement in &side.units {
+                match self.units.get(&placement.unit) {
+                    None => messages.push(format!("{name} : unité « {} » inconnue", placement.unit)),
+                    Some(unit) if unit.nation != side.nation => messages.push(format!(
+                        "{name} : l'unité « {} » appartient à la nation « {} »",
+                        placement.unit, unit.nation
+                    )),
+                    Some(_) => {}
+                }
+                for position in &placement.at {
+                    match position_on(map, position) {
+                        Err(message) => messages.push(format!("{name} : {message}")),
+                        Ok(hex) => {
+                            let (team, pile) = occupied.entry(hex).or_insert((side.team, 0));
+                            *pile += 1;
+                            if *team != side.team {
+                                messages.push(format!("{name} : {position} est déjà occupé par un ennemi"));
+                            } else if *pile > STACK_LIMIT {
+                                messages
+                                    .push(format!("{name} : {position} porte plus de {STACK_LIMIT} unités"));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for objective in &scenario.objectives {
+            if let Err(message) = position_on(map, &objective.at) {
+                messages.push(format!("objectif « {} » : {message}", objective.name.fr));
+            }
+        }
+        messages
+    }
+}
+
+fn position_on(map: &Map, position: &str) -> Result<crate::hex::Hex, String> {
+    let hex = parse_position(position).ok_or_else(|| {
+        format!("position « {position} » mal écrite : attendu une colonne et une ligne, comme C4")
+    })?;
+    if map.terrain(hex).is_none() {
+        return Err(format!("position {position} hors de la carte"));
+    }
+    Ok(hex)
+}
+
+fn check_terrains(terrains: &BTreeMap<String, Terrain>, problems: &mut Problems) -> HashMap<char, String> {
+    let mut symbols: HashMap<char, String> = HashMap::new();
+    for (key, terrain) in terrains {
+        if terrain.symbol.is_whitespace() {
+            problems.add(
+                "terrains.toml",
+                format!("{key} : le symbole ne peut pas être un espace"),
+            );
+        }
+        if terrain.movement == 0 {
+            problems.add(
+                "terrains.toml",
+                format!("{key} : movement doit valoir au moins 1"),
+            );
+        }
+        if let Some(other) = symbols.insert(terrain.symbol, key.clone()) {
+            problems.add(
+                "terrains.toml",
+                format!("{other} et {key} ont le même symbole « {} »", terrain.symbol),
+            );
+        }
+    }
+    symbols
+}
+
+fn check_units(units: &BTreeMap<String, Unit>, nations: &BTreeMap<String, Nation>, problems: &mut Problems) {
+    for (key, unit) in units {
+        if !nations.contains_key(&unit.nation) {
+            problems.add(
+                "units.toml",
+                format!("{key} : nation « {} » inconnue", unit.nation),
+            );
+        }
+        if !(1..=10).contains(&unit.morale) {
+            problems.add(
+                "units.toml",
+                format!("{key} : morale vaut {}, attendu de 1 à 10", unit.morale),
+            );
+        }
+    }
+}
+
+fn toml_files(folder: &Path) -> io::Result<Vec<String>> {
+    let mut names = Vec::new();
+    for entry in fs::read_dir(folder)? {
+        let name = entry?.file_name().to_string_lossy().into_owned();
+        // Hidden files: macOS leaves some next to the real ones on shared disks.
+        if name.ends_with(".toml") && !name.starts_with('.') {
+            names.push(name);
+        }
+    }
+    Ok(names)
+}
+
+#[derive(Default)]
+struct Problems(Vec<Problem>);
+
+impl Problems {
+    fn add(&mut self, file: &str, message: impl fmt::Display) {
+        self.0.push(Problem {
+            file: file.into(),
+            message: message.to_string(),
+        });
+    }
+
+    fn table<T: DeserializeOwned>(
+        &mut self,
+        files: &BTreeMap<String, String>,
+        name: &str,
+    ) -> BTreeMap<String, T> {
+        let Some(text) = files.get(name) else {
+            self.add(name, "fichier absent");
+            return BTreeMap::new();
+        };
+        self.read(name, text).unwrap_or_default()
+    }
+
+    /// The files of a folder, by name without `.toml`.
+    fn folder<T: DeserializeOwned>(
+        &mut self,
+        files: &BTreeMap<String, String>,
+        folder: &str,
+    ) -> BTreeMap<String, T> {
+        let mut found = BTreeMap::new();
+        for (path, text) in files {
+            if let Some(key) = path
+                .strip_prefix(folder)
+                .and_then(|name| name.strip_suffix(".toml"))
+                && let Some(value) = self.read(path, text)
+            {
+                found.insert(key.to_owned(), value);
+            }
+        }
+        found
+    }
+
+    fn read<T: DeserializeOwned>(&mut self, name: &str, text: &str) -> Option<T> {
+        toml::from_str(text).map_err(|error| self.add(name, error)).ok()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FILES: [&str; 5] = [
+        "nations.toml",
+        "terrains.toml",
+        "units.toml",
+        "maps/farm.toml",
+        "scenarios/farm.toml",
+    ];
+
+    fn folder() -> std::path::PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")
+    }
+
+    /// The problems found once `old` is replaced by `new` in one of the real files.
+    fn problems(file: &str, old: &str, new: &str) -> String {
+        let mut files: BTreeMap<String, String> = FILES
+            .iter()
+            .map(|name| {
+                (
+                    (*name).to_owned(),
+                    fs::read_to_string(folder().join(name)).expect(name),
+                )
+            })
+            .collect();
+        let text = files.get_mut(file).expect(file);
+        assert!(text.contains(old), "{old} is not in {file}");
+        *text = text.replacen(old, new, 1);
+        let found = GameData::parse(&files).expect_err("the mistake was not seen");
+        assert!(found.iter().all(|problem| problem.file == file), "{found:?}");
+        found.iter().map(|problem| format!("{problem}\n")).collect()
+    }
+
+    #[test]
+    fn the_real_files_are_sound() {
+        let data = GameData::load(&folder()).expect("data folder");
+        let scenario = &data.scenarios["farm"];
+        assert_eq!(scenario.sides[1].control, Control::Computer);
+        assert_eq!(data.nations["france"].color.rgb, [0x9f, 0xbc, 0xd2]);
+        assert!(data.units["french_scout_squad"].reconnaissance);
+        let hex = parse_position(&scenario.objectives[0].at).expect("position");
+        assert_eq!(data.maps["farm"].terrain(hex), Some("house"));
+    }
+
+    #[test]
+    fn mistakes_are_explained() {
+        for (file, old, new, expected) in [
+            ("nations.toml", "#9fbcd2", "bleu", "couleur « bleu »"),
+            ("nations.toml", "#9fbcd2", "#+b7a99", "couleur « #+b7a99 »"),
+            ("terrains.toml", "cover = 0", "covr = 0", "covr"),
+            (
+                "terrains.toml",
+                "\"=\"",
+                "\".\"",
+                "open et road ont le même symbole « . »",
+            ),
+            (
+                "terrains.toml",
+                "\"=\"",
+                "\" \"",
+                "road : le symbole ne peut pas être un espace",
+            ),
+            (
+                "terrains.toml",
+                "movement = 1",
+                "movement = 0",
+                "open : movement doit valoir au moins 1",
+            ),
+            (
+                "units.toml",
+                "\"france\"",
+                "\"francia\"",
+                "nation « francia » inconnue",
+            ),
+            ("units.toml", "morale = 6", "morale = 11", "morale vaut 11"),
+            (
+                "maps/farm.toml",
+                "bbb....=",
+                "bbb..?.=",
+                "F1 : aucun terrain n'a le symbole « ? »",
+            ),
+            (
+                "maps/farm.toml",
+                "bbb....=",
+                "bbb....",
+                "ligne 2 : 14 hexagones au lieu de 13",
+            ),
+            (
+                "scenarios/farm.toml",
+                "turns = 6",
+                "turns = 0",
+                "au moins un tour",
+            ),
+            (
+                "scenarios/farm.toml",
+                "\"farm\"",
+                "\"ferme\"",
+                "carte « ferme » inconnue",
+            ),
+            ("scenarios/farm.toml", "team = 2", "team = 1", "la même équipe"),
+            (
+                "scenarios/farm.toml",
+                "nation = \"france\"",
+                "nation = \"x\"",
+                "nation « x » inconnue",
+            ),
+            (
+                "scenarios/farm.toml",
+                "nation = \"france\"",
+                "nation = \"germany\"",
+                "appartient à la nation « france »",
+            ),
+            (
+                "scenarios/farm.toml",
+                "\"french_scout_squad\"",
+                "\"tank\"",
+                "unité « tank » inconnue",
+            ),
+            (
+                "scenarios/farm.toml",
+                "\"B8\"",
+                "\"8B\"",
+                "position « 8B » mal écrite",
+            ),
+            (
+                "scenarios/farm.toml",
+                "\"B8\"",
+                "\"B11\"",
+                "position B11 hors de la carte",
+            ),
+            (
+                "scenarios/farm.toml",
+                "\"B2\", \"C3\"",
+                "\"B4\", \"B4\"",
+                "B4 porte plus de 3 unités",
+            ),
+            (
+                "scenarios/farm.toml",
+                "\"L2\"",
+                "\"B8\"",
+                "B8 est déjà occupé par un ennemi",
+            ),
+            (
+                "scenarios/farm.toml",
+                "at = \"I7\"",
+                "at = \"Z6\"",
+                "objectif « La grange » : position Z6",
+            ),
+        ] {
+            let found = problems(file, old, new);
+            assert!(found.contains(expected), "{new} in {file} gave: {found}");
+        }
+    }
+
+    #[test]
+    fn a_scenario_needs_sides_units_and_objectives() {
+        let mut data = GameData::load(&folder()).expect("data folder");
+        let mut scenario = data.scenarios.remove("farm").expect("farm");
+        scenario.objectives.clear();
+        scenario.sides.truncate(1);
+        scenario.sides[0].units.clear();
+        let found = data.scenario_problems(&scenario).join("\n");
+        for expected in ["1 camp(s)", "aucune unité", "au moins un objectif"] {
+            assert!(found.contains(expected), "{found}");
+        }
+        scenario.sides.clear();
+        assert!(data.scenario_problems(&scenario)[0].contains("0 camp(s)"));
+    }
+
+    #[test]
+    fn missing_files_are_all_reported() {
+        assert_eq!(GameData::parse(&BTreeMap::new()).expect_err("no file").len(), 3);
+        assert_eq!(
+            GameData::load(Path::new("/nowhere"))
+                .expect_err("no folder")
+                .len(),
+            5
+        );
+    }
+}

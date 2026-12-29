@@ -1,0 +1,196 @@
+//! Maps: a grid of terrains, and the positions written `C4`.
+//!
+//! Columns are vertical and every second one (B, D, F…) sits half a hexagon lower.
+
+use std::collections::HashMap;
+
+use crate::data::Text;
+use crate::hex::Hex;
+
+/// Longest side of a map, in hexagons.
+const LARGEST: usize = 200;
+
+/// The board of a battle.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Map {
+    /// Shown to the player.
+    pub name: Text,
+    /// Terrain keys, row by row. All the rows have the same length.
+    rows: Vec<Vec<String>>,
+}
+
+impl Map {
+    /// Reads a grid: one line per row, one letter per hexagon.
+    ///
+    /// # Errors
+    /// Every mistake found in the grid.
+    pub fn parse(name: Text, grid: &str, symbols: &HashMap<char, String>) -> Result<Self, Vec<String>> {
+        let lines: Vec<&str> = grid.trim().lines().map(str::trim).collect();
+        let width = lines.first().map_or(0, |line| line.chars().count());
+        if width == 0 {
+            return Err(vec!["la grille est vide".into()]);
+        }
+        if width > LARGEST || lines.len() > LARGEST {
+            return Err(vec![format!(
+                "carte trop grande : au plus {LARGEST} hexagones de côté"
+            )]);
+        }
+        let mut problems = Vec::new();
+        let mut rows = Vec::new();
+        for (row, line) in lines.into_iter().enumerate() {
+            let length = line.chars().count();
+            if length != width {
+                problems.push(format!(
+                    "ligne {} : {length} hexagones au lieu de {width}",
+                    row + 1
+                ));
+                continue;
+            }
+            let mut terrains = Vec::new();
+            for (column, symbol) in line.chars().enumerate() {
+                match symbols.get(&symbol) {
+                    Some(terrain) => terrains.push(terrain.clone()),
+                    None => problems.push(format!(
+                        "{}{} : aucun terrain n'a le symbole « {symbol} »",
+                        column_name(column),
+                        row + 1
+                    )),
+                }
+            }
+            rows.push(terrains);
+        }
+        if problems.is_empty() {
+            Ok(Self { name, rows })
+        } else {
+            Err(problems)
+        }
+    }
+
+    /// Key of the terrain at `hex`, or `None` outside the map.
+    #[must_use]
+    pub fn terrain(&self, hex: Hex) -> Option<&str> {
+        let (column, row) = to_grid(hex)?;
+        self.rows.get(row)?.get(column).map(String::as_str)
+    }
+
+    /// Every hexagon with its terrain key, row by row.
+    pub fn hexes(&self) -> impl Iterator<Item = (Hex, &str)> {
+        self.rows.iter().enumerate().flat_map(|(row, terrains)| {
+            terrains
+                .iter()
+                .enumerate()
+                .filter_map(move |(column, terrain)| Some((from_grid(column, row)?, terrain.as_str())))
+        })
+    }
+}
+
+/// Reads a position such as `C4`: column C, row 4.
+#[must_use]
+pub fn parse_position(text: &str) -> Option<Hex> {
+    let split = text.find(|letter: char| !letter.is_ascii_uppercase())?;
+    let (letters, digits) = text.split_at(split);
+    if letters.is_empty() || letters.len() > 2 || digits.starts_with(['0', '+']) {
+        return None;
+    }
+    let column = letters
+        .bytes()
+        .fold(0, |sum, letter| sum * 26 + usize::from(letter - b'A') + 1)
+        - 1;
+    let row = usize::from(digits.parse::<u16>().ok()?) - 1;
+    from_grid(column, row)
+}
+
+/// Writes a position such as `C4`, or `None` left of or above every map.
+#[must_use]
+pub fn position_name(hex: Hex) -> Option<String> {
+    let (column, row) = to_grid(hex)?;
+    Some(format!("{}{}", column_name(column), row + 1))
+}
+
+/// A, B… Z, then AA, AB…
+fn column_name(column: usize) -> String {
+    let letter = char::from(b'A' + u8::try_from(column % 26).unwrap_or(0));
+    if column < 26 {
+        letter.into()
+    } else {
+        column_name(column / 26 - 1) + &letter.to_string()
+    }
+}
+
+fn from_grid(column: usize, row: usize) -> Option<Hex> {
+    let q = i16::try_from(column).ok()?;
+    Some(Hex::new(q, i16::try_from(row).ok()?.checked_sub(q / 2)?))
+}
+
+fn to_grid(hex: Hex) -> Option<(usize, usize)> {
+    let column = usize::try_from(hex.q).ok()?;
+    let row = usize::try_from(i32::from(hex.r) + i32::from(hex.q) / 2).ok()?;
+    Some((column, row))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(grid: &str) -> Result<Map, Vec<String>> {
+        let name = Text {
+            fr: "Essai".into(),
+            en: None,
+        };
+        let symbols = HashMap::from([('.', "open".into()), ('b', "wood".into())]);
+        Map::parse(name, grid, &symbols)
+    }
+
+    #[test]
+    fn positions_are_read_and_written() {
+        for text in ["A1", "C4", "Z12", "AA1", "AZ3", "BA200"] {
+            let hex = parse_position(text).expect(text);
+            assert_eq!(position_name(hex).as_deref(), Some(text));
+        }
+        assert_eq!(parse_position("AA1").map(|hex| hex.q), Some(26));
+        for text in [
+            "", "C", "4", "c4", "C0", "C04", "C+4", "C-4", "C4 ", "AAA1", "C99999", "É4",
+        ] {
+            assert_eq!(parse_position(text), None, "{text}");
+        }
+        assert_eq!(position_name(Hex::new(-1, 0)), None);
+    }
+
+    #[test]
+    fn every_second_column_sits_lower() {
+        let neighbours = |text| {
+            let mut names: Vec<_> = parse_position(text)
+                .expect(text)
+                .neighbours()
+                .filter_map(position_name)
+                .collect();
+            names.sort();
+            names
+        };
+        assert_eq!(neighbours("C4"), ["B3", "B4", "C3", "C5", "D3", "D4"]);
+        assert_eq!(neighbours("B4"), ["A4", "A5", "B3", "B5", "C4", "C5"]);
+    }
+
+    #[test]
+    fn a_grid_becomes_terrains() {
+        let map = read("..b\nb..\n").expect("grid");
+        assert_eq!(map.hexes().count(), 6);
+        assert!(
+            map.hexes()
+                .all(|(hex, terrain)| map.terrain(hex) == Some(terrain))
+        );
+        assert_eq!(
+            parse_position("C1").and_then(|hex| map.terrain(hex)),
+            Some("wood")
+        );
+        assert_eq!(parse_position("D1").and_then(|hex| map.terrain(hex)), None);
+        assert_eq!(parse_position("A3").and_then(|hex| map.terrain(hex)), None);
+    }
+
+    #[test]
+    fn empty_or_huge_grids_are_refused() {
+        assert!(read(" \n").expect_err("empty")[0].contains("vide"));
+        assert!(read(&".".repeat(201)).expect_err("wide")[0].contains("trop grande"));
+        assert!(read(&".\n".repeat(201)).expect_err("high")[0].contains("trop grande"));
+    }
+}

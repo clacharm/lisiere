@@ -1,0 +1,35 @@
+# Combat imaginaire. Les camps jouent dans l'ordre du fichier.
+# at : une position par unité. La même position plusieurs fois fait une pile, de 3 unités au plus.
+# team : les camps de même numéro sont alliés. control : "human" ou "computer".
+name.fr = "La ferme à la lisière"
+briefing.fr = "Mai 1940. Une ferme tient le carrefour. Les Français sortent du bois pour la prendre avant la nuit."
+map = "farm"
+turns = 6
+
+[[sides]]
+name.fr = "Section française"
+nation = "france"
+team = 1
+control = "human"
+units = [
+  { unit = "french_rifle_squad", at = ["B2", "C3", "B4", "B4"] },
+  { unit = "french_scout_squad", at = ["B8"] },
+]
+
+[[sides]]
+name.fr = "Avant-poste allemand"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_rifle_squad", at = ["G5", "G5", "I7"] },
+  { unit = "german_scout_squad", at = ["L2"] },
+]
+
+[[objectives]]
+name.fr = "Le corps de ferme"
+at = "G5"
+
+[[objectives]]
+name.fr = "La grange"
+at = "I7"

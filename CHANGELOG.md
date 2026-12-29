@@ -1,0 +1,14 @@
+# Changements
+
+## Non publié
+
+- Carte peinte par le programme, vue d'avion : bois arbre par arbre, toits, blé, chemins. Pions en carton avec silhouettes de soldats.
+- Piles d'unités : 3 au plus par hexagone.
+- Fenêtre : carte dessinée, pions, objectifs, panneau d'informations, zoom et déplacement. `--capture` enregistre une image.
+- De 2 à 4 camps répartis en équipes ; chaque ennemi joue son tir défensif.
+- Fichiers du jeu dans `data/` : nations, terrains, unités, une carte et un scénario ; `lisiere-tool verifier` les contrôle et explique chaque erreur.
+- Le jeu s'appelle Lisière, sous licence GPL-3.0-or-later.
+- Trois paquets : règles, outil sans fenêtre, fenêtre Bevy.
+- Plateau hexagonal : voisins et distances.
+- Suite de jeu : huit phases, numéro de tour.
+- Création du projet à partir du modèle `modeles-projets` 1.1.0.

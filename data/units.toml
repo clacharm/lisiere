@@ -1,0 +1,36 @@
+# Les unités. Valeurs propres à Lisière, provisoires jusqu'aux premières parties d'essai.
+# fire : puissance de feu. range : portée, en hexagones. morale : de 1 à 10.
+# movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
+[french_rifle_squad]
+name.fr = "Groupe de combat"
+nation = "france"
+fire = 6
+range = 5
+morale = 6
+movement = 6
+
+[french_scout_squad]
+name.fr = "Groupe d'éclaireurs"
+nation = "france"
+fire = 3
+range = 4
+morale = 7
+movement = 8
+reconnaissance = true
+
+[german_rifle_squad]
+name.fr = "Groupe de fusiliers"
+nation = "germany"
+fire = 7
+range = 5
+morale = 6
+movement = 6
+
+[german_scout_squad]
+name.fr = "Groupe de reconnaissance"
+nation = "germany"
+fire = 3
+range = 4
+morale = 7
+movement = 8
+reconnaissance = true

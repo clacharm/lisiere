@@ -1,0 +1,64 @@
+# Lisière
+
+Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat, pendant la Seconde Guerre mondiale. Pour Mac et Linux, libre et gratuit.
+
+![La carte du premier scénario : une ferme au carrefour, des bois, du blé, et les pions des deux camps](docs/images/ferme.jpg)
+
+> **Pas encore jouable.** La fenêtre montre un premier scénario, sa carte et ses unités, mais les pions ne bougent pas. Le mouvement est l'étape suivante.
+
+## L'idée
+
+Retrouver sur ordinateur le plaisir des jeux de guerre sur carte à hexagones : des pions en carton, des piles d'unités, une ligne de vue à surveiller, un moral qui craque.
+
+- **Seul contre l'ordinateur** pour commencer, puis jusqu'à 4 camps répartis en équipes.
+- **Tout est modifiable** : nations, terrains, unités, cartes et scénarios sont des fichiers texte, sans toucher au programme.
+- **Tout est original** : règles, valeurs, cartes et dessins sont faits pour Lisière. Le projet n'est lié à aucun éditeur de jeux.
+
+## Lancer le jeu
+
+Il faut [Rust](https://rustup.rs). Sur Fedora, installer aussi :
+
+```bash
+sudo dnf install gcc-c++ pkgconf-pkg-config libX11-devel systemd-devel wayland-devel libxkbcommon-devel
+```
+
+Puis, sur Mac comme sur Linux :
+
+```bash
+git clone https://github.com/clacharm/lisiere.git
+cd lisiere
+cargo run -j 4
+```
+
+La première compilation prend plusieurs minutes. Le jeu est essayé sur Mac ; sous Linux, seule la compilation est vérifiée pour l'instant, sur Ubuntu.
+
+| Pour | Trackpad | Souris | Clavier |
+|---|---|---|---|
+| Déplacer la carte | deux doigts | clic droit maintenu | flèches |
+| Zoomer | pincer (Mac), Ctrl + deux doigts (Linux) | molette | |
+| Revoir toute la carte | | | Espace |
+
+## Créer une carte ou un scénario
+
+Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison.
+
+Après une modification, cette commande explique chaque erreur en français :
+
+```bash
+cargo run -p lisiere-tool -- verifier
+```
+
+## Organisation du code
+
+- `crates/rules` : les règles, sans affichage.
+- `crates/game` : la fenêtre, avec [Bevy](https://bevy.org).
+- `crates/tool` : l'outil en ligne de commande.
+- `data` : le contenu du jeu.
+
+## Participer
+
+Idées, erreurs, cartes, scénarios ou code : voir [CONTRIBUTING.md](CONTRIBUTING.md). Ce qui a changé : [CHANGELOG.md](CHANGELOG.md).
+
+## Licence
+
+[GPL-3.0-or-later](LICENSE). Les polices gardent leur propre licence, livrée dans `crates/game/assets/fonts` : Fira Sans (OFL) et Special Elite (Apache 2.0).

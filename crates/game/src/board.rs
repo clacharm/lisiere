@@ -1,0 +1,140 @@
+//! Lays out the painted map, the names of the hexagons, the objectives and the counters.
+
+use std::collections::HashMap;
+
+use bevy::asset::RenderAssetUsages;
+use bevy::prelude::*;
+use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use lisiere_rules::data::{self, Drawing};
+use lisiere_rules::hex::Hex;
+use lisiere_rules::map::{parse_position, position_name};
+
+use crate::layout::{INNER_RADIUS, centre};
+use crate::{Fonts, Game, figures, ground};
+
+const INK: Color = Color::srgb_u8(0x1e, 0x1d, 0x18);
+const PALE: Color = Color::srgb_u8(0xf4, 0xf1, 0xe4);
+const FLAG: Color = Color::srgb_u8(0xb5, 0x2a, 0x22);
+
+/// How far each counter of a pile sits from the one below.
+const PILE_STEP: Vec2 = Vec2::new(4.5, 5.0);
+
+fn image(width: u32, height: u32, pixels: Vec<u8>) -> Image {
+    let size = Extent3d {
+        width,
+        height,
+        depth_or_array_layers: 1,
+    };
+    Image::new(
+        size,
+        TextureDimension::D2,
+        pixels,
+        TextureFormat::Rgba8UnormSrgb,
+        RenderAssetUsages::RENDER_WORLD,
+    )
+}
+
+fn text(text: String, font: &Handle<Font>, size: f32, color: Color, at: Vec3) -> impl Bundle {
+    // Drawn three times larger, then reduced: stays sharp when zooming in.
+    let font = TextFont {
+        font: font.clone().into(),
+        font_size: FontSize::Px(size * 3.0),
+        ..default()
+    };
+    let place = Transform::from_translation(at).with_scale(Vec3::splat(1.0 / 3.0));
+    (Text2d::new(text), font, TextColor(color), place)
+}
+
+/// Draws the map, once, when the window opens.
+pub fn draw_map(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    game: Res<Game>,
+    fonts: Res<Fonts>,
+) {
+    let picture = ground::paint(game.map(), &game.data.terrains);
+    commands.spawn((
+        Sprite {
+            image: images.add(image(picture.width, picture.height, picture.pixels)),
+            custom_size: Some(picture.place.size()),
+            ..default()
+        },
+        Transform::from_translation(picture.place.center().extend(0.0)),
+    ));
+    for (hex, key) in game.map().hexes() {
+        let wooded = game.data.terrains[key].drawing == Some(Drawing::Trees);
+        let color = if wooded { PALE } else { INK };
+        if let Some(name) = position_name(hex) {
+            let at = centre(hex).extend(5.0) + Vec3::Y * (INNER_RADIUS - 8.0);
+            commands.spawn(text(name, &fonts.medium, 8.5, color.with_alpha(0.85), at));
+        }
+    }
+}
+
+/// Marks the objectives, once, when the window opens.
+pub fn draw_objectives(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    game: Res<Game>,
+) {
+    let pole = meshes.add(Rectangle::new(1.8, 26.0));
+    let cloth = meshes.add(Rectangle::new(15.0, 10.0));
+    let (ink, red) = (materials.add(INK), materials.add(FLAG));
+    let positions = game.scenario.objectives.iter();
+    for hex in positions.filter_map(|objective| parse_position(&objective.at)) {
+        // Above the counters: an objective stays visible when it is held.
+        let foot = centre(hex).extend(30.0) + Vec3::new(24.0, 22.0, 0.0);
+        commands.spawn((
+            Mesh2d(pole.clone()),
+            MeshMaterial2d(ink.clone()),
+            Transform::from_translation(foot),
+        ));
+        commands.spawn((
+            Mesh2d(cloth.clone()),
+            MeshMaterial2d(red.clone()),
+            Transform::from_translation(foot + Vec3::new(8.0, 8.0, 0.1)),
+        ));
+    }
+}
+
+/// Lays the counters on the map, piled up when they share a hexagon.
+pub fn draw_counters(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    game: Res<Game>,
+    fonts: Res<Fonts>,
+) {
+    let mut cards: HashMap<&str, Handle<Image>> = HashMap::new();
+    let mut piles: HashMap<Hex, u8> = HashMap::new();
+    let units = game.battle.units.iter();
+    for unit in units.filter(|unit| game.battle.sees(game.viewer, unit)) {
+        let kind = &game.data.units[&unit.kind];
+        let nation = &game.data.nations[&kind.nation];
+        let card = cards.entry(&unit.kind).or_insert_with(|| {
+            let color = Vec3::from_array(nation.color.rgb.map(f32::from)) / 255.0;
+            let (side, pixels) = figures::counter(color, nation.emblem, kind.reconnaissance);
+            images.add(image(side, side, pixels))
+        });
+        let below = piles.entry(unit.hex).or_default();
+        let level = f32::from(*below);
+        *below += 1;
+        let at = centre(unit.hex) + PILE_STEP * level;
+        let values = format!("{}-{}-{}", kind.fire, kind.range, kind.morale);
+        commands.spawn((
+            Sprite {
+                image: card.clone(),
+                custom_size: Some(Vec2::splat(figures::SIDE)),
+                ..default()
+            },
+            Transform::from_translation(at.extend(10.0 + level)),
+            children![text(values, &fonts.bold, 14.0, INK, Vec3::new(0.0, -17.5, 0.5))],
+        ));
+    }
+}
+
+/// A colour of the data files, for the window.
+pub fn color(color: data::Color) -> Color {
+    let [red, green, blue] = color.rgb;
+    Color::srgb_u8(red, green, blue)
+}

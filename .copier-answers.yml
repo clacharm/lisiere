@@ -1,0 +1,11 @@
+# Écrit par Copier. Ne pas modifier : `uvx copier update` s'en sert.
+_commit: v1.1.0
+_src_path: https://github.com/clacharm/modeles-projets.git
+apmp: true
+description: Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
+forge: github
+langage: rust
+licence: aucune
+niveau: 3
+nom: lisiere
+projet: Lisière

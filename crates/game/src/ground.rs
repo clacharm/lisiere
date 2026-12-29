@@ -1,0 +1,479 @@
+//! Paints the map as seen from a plane: grass, woods tree by tree, fields, roads and roofs.
+//!
+//! Everything is computed here, nothing comes from an existing picture.
+
+use std::collections::{BTreeMap, HashMap};
+use std::f32::consts::FRAC_PI_3;
+
+use bevy::math::{Rect, Vec2, Vec3};
+use lisiere_rules::data::{Drawing, Terrain};
+use lisiere_rules::hex::Hex;
+use lisiere_rules::map::Map;
+
+use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at};
+use crate::noise::{cloudy, fade, hash, smooth, to_segment};
+
+/// Pixels per unit of the board, on maps of an ordinary size.
+const DETAIL: f32 = 2.5;
+/// Largest side of the picture: what every graphics card accepts.
+const LARGEST: f32 = 8000.0;
+/// Threads painting at the same time.
+const THREADS: usize = 4;
+/// Side of the squares that hold one tree each.
+const TREE_SPACING: f32 = 9.5;
+/// Direction of the sun, from the upper left.
+const SUN: Vec3 = Vec3::new(-0.49, 0.57, 0.66);
+
+/// The painted map.
+#[derive(Debug)]
+pub struct Picture {
+    pub width: u32,
+    pub height: u32,
+    /// Red, green, blue and opacity of each pixel, from the top left.
+    pub pixels: Vec<u8>,
+    /// Where it goes on the board.
+    pub place: Rect,
+}
+
+/// The crown of a tree.
+#[derive(Debug, Clone, Copy)]
+struct Crown {
+    centre: Vec2,
+    radius: f32,
+    /// Lightness of its leaves.
+    tint: f32,
+}
+
+/// What a hexagon holds, ready to paint.
+#[derive(Debug, Default)]
+struct Cell {
+    drawing: Option<Drawing>,
+    /// Neighbours with the same drawing.
+    alike: Vec<Vec2>,
+    /// Pieces of road.
+    road: Vec<[Vec2; 2]>,
+}
+
+struct Painter {
+    cells: HashMap<Hex, Cell>,
+    crowns: HashMap<(i32, i32), Crown>,
+    grass: Vec3,
+    colors: [Vec3; 4],
+}
+
+/// Paints a whole map.
+pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
+    let mut place = Rect::EMPTY;
+    for (hex, _) in map.hexes() {
+        place = place.union(Rect::from_center_half_size(
+            centre(hex),
+            Vec2::new(RADIUS, INNER_RADIUS),
+        ));
+    }
+    let detail = DETAIL.min(LARGEST / place.size().max_element());
+    let size = (place.size() * detail).ceil();
+    let (width, height) = (size.x as usize, size.y as usize);
+    let painter = Painter::new(map, terrains, place);
+
+    let mut pixels = vec![0; width * height * 4];
+    let rows = height.div_ceil(THREADS * 4);
+    // Bands shared out in turn, so that every thread gets its part of the woods.
+    let mut shares: Vec<Vec<(usize, &mut [u8])>> = (0..THREADS).map(|_| Vec::new()).collect();
+    for (band, part) in pixels.chunks_mut(rows * width * 4).enumerate() {
+        shares[band % THREADS].push((band * rows, part));
+    }
+    std::thread::scope(|scope| {
+        for share in shares {
+            scope.spawn(|| {
+                for (first, part) in share {
+                    for (number, pixel) in part.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+                        let at = Vec2::new((number % width) as f32, (first + number / width) as f32) + 0.5;
+                        let point = Vec2::new(place.min.x + at.x / detail, place.max.y - at.y / detail);
+                        if let Some(color) = painter.color(point) {
+                            let [red, green, blue] = (color * 255.0).to_array().map(|part| part as u8);
+                            pixel.copy_from_slice(&[red, green, blue, 255]);
+                        }
+                    }
+                }
+            });
+        }
+    });
+    Picture {
+        width: width as u32,
+        height: height as u32,
+        pixels,
+        place,
+    }
+}
+
+impl Painter {
+    fn new(map: &Map, terrains: &BTreeMap<String, Terrain>, place: Rect) -> Self {
+        let color = |drawing| {
+            terrains
+                .values()
+                .find(|terrain| terrain.drawing == drawing)
+                .map_or(Vec3::splat(0.5), |terrain| {
+                    Vec3::from_array(terrain.color.rgb.map(f32::from)) / 255.0
+                })
+        };
+        let drawing = |hex| map.terrain(hex).and_then(|key| terrains[key].drawing);
+        let cells = map
+            .hexes()
+            .map(|(hex, key)| {
+                let drawing_here = terrains[key].drawing;
+                let cell = Cell {
+                    drawing: drawing_here,
+                    alike: hex
+                        .neighbours()
+                        .filter(|other| drawing_here.is_some() && drawing(*other) == drawing_here)
+                        .map(centre)
+                        .collect(),
+                    road: if drawing_here == Some(Drawing::Road) {
+                        road(hex, map, terrains)
+                    } else {
+                        Vec::new()
+                    },
+                };
+                (hex, cell)
+            })
+            .collect();
+        let mut painter = Self {
+            cells,
+            crowns: HashMap::new(),
+            grass: color(None),
+            colors: [Drawing::Road, Drawing::Trees, Drawing::Wheat, Drawing::House].map(|it| color(Some(it))),
+        };
+        painter.plant(place);
+        painter
+    }
+
+    const fn tint(&self, drawing: Drawing) -> Vec3 {
+        self.colors[match drawing {
+            Drawing::Road => 0,
+            Drawing::Trees => 1,
+            Drawing::Wheat => 2,
+            Drawing::House => 3,
+        }]
+    }
+
+    /// Chooses where the trees stand.
+    fn plant(&mut self, place: Rect) {
+        let (from, to) = (
+            (place.min / TREE_SPACING).floor(),
+            (place.max / TREE_SPACING).ceil(),
+        );
+        for x in from.x as i32..=to.x as i32 {
+            for y in from.y as i32..=to.y as i32 {
+                let jitter = Vec2::new(hash(x, y, 1), hash(x, y, 2));
+                let centre = (Vec2::new(x as f32, y as f32) + jitter) * TREE_SPACING;
+                let depth = -self.outside(centre, Drawing::Trees, 33.0, 25.0, 17.0);
+                // Smaller trees and bushes along the edge.
+                if depth > 0.0 {
+                    let radius = (4.2 + depth * 0.25).min(6.4) + 2.4 * hash(x, y, 3);
+                    let tint = hash(x, y, 4);
+                    self.crowns.insert((x, y), Crown { centre, radius, tint });
+                }
+            }
+        }
+    }
+
+    /// Distance to an area with irregular edges, negative inside. Alike neighbours are joined.
+    fn outside(&self, point: Vec2, drawing: Drawing, radius: f32, link: f32, wander: f32) -> f32 {
+        let shift = Vec2::new(cloudy(point / 26.0, 11), cloudy(point / 26.0, 17)) - 0.5;
+        let point = point + shift * 2.0 * wander;
+        let mut nearest = f32::MAX;
+        for (centre, cell) in self.around(point) {
+            if cell.drawing == Some(drawing) {
+                nearest = nearest.min(point.distance(centre) - radius);
+                for other in &cell.alike {
+                    nearest = nearest.min(to_segment(point, centre, *other) - link);
+                }
+            }
+        }
+        nearest
+    }
+
+    /// The hexagon under a point and those around it.
+    fn around(&self, point: Vec2) -> impl Iterator<Item = (Vec2, &Cell)> {
+        let hex = hex_at(point);
+        std::iter::once(hex)
+            .chain(hex.neighbours())
+            .filter_map(|hex| Some((centre(hex), self.cells.get(&hex)?)))
+    }
+
+    fn color(&self, point: Vec2) -> Option<Vec3> {
+        let hex = hex_at(point);
+        self.cells.get(&hex)?;
+        let mut color = self.meadow(point);
+        color = self.wheat(point, color);
+        color = self.track(point, color);
+        color = self.yard(point, color);
+        // Under the trees, the ground is dark.
+        color *= 1.0 - 0.45 * fade(4.0, -6.0, self.outside(point, Drawing::Trees, 33.0, 25.0, 17.0));
+        let towards_sun = Vec2::new(SUN.x, SUN.y);
+        if self.leaves(point + towards_sun * 6.0).is_some() || self.roof(point + towards_sun * 8.0).is_some()
+        {
+            color *= 0.55;
+        }
+        if let Some(roof) = self.roof(point) {
+            color = roof;
+        }
+        if let Some(leaves) = self.leaves(point) {
+            color = leaves;
+        }
+        Some(grid(point, hex, color).clamp(Vec3::ZERO, Vec3::ONE))
+    }
+
+    fn meadow(&self, point: Vec2) -> Vec3 {
+        let dry = fade(0.5, 0.75, cloudy(point / 90.0, 21));
+        let color = self.grass.lerp(self.grass * Vec3::new(1.14, 1.02, 0.88), dry);
+        let patches = cloudy(point / 22.0, 22) - 0.5;
+        let blades = smooth(point * Vec2::new(1.1, 0.7), 23) - 0.5;
+        color * (1.0 + 0.24 * patches + 0.11 * blades)
+    }
+
+    fn wheat(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let edge = self.outside(point, Drawing::Wheat, 38.0, 36.0, 5.0);
+        if edge > 2.0 {
+            return under;
+        }
+        let across = point.dot(Vec2::from_angle(0.35)) + 2.0 * cloudy(point / 30.0, 31);
+        let rows = 0.5 + 0.5 * (across * 1.9).sin();
+        let ears = smooth(point * 1.3, 32);
+        let wind = cloudy(point / 18.0, 33) - 0.5;
+        let light = 0.84 + 0.14 * rows + 0.14 * ears + 0.22 * wind - 0.2 * fade(-3.0, 0.5, edge);
+        under.lerp(self.tint(Drawing::Wheat) * light, fade(1.5, -0.5, edge))
+    }
+
+    fn track(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let mut far = f32::MAX;
+        for (_, cell) in self.around(point) {
+            for [from, to] in &cell.road {
+                far = far.min(to_segment(point, *from, *to));
+            }
+        }
+        if far > 16.0 {
+            return under;
+        }
+        let far = far + 2.4 * (smooth(point / 5.0, 41) - 0.5);
+        let dirt = self.tint(Drawing::Road) * (0.88 + 0.24 * cloudy(point / 7.0, 42));
+        // Two wheel tracks, and some grass between them.
+        let wheels = fade(1.8, 0.4, (far - 4.0).abs());
+        let worn = dirt * (1.0 - 0.16 * wheels);
+        let middle = fade(2.4, 0.4, far) * fade(0.4, 0.7, smooth(point / 6.0, 43));
+        let surface = worn.lerp(under, 0.55 * middle);
+        under
+            .lerp(dirt * 0.78, 0.6 * fade(12.0, 8.0, far))
+            .lerp(surface, fade(9.0, 7.4, far))
+    }
+
+    /// Beaten earth around the houses.
+    fn yard(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let edge = self.outside(point, Drawing::House, 28.0, 14.0, 12.0);
+        let earth = self.tint(Drawing::Road) * (0.8 + 0.25 * cloudy(point / 6.0, 51));
+        under.lerp(earth, 0.8 * fade(5.0, -7.0, edge))
+    }
+
+    fn leaves(&self, point: Vec2) -> Option<Vec3> {
+        let cell = (point / TREE_SPACING).floor();
+        let ragged = 1.0 + 0.5 * (smooth(point * 0.55, 61) - 0.5);
+        let mut top: Option<(f32, Vec2, Crown)> = None;
+        for x in -1..=1 {
+            for y in -1..=1 {
+                let Some(crown) = self.crowns.get(&(cell.x as i32 + x, cell.y as i32 + y)) else {
+                    continue;
+                };
+                let offset = (point - crown.centre) * ragged / crown.radius;
+                let height = (1.0 - offset.length_squared()).max(0.0).sqrt() * crown.radius + crown.tint;
+                if offset.length_squared() < 1.0 && top.is_none_or(|(highest, ..)| height > highest) {
+                    top = Some((height, offset, *crown));
+                }
+            }
+        }
+        let (_, offset, crown) = top?;
+        // Clumps of leaves break the roundness.
+        let clumps = Vec2::new(smooth(point * 0.6, 62), smooth(point * 0.6, 63)) - 0.5;
+        let slope = offset * 0.9 + clumps * 1.1;
+        let facing = slope
+            .extend(1.0 - 0.5 * offset.length_squared())
+            .normalize()
+            .dot(SUN);
+        let light = 0.42 + 0.85 * facing.max(0.0) + 0.3 * (smooth(point * 1.5, 64) - 0.5);
+        let hue = Vec3::new(0.86, 0.92, 0.9).lerp(Vec3::new(1.2, 1.1, 0.95), crown.tint);
+        Some(self.tint(Drawing::Trees) * hue * light)
+    }
+
+    fn roof(&self, point: Vec2) -> Option<Vec3> {
+        let hex = hex_at(point);
+        if self.cells.get(&hex)?.drawing != Some(Drawing::House) {
+            return None;
+        }
+        let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
+        let turn = Vec2::from_angle((chance(71) - 0.5) * 1.1);
+        let local = Vec2::new(turn.x, -turn.y).rotate(point - centre(hex));
+        let main = Vec2::new(21.0 + 4.0 * chance(72), 12.0 + 1.5 * chance(73));
+        let wing = Vec2::new(9.0, 11.0);
+        let wing_at = Vec2::new(
+            (main.x - wing.x) * if chance(74) < 0.5 { 1.0 } else { -1.0 },
+            -11.0,
+        );
+        let (height, down) = slope(local, main, false)
+            .into_iter()
+            .chain(slope(local - wing_at, wing, true).filter(|_| chance(75) < 0.75))
+            .max_by(|a, b| a.0.total_cmp(&b.0))?;
+
+        let along = local.dot(down.perp());
+        let row = (height / 2.1).floor();
+        let shingle = hash((along / 1.7 + 0.5 * (row % 2.0)).floor() as i32, row as i32, 76);
+        let joint = fade(0.0, 0.35, (height / 2.1).fract());
+        let facing = (turn.rotate(down) * 0.75)
+            .extend(1.0)
+            .normalize()
+            .dot(SUN)
+            .max(0.0);
+        let mut light = (0.4 + 0.78 * facing) * (0.86 + 0.2 * shingle) * (0.8 + 0.2 * joint);
+        light *= 0.88 + 0.24 * cloudy(point / 9.0, 77);
+        light *= 1.0 - 0.6 * fade(1.1, 0.3, height);
+
+        // The chimney, on the main ridge.
+        let stack = (local - Vec2::new(-wing_at.x * 0.6, 2.5)).abs();
+        if stack.max_element() < 2.6 {
+            let brick = Vec3::new(0.5, 0.42, 0.37);
+            return Some(if stack.max_element() < 1.3 {
+                brick * 0.25
+            } else {
+                brick * 1.25
+            });
+        }
+        Some(self.tint(Drawing::House) * light)
+    }
+}
+
+/// Height on a gabled roof and the way down its slope, or `None` outside.
+fn slope(point: Vec2, half: Vec2, upright: bool) -> Option<(f32, Vec2)> {
+    let far = half - point.abs();
+    if far.min_element() < 0.0 {
+        return None;
+    }
+    // Upright: the ridge follows the other direction.
+    Some(if upright {
+        (far.x, Vec2::X * point.x.signum())
+    } else {
+        (far.y, Vec2::Y * point.y.signum())
+    })
+}
+
+/// Thin lines between the hexagons and a dot in their middle.
+fn grid(point: Vec2, hex: Hex, color: Vec3) -> Vec3 {
+    let offset = point - centre(hex);
+    let across = (0..3u8)
+        .map(|side| {
+            offset
+                .dot(Vec2::from_angle((f32::from(side) + 0.5) * FRAC_PI_3))
+                .abs()
+        })
+        .fold(0.0, f32::max);
+    let line = fade(1.1, 0.4, INNER_RADIUS - across);
+    let dot = fade(1.7, 1.1, offset.length());
+    color
+        .lerp(Vec3::new(0.08, 0.09, 0.05), 0.62 * line)
+        .lerp(Vec3::ONE, 0.75 * dot)
+}
+
+/// The neighbouring roads.
+fn roads(hex: Hex, map: &Map, terrains: &BTreeMap<String, Terrain>) -> Vec<Hex> {
+    hex.neighbours()
+        .filter(|other| {
+            map.terrain(*other)
+                .is_some_and(|key| terrains[key].drawing == Some(Drawing::Road))
+        })
+        .collect()
+}
+
+/// The neighbouring roads that a road joins.
+///
+/// Three roads touching each other would draw a triangle: they only meet in the busiest one.
+fn joined_roads(hex: Hex, map: &Map, terrains: &BTreeMap<String, Terrain>) -> Vec<Hex> {
+    let rank = |hex: Hex| (roads(hex, map, terrains).len(), hex.r, hex.q);
+    let near = roads(hex, map, terrains);
+    near.iter()
+        .copied()
+        .filter(|other| {
+            !near.iter().any(|third| {
+                third.distance(*other) == 1 && rank(*third) > rank(hex) && rank(*third) > rank(*other)
+            })
+        })
+        .collect()
+}
+
+/// The pieces of road of a hexagon.
+fn road(hex: Hex, map: &Map, terrains: &BTreeMap<String, Terrain>) -> Vec<[Vec2; 2]> {
+    let at = centre(hex);
+    // From the centre to the sides crossed.
+    let mut sides: Vec<Vec2> = joined_roads(hex, map, terrains)
+        .into_iter()
+        .map(|other| (centre(other) - at) / 2.0)
+        .collect();
+    // A road that ends on the edge of the map leaves it.
+    if let [only] = sides[..]
+        && map.terrain(hex_at(at - only * 2.0)).is_none()
+    {
+        sides.push(-only);
+    }
+    if let [from, to] = sides[..] {
+        // A curve from one side to the other, drawn towards the centre.
+        let curve = |step: u8| {
+            let t = f32::from(step) / 8.0;
+            at + from * (1.0 - t).powi(2) + to * t.powi(2)
+        };
+        (0..8).map(|step| [curve(step), curve(step + 1)]).collect()
+    } else {
+        sides.iter().map(|side| [at, at + *side]).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lisiere_rules::data::GameData;
+    use lisiere_rules::map::{parse_position, position_name};
+    use std::path::Path;
+
+    fn data() -> GameData {
+        GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).expect("data folder")
+    }
+
+    #[test]
+    fn the_crossroads_has_no_triangle() {
+        let data = data();
+        let joined = |text| {
+            let hex = parse_position(text).expect(text);
+            let mut names: Vec<_> = joined_roads(hex, &data.maps["farm"], &data.terrains)
+                .into_iter()
+                .filter_map(position_name)
+                .collect();
+            names.sort();
+            names
+        };
+        assert_eq!(joined("H6"), ["G6", "H5", "H7", "I6"]);
+        assert_eq!(joined("H5"), ["H4", "H6"]);
+        assert_eq!(joined("G6"), ["F6", "H6"]);
+        assert_eq!(joined("A6"), ["B6"]);
+    }
+
+    #[test]
+    fn each_terrain_is_painted_in_its_place() {
+        let data = data();
+        let map = &data.maps["farm"];
+        let painter = Painter::new(map, &data.terrains, Rect::new(-50.0, -900.0, 1100.0, 50.0));
+        for (hex, key) in map.hexes() {
+            let at = centre(hex) + Vec2::new(3.0, 3.0);
+            assert!(painter.color(at).is_some());
+            assert_eq!(painter.roof(at).is_some(), key == "house", "{key}");
+            if key != "wood" {
+                assert!(painter.leaves(at).is_none(), "a tree on {key}");
+            }
+        }
+        assert!(painter.color(Vec2::new(-60.0, 0.0)).is_none());
+    }
+}

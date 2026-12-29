@@ -1,0 +1,10 @@
+//! Rules of a turn-based tactical board game set in the Second World War.
+//!
+//! The rules live here, without any display: any interface (terminal, window, web)
+//! can be built on top of them.
+
+pub mod battle;
+pub mod data;
+pub mod hex;
+pub mod map;
+pub mod turn;
