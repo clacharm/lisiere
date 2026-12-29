@@ -206,10 +206,11 @@ fn main() -> ExitCode {
         }
         Command::Verifier { dossier } => match GameData::load(&dossier) {
             Ok(data) => println!(
-                "Fichiers corrects : {} nations, {} terrains, {} unités, {} carte(s), {} scénario(s), {} campagne(s).",
+                "Fichiers corrects : {} nations, {} terrains, {} unités, {} avions, {} carte(s), {} scénario(s), {} campagne(s).",
                 data.nations.len(),
                 data.terrains.len(),
                 data.units.len(),
+                data.aircraft.len(),
                 data.maps.len(),
                 data.scenarios.len(),
                 data.campaigns.len()

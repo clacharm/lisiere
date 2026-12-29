@@ -1,0 +1,57 @@
+# Combat de rues imaginaire, automne 1942 : les Allemands attaquent, des blindés soviétiques arrivent.
+name.fr = "Le faubourg"
+briefing.fr = "Automne 1942. Les Allemands entrent dans un faubourg et veulent la gare et l'usine. Les Soviétiques tiennent maison par maison, en attendant deux T-34. Des Stukas tournent au-dessus de la ville."
+map = "ruins"
+turns = 9
+attacker = 1
+
+[[sides]]
+name.fr = "Groupe d'assaut allemand"
+nation = "germany"
+team = 1
+control = "computer"
+air = [{ aircraft = "stuka", count = 2, turn = 2 }]
+units = [
+  { unit = "german_leader", at = ["F6", "F10"] },
+  { unit = "german_assault", at = ["G4", "G6", "G7", "G11"] },
+  { unit = "german_flankers", at = ["H3", "H12", "G13"] },
+  { unit = "german_support", at = ["F5", "F7", "F11"] },
+  { unit = "german_machine_gun", at = ["F6", "F12"] },
+  { unit = "german_mortar", at = ["C7"] },
+  { unit = "german_infantry_gun", at = ["D5"] },
+  { unit = "german_sniper", at = ["D11"] },
+  { unit = "german_panzer3", at = ["G8"] },
+  { unit = "german_panzer4", at = ["E8"] },
+  # Des renforts, par la route de l'ouest.
+  { unit = "german_assault", at = ["A8", "A8"], turn = 3 },
+  { unit = "german_support", at = ["A8"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Défenseurs du faubourg"
+nation = "soviet"
+team = 2
+control = "human"
+air = [{ aircraft = "sturmovik", turn = 5 }]
+units = [
+  { unit = "soviet_leader", at = ["M7", "R10"] },
+  { unit = "soviet_assault", at = ["M7", "L9", "R10"] },
+  { unit = "soviet_flankers", at = ["J5", "N6"] },
+  { unit = "soviet_support", at = ["L6", "O10"] },
+  { unit = "soviet_machine_gun", at = ["L6", "R10"] },
+  { unit = "soviet_antitank_rifle", at = ["L9"] },
+  { unit = "soviet_antitank_gun", at = ["Q8"] },
+  { unit = "soviet_mortar", at = ["T5"] },
+  { unit = "soviet_sniper", at = ["O4"] },
+  # Les secours, par l'est.
+  { unit = "soviet_assault", at = ["W8", "W8"], turn = 3 },
+  { unit = "soviet_t34", at = ["X8", "X8"], turn = 4 },
+]
+
+[[objectives]]
+name.fr = "La gare"
+at = "M7"
+
+[[objectives]]
+name.fr = "L'usine"
+at = "R10"

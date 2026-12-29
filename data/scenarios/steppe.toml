@@ -1,0 +1,60 @@
+# Combat imaginaire de l'été 1943 : les Soviétiques attaquent, avec un appui aérien des deux côtés.
+name.fr = "Deux villages dans la steppe"
+briefing.fr = "Été 1943. Les Soviétiques veulent un hameau, puis le gros village derrière lui. Des T-34 et un KV-1 suivent l'infanterie, et deux Il-2 attendent un appel. Les Allemands espèrent un Panther et un Tigre."
+map = "steppe"
+turns = 10
+attacker = 1
+
+[[sides]]
+name.fr = "Bataillon soviétique"
+nation = "soviet"
+team = 1
+control = "human"
+air = [{ aircraft = "sturmovik", count = 2, turn = 2 }]
+units = [
+  { unit = "soviet_leader", at = ["G7", "G9"] },
+  { unit = "soviet_assault", at = ["H6", "H7", "H8", "H9"] },
+  { unit = "soviet_flankers", at = ["I5", "I10", "H11"] },
+  { unit = "soviet_support", at = ["G6", "G7", "G9"] },
+  { unit = "soviet_machine_gun", at = ["G8", "G10"] },
+  { unit = "soviet_antitank_rifle", at = ["H7"] },
+  { unit = "soviet_mortar", at = ["E8"] },
+  { unit = "soviet_field_gun", at = ["F9"] },
+  { unit = "soviet_sniper", at = ["I9"] },
+  { unit = "soviet_t34", at = ["H10", "I6"] },
+  { unit = "soviet_t70", at = ["J4"] },
+  # Le second échelon, par la route de l'ouest.
+  { unit = "soviet_kv1", at = ["B8"], turn = 2 },
+  { unit = "soviet_assault", at = ["B8", "C8"], turn = 3 },
+  { unit = "soviet_t34", at = ["B8"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Garnison allemande"
+nation = "germany"
+team = 2
+control = "computer"
+air = [{ aircraft = "stuka", turn = 4 }]
+units = [
+  { unit = "german_leader", at = ["N7", "AA6"] },
+  { unit = "german_late_assault", at = ["N7", "O8", "AA6", "AB7"] },
+  { unit = "german_flankers", at = ["M9", "W9"] },
+  { unit = "german_late_support", at = ["N7", "O9", "AB6", "AA5"] },
+  { unit = "german_late_machine_gun", at = ["O7", "AB6"] },
+  { unit = "german_panzerfaust", at = ["M8"] },
+  { unit = "german_late_antitank_gun", at = ["AA5", "P9"] },
+  { unit = "german_mortar", at = ["AC4"] },
+  { unit = "german_sniper", at = ["V5"] },
+  # La contre-attaque, par la route de l'est.
+  { unit = "german_panther", at = ["AD6"], turn = 4 },
+  { unit = "german_late_assault", at = ["AD6", "AD6"], turn = 4 },
+  { unit = "german_tiger", at = ["AD6"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "N7"
+
+[[objectives]]
+name.fr = "Le village"
+at = "AB6"

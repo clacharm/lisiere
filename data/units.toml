@@ -732,3 +732,372 @@ pierce = 12
 morale = 8
 movement = 8
 armour = { front = 10, side = 8 }
+
+# Union soviétique, 1942-1945 : pistolets-mitrailleurs pour l'assaut, beaucoup d'artillerie, des chars solides.
+[soviet_assault]
+name.fr = "Équipe d'assaut"
+nation = "soviet"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 8
+range = 3
+morale = 6
+movement = 7
+
+[soviet_flankers]
+name.fr = "Équipe de voltige"
+nation = "soviet"
+weapon = "rifles"
+figures = "scouts"
+strength = 10
+fire = 4
+range = 4
+morale = 6
+movement = 8
+reconnaissance = true
+
+[soviet_support]
+name.fr = "Équipe d'appui"
+nation = "soviet"
+weapon = "rifles"
+figures = "gunners"
+strength = 10
+fire = 8
+range = 6
+morale = 6
+movement = 4
+
+[soviet_machine_gun]
+name.fr = "Mitrailleuse Maxim"
+nation = "soviet"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 9
+morale = 6
+movement = 3
+
+# Long fusil servi par deux hommes : bon contre les flancs, inutile contre un char lourd.
+[soviet_antitank_rifle]
+name.fr = "Fusil antichar"
+nation = "soviet"
+weapon = "rifles"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 4
+range = 8
+pierce = 4
+morale = 6
+movement = 5
+piercing = true
+
+[soviet_leader]
+name.fr = "Chef de section"
+nation = "soviet"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 9
+movement = 8
+leader = true
+
+[soviet_sniper]
+name.fr = "Tireur d'élite"
+nation = "soviet"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 12
+range = 12
+morale = 8
+movement = 5
+shots = [1, 3]
+worst = 3
+precise = true
+stealth = { quiet = 10, firing = 35 }
+
+[soviet_mortar]
+name.fr = "Mortier de 82"
+nation = "soviet"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 18
+nearest = 3
+pierce = 1
+morale = 6
+movement = 3
+indirect = true
+heavy = true
+
+[soviet_antitank_gun]
+name.fr = "Canon antichar de 45"
+nation = "soviet"
+weapon = "rifles"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 6
+range = 18
+pierce = 6
+morale = 6
+movement = 3
+heavy = true
+piercing = true
+
+# Canon de campagne, contre les hommes comme contre les chars.
+[soviet_field_gun]
+name.fr = "Canon de 76"
+nation = "soviet"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 20
+pierce = 8
+morale = 6
+movement = 2
+heavy = true
+
+[soviet_t34]
+name.fr = "Char T-34"
+nation = "soviet"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 16
+pierce = 7
+morale = 7
+movement = 13
+armour = { front = 8, side = 6 }
+
+[soviet_kv1]
+name.fr = "Char lourd KV-1"
+nation = "soviet"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 16
+pierce = 7
+morale = 7
+movement = 8
+armour = { front = 10, side = 8 }
+
+[soviet_t70]
+name.fr = "Char léger T-70"
+nation = "soviet"
+weapon = "machinegun"
+figures = "lighttank"
+strength = 3
+counted = "weapons"
+fire = 6
+range = 14
+pierce = 4
+morale = 6
+movement = 12
+armour = { front = 6, side = 3 }
+reconnaissance = true
+
+[soviet_armoured_car]
+name.fr = "Automitrailleuse BA-64"
+nation = "soviet"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 3
+counted = "weapons"
+fire = 5
+range = 8
+pierce = 1
+morale = 6
+movement = 15
+armour = { front = 1, side = 1 }
+reconnaissance = true
+
+# Italie, 1940-1943 : infanterie légère, bersagliers rapides, chars peu protégés.
+[italian_assault]
+name.fr = "Équipe d'assaut"
+nation = "italy"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 6
+range = 4
+morale = 6
+movement = 6
+
+[italian_flankers]
+name.fr = "Équipe de voltige"
+nation = "italy"
+weapon = "rifles"
+figures = "scouts"
+strength = 10
+fire = 4
+range = 4
+morale = 6
+movement = 8
+reconnaissance = true
+
+[italian_support]
+name.fr = "Équipe d'appui"
+nation = "italy"
+weapon = "rifles"
+figures = "gunners"
+strength = 10
+fire = 7
+range = 6
+morale = 6
+movement = 5
+
+# Troupe d'élite, rapide.
+[italian_bersaglieri]
+name.fr = "Bersagliers"
+nation = "italy"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 7
+range = 4
+morale = 7
+movement = 8
+
+[italian_machine_gun]
+name.fr = "Mitrailleuse Breda"
+nation = "italy"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 8
+morale = 6
+movement = 4
+
+[italian_leader]
+name.fr = "Chef de section"
+nation = "italy"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 9
+movement = 8
+leader = true
+
+[italian_sniper]
+name.fr = "Tireur d'élite"
+nation = "italy"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 12
+range = 12
+morale = 8
+movement = 5
+shots = [1, 3]
+worst = 3
+precise = true
+stealth = { quiet = 10, firing = 35 }
+
+[italian_mortar]
+name.fr = "Mortier de 81"
+nation = "italy"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 18
+nearest = 3
+pierce = 1
+morale = 6
+movement = 3
+indirect = true
+heavy = true
+
+# Petit canon sans bouclier, facile à déplacer.
+[italian_antitank_gun]
+name.fr = "Canon de 47"
+nation = "italy"
+weapon = "rifles"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 7
+range = 16
+pierce = 5
+morale = 6
+movement = 4
+heavy = true
+piercing = true
+
+[italian_m14]
+name.fr = "Char M14/41"
+nation = "italy"
+weapon = "machinegun"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 8
+range = 14
+pierce = 4
+morale = 6
+movement = 10
+armour = { front = 4, side = 3 }
+
+# Deux mitrailleuses sous une tôle mince.
+[italian_l3]
+name.fr = "Chenillette L3"
+nation = "italy"
+weapon = "machinegun"
+figures = "lighttank"
+strength = 3
+counted = "weapons"
+fire = 7
+range = 8
+pierce = 1
+morale = 6
+movement = 11
+armour = { front = 1, side = 1 }
+
+[italian_semovente]
+name.fr = "Canon automoteur de 75"
+nation = "italy"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 16
+pierce = 7
+morale = 7
+movement = 10
+armour = { front = 5, side = 3 }
+
+[italian_armoured_car]
+name.fr = "Automitrailleuse AB 41"
+nation = "italy"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 3
+counted = "weapons"
+fire = 6
+range = 12
+pierce = 2
+morale = 6
+movement = 15
+armour = { front = 2, side = 1 }
+reconnaissance = true

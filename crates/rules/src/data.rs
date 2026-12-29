@@ -12,6 +12,9 @@ use serde::de::DeserializeOwned;
 use crate::battle::STACK_LIMIT;
 use crate::map::{Map, parse_position};
 
+/// The file of the aircraft.
+const AIRCRAFT: &str = "aircraft.toml";
+
 /// Something wrong in a data file.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{file} : {message}")]
@@ -42,6 +45,10 @@ pub enum Emblem {
     Cross,
     /// A white star.
     Star,
+    /// A red star with a white edge.
+    RedStar,
+    /// Green, white and red bars.
+    Tricolour,
 }
 
 /// A country taking part in the war.
@@ -282,6 +289,21 @@ pub struct Unit {
     pub figures: Figures,
 }
 
+/// A type of aircraft. It is never on the map: it strikes where it is sent.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Aircraft {
+    /// Shown to the player.
+    pub name: Text,
+    /// Firepower, on each unit of the hexagon.
+    pub fire: u8,
+    /// The armour that it goes through half of the time. 0: it does nothing to vehicles.
+    #[serde(default)]
+    pub pierce: u8,
+    /// Its chance to strike next door, in percent.
+    pub drift: u8,
+}
+
 /// Who gives the orders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -310,6 +332,24 @@ const fn first_turn() -> u32 {
     1
 }
 
+/// Aircraft that a side can call, once each.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AirSupport {
+    /// Key of the aircraft type.
+    pub aircraft: String,
+    /// How many there are.
+    #[serde(default = "one")]
+    pub count: u8,
+    /// The first turn when they can come.
+    #[serde(default = "first_turn")]
+    pub turn: u32,
+}
+
+const fn one() -> u8 {
+    1
+}
+
 /// A side of a scenario.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -324,6 +364,9 @@ pub struct ScenarioSide {
     pub control: Control,
     /// Units at the start, and reinforcements.
     pub units: Vec<Placement>,
+    /// Aircraft it can call.
+    #[serde(default)]
+    pub air: Vec<AirSupport>,
 }
 
 /// A hexagon to hold.
@@ -387,6 +430,8 @@ pub struct GameData {
     pub fire: BTreeMap<String, Spread>,
     /// Unit types.
     pub units: BTreeMap<String, Unit>,
+    /// Aircraft types.
+    pub aircraft: BTreeMap<String, Aircraft>,
     /// Maps.
     pub maps: BTreeMap<String, Map>,
     /// Scenarios.
@@ -408,12 +453,7 @@ impl Unit {
         let Some(armour) = target.armour else {
             return 100;
         };
-        if self.pierce == 0 {
-            return 0;
-        }
-        let armour = i32::from(if front { armour.front } else { armour.side });
-        let chance = 50 + 20 * (i32::from(self.pierce) - armour);
-        chance.clamp(0, 95).unsigned_abs()
+        pierced(self.pierce, if front { armour.front } else { armour.side })
     }
 
     /// Shots per player turn with `left` men.
@@ -422,6 +462,15 @@ impl Unit {
         let rank = usize::from(left).clamp(1, self.shots.len().max(1)) - 1;
         self.shots.get(rank).copied().unwrap_or(1)
     }
+}
+
+/// The chance to go through some armour, in percent.
+pub(crate) fn pierced(pierce: u8, armour: u8) -> u32 {
+    if pierce == 0 {
+        return 0;
+    }
+    let chance = 50 + 20 * (i32::from(pierce) - i32::from(armour));
+    chance.clamp(0, 95).unsigned_abs()
 }
 
 impl GameData {
@@ -435,7 +484,10 @@ impl GameData {
         let mut names: Vec<String> = ["nations.toml", "terrains.toml", "fire.toml", "units.toml"]
             .map(String::from)
             .into();
-        // Campaigns are optional.
+        // Aircraft and campaigns are optional.
+        if folder.join(AIRCRAFT).is_file() {
+            names.push(AIRCRAFT.into());
+        }
         let campaigns = folder.join("campaigns").is_dir().then_some("campaigns");
         for subfolder in ["maps", "scenarios"].into_iter().chain(campaigns) {
             match toml_files(&folder.join(subfolder)) {
@@ -468,6 +520,11 @@ impl GameData {
         let terrains = problems.table(files, "terrains.toml");
         let fire = problems.table(files, "fire.toml");
         let units = problems.table(files, "units.toml");
+        let aircraft = if files.contains_key(AIRCRAFT) {
+            problems.table(files, AIRCRAFT)
+        } else {
+            BTreeMap::new()
+        };
         let map_files: BTreeMap<String, MapFile> = problems.folder(files, "maps/");
         let scenarios = problems.folder(files, "scenarios/");
         let campaigns: BTreeMap<String, Campaign> = problems.folder(files, "campaigns/");
@@ -508,6 +565,7 @@ impl GameData {
             terrains,
             fire,
             units,
+            aircraft,
             maps,
             scenarios,
             campaigns,
@@ -584,6 +642,17 @@ impl GameData {
                 .all(|placement| placement.at.is_empty() || placement.turn > 1)
             {
                 messages.push(format!("{name} : aucune unité au premier tour"));
+            }
+            for air in &side.air {
+                if !self.aircraft.contains_key(&air.aircraft) {
+                    messages.push(format!("{name} : avion « {} » inconnu", air.aircraft));
+                }
+                if air.count == 0 || !(1..=scenario.turns.max(1)).contains(&air.turn) {
+                    messages.push(format!(
+                        "{name} : « {} » ne viendrait jamais, vérifier count et turn",
+                        air.aircraft
+                    ));
+                }
             }
             for placement in &side.units {
                 if !(1..=scenario.turns.max(1)).contains(&placement.turn) {

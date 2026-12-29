@@ -66,8 +66,9 @@ pub fn played_by(scenario: &Scenario, player: usize) -> Scenario {
 /// A number that changes with anything in the battle.
 fn mark(battle: &Battle) -> u64 {
     let all = format!(
-        "{:?}{:?}{:?}{:?}{:?}{:?}{:?}",
+        "{:?}{:?}{:?}{:?}{:?}{:?}{:?}{:?}",
         battle.units,
+        battle.air,
         battle.arrivals,
         battle.clock,
         battle.objectives,

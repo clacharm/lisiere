@@ -1,0 +1,59 @@
+# Combat imaginaire du printemps 1942 : une colonne italienne contre un point d'eau tenu par des Français.
+name.fr = "Le puits du désert"
+briefing.fr = "Printemps 1942. Une colonne italienne vient prendre un puits et la hauteur qui le domine. Les Français Libres n'ont que des rochers, quelques maisons et leurs canons ; des chars et un Hurricane sont en route."
+map = "desert"
+turns = 10
+attacker = 1
+
+[[sides]]
+name.fr = "Colonne italienne"
+nation = "italy"
+team = 1
+control = "computer"
+air = [{ aircraft = "falco", turn = 2 }, { aircraft = "stuka", turn = 4 }]
+units = [
+  { unit = "italian_leader", at = ["Z12", "Z15"] },
+  { unit = "italian_bersaglieri", at = ["Y11", "Y15"] },
+  { unit = "italian_assault", at = ["Z11", "Z13"] },
+  { unit = "italian_flankers", at = ["Y9", "Y17"] },
+  { unit = "italian_support", at = ["Z12", "Z14"] },
+  { unit = "italian_machine_gun", at = ["Z13", "Z15"] },
+  { unit = "italian_mortar", at = ["AC14"] },
+  { unit = "italian_sniper", at = ["Z11"] },
+  { unit = "italian_m14", at = ["X14"] },
+  { unit = "italian_l3", at = ["X9"] },
+  { unit = "italian_armoured_car", at = ["W18"] },
+  # Le reste de la colonne, par la piste de l'est.
+  { unit = "italian_semovente", at = ["AF14"], turn = 2 },
+  { unit = "italian_m14", at = ["AF14"], turn = 3 },
+  { unit = "italian_assault", at = ["AF14"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Français Libres"
+nation = "france"
+team = 2
+control = "human"
+air = [{ aircraft = "hurricane", turn = 4 }]
+units = [
+  { unit = "french_leader", at = ["R13", "L10"] },
+  { unit = "french_assault", at = ["R13", "S12", "L10"] },
+  { unit = "french_flankers", at = ["R11", "K10"] },
+  { unit = "french_support", at = ["R13", "S14", "P12"] },
+  { unit = "french_machine_gun", at = ["S14", "L10", "S12"] },
+  { unit = "french_antitank_gun", at = ["T12", "Q12", "M10"] },
+  { unit = "french_mortar", at = ["O13"] },
+  { unit = "french_sniper", at = ["V3"] },
+  # Les secours, par la piste de l'ouest.
+  { unit = "french_hotchkiss", at = ["E14", "E14"], turn = 3 },
+  { unit = "french_assault", at = ["E14", "D14"], turn = 3 },
+  { unit = "french_support", at = ["D14"], turn = 3 },
+]
+
+[[objectives]]
+name.fr = "Le puits"
+at = "R13"
+
+[[objectives]]
+name.fr = "La hauteur"
+at = "L10"

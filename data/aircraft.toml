@@ -1,0 +1,34 @@
+# Les avions d'appui. Ils ne sont jamais sur la carte : un camp en demande un pendant son tir, là où une
+# de ses unités voit, et il frappe au début du tir en marche. Un scénario dit combien il y en a, et quand.
+# fire : puissance de feu, reçue en entier par chaque unité de l'hexagone, amis compris ; l'abri protège deux fois moins.
+# pierce : blindage percé une fois sur deux, compté sur le flanc, car les bombes tombent d'en haut.
+# drift : chance sur 100 que l'attaque tombe sur une case voisine.
+[stuka]
+name.fr = "Stuka"
+fire = 18
+pierce = 6
+drift = 25
+
+[sturmovik]
+name.fr = "Iliouchine Il-2"
+fire = 14
+pierce = 6
+drift = 35
+
+[thunderbolt]
+name.fr = "P-47 Thunderbolt"
+fire = 18
+pierce = 6
+drift = 35
+
+[hurricane]
+name.fr = "Hurricane"
+fire = 12
+pierce = 5
+drift = 35
+
+[falco]
+name.fr = "Fiat CR.42"
+fire = 12
+pierce = 3
+drift = 35
