@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Sons, tous calculés par le programme : tirs selon l'arme, explosions, pas, ralliement, pertes, début de tour, victoire et défaite. Volume dans les réglages, touche M ou `--muet` pour couper.
 - Second scénario, « Le village du carrefour », sur une carte de 26 × 20 : `cargo run -- village`.
 - Appui lourd : mortier (tire par-dessus les obstacles si une unité voit la cible), canon d'infanterie, canon antichar (l'abri protège deux fois moins). Ces armes ne tirent pas dans un tour où elles ont bougé.
 - Chef de section : 30 points de plus pour se rallier sur sa case et les cases voisines.

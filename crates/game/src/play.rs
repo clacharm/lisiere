@@ -6,7 +6,7 @@ use std::thread::{self, JoinHandle};
 use bevy::prelude::*;
 use lisiere_rules::battle::{Event, Order, Reach, Refusal, State};
 use lisiere_rules::data::Control;
-use lisiere_rules::fire::Threat;
+use lisiere_rules::fire::{Impact, Threat};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
 use lisiere_rules::turn::Phase;
@@ -14,6 +14,7 @@ use lisiere_rules::turn::Phase;
 use crate::board::PILE_STEP;
 use crate::figures::CARD;
 use crate::layout::{RADIUS, centre};
+use crate::sound::Sound;
 use crate::view::Pointed;
 use crate::{Fonts, Game, board, texts};
 
@@ -239,6 +240,27 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             let name = seen.then(|| game.data.units[&shooter.kind].name.fr.clone());
             // A hidden enemy does not show where it fires from.
             carried.shot = Some((if seen { from } else { at }, at, FLASH));
+            // Without seeing who fires, the ear must not tell either.
+            let mut heard: Vec<Sound> = if seen {
+                units
+                    .iter()
+                    .map(|unit| Sound::of(&game.data.units[&game.battle.units[*unit].kind]))
+                    .collect()
+            } else {
+                vec![Sound::Rifles]
+            };
+            heard.dedup();
+            for sound in heard {
+                game.sounds.play(sound);
+                if sound.lands() {
+                    game.sounds
+                        .play_after(if sound == Sound::Mortar { 0.9 } else { 0.35 }, Sound::Blast);
+                }
+            }
+            let gone = |impact: &Impact| impact.state == State::Lost;
+            if !own && impacts.iter().any(gone) {
+                game.sounds.play_after(0.6, Sound::Lost);
+            }
             for impact in impacts {
                 let kind = &game.data.units[&game.battle.units[impact.unit].kind];
                 tell(game, texts::impact(kind, impact, own, name.as_deref()));
@@ -257,6 +279,12 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             path,
             ambushed,
         } => {
+            if units
+                .iter()
+                .any(|unit| game.battle.sees(game.viewer, &game.battle.units[*unit]))
+            {
+                game.sounds.play(Sound::Steps);
+            }
             if ambushed {
                 tell(game, texts::ambush(own));
             }
@@ -264,6 +292,9 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         }
         Event::Rallied { unit, success } => {
             let kind = &game.data.units[&game.battle.units[unit].kind];
+            if success && own {
+                game.sounds.play(Sound::Rally);
+            }
             let news = if success {
                 texts::rallied(kind, own)
             } else {
@@ -856,6 +887,7 @@ mod tests {
             viewer: 0,
             level: Level::Normal,
             news: Vec::new(),
+            sounds: crate::sound::Queue::default(),
         };
         while game.battle.clock.phase != Phase::Movement {
             end_phase(&mut game);

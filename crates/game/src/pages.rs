@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::computer::Level;
 
+use crate::sound::{Sound, Volume};
 use crate::ui::{FADED, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
 use crate::{Fonts, Game, texts};
 
@@ -26,11 +27,11 @@ pub fn build(mut commands: Commands) {
 
 pub fn follow(
     mut commands: Commands,
-    (game, opened, fonts): (Res<Game>, Res<Opened>, Res<Fonts>),
+    (game, opened, fonts, volume): (Res<Game>, Res<Opened>, Res<Fonts>, Res<Volume>),
     slots: Query<(Entity, &Slot)>,
     mut nodes: Query<(&Slot, &mut Node)>,
 ) {
-    if !opened.is_changed() && !(opened.page.is_some() && game.is_changed()) {
+    if !opened.is_changed() && !(opened.page.is_some() && (game.is_changed() || volume.is_changed())) {
         return;
     }
     for (slot, mut node) in &mut nodes {
@@ -66,7 +67,7 @@ pub fn follow(
                         ));
                     });
                     match page {
-                        Page::Settings => settings(body, &pen, &game),
+                        Page::Settings => settings(body, &pen, &game, &volume),
                         Page::Help => help(body, &pen),
                     }
                 });
@@ -74,7 +75,7 @@ pub fn follow(
     });
 }
 
-fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
+fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Volume) {
     body.spawn(pen.bold(texts::LEVEL, 15.0, INK));
     body.spawn(row(8.0)).with_children(|line| {
         for level in Level::ALL {
@@ -85,6 +86,26 @@ fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
         }
     });
     body.spawn(pen.plain(texts::level(game.level), 14.0, FADED));
+    body.spawn(pen.bold(texts::SOUND, 15.0, INK));
+    body.spawn(row(8.0)).with_children(|line| {
+        for (text, louder) in [(texts::QUIETER, false), (texts::LOUDER, true)] {
+            line.spawn((
+                pen.button(text, false),
+                observe(
+                    move |_: On<Activate>, mut volume: ResMut<Volume>, mut game: ResMut<Game>| {
+                        volume.step(louder);
+                        // To judge by ear.
+                        game.sounds.play(Sound::Rifles);
+                    },
+                ),
+            ));
+        }
+        line.spawn((
+            pen.button(texts::MUTE, volume.muted),
+            observe(|_: On<Activate>, mut volume: ResMut<Volume>| volume.muted = !volume.muted),
+        ));
+        line.spawn(pen.plain(volume.text(), 14.0, INK));
+    });
 }
 
 fn help(body: &mut ChildSpawnerCommands, pen: &Pen) {

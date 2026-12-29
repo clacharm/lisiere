@@ -42,7 +42,7 @@ pub const HELP: &[(&str, &str)] = &[
         "À l'abri",
         "Les autres équipes sont protégées, mais l'ennemi les voit.",
     ),
-    ("Aide, réglages", "F1, F2"),
+    ("Aide, réglages, muet", "F1, F2, M"),
 ];
 pub const HELP_TITLE: &str = "Aide";
 pub const SETTINGS: &str = "Réglages";
@@ -50,6 +50,11 @@ pub const CLOSE: &str = "Fermer";
 pub const TROOPS: &str = "Mes troupes";
 pub const TROOPS_BUTTON: &str = "Troupes";
 pub const CHIPS: &str = "Vert : possible maintenant. Gris : plus tard dans le tour, ou sans cible.";
+pub const SOUND: &str = "Son";
+pub const LOUDER: &str = "Plus fort";
+pub const QUIETER: &str = "Moins fort";
+pub const MUTE: &str = "Muet";
+pub const MUTED: &str = "coupé";
 pub const LEVEL: &str = "Niveau de l'ordinateur";
 pub const BROKEN: &str = "à rallier";
 pub const HIDDEN: &str = "caché";
