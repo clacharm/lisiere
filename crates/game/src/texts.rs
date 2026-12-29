@@ -48,7 +48,7 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "Joindre",
-        "Pendant le mouvement : 2 ou 3 équipes d'une case font un seul pion.",
+        "Pendant le mouvement : 2 ou 3 équipes d'une case font un seul pion, qui tire et tient mieux, mais reçoit tout le feu.",
     ),
     (
         "Caché",

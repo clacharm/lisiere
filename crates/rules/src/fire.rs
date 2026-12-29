@@ -132,6 +132,9 @@ const LEADER: u8 = 30;
 /// What a leader adds to the firepower of those of its hexagon, in percent.
 const LED_FIRE: u32 = 15;
 
+/// What each team that has joined another one adds to the firepower of their group, in percent.
+const JOINED_FIRE: u32 = 10;
+
 /// The chance to be hit, in percent, by some firepower, in hundredths, for those who resist so
 /// much. Rounded to the nearest percent; never above 100.
 pub(crate) fn chance(received: u32, resistance: u32) -> u8 {
@@ -226,6 +229,8 @@ impl Battle {
             let share = share * (100 + self.ranged(*number, at)) / 100;
             let led = if self.is_led(data, *number) { LED_FIRE } else { 0 };
             let share = share * (100 + led) / 100;
+            let joined = u32::try_from(self.group(*number).len().saturating_sub(1)).unwrap_or(0);
+            let share = share * (100 + JOINED_FIRE * joined) / 100;
             // Units that have moved fire half as well.
             let halved = unit.moved && self.clock.phase == Phase::AdvancingFire;
             shares.push((kind, if halved { share / 2 } else { share }));
@@ -938,6 +943,24 @@ mod tests {
         };
         let (open, wood) = (rallied("F5"), rallied("B2"));
         assert!(open * 3 < wood * 2, "{open} in the open, {wood} in the wood");
+    }
+
+    #[test]
+    fn teams_fire_better_together() {
+        let (data, mut battle) = firing();
+        battle.units[6].hex = at("G5");
+        for unit in battle.units.iter_mut().take(3) {
+            unit.hex = at("F4");
+        }
+        let chance = |battle: &Battle| battle.aim(&data, &[0, 1, 2], at("G5")).expect("shot")[0].chance;
+        let mut chances = vec![chance(&battle)];
+        for joined in [2, 3] {
+            for unit in battle.units.iter_mut().take(joined) {
+                unit.group = Some(0);
+            }
+            chances.push(chance(&battle));
+        }
+        assert!(chances[0] < chances[1] && chances[1] < chances[2], "{chances:?}");
     }
 
     #[test]

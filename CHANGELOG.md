@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Jonction : le groupe tire mieux, 10 % de feu en plus par équipe ajoutée.
 - Chef de section : les unités à pied et les canons de sa case ont 15 % de feu, 1 point de moral et 1 point de mouvement de plus, et ne sont pas démoralisés avant d'avoir perdu la moitié de leurs hommes. L'ordinateur garde ses chefs avec leurs hommes.
 - Règles écrites dans `docs/REGLES.md`, et affichées par le jeu : dans le menu, dans l'aide, et par un bouton sur l'unité choisie, qui ne montre que ce qui la concerne.
 - Réglage du tir : un mortier ou un canon qui ne bouge pas gagne 25 % de puissance à chaque tir sur la même case ou une case voisine, jusqu'à 75 %. Bouger ou viser ailleurs annule le réglage. Le panneau indique la case réglée. Les parties sauvegardées avec la version 0.0.1 ne peuvent pas être reprises.

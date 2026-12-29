@@ -119,7 +119,7 @@ Au début de son tour, elle a un essai pour se rallier : 10 % par point de moral
 ## Jonction
 <!-- pour : équipe -->
 
-Pendant le mouvement, 2 ou 3 équipes d'infanterie d'une même case peuvent former un seul pion. Il a un point de moral de plus et avance au pas du plus lent, mais il reçoit tout le feu d'un tir et craque en entier.
+Pendant le mouvement, 2 ou 3 équipes d'infanterie d'une même case peuvent former un seul pion. Son feu augmente de 10 % par équipe ajoutée : 10 % à deux, 20 % à trois. Il a un point de moral de plus et avance au pas du plus lent, mais il reçoit tout le feu d'un tir et craque en entier.
 
 ## Corps à corps
 <!-- pour : tous -->
@@ -157,6 +157,7 @@ Pour changer une option, il suffit de dire laquelle. Les valeurs du code sont da
 | Réglage du tir, au plus | +75 % | `fire.rs`, `RANGED` |
 | Ralliement : camarade | +20 points | `fire.rs`, `COMRADE` |
 | Ralliement : chef | +30 points | `fire.rs`, `LEADER` |
+| Jonction : tir, par équipe ajoutée | +10 % | `fire.rs`, `JOINED_FIRE` |
 | Chef : tir | +15 % | `fire.rs`, `LED_FIRE` |
 | Chef : moral | +1 | `battle.rs`, `LED_MORALE` |
 | Chef : mouvement | +1 | `battle.rs`, `LED_MOVEMENT` |
