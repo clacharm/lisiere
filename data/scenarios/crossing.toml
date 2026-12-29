@@ -30,7 +30,7 @@ nation = "germany"
 team = 2
 control = "computer"
 units = [
-  { unit = "german_leader", at = ["M8"] },
+  { unit = "german_leader", at = ["M9", "L10"] },
   { unit = "german_engineers", at = ["T9", "O9"] },
   { unit = "german_late_assault", at = ["O9", "Q10", "L10"] },
   { unit = "german_late_support", at = ["M8", "L10", "O8"] },

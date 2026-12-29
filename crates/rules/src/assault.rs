@@ -144,6 +144,10 @@ impl Battle {
                 .map(|unit| self.strength(data, unit))
                 .sum()
         };
+        // A camp with a leader fights on until it has lost half of its men.
+        if units.iter().any(|unit| self.is_firm(data, *unit)) {
+            return;
+        }
         let odds = if power(true) < power(false) { 5 } else { 10 };
         if self.dice.succeeds((morale.unwrap_or(0) * odds).min(100)) {
             return;

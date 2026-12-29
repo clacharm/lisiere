@@ -129,6 +129,9 @@ const RANGED: u32 = 75;
 /// What a leader adds, in the same hexagon or next door.
 const LEADER: u8 = 30;
 
+/// What a leader adds to the firepower of those of its hexagon, in percent.
+const LED_FIRE: u32 = 15;
+
 /// The chance to be hit, in percent, by some firepower, in hundredths, for those who resist so
 /// much. Rounded to the nearest percent; never above 100.
 pub(crate) fn chance(received: u32, resistance: u32) -> u8 {
@@ -221,6 +224,8 @@ impl Battle {
             let slope = 2 * u32::from(kind.range).saturating_sub(1).max(1);
             let share = share * (slope - from.distance(at).saturating_sub(1)) / slope;
             let share = share * (100 + self.ranged(*number, at)) / 100;
+            let led = if self.is_led(data, *number) { LED_FIRE } else { 0 };
+            let share = share * (100 + led) / 100;
             // Units that have moved fire half as well.
             let halved = unit.moved && self.clock.phase == Phase::AdvancingFire;
             shares.push((kind, if halved { share / 2 } else { share }));
@@ -396,7 +401,7 @@ impl Battle {
             }
             if group.is_empty() {
                 state = State::Lost;
-            } else if !self.dice.succeeds((morale * 10).min(100)) {
+            } else if !self.is_firm(data, group[0]) && !self.dice.succeeds((morale * 10).min(100)) {
                 state = State::Broken;
                 for unit in group {
                     self.units[unit].state = State::Broken;
@@ -933,6 +938,72 @@ mod tests {
         };
         let (open, wood) = (rallied("F5"), rallied("B2"));
         assert!(open * 3 < wood * 2, "{open} in the open, {wood} in the wood");
+    }
+
+    #[test]
+    fn a_leader_makes_its_men_better() {
+        let (mut data, battle) = firing();
+        let mut leader = data.units[&battle.units[1].kind].clone();
+        leader.leader = true;
+        data.units.insert("leader".into(), leader);
+        let mut alone = battle;
+        for number in 6..9 {
+            alone.units[number].hex = at("G5");
+        }
+        alone.units[0].hex = at("F4");
+        alone.units[1].kind = "leader".into();
+        alone.units[1].hex = at("F3");
+        let mut led = alone.clone();
+        led.units[1].hex = at("F4");
+        let chance = |battle: &Battle| battle.aim(&data, &[0], at("G5")).expect("shot")[0].chance;
+        let movement = |battle: &Battle| {
+            let mut battle = battle.clone();
+            while battle.clock.phase != Phase::Movement {
+                battle.apply(&data, Order::EndPhase).expect("next phase");
+            }
+            // The leader may go first.
+            battle.units[1].hex = at("F3");
+            battle.movement_left(&data, 0)
+        };
+        assert!(chance(&led) > chance(&alone));
+        assert_eq!(led.morale(&data, 0), alone.morale(&data, 0) + 1);
+        assert_eq!(movement(&led), movement(&alone) + 1);
+        // Not for itself, and not when it is shaken.
+        assert!(!led.is_led(&data, 1));
+        led.units[1].state = State::Broken;
+        assert_eq!((chance(&led), movement(&led)), (chance(&alone), movement(&alone)));
+    }
+
+    #[test]
+    fn men_with_a_leader_hold_until_half_of_them_are_lost() {
+        let (mut data, mut battle) = firing();
+        let mut leader = data.units[&battle.units[1].kind].clone();
+        leader.leader = true;
+        data.units.insert("leader".into(), leader);
+        battle.units[1].kind = "leader".into();
+        for number in [0, 1] {
+            battle.units[number].hex = at("F4");
+        }
+        let strength = data.units[&battle.units[0].kind].strength;
+        let broken = |battle: &Battle, left: u8| {
+            let tries = (0..300).filter(|seed| {
+                let mut battle = battle.clone();
+                battle.units[0].left = left;
+                battle.dice = Dice::new(*seed);
+                let threat = Threat {
+                    unit: 0,
+                    chance: 100,
+                    worst: 1,
+                };
+                battle.suffer(&data, threat);
+                battle.units[0].state == State::Broken
+            });
+            tries.count()
+        };
+        assert_eq!(broken(&battle, strength), 0);
+        assert!(broken(&battle, strength / 2 + 1) > 0, "half of them are lost");
+        battle.units[1].hex = at("F3");
+        assert!(broken(&battle, strength) > 0, "the leader is next door");
     }
 
     #[test]

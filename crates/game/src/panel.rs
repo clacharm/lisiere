@@ -259,7 +259,7 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
         let means = if group.len() > 1 {
             texts::group_means(game, *unit, points)
         } else {
-            texts::means(kind, now, phase, points)
+            texts::means(kind, now, game.battle.is_led(&game.data, *unit), phase, points)
         };
         body.spawn((
             Button,

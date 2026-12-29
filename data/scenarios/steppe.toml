@@ -40,7 +40,7 @@ units = [
   { unit = "german_late_assault", at = ["N7", "O8", "AA6", "AB7"] },
   { unit = "german_flankers", at = ["M9", "W9"] },
   { unit = "german_late_support", at = ["N7", "O9", "AB6", "AA5"] },
-  { unit = "german_late_machine_gun", at = ["O7", "AB6"] },
+  { unit = "german_late_machine_gun", at = ["O7", "AB6", "AA6"] },
   { unit = "german_panzerfaust", at = ["M8"] },
   { unit = "german_late_antitank_gun", at = ["AA5", "P9"] },
   { unit = "german_mortar", at = ["AC4"] },
