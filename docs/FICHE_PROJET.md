@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: Renforts en cours de partie, puis nouvelles armées et scénarios.
+prochaine_etape: Nouvelles armées (américaine, italienne, soviétique, allemande de 1942 à 1945), puis scénarios de désert, de ville et du front russe.
 verifie_le: 2026-12-29
 ---
 
@@ -29,9 +29,13 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : blindés (blindage, orientation, perçage) et troisième scénario, « Les chars sur le plateau », sur une carte de 34 × 22 ; l'attaque y gagne 63 % des parties entre ordinateurs.
 
-**En cours** (à relire) : générateur de cartes en ligne de commande (sept paysages, parts au choix, partie de carte refaite avec raccords), eau, ponts, gués, rochers et sable. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+**Aussi fait** : générateur de cartes en ligne de commande (sept paysages, parts au choix, partie de carte refaite avec raccords), eau, ponts, gués, rochers et sable.
 
-**Reste à faire** : renforts à certains tours, armées américaine, italienne et soviétique, scénarios de désert, de ville et du front russe, éditeur de scénarios, transport et génie, API pour une IA extérieure.
+**En cours** (à relire) : renforts à un tour prévu par le scénario, utilisés sur le plateau.
+
+**Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+
+**Reste à faire** : armées américaine, italienne et soviétique, scénarios de désert, de ville et du front russe, éditeur de scénarios, transport et génie, API pour une IA extérieure.
 
 ## Technique
 

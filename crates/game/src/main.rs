@@ -272,6 +272,7 @@ fn main() -> AppExit {
             play::act.run_if(no_page),
             ui::keys,
             play::play_computer.run_if(no_page),
+            board::draw_counters.run_if(resource_changed::<Game>),
             play::show_reach.run_if(resource_changed::<play::Selection>),
             play::preview,
             play::march,

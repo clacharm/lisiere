@@ -165,7 +165,8 @@ fn printed(game: &Game, unit: usize) -> String {
 #[derive(Debug, Default, Resource)]
 pub struct Cards(pub HashMap<String, Handle<Image>>);
 
-/// Makes the counters. [`crate::play::march`] puts them in their place.
+/// Makes the counters of the units that have none: all at the start, then the reinforcements.
+/// [`crate::play::march`] puts them in their place.
 pub fn draw_counters(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
@@ -173,7 +174,16 @@ pub fn draw_counters(
     mut materials: ResMut<Assets<ColorMaterial>>,
     (game, fonts): (Res<Game>, Res<Fonts>),
     mut cards: ResMut<Cards>,
+    (drawn, mut known): (Query<&Counter>, Local<usize>),
 ) {
+    // The counters of the lost units are gone, but their numbers are not used again.
+    *known = drawn
+        .iter()
+        .map(|counter| counter.unit + 1)
+        .fold(*known, usize::max);
+    if *known >= game.battle.units.len() {
+        return;
+    }
     // Longer than wide: which way it points must be obvious.
     let arrow = |size: f32| {
         let (half, back) = (0.62 * size, -0.6 * size);
@@ -182,7 +192,7 @@ pub fn draw_counters(
     let (edge, point) = (meshes.add(arrow(12.0)), meshes.add(arrow(8.0)));
     let (dark, yellow) = (materials.add(INK), materials.add(ARROW));
     // The hidden ones too: `show_ready` keeps them out of sight.
-    for (number, unit) in game.battle.units.iter().enumerate() {
+    for (number, unit) in game.battle.units.iter().enumerate().skip(*known) {
         let kind = &game.data.units[&unit.kind];
         let nation = &game.data.nations[&kind.nation];
         let card = cards.0.entry(unit.kind.clone()).or_insert_with(|| {
@@ -240,4 +250,57 @@ pub fn draw_counters(
 pub fn color(color: data::Color) -> Color {
     let [red, green, blue] = color.rgb;
     Color::srgb_u8(red, green, blue)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lisiere_rules::battle::{Battle, Event, Order};
+    use lisiere_rules::computer::Level;
+    use lisiere_rules::data::GameData;
+    use std::path::Path;
+
+    #[test]
+    fn reinforcements_get_a_counter_when_they_arrive() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../rules/tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let mut scenario = data.scenarios["farm"].clone();
+        scenario.sides[1].units[1].turn = 2;
+        let battle = Battle::new(&data, &scenario, 1);
+        let mut app = App::new();
+        app.insert_resource(Game {
+            data,
+            scenario,
+            battle,
+            viewer: 0,
+            level: Level::Normal,
+            news: Vec::new(),
+            sounds: crate::sound::Queue::default(),
+        })
+        .insert_resource(Fonts {
+            title: Handle::default(),
+            bold: Handle::default(),
+            medium: Handle::default(),
+        })
+        .init_resource::<Assets<Image>>()
+        .init_resource::<Assets<Mesh>>()
+        .init_resource::<Assets<ColorMaterial>>()
+        .init_resource::<Cards>()
+        .add_systems(Update, draw_counters);
+        let count = |app: &mut App| {
+            app.update();
+            app.update();
+            app.world_mut().query::<&Counter>().iter(app.world()).count()
+        };
+        assert_eq!(count(&mut app), 10);
+        loop {
+            let mut game = app.world_mut().resource_mut::<Game>();
+            let Game { data, battle, .. } = &mut *game;
+            match battle.apply(data, Order::EndPhase).expect("next phase") {
+                Event::PhaseBegan { arrived, .. } if !arrived.is_empty() => break,
+                _ => {}
+            }
+        }
+        assert_eq!(count(&mut app), 11);
+    }
 }

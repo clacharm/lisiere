@@ -164,7 +164,13 @@ pub fn next_decision(game: &mut Game) {
 
 /// Leaves the phase, and tells which units have rallied and who has won the close combats.
 fn end_phase(game: &mut Game) {
-    let Ok(Event::PhaseBegan { rallied, fights, .. }) = game.battle.apply(&game.data, Order::EndPhase) else {
+    let Ok(Event::PhaseBegan {
+        rallied,
+        fights,
+        arrived,
+        ..
+    }) = game.battle.apply(&game.data, Order::EndPhase)
+    else {
         return;
     };
     for unit in rallied {
@@ -183,6 +189,17 @@ fn end_phase(game: &mut Game) {
         let name = winner.map_or("", |side| &side.name.fr);
         let won = game.battle.teams[game.viewer] == fight.winner;
         tell(game, texts::fight(&place, name, won));
+    }
+    // Enemies that arrive hidden are not announced.
+    let seen: Vec<_> = arrived
+        .iter()
+        .map(|unit| &game.battle.units[*unit])
+        .filter(|unit| game.battle.sees(game.viewer, unit))
+        .collect();
+    if let Some(first) = seen.first() {
+        let friends = game.battle.teams[first.side] == game.battle.teams[game.viewer];
+        let place = position_name(first.hex).unwrap_or_default();
+        tell(game, texts::reinforcements(seen.len(), &place, friends));
     }
 }
 
@@ -1129,6 +1146,25 @@ mod tests {
         let carried = computer_step(&mut game, order);
         assert!(carried.shot.is_some());
         assert!(game.news[0].what.contains("ennemi"), "{:?}", game.news);
+    }
+
+    #[test]
+    fn reinforcements_are_announced() {
+        let mut app = app();
+        let mut game = app.world_mut().resource_mut::<Game>();
+        let mut scenario = game.scenario.clone();
+        scenario.sides[0].units[1].turn = 2;
+        scenario.sides[1].units[1].turn = 2;
+        game.battle = Battle::new(&game.data, &scenario, 1);
+        let mut told = Vec::new();
+        while !game.battle.arrivals.is_empty() {
+            end_phase(&mut game);
+            let news = std::mem::take(&mut game.news);
+            told.extend(news.into_iter().map(|news| (news.what, news.tone)));
+        }
+        assert!(told.contains(&("Renforts".into(), Tone::Good)), "{told:?}");
+        // The German scouts of the test data do not hide.
+        assert!(told.contains(&("Renforts ennemis".into(), Tone::Bad)), "{told:?}");
     }
 
     #[test]

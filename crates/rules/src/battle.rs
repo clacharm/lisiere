@@ -15,6 +15,8 @@ use crate::turn::{Clock, Phase};
 
 /// How many units can share a hexagon.
 pub const STACK_LIMIT: usize = 3;
+/// How far from their hexagon reinforcements may arrive when it is taken.
+const ENTRY: u32 = 3;
 
 /// How a unit holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +58,15 @@ pub struct BattleUnit {
     pub facing: u8,
     /// Number of the group it has joined.
     pub group: Option<usize>,
+}
+
+/// A unit that is not on the map yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Arrival {
+    /// The turn when it arrives, or later if there is no room.
+    pub turn: u32,
+    /// The unit, in the hexagon where it is expected.
+    pub unit: BattleUnit,
 }
 
 /// What a side can ask for. Units are numbered as in [`Battle::units`].
@@ -147,6 +158,8 @@ pub enum Event {
         rallied: Vec<usize>,
         /// The close combats that have just ended.
         fights: Vec<Fight>,
+        /// The reinforcements that have just arrived.
+        arrived: Vec<usize>,
     },
     /// The last turn has been played.
     Over,
@@ -317,6 +330,8 @@ pub struct Battle {
     pub teams: Vec<u8>,
     /// Every unit on the map.
     pub units: Vec<BattleUnit>,
+    /// The reinforcements still expected. They get the next numbers once they arrive.
+    pub arrivals: Vec<Arrival>,
     /// Turn, side and phase.
     pub clock: Clock,
     /// The team that must take the objectives.
@@ -335,10 +350,10 @@ impl Battle {
     /// All the dice of the battle depend on `seed`.
     #[must_use]
     pub fn new(data: &GameData, scenario: &Scenario, seed: u64) -> Self {
-        let mut units = Vec::new();
+        let (mut units, mut arrivals) = (Vec::new(), Vec::new());
         for (side, camp) in scenario.sides.iter().enumerate() {
             for placement in &camp.units {
-                units.extend(placement.at.iter().filter_map(|position| {
+                let placed = placement.at.iter().filter_map(|position| {
                     Some(BattleUnit {
                         kind: placement.unit.clone(),
                         side,
@@ -354,7 +369,13 @@ impl Battle {
                         facing: 0,
                         group: None,
                     })
-                }));
+                });
+                if placement.turn > 1 {
+                    let turn = placement.turn;
+                    arrivals.extend(placed.map(|unit| Arrival { turn, unit }));
+                } else {
+                    units.extend(placed);
+                }
             }
         }
         let mut battle = Self {
@@ -362,6 +383,7 @@ impl Battle {
             turns: scenario.turns,
             teams: scenario.sides.iter().map(|side| side.team).collect(),
             units,
+            arrivals,
             clock: Clock::start(),
             attacker: scenario.attacker,
             objectives: scenario
@@ -373,17 +395,64 @@ impl Battle {
             dice: Dice::new(seed),
         };
         for unit in 0..battle.units.len() {
+            battle.face_enemy(unit);
+        }
+        for unit in 0..battle.units.len() {
             battle.units[unit].spotted = !battle.can_hide(data, unit);
-            // Towards the nearest enemy.
-            let hex = battle.units[unit].hex;
-            let enemies = (0..battle.units.len()).filter(|other| battle.team(*other) != battle.team(unit));
-            let enemies = enemies.map(|other| battle.units[other].hex);
-            let nearest = enemies.min_by_key(|enemy| (enemy.distance(hex), *enemy));
-            battle.units[unit].facing = nearest.map_or(0, |enemy| hex.direction(enemy));
         }
         battle.uncover(data);
         battle.occupy();
         battle
+    }
+
+    /// Turns a unit towards the nearest enemy that its side sees.
+    fn face_enemy(&mut self, unit: usize) {
+        let BattleUnit { side, hex, .. } = self.units[unit];
+        let enemies = self.units.iter().filter(|other| {
+            other.state != State::Lost && self.teams[other.side] != self.teams[side] && self.sees(side, other)
+        });
+        let nearest = enemies
+            .map(|enemy| enemy.hex)
+            .min_by_key(|enemy| (enemy.distance(hex), *enemy));
+        self.units[unit].facing = nearest.map_or(0, |enemy| hex.direction(enemy));
+    }
+
+    /// Brings the reinforcements of the active side that are due, each as near as possible to its
+    /// hexagon. Without any room, they wait for the next turn.
+    fn arrive(&mut self, data: &GameData) -> Vec<usize> {
+        let mut arrived = Vec::new();
+        for arrival in std::mem::take(&mut self.arrivals) {
+            let due = arrival.turn <= self.clock.turn && arrival.unit.side == self.clock.active;
+            let Some(hex) = due.then(|| self.entry(data, &arrival.unit)).flatten() else {
+                self.arrivals.push(arrival);
+                continue;
+            };
+            let number = self.units.len();
+            self.units.push(BattleUnit { hex, ..arrival.unit });
+            self.units[number].spotted = !self.can_hide(data, number);
+            self.face_enemy(number);
+            arrived.push(number);
+        }
+        arrived
+    }
+
+    /// Where a reinforcement can arrive now.
+    fn entry(&self, data: &GameData, unit: &BattleUnit) -> Option<Hex> {
+        let map = &data.maps[&self.map];
+        let vehicle = data.units[&unit.kind].is_vehicle();
+        let room = |hex: Hex| {
+            let there = || self.alive_at(hex);
+            there().count() < STACK_LIMIT && there().all(|other| self.team(other) == self.teams[unit.side])
+        };
+        map.hexes()
+            .map(|(hex, _)| hex)
+            .filter(|hex| hex.distance(unit.hex) <= ENTRY)
+            .filter(|hex| {
+                map.ground(*hex)
+                    .is_some_and(|ground| ground.cost(vehicle).is_some())
+            })
+            .filter(|hex| room(*hex))
+            .min_by_key(|hex| (hex.distance(unit.hex), *hex))
     }
 
     /// Whether the last turn has been played, or only one team is left.
@@ -709,6 +778,11 @@ impl Battle {
                 } else {
                     Vec::new()
                 };
+                let arrived = if new_player && !self.is_over() {
+                    self.arrive(data)
+                } else {
+                    Vec::new()
+                };
                 self.occupy();
                 for unit in &mut self.units {
                     unit.spent = 0;
@@ -729,6 +803,7 @@ impl Battle {
                         clock: self.clock,
                         rallied,
                         fights,
+                        arrived,
                     }
                 }
             }
@@ -1031,6 +1106,76 @@ mod tests {
             replayed.apply(&data, order).expect("same order");
         }
         assert_eq!(replayed, battle);
+    }
+
+    /// The farm, where the German scouts, expected in L2, arrive at the second turn.
+    fn waiting() -> (GameData, Battle) {
+        let (data, _) = moving();
+        let mut scenario = data.scenarios["farm"].clone();
+        scenario.sides[1].units[1].turn = 2;
+        let battle = Battle::new(&data, &scenario, 1);
+        (data, battle)
+    }
+
+    /// Ends the phases until reinforcements arrive.
+    fn wait(data: &GameData, battle: &mut Battle) -> (Clock, Vec<usize>) {
+        loop {
+            match battle.apply(data, Order::EndPhase).expect("next phase") {
+                Event::PhaseBegan { clock, arrived, .. } if !arrived.is_empty() => return (clock, arrived),
+                Event::Over => panic!("nobody came"),
+                _ => {}
+            }
+        }
+    }
+
+    #[test]
+    fn reinforcements_arrive_at_their_turn() {
+        let (data, mut battle) = waiting();
+        assert_eq!((battle.units.len(), battle.arrivals.len()), (10, 1));
+        let (clock, arrived) = wait(&data, &mut battle);
+        assert_eq!((clock.turn, clock.active, clock.phase), (2, 1, Phase::Rally));
+        assert_eq!((arrived, battle.arrivals.len()), (vec![10], 0));
+        assert_eq!(battle.units[10].hex, at("L2"));
+        assert_eq!(battle.units[10].kind, "german_scout_squad");
+    }
+
+    #[test]
+    fn reinforcements_find_room_nearby_or_wait() {
+        let (data, mut battle) = waiting();
+        // An enemy sits where they are expected.
+        battle.units[0].hex = at("L2");
+        wait(&data, &mut battle);
+        assert_eq!(battle.units[10].hex.distance(at("L2")), 1);
+
+        let (data, mut battle) = waiting();
+        let around: Vec<Hex> = data.maps["farm"]
+            .hexes()
+            .map(|(hex, _)| hex)
+            .filter(|hex| hex.distance(at("L2")) <= ENTRY)
+            .collect();
+        let guard = battle.units[0].clone();
+        battle.units.extend(around.iter().map(|hex| BattleUnit {
+            hex: *hex,
+            ..guard.clone()
+        }));
+        while battle.clock.turn < 3 {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        assert_eq!(battle.arrivals.len(), 1, "no room at the second turn");
+        battle.units.truncate(10);
+        assert_eq!(wait(&data, &mut battle).0.turn, 3);
+    }
+
+    #[test]
+    fn a_team_that_expects_reinforcements_is_not_beaten() {
+        let (data, mut battle) = waiting();
+        for unit in battle.units.iter_mut().filter(|unit| unit.side == 1) {
+            unit.state = State::Lost;
+        }
+        assert!(!battle.is_over());
+        wait(&data, &mut battle);
+        battle.units[10].state = State::Lost;
+        assert!(battle.is_over());
     }
 
     /// The same, with a vehicle instead of unit 1, that the woods and the houses stop.

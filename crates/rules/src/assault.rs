@@ -198,11 +198,12 @@ impl Battle {
             .then(|| self.last_team().map_or(holds_all, |team| team == self.attacker))
     }
 
-    /// The only team with units left, if there is only one.
+    /// The only team with units left or expected, if there is only one.
     pub(crate) fn last_team(&self) -> Option<u8> {
         let mut teams = (0..self.units.len())
             .filter(|unit| self.units[*unit].state != State::Lost)
-            .map(|unit| self.team(unit));
+            .map(|unit| self.team(unit))
+            .chain(self.arrivals.iter().map(|arrival| self.teams[arrival.unit.side]));
         let first = teams.next()?;
         teams.all(|team| team == first).then_some(first)
     }

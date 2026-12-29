@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use lisiere_rules::battle::{Battle, Refusal, choose};
+use lisiere_rules::battle::{Battle, BattleUnit, Refusal, choose};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{GameData, Scenario, Text};
 use lisiere_rules::generator::{self, Kind, Recipe};
@@ -272,6 +272,12 @@ fn simulate(
     ExitCode::SUCCESS
 }
 
+/// Every unit of a battle, with the reinforcements still expected.
+fn men(battle: &Battle) -> impl Iterator<Item = &BattleUnit> {
+    let expected = battle.arrivals.iter().map(|arrival| &arrival.unit);
+    battle.units.iter().chain(expected)
+}
+
 /// Plays one battle for each seed.
 fn play(
     data: &GameData,
@@ -287,7 +293,7 @@ fn play(
     };
     for seed in seeds {
         let mut battle = Battle::new(data, scenario, u64::from(seed));
-        for unit in &battle.units {
+        for unit in men(&battle) {
             tally.start[unit.side] += u32::from(unit.left);
         }
         while !battle.is_over() {
@@ -296,7 +302,7 @@ fn play(
             battle.apply(data, order)?;
         }
         tally.victories += u32::from(battle.attackers_won() == Some(true));
-        for unit in &battle.units {
+        for unit in men(&battle) {
             tally.left[unit.side] += u32::from(unit.left);
         }
     }

@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Renforts : un scénario peut faire arriver des unités à un tour prévu (`turn` dans son fichier). La fenêtre les annonce, et « Mes troupes » dit quand et où les siens arrivent. L'ordinateur ne connaît pas ceux de l'ennemi. Un camp qui en attend n'est pas battu.
+- « Les chars sur le plateau » : un second échelon allemand et des secours français arrivent en cours de partie.
 - Générateur de cartes, en ligne de commande : plaine, forêt, rivière, côte, montagne, désert ou ville, taille et parts au choix. Il refait aussi une partie seulement d'une carte, en prolongeant les routes et les rivières.
 - Nouveaux terrains : eau profonde, pont, gué, rochers et sable. L'ordinateur contourne ce qui barre la route.
 - `--carte` montre une carte seule.

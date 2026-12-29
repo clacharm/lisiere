@@ -159,6 +159,29 @@ pub fn follow(
                 line(panel, &pen, &game, number, chosen, card);
             }
         }
+        let mut expected: Vec<_> = game
+            .battle
+            .arrivals
+            .iter()
+            .filter(|arrival| arrival.unit.side == game.viewer)
+            .collect();
+        expected.sort_by_key(|arrival| arrival.turn);
+        if !expected.is_empty() {
+            panel.spawn(pen.title(texts::EXPECTED, 15.0));
+        }
+        for arrival in expected {
+            let kind = &game.data.units[&arrival.unit.kind];
+            let place = position_name(arrival.unit.hex).unwrap_or_default();
+            let when = texts::expected(arrival.turn, game.battle.clock.turn, &place);
+            let sheet = Node {
+                flex_shrink: 0.0,
+                ..column(1.0)
+            };
+            panel.spawn(sheet).with_children(|sheet| {
+                sheet.spawn(pen.bold(kind.name.fr.clone(), 13.0, INK));
+                sheet.spawn(pen.plain(when, 12.0, FADED));
+            });
+        }
     });
 }
 
