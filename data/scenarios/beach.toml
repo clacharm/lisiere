@@ -1,0 +1,86 @@
+# Combat imaginaire de juin 1944 : un débarquement, par vagues. Une unité posée en mer est à bord de la barge de sa case.
+name.fr = "La plage aux deux sorties"
+briefing.fr = "Juin 1944, à l'aube. Les barges approchent d'une plage dominée par une falaise. Deux ravins mènent à l'intérieur : les seuls passages pour les chars. Échouez les barges sur le sable, débarquez, puis renvoyez-les au large pour faire place aux vagues suivantes : des hommes et du matériel arrivent tous les deux ou trois tours. Prenez le carrefour de la sortie ouest, puis le village."
+map = "beach"
+turns = 16
+attacker = 1
+
+[[sides]]
+name.fr = "Vagues d'assaut"
+nation = "usa"
+team = 1
+control = "human"
+air = [{ aircraft = "thunderbolt", count = 2, turn = 2 }]
+units = [
+  # Première vague : l'infanterie et les sapeurs, avec les premiers chars.
+  { unit = "us_barge", at = ["F4", "H4", "J4", "L4", "X3", "Z3"] },
+  { unit = "us_engineers", at = ["J4", "Z3"] },
+  { unit = "us_assault", at = ["F4", "H4", "J4", "L4", "X3", "Z3"] },
+  { unit = "us_flankers", at = ["F4", "L4"] },
+  { unit = "us_support", at = ["H4", "X3"] },
+  { unit = "us_tank_barge", at = ["N3"] },
+  { unit = "us_sherman", at = ["N3"] },
+  # Tour 3 : les chefs, les mitrailleuses et les tireurs.
+  { unit = "us_barge", at = ["G2", "I2", "K2", "Y2"], turn = 3 },
+  { unit = "us_leader", at = ["I2", "Y2"], turn = 3 },
+  { unit = "us_machine_gun", at = ["G2", "Y2"], turn = 3 },
+  { unit = "us_assault", at = ["I2", "K2"], turn = 3 },
+  { unit = "us_countersniper", at = ["G2"], turn = 3 },
+  { unit = "us_bazooka", at = ["K2"], turn = 3 },
+  # Tour 5 : du matériel lourd.
+  { unit = "us_tank_barge", at = ["H2", "M2"], turn = 5 },
+  { unit = "us_sherman", at = ["H2"], turn = 5 },
+  { unit = "us_stuart", at = ["M2"], turn = 5 },
+  { unit = "us_mortar", at = ["H2"], turn = 5 },
+  { unit = "us_engineers", at = ["M2"], turn = 5 },
+  # Tour 8 : une nouvelle vague d'infanterie.
+  { unit = "us_barge", at = ["G2", "J2", "L2"], turn = 8 },
+  { unit = "us_assault", at = ["G2", "J2", "L2"], turn = 8 },
+  { unit = "us_support", at = ["G2", "J2"], turn = 8 },
+  { unit = "us_sniper", at = ["L2"], turn = 8 },
+  # Tour 10 : de quoi foncer vers le village.
+  { unit = "us_tank_barge", at = ["I2", "K2"], turn = 10 },
+  { unit = "us_halftrack", at = ["I2"], turn = 10 },
+  { unit = "us_assault", at = ["I2"], turn = 10 },
+  { unit = "us_sherman", at = ["K2"], turn = 10 },
+  { unit = "us_antitank_gun", at = ["K2"], turn = 10 },
+]
+
+[[sides]]
+name.fr = "Défenseurs de la côte"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  # Au-dessus des deux sorties.
+  { unit = "german_late_machine_gun", at = ["G11", "M11", "W11", "AB11"] },
+  { unit = "german_late_support", at = ["G11", "AC11"] },
+  { unit = "german_late_assault", at = ["J13", "Z14"] },
+  { unit = "german_late_antitank_gun", at = ["J15"] },
+  { unit = "german_countersniper", at = ["A11"] },
+  # Le carrefour et le village.
+  { unit = "german_leader", at = ["J16", "R19"] },
+  { unit = "german_late_support", at = ["J16"] },
+  { unit = "german_panzerschreck", at = ["I13", "Q19"] },
+  { unit = "german_mortar", at = ["R21", "K17"] },
+  { unit = "german_sniper", at = ["M14"] },
+  { unit = "german_late_assault", at = ["R19"] },
+  { unit = "german_late_machine_gun", at = ["Q19"] },
+  # La réserve monte de l'intérieur.
+  { unit = "german_late_assault", at = ["R26", "R26", "AH17"], turn = 4 },
+  { unit = "german_halftrack", at = ["R26"], turn = 7 },
+  { unit = "german_late_support", at = ["R26", "R26"], turn = 7 },
+]
+works = [
+  { kind = "wire", at = ["G9", "H9", "I9", "K9", "L9", "M9", "X8", "Y8", "AA8", "AB8"] },
+  { kind = "mines", at = ["J10", "I10", "Z8", "J12"] },
+  { kind = "shelter", at = ["G11", "M11", "W11", "AC11", "J15"] },
+]
+
+[[objectives]]
+name.fr = "La sortie ouest"
+at = "J16"
+
+[[objectives]]
+name.fr = "Le village"
+at = "R19"

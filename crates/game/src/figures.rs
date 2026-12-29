@@ -155,6 +155,33 @@ const HALF_TRACK: [Limb; 8] = [
     (-2.4, 12.6, 6.4, 13.2, 0.6),
 ];
 
+/// A landing craft on the water: hull, side, ramp, helmets above the edge, and the helmsman behind.
+const BARGE: [Limb; 10] = [
+    (-9.6, 3.4, 9.4, 3.4, 1.7),
+    (-10.6, 6.6, 10.4, 6.8, 1.6),
+    (9.6, 4.0, 13.2, 9.6, 0.9),
+    (-9.6, 8.6, -9.6, 11.6, 1.7),
+    (-9.6, 14.4, -9.6, 14.4, 1.5),
+    (-4.2, 9.8, -4.2, 9.8, 1.5),
+    (0.0, 9.8, 0.0, 9.8, 1.5),
+    (4.2, 9.8, 4.2, 9.8, 1.5),
+    (-15.0, 0.6, -5.0, 0.6, 0.35),
+    (1.0, 0.6, 14.0, 0.6, 0.35),
+];
+
+/// A larger one, with a tank above its edge.
+const TANK_BARGE: [Limb; 9] = [
+    (-11.0, 3.2, 10.6, 3.2, 1.9),
+    (-12.0, 6.4, 11.6, 6.6, 1.5),
+    (11.0, 4.0, 14.2, 9.8, 0.9),
+    (-11.0, 8.4, -11.0, 13.6, 1.6),
+    (-5.4, 9.4, 5.0, 9.4, 1.4),
+    (-2.6, 12.2, 1.6, 12.2, 1.6),
+    (1.6, 12.4, 10.0, 12.8, 0.6),
+    (-15.0, 0.4, -6.0, 0.4, 0.35),
+    (0.0, 0.4, 14.6, 0.4, 0.35),
+];
+
 /// A mine detector: its handle and its plate on the ground. Goes with a man looking down.
 const DETECTOR: [Limb; 2] = [(3.4, 9.4, 11.0, 1.2, 0.55), (9.0, 0.8, 13.4, 0.8, 0.8)];
 
@@ -246,6 +273,8 @@ pub fn soldiers(point: Vec2, figures: Figures) -> f32 {
         Figures::ArmouredCar => figure(&ARMOURED_CAR, 0.0, -8.0, 1.55),
         Figures::Truck => figure(&TRUCK, 0.0, -8.0, 1.5),
         Figures::HalfTrack => figure(&HALF_TRACK, 0.0, -8.0, 1.5),
+        Figures::Barge => figure(&BARGE, 0.0, -8.0, 1.45),
+        Figures::TankBarge => figure(&TANK_BARGE, 0.0, -8.0, 1.45),
         Figures::Engineers => figure(&RUNNING, -12.5, -8.0, 1.12)
             .min(figure(&WATCHING, 5.0, -8.0, 1.3))
             .min(figure(&DETECTOR, 5.0, -8.0, 1.3)),
@@ -347,6 +376,8 @@ mod tests {
             Figures::ArmouredCar,
             Figures::Truck,
             Figures::HalfTrack,
+            Figures::Barge,
+            Figures::TankBarge,
             Figures::Engineers,
         ] {
             for step in -320..=320i16 {

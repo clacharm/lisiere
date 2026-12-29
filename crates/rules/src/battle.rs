@@ -15,7 +15,7 @@ use crate::data::{Counted, GameData, Obstacle, Scenario};
 use crate::engineers::{SHELTER, Work};
 use crate::fire::{Dice, Impact};
 use crate::hex::Hex;
-use crate::map::parse_position;
+use crate::map::{Ground, parse_position};
 use crate::turn::{Clock, Phase};
 
 /// How many units can share a hexagon.
@@ -367,6 +367,9 @@ pub enum Refusal {
     /// The vehicle is full.
     #[error("plus de place dans ce véhicule")]
     NoRoom,
+    /// Boats put their passengers down on a beach.
+    #[error("en pleine eau : menez d'abord la barge sur une plage")]
+    AtSea,
     /// Nobody to put down.
     #[error("personne à bord")]
     Empty,
@@ -600,6 +603,7 @@ impl Battle {
             orders: Vec::new(),
             dice: Dice::new(seed),
         };
+        battle.embark(data);
         for unit in 0..battle.units.len() {
             battle.face_enemy(unit);
         }
@@ -627,10 +631,23 @@ impl Battle {
     /// hexagon. Without any room, they wait for the next turn.
     fn arrive(&mut self, data: &GameData) -> Vec<usize> {
         let mut arrived = Vec::new();
-        for arrival in std::mem::take(&mut self.arrivals) {
+        let expected = std::mem::take(&mut self.arrivals);
+        let mut expected: Vec<Option<Arrival>> = expected.into_iter().map(Some).collect();
+        // Boats first: they bring their passengers.
+        let boat = |arrival: &Arrival| data.units[&arrival.unit.kind].boat;
+        let (boats, others): (Vec<usize>, Vec<usize>) =
+            (0..expected.len()).partition(|rank| expected[*rank].as_ref().is_some_and(boat));
+        for rank in boats.into_iter().chain(others) {
+            let Some(arrival) = expected[rank].take() else {
+                continue;
+            };
             let due = arrival.turn <= self.clock.turn && arrival.unit.side == self.clock.active;
-            let Some(hex) = due.then(|| self.entry(data, &arrival.unit)).flatten() else {
-                self.arrivals.push(arrival);
+            let crew = self.crew(data, &arrival, &expected);
+            // Without their boat, passengers wait for it.
+            let waits = !boat(&arrival) && self.at_sea(data, arrival.unit.hex);
+            let hex = (due && !waits).then(|| self.entry(data, &arrival.unit, 1 + crew.len()));
+            let Some(hex) = hex.flatten() else {
+                expected[rank] = Some(arrival);
                 continue;
             };
             let number = self.units.len();
@@ -638,24 +655,34 @@ impl Battle {
             self.units[number].spotted = !self.can_hide(data, number);
             self.face_enemy(number);
             arrived.push(number);
+            for unit in crew.into_iter().filter_map(|rank| expected[rank].take()) {
+                arrived.push(self.units.len());
+                self.units.push(BattleUnit {
+                    hex,
+                    aboard: Some(number),
+                    ..unit.unit
+                });
+            }
         }
+        self.arrivals = expected.into_iter().flatten().collect();
         arrived
     }
 
     /// Where a reinforcement can arrive now.
-    fn entry(&self, data: &GameData, unit: &BattleUnit) -> Option<Hex> {
+    fn entry(&self, data: &GameData, unit: &BattleUnit, load: usize) -> Option<Hex> {
         let map = &data.maps[&self.map];
-        let vehicle = data.units[&unit.kind].is_vehicle();
+        let kind = &data.units[&unit.kind];
         let room = |hex: Hex| {
             let there = || self.alive_at(hex);
-            there().count() < STACK_LIMIT && there().all(|other| self.team(other) == self.teams[unit.side])
+            there().count() + load <= STACK_LIMIT
+                && there().all(|other| self.team(other) == self.teams[unit.side])
         };
         map.hexes()
             .map(|(hex, _)| hex)
             .filter(|hex| hex.distance(unit.hex) <= ENTRY)
             .filter(|hex| {
                 self.ground(data, *hex)
-                    .is_some_and(|ground| ground.cost(vehicle).is_some())
+                    .is_some_and(|ground| ground.enter(kind).is_some())
             })
             .filter(|hex| room(*hex))
             .min_by_key(|hex| (hex.distance(unit.hex), *hex))
@@ -729,7 +756,17 @@ impl Battle {
     /// Whether these units can be in a hexagon, together, whatever it costs.
     pub(crate) fn fits(&self, data: &GameData, units: &[usize], hex: Hex) -> bool {
         let ground = self.ground(data, hex);
-        ground.is_some_and(|ground| ground.cost(self.with_vehicle(data, units)).is_some())
+        ground.is_some_and(|ground| self.points(data, units, ground).is_some())
+    }
+
+    /// Movement points for units that go together. Boats only go with boats.
+    fn points(&self, data: &GameData, units: &[usize], ground: Ground) -> Option<u8> {
+        let boats = units.iter().filter(|unit| self.is_boat(data, **unit)).count();
+        match boats {
+            0 => ground.cost(self.with_vehicle(data, units)),
+            _ if boats == units.len() => ground.sail(),
+            _ => None,
+        }
     }
 
     /// Whether the slope from these units to the next hexagon stops them.
@@ -818,19 +855,28 @@ impl Battle {
             .iter()
             .any(|unit| !data.units[&self.units[*unit].kind].is_vehicle());
         let load = self.with_passengers(units).len();
+        let boats = units.iter().any(|unit| self.is_boat(data, *unit));
         let mut reach = Reach::starting(from);
         let mut waiting = BinaryHeap::from([Reverse((0, from))]);
         while let Some(Reverse((spent, hex))) = waiting.pop() {
             if spent > reach.steps[&hex].0 {
                 continue;
             }
+            // A boat that runs aground stops there.
+            let aground = boats && !self.at_sea(data, hex);
+            if aground && hex != from {
+                continue;
+            }
             for next in hex.neighbours() {
                 let Some(ground) = self.ground(data, next) else {
                     continue;
                 };
-                let Some(points) = ground.cost(vehicles) else {
+                let Some(points) = self.points(data, units, ground) else {
                     continue;
                 };
+                if aground && ground.foot.is_some() {
+                    continue;
+                }
                 // Together, at the pace of the slowest.
                 let points = if on_foot {
                     points.max(ground.foot.unwrap_or(u8::MAX))
@@ -1028,7 +1074,7 @@ impl Battle {
                 }
             }
             Order::Alight { carrier } => {
-                self.can_alight(*carrier)?;
+                self.can_alight(data, *carrier)?;
                 let units: Vec<usize> = self.passengers(*carrier).collect();
                 self.ride(data, &units, None);
                 self.uncover(data);

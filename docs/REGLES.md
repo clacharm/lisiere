@@ -80,6 +80,15 @@ Un camion ou un semi-chenillé emporte 2 unités à pied ou canons au plus. Pend
 
 Si le véhicule est détruit, ses passagers perdent des hommes, et un canon tracté est perdu une fois sur deux.
 
+## Barges
+<!-- pour : barge -->
+
+Une barge ne va que sur l'eau profonde. Elle s'échoue sur une plage de sable, s'y arrête, et ses passagers débarquent sur sa case (touche E). Vide, elle repart au large pour laisser la place. En pleine eau, personne ne débarque.
+
+La barge de débarquement emporte 2 unités à pied ou canons ; la barge à chars, 2 unités ou véhicules. Une unité que le scénario place en mer est déjà à bord de la barge de sa case.
+
+Si une barge coule, ses passagers perdent des hommes et gagnent la plage voisine. Loin du bord, tous sont perdus, et un véhicule à bord coule toujours avec elle.
+
 ## Sapeurs
 <!-- pour : sapeur -->
 

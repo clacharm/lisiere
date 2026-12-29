@@ -49,7 +49,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : éditeur de cartes dans la fenêtre (dessiner, générer, refaire une zone), cartes enregistrées dans le dossier du joueur.
 
-**En cours** (à relire) : éditeur de scénarios dans la fenêtre (camps, unités, renforts, obstacles, avions, objectifs), sur une carte du jeu ou du joueur ; souris et clavier essayés seulement par les tests.
+**Aussi fait** : éditeur de scénarios dans la fenêtre (camps, unités, renforts, obstacles, avions, objectifs), allers-retours entre une carte et son scénario, panneaux en images, carte affichée en moins d'une seconde ; souris et clavier essayés seulement par les tests.
+
+**En cours** (à relire) : barges de débarquement, contre-tireur américain et dixième scénario, « La plage aux deux sorties », où l'attaque gagne 65 % de 200 parties entre ordinateurs.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 

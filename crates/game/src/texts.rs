@@ -972,7 +972,7 @@ pub fn ready(units: usize, phase: Phase) -> String {
 
 pub fn terrain(terrain: &Terrain) -> String {
     if terrain.movement == 0 {
-        return "Infranchissable, vue libre".into();
+        return "Barges seulement, vue libre".into();
     }
     let cover = match terrain.cover {
         0 => "Aucun abri".into(),

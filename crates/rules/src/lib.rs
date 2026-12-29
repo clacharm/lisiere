@@ -6,6 +6,7 @@
 pub mod air;
 pub mod assault;
 pub mod battle;
+mod boats;
 pub mod building;
 pub mod computer;
 pub mod data;

@@ -265,6 +265,17 @@ impl GameData {
         }
         scenario.objectives.clear();
         let mut count = (0, 0);
+        // Boats first: their passengers come aboard.
+        let boat = |placement: &Placement| self.units.get(&placement.unit).is_some_and(|unit| unit.boat);
+        for (number, side) in old.sides.iter().enumerate() {
+            for (rank, placement) in side.units.iter().enumerate().filter(|(_, unit)| boat(unit)) {
+                for at in &placement.at {
+                    self.settle(scenario, at, &mut count, |next, at| {
+                        next.sides[number].units[rank].at.push(at);
+                    });
+                }
+            }
+        }
         for (number, side) in old.sides.iter().enumerate() {
             for (rank, laid) in side.works.iter().enumerate() {
                 for at in &laid.at {
@@ -273,7 +284,7 @@ impl GameData {
                     });
                 }
             }
-            for (rank, placement) in side.units.iter().enumerate() {
+            for (rank, placement) in side.units.iter().enumerate().filter(|(_, unit)| !boat(unit)) {
                 for at in &placement.at {
                     self.settle(scenario, at, &mut count, |next, at| {
                         next.sides[number].units[rank].at.push(at);
@@ -311,11 +322,7 @@ impl GameData {
         }
         let map = &self.maps[&scenario.map];
         let from = parse_position(at).unwrap_or(Hex::new(0, 0));
-        let mut near: Vec<Hex> = map
-            .hexes()
-            .map(|(hex, _)| hex)
-            .filter(|hex| map.ground(*hex).is_some_and(|ground| ground.foot.is_some()))
-            .collect();
+        let mut near: Vec<Hex> = map.hexes().map(|(hex, _)| hex).collect();
         near.sort_by_key(|hex| from.distance(*hex));
         let found = near.into_iter().filter_map(position_name).any(|place| {
             // Two objectives never share a hexagon.

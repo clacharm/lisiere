@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Barges de débarquement et barges à chars américaines : elles traversent l'eau, s'échouent sur le sable et débarquent hommes ou véhicules. Dans un scénario, une unité placée en mer est à bord de la barge de sa case, renforts compris.
+- Contre-tireur américain.
+- Dixième scénario, « La plage aux deux sorties » : un débarquement en cinq vagues, sur une carte de 34 × 26.
 - Chargement : la carte s'affiche tout de suite, un peu floue, puis se précise pendant que l'on joue. Elle se peint aussi trois à quatre fois plus vite.
 - Éditeurs : onglets « Carte » et « Scénario » pour passer de l'un à l'autre sans rien perdre. Ce qui n'a plus sa place quand la carte change est déplacé au plus près, et le jeu le dit. « Enregistrer » garde les deux, chacun dans son fichier.
 - Éditeurs : bouton « Enregistrer », qui confirme et dit où retrouver la carte ou le scénario. L'enregistrement automatique reste.
