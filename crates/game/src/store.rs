@@ -6,6 +6,8 @@ use std::time::SystemTime;
 use std::{env, fs, io};
 
 use bevy::prelude::Resource;
+use lisiere_rules::data::GameData;
+use lisiere_rules::map::Map;
 use lisiere_rules::save::{Save, Stage, Unusable};
 
 /// The game under way, written after each order.
@@ -16,6 +18,8 @@ const PREVIOUS: &str = "precedentes";
 const REPLACED: usize = 3;
 const CAMPAIGNS: &str = "campagnes.json";
 const SAVES: &str = "parties";
+/// The maps that the player has drawn.
+const MAPS: &str = "cartes";
 
 /// Where the files of the player are. Without a folder, nothing is kept.
 #[derive(Debug, Default, Resource)]
@@ -60,11 +64,11 @@ fn write(path: &Path, text: &str) -> io::Result<()> {
 }
 
 /// A new file, named after the time.
-fn free(folder: &Path) -> PathBuf {
+fn free(folder: &Path, end: &str) -> PathBuf {
     let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
     let mut number = now.map_or(0, |now| now.as_millis());
     loop {
-        let path = folder.join(format!("{number}.json"));
+        let path = folder.join(format!("{number}.{end}"));
         if !path.exists() {
             return path;
         }
@@ -110,7 +114,7 @@ impl Store {
         }
         let folder = self.file(PREVIOUS)?;
         fs::create_dir_all(&folder)?;
-        fs::rename(current, free(&folder))?;
+        fs::rename(current, free(&folder, "json"))?;
         let mut replaced = self.within(PREVIOUS);
         replaced.sort_by(|one, other| other.path.cmp(&one.path));
         for old in replaced.iter().skip(REPLACED) {
@@ -130,7 +134,7 @@ impl Store {
 
     /// Adds a saved game to the list.
     pub fn add(&self, save: &Save) -> io::Result<()> {
-        write(&free(&self.file(SAVES)?), &save.write())
+        write(&free(&self.file(SAVES)?, "json"), &save.write())
     }
 
     /// Deletes a game of the list, and nothing else.
@@ -154,6 +158,57 @@ impl Store {
         let paths = files.into_iter().flatten().flatten().map(|file| file.path());
         let saves = paths.filter(|path| path.extension().is_some_and(|end| end == "json"));
         saves.filter_map(|path| kept(path, folder == PREVIOUS)).collect()
+    }
+
+    /// Writes a map in its file, or in a new one, and tells which.
+    pub fn keep_map(&self, file: Option<&Path>, text: &str) -> io::Result<PathBuf> {
+        let path = match file {
+            Some(path) => path.to_owned(),
+            None => free(&self.file(MAPS)?, "toml"),
+        };
+        write(&path, text)?;
+        Ok(path)
+    }
+
+    /// The maps of the player with their names, or why they cannot be read, the latest first.
+    pub fn maps(&self, data: &GameData) -> Vec<(PathBuf, Result<String, String>)> {
+        let files = self.file(MAPS).and_then(fs::read_dir);
+        let paths = files.into_iter().flatten().flatten().map(|file| file.path());
+        let mut paths: Vec<PathBuf> = paths
+            .filter(|path| path.extension().is_some_and(|end| end == "toml"))
+            .collect();
+        paths.sort_by(|one, other| other.cmp(one));
+        let named = |path: PathBuf| {
+            let name = self.read_map(data, &path).map(|map| map.name.fr);
+            (path, name)
+        };
+        paths.into_iter().map(named).collect()
+    }
+
+    /// Reads a map of the player.
+    pub fn read_map(&self, data: &GameData, path: &Path) -> Result<Map, String> {
+        let text = fs::read_to_string(path).map_err(|error| error.to_string())?;
+        data.read_map(&text).map_err(|problems| problems.join("\n"))
+    }
+
+    /// Deletes a map of the player, and nothing else.
+    pub fn delete_map(&self, path: &Path) -> io::Result<()> {
+        if path.parent() == Some(&self.file(MAPS)?) {
+            fs::remove_file(path)?;
+        }
+        Ok(())
+    }
+
+    /// A name that no map of the player has yet: with a number if need be.
+    pub fn new_map_name(&self, data: &GameData, wanted: &str) -> String {
+        let taken: Vec<String> = self
+            .maps(data)
+            .into_iter()
+            .filter_map(|(_, name)| name.ok())
+            .collect();
+        let numbered = (2..).map(|number| format!("{wanted} {number}"));
+        let mut names = std::iter::once(wanted.to_owned()).chain(numbered);
+        names.find(|name| !taken.contains(name)).unwrap_or_default()
     }
 
     /// How many battles of each campaign have been won.

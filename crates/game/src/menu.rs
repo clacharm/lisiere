@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use bevy::prelude::*;
@@ -11,6 +11,7 @@ use lisiere_rules::battle::Battle;
 use lisiere_rules::data::{Campaign, Control, Scenario};
 use lisiere_rules::save::{Stage, Unusable, played_by};
 
+use crate::editor::{Editor, Source};
 use crate::play::{News, Selection, Tone, Tracer, next_decision};
 use crate::store::{Kept, Store};
 use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, RED, column, row, sheet, spread};
@@ -28,6 +29,10 @@ pub enum Request {
     Save,
     /// Asks once more before.
     Delete(PathBuf),
+    /// Opens the map editor.
+    Edit(Source),
+    /// Asks once more before.
+    DeleteMap(PathBuf),
     Quit,
 }
 
@@ -38,7 +43,9 @@ pub struct Menu {
     pub saves: Vec<Kept>,
     pub current: Option<Kept>,
     pub won: BTreeMap<String, usize>,
-    /// The game about to be deleted.
+    /// The maps of the player: their files and their names, or why they cannot be read.
+    pub maps: Vec<(PathBuf, Result<String, String>)>,
+    /// The file about to be deleted.
     sure: Option<PathBuf>,
     /// What went well, or not.
     said: Option<(String, bool)>,
@@ -48,6 +55,11 @@ impl Menu {
     /// A menu with something to do as soon as the window opens.
     pub fn asking(asked: Option<Request>) -> Self {
         Self { asked, ..default() }
+    }
+
+    /// Whether the player has already asked to delete this file.
+    pub fn is_sure(&self, path: &Path) -> bool {
+        self.sure.as_deref() == Some(path)
     }
 }
 
@@ -84,7 +96,7 @@ fn battle_of(game: &Game, key: &str, campaign: &Campaign, battle: usize) -> Opti
 
 /// Reads the folder again when a page opens.
 pub fn refresh(
-    opened: Res<Opened>,
+    (opened, game): (Res<Opened>, Res<Game>),
     store: Res<Store>,
     mut menu: ResMut<Menu>,
     mut last: Local<Option<Page>>,
@@ -95,10 +107,12 @@ pub fn refresh(
     *last = opened.page;
     menu.sure = None;
     menu.said = None;
-    read(&mut menu, &store);
+    read(&mut menu, &store, &game, opened.page == Some(Page::Maps));
 }
 
-fn read(menu: &mut Menu, store: &Store) {
+fn read(menu: &mut Menu, store: &Store, game: &Game, maps: bool) {
+    // Reading maps takes time: only when they are shown.
+    menu.maps = if maps { store.maps(&game.data) } else { Vec::new() };
     menu.saves = store.list();
     menu.current = store.current();
     menu.won = store.campaigns();
@@ -115,6 +129,7 @@ fn replace(game: &mut Game, key: String, scenario: Scenario, battle: Battle, see
     game.news.clear();
     game.number += 1;
     game.playing = true;
+    game.editing = false;
     game.untouched = 0;
     next_decision(game);
 }
@@ -133,6 +148,7 @@ pub fn serve(
     mut game: ResMut<Game>,
     (mut menu, mut opened): (ResMut<Menu>, ResMut<Opened>),
     store: Res<Store>,
+    mut editor: ResMut<Editor>,
     (mut selection, mut pointed, mut tracer): (ResMut<Selection>, ResMut<Pointed>, ResMut<Tracer>),
     mut exit: MessageWriter<AppExit>,
 ) {
@@ -195,23 +211,39 @@ pub fn serve(
             }
         }
         Request::Delete(path) => menu.sure = Some(path),
+        Request::Edit(source) => {
+            if let Err(why) = editor.open(&mut game, &store, &source) {
+                menu.said = Some((why, false));
+            }
+        }
+        // It would be written again.
+        Request::DeleteMap(path) if game.editing && editor.holds(&path) => {
+            menu.said = Some((texts::MAP_OPEN.into(), false));
+        }
+        Request::DeleteMap(path) if sure.as_ref() == Some(&path) => {
+            if let Err(error) = store.delete_map(&path) {
+                menu.said = failed(&error);
+            }
+        }
+        Request::DeleteMap(path) => menu.sure = Some(path),
         Request::Quit => {
             exit.write(AppExit::Success);
         }
     }
     if game.number != before {
         opened.page = None;
+        opened.troops &= !game.editing;
         *selection = Selection::default();
         *tracer = Tracer::default();
         *pointed = Pointed::default();
     }
-    read(&mut menu, &store);
+    read(&mut menu, &store, &game, opened.page == Some(Page::Maps));
 }
 
 /// Keeps the game under way after each order, and the victories of a campaign.
 pub fn keep(game: Res<Game>, store: Res<Store>, mut last: Local<(u32, usize)>) {
     let now = (game.number, game.battle.orders.len());
-    if !game.playing || store.0.is_none() || *last == now {
+    if !game.playing || game.editing || store.0.is_none() || *last == now {
         return;
     }
     *last = now;
@@ -240,7 +272,7 @@ fn open(page: Page) -> impl Bundle {
     observe(move |_: On<Activate>, mut opened: ResMut<Opened>| opened.page = Some(page))
 }
 
-fn said(body: &mut ChildSpawnerCommands, pen: &Pen, menu: &Menu) {
+pub fn said(body: &mut ChildSpawnerCommands, pen: &Pen, menu: &Menu) {
     if let Some((text, good)) = &menu.said {
         body.spawn(pen.bold(text.clone(), 14.0, if *good { GREEN } else { RED }));
     }
@@ -254,10 +286,13 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
             pen.choice(texts::GO_ON),
             observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.page = None),
         ));
-        if !game.battle.is_over() {
+        if !game.editing && !game.battle.is_over() {
             body.spawn((pen.choice(texts::SAVE), ask(Request::Save)));
         }
-    } else if let Some(kept) = &menu.current {
+    }
+    if (!game.playing || game.editing)
+        && let Some(kept) = &menu.current
+    {
         body.spawn((pen.choice(texts::RESUME), ask(Request::Resume)));
         body.spawn(pen.plain(about(game, kept), 13.0, FADED));
     }
@@ -266,6 +301,7 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
         body.spawn((pen.choice(texts::CAMPAIGNS), open(Page::Campaigns)));
     }
     body.spawn((pen.choice(texts::LOAD), open(Page::Saves)));
+    body.spawn((pen.choice(texts::EDITOR), open(Page::Maps)));
     body.spawn((pen.choice(texts::SETTINGS), open(Page::Settings)));
     body.spawn((pen.choice(texts::HELP_TITLE), open(Page::Help)));
     body.spawn((pen.choice(texts::RULES), pages::read(None)));
@@ -395,6 +431,7 @@ mod tests {
                 ..default()
             })
             .init_resource::<Menu>()
+            .init_resource::<Editor>()
             .init_resource::<Selection>()
             .init_resource::<Pointed>()
             .init_resource::<Tracer>()

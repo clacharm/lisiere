@@ -6,11 +6,13 @@ use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{Aircraft, Armour, Obstacle, Terrain, Unit};
 use lisiere_rules::fire::Impact;
+use lisiere_rules::generator::Kind;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
 use lisiere_rules::turn::Phase;
 
 use crate::Game;
+use crate::editor::Dial;
 use crate::play::{News, Tone};
 use crate::troops::Choice;
 use crate::ui::Slot;
@@ -139,6 +141,85 @@ pub const LOST: &str = "Défaite";
 pub const OVER: &str = "La bataille est finie";
 pub const YOU_PLAY: &str = "À vous de jouer";
 pub const COMPUTER_PLAYS: &str = "L'ordinateur joue";
+pub const EDITOR: &str = "Éditeur de cartes";
+pub const ALWAYS_SAVED: &str = "Chaque changement est enregistré aussitôt.";
+pub const NOT_KEPT: &str = "Carte non enregistrée : aucun dossier pour la garder.";
+pub const MY_MAP: &str = "Ma carte";
+pub const MY_MAPS: &str = "Mes cartes";
+pub const NO_OWN_MAP: &str = "Aucune carte pour l'instant.";
+pub const GAME_MAPS: &str = "Partir d'une copie d'une carte du jeu";
+pub const NEW_MAP: &str = "Nouvelle carte";
+pub const NO_MAP: &str = "Carte introuvable";
+pub const MAP_OPEN: &str = "Cette carte est ouverte : ouvrez-en une autre avant de la supprimer.";
+pub const OPEN: &str = "Ouvrir";
+pub const RENAME: &str = "Renommer";
+pub const TYPING: &str = "Tapez le nom, puis Entrée. Échap : annuler.";
+pub const UNDO: &str = "Annuler";
+pub const DRAW: &str = "Dessiner";
+pub const MAKE: &str = "Générer";
+pub const AGAIN: &str = "Refaire";
+pub const TERRAIN: &str = "Terrain";
+pub const HEIGHT: &str = "Hauteur";
+pub const BRUSH: &str = "Pinceau";
+pub const NARROW: &str = "1 case";
+pub const WIDE: &str = "7 cases";
+pub const MAKE_MAP: &str = "Générer la carte";
+pub const MAKES_AGAIN: &str = "Remplace cette carte. Chaque essai en donne une autre.";
+pub const MAKES_ANOTHER: &str = "Votre dessin est gardé : la nouvelle carte aura son propre fichier.";
+pub const CHOOSE_AREA: &str = "Choisissez les cases avec la souris. Partir d'une case choisie : en retirer.";
+pub const NO_AREA: &str = "Aucune case";
+pub const EMPTY_AREA: &str = "Aucune case choisie.";
+pub const RIVER: &str = "Rivière";
+pub const YES: &str = "Oui";
+pub const NO: &str = "Non";
+
+pub fn map_size(width: usize, height: usize) -> String {
+    format!("{width} × {height} cases")
+}
+
+pub fn metres(level: u8) -> String {
+    format!("{} m", 10 * u32::from(level))
+}
+
+pub fn make_again(hexes: usize) -> String {
+    let plural = if hexes > 1 { "s" } else { "" };
+    format!("Refaire {hexes} case{plural}")
+}
+
+pub const fn landscape(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Plain => "Plaine",
+        Kind::Forest => "Forêt",
+        Kind::River => "Rivière",
+        Kind::Coast => "Côte",
+        Kind::Mountain => "Montagne",
+        Kind::Desert => "Désert",
+        Kind::Town => "Ville",
+    }
+}
+
+pub const fn dial(dial: Dial) -> &'static str {
+    match dial {
+        Dial::Width => "Largeur",
+        Dial::Height => "Hauteur",
+        Dial::Woods => "Bois",
+        Dial::Fields => "Champs",
+        Dial::Houses => "Maisons",
+        Dial::Rocks => "Rochers",
+        Dial::Sand => "Sable",
+        Dial::Sea => "Mer",
+        Dial::Hills => "Collines",
+        Dial::Roads => "Routes",
+    }
+}
+
+pub fn dialled(dial: Dial, value: usize) -> String {
+    match dial {
+        Dial::Width | Dial::Height | Dial::Roads => value.to_string(),
+        _ => format!("{value} %"),
+    }
+}
+
 pub const MAP_ALONE: &str = "Une carte seule, sans bataille.";
 pub const WAIT: &str = "Rien à faire : l'adversaire joue.";
 pub const NOBODY: &str = "Personne. Cliquez sur une unité à pastille verte, ou Tab.";
@@ -148,6 +229,7 @@ pub const PILE: &str = "Cliquez pour prendre ou laisser une unité.";
 /// The title of a card.
 pub const fn card(slot: Slot) -> &'static str {
     match slot {
+        Slot::Tools => "OUTILS",
         Slot::Todo => "À FAIRE",
         Slot::Chosen => "SÉLECTION",
         Slot::Place => "CASE SURVOLÉE",

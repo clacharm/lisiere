@@ -9,6 +9,7 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
 
+use crate::editor::{self, Editor, Tab};
 use crate::menu::{self, Menu};
 use crate::play::{EndAsked, Selection, Tone};
 use crate::ui::{
@@ -24,6 +25,10 @@ pub const WIDTH: f32 = 310.0;
 /// The name of the scenario.
 #[derive(Debug, Component)]
 pub struct Title;
+
+/// What is only useful in a battle.
+#[derive(Debug, Component)]
+pub struct Fighting;
 
 /// The sheet around a slot. It hides when it has nothing to say.
 #[derive(Debug, Component)]
@@ -56,6 +61,7 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 ));
                 line.spawn((
                     pen.button(texts::TROOPS_BUTTON, false),
+                    Fighting,
                     observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.troops = !opened.troops),
                 ));
                 line.spawn((
@@ -67,7 +73,7 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                     observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.turn(Page::Help)),
                 ));
             });
-            for slot in [Slot::Todo, Slot::Chosen, Slot::Place, Slot::News] {
+            for slot in [Slot::Tools, Slot::Todo, Slot::Chosen, Slot::Place, Slot::News] {
                 panel.spawn((Card(slot), sheet())).with_children(|sheet| {
                     sheet.spawn(pen.bold(texts::card(slot), 11.0, FADED));
                     sheet.spawn((slot, column(4.0)));
@@ -86,8 +92,10 @@ fn place(pointed: &Pointed, game: &Game, selection: &Selection) -> Option<Hex> {
 pub fn follow(
     mut commands: Commands,
     (game, pointed, selection, fonts): (Res<Game>, Res<Pointed>, Res<Selection>, Res<Fonts>),
+    editor: Res<Editor>,
     slots: Query<(Entity, &Slot)>,
-    mut cards: Query<(&Card, &mut Node)>,
+    mut cards: Query<(&Card, &mut Node), Without<Fighting>>,
+    mut fighting: Query<&mut Node, With<Fighting>>,
     mut titles: Query<&mut Text, With<Title>>,
 ) {
     for mut title in &mut titles {
@@ -97,20 +105,35 @@ pub fn follow(
     }
     let place = place(&pointed, &game, &selection);
     let battle = game.is_changed() || selection.is_changed();
-    if !battle && !pointed.is_changed() {
+    if !battle && !pointed.is_changed() && !editor.is_changed() {
         return;
     }
     let playing = play::player_acts(&game) && !game.battle.is_over();
     for (card, mut node) in &mut cards {
         let shown = match card.0 {
-            Slot::Chosen => playing,
-            Slot::Place => place.is_some(),
+            Slot::Tools => game.editing,
+            Slot::Todo => !game.editing,
+            Slot::Chosen => playing && !game.editing,
+            // The other tools need all the room.
+            Slot::Place => place.is_some() && !(game.editing && editor.tab != Tab::Draw),
             Slot::News => !game.news.is_empty(),
             _ => true,
         };
         node.display = if shown { Display::Flex } else { Display::None };
     }
+    for mut node in &mut fighting {
+        node.display = if game.editing {
+            Display::None
+        } else {
+            Display::Flex
+        };
+    }
     let pen = Pen(&fonts);
+    if game.editing && (editor.is_changed() || game.is_changed()) {
+        refill(&mut commands, &slots, Slot::Tools, |body| {
+            editor::tools(body, &pen, &game, &editor);
+        });
+    }
     // Buttons are only built again when they change: a click must find the same one.
     if battle {
         refill(&mut commands, &slots, Slot::Todo, |body| {
@@ -571,6 +594,7 @@ mod tests {
             .init_resource::<crate::sound::Volume>()
             .init_resource::<Opened>()
             .init_resource::<Menu>()
+            .init_resource::<Editor>()
             .init_resource::<EndAsked>()
             .init_resource::<ButtonInput<KeyCode>>()
             .add_systems(Startup, (build, bar::build, troops::build, pages::build))
@@ -648,6 +672,26 @@ mod tests {
         app.world_mut().resource_mut::<Opened>().page = Some(Page::Saves);
         press(&mut app, KeyCode::ShiftLeft);
         assert_eq!(count(&mut app, texts::NO_SAVE), 1);
+    }
+
+    #[test]
+    fn the_editor_takes_the_place_of_the_battle() {
+        let mut app = app();
+        app.world_mut().resource_mut::<Game>().editing = true;
+        app.update();
+        assert_eq!(count(&mut app, texts::NOBODY), 1, "hidden, not removed");
+        assert_eq!(count(&mut app, texts::BRUSH), 1);
+        assert_eq!(count(&mut app, texts::YOU_PLAY), 0);
+        for (tab, text) in [(Tab::Make, texts::MAKE_MAP), (Tab::Again, texts::EMPTY_AREA)] {
+            app.world_mut().resource_mut::<Editor>().tab = tab;
+            app.update();
+            assert_eq!((count(&mut app, text), count(&mut app, texts::BRUSH)), (1, 0));
+        }
+        press(&mut app, KeyCode::KeyT);
+        assert_eq!(count(&mut app, texts::TROOPS), 0);
+        app.world_mut().resource_mut::<Opened>().page = Some(Page::Maps);
+        app.update();
+        assert_eq!(count(&mut app, texts::NO_OWN_MAP), 1);
     }
 
     #[test]

@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.0.1
-prochaine_etape: Éditeur de cartes, éditeur de scénarios, puis extension sur des guerres plus récentes.
+prochaine_etape: Éditeur de scénarios, puis extension sur des guerres plus récentes.
 verifie_le: 2026-12-29
 ---
 
@@ -45,7 +45,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : réglage du tir des mortiers et des canons ; règles écrites (`docs/REGLES.md`) et affichées dans le jeu ; chefs qui améliorent tir, mouvement et moral ; groupes d'équipes qui tirent mieux.
 
-**En cours** (à relire) : hauteurs (vue, coût de la montée, tir vers le bas), dessinées sur la carte et faites par le générateur ; deux cartes en relief, le plateau et la ligne barbelée.
+**Aussi fait** : hauteurs (vue, coût de la montée, tir vers le bas), dessinées sur la carte et faites par le générateur ; deux cartes en relief, le plateau et la ligne barbelée.
+
+**En cours** (à relire) : éditeur de cartes dans la fenêtre (dessiner, générer, refaire une zone), cartes enregistrées dans le dossier du joueur.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 

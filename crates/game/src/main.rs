@@ -2,6 +2,7 @@
 
 mod bar;
 mod board;
+mod editor;
 mod figures;
 mod ground;
 mod layout;
@@ -88,6 +89,12 @@ struct Arguments {
     /// Vise avec le premier avion, sans attendre son tour
     #[arg(long, hide = true)]
     avion: bool,
+    /// Ouvre l'éditeur sur une copie de cette carte, ou sur une nouvelle avec « nouvelle »
+    #[arg(long, conflicts_with_all = ["scenario", "carte", "reprendre"])]
+    editer: Option<String>,
+    /// Onglet de l'éditeur, pour essayer l'affichage : dessiner, generer ou refaire
+    #[arg(long, hide = true, requires = "editer")]
+    onglet: Option<String>,
     /// Ouvre une page du menu dès le départ : scenarios, campagnes ou parties
     #[arg(long, hide = true)]
     page: Option<String>,
@@ -113,6 +120,10 @@ pub struct Game {
     pub stage: Option<Stage>,
     /// Changes with each battle: what was drawn or thought for another one is out of date.
     pub number: u32,
+    /// Changes when the whole map must be painted again, in the same place.
+    pub redrawn: u32,
+    /// Whether the map editor is open, without any battle.
+    pub editing: bool,
     /// Orders given before the player could do anything: until then, there is nothing to keep.
     pub untouched: usize,
     /// Whether the player has begun. Otherwise the battle is only there behind the menu.
@@ -142,6 +153,8 @@ impl Game {
             seed: 0,
             stage: None,
             number: 0,
+            redrawn: 0,
+            editing: false,
             untouched: 0,
             playing: true,
             player,
@@ -303,6 +316,24 @@ fn main() -> AppExit {
         play::next_decision(&mut game);
     }
 
+    let mut editor = editor::Editor::default();
+    if let Some(key) = arguments.editer {
+        let source = if key == "nouvelle" {
+            editor::Source::New
+        } else {
+            editor::Source::Game(key)
+        };
+        if let Err(why) = editor.open(&mut game, &store, &source) {
+            eprintln!("{why}");
+            return AppExit::error();
+        }
+        match arguments.onglet.as_deref() {
+            Some("generer") => editor.tab = editor::Tab::Make,
+            Some("refaire") => editor.tab = editor::Tab::Again,
+            _ => {}
+        }
+    }
+
     let hovered = arguments.hover.as_deref().and_then(parse_position);
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
@@ -318,6 +349,7 @@ fn main() -> AppExit {
         arguments.reprendre.then_some(menu::Request::Resume),
     ))
     .init_resource::<play::EndAsked>()
+    .insert_resource(editor)
     .insert_resource(ui::Opened {
         troops: arguments.troupes,
         page: arguments
@@ -361,6 +393,7 @@ fn main() -> AppExit {
     .add_systems(
         Update,
         (
+            editor::type_name,
             (
                 menu::serve,
                 menu::refresh,
@@ -374,9 +407,12 @@ fn main() -> AppExit {
             view::navigate,
             view::focus,
             view::point,
-            play::act.run_if(no_page),
+            play::act.run_if(no_page).run_if(editor::not_editing),
+            (editor::draw, editor::save, editor::show_area)
+                .chain()
+                .run_if(editor::editing),
             ui::keys,
-            play::play_computer.run_if(no_page),
+            play::play_computer.run_if(no_page).run_if(editor::not_editing),
             board::draw_counters.run_if(resource_changed::<Game>),
             play::show_reach.run_if(resource_changed::<play::Selection>),
             play::preview,

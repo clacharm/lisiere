@@ -52,6 +52,10 @@ Elles sont dans [docs/REGLES.md](docs/REGLES.md), avec la liste des valeurs à r
 
 ## Fabriquer des cartes
 
+Dans le jeu : menu, « Éditeur de cartes ». On y dessine à la souris, on génère une carte, ou on en refait une partie. Les cartes sont enregistrées dans le dossier du joueur ; elles ne servent pas encore à jouer, il faudra l'éditeur de scénarios.
+
+En ligne de commande :
+
 ```bash
 cargo run -p lisiere-tool -- generer ma-carte --type riviere --largeur 40 --hauteur 26 --bois 30 --graine 7
 cargo run -p lisiere-tool -- generer ma-carte --type ville --refaire D3:K12 --graine 8  # une partie seulement

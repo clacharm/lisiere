@@ -463,6 +463,21 @@ struct MapFile {
     heights: Option<String>,
 }
 
+impl MapFile {
+    fn into_map(
+        self,
+        symbols: &HashMap<char, String>,
+        terrains: &BTreeMap<String, Terrain>,
+    ) -> Result<Map, Vec<String>> {
+        let mut map = Map::parse(self.name, &self.grid, symbols)?;
+        if let Some(heights) = self.heights {
+            map.raise(&heights)?;
+        }
+        map.survey(terrains);
+        Ok(map)
+    }
+}
+
 /// Everything the data folder holds, checked. Keys are the names used in the files.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GameData {
@@ -591,13 +606,8 @@ impl GameData {
         check_units(&units, &nations, &fire, &mut problems);
         let mut maps = BTreeMap::new();
         for (key, file) in map_files {
-            let map = Map::parse(file.name, &file.grid, &symbols).and_then(|mut map| {
-                file.heights.map_or(Ok(()), |heights| map.raise(&heights))?;
-                Ok(map)
-            });
-            match map {
-                Ok(mut map) => {
-                    map.survey(&terrains);
+            match file.into_map(&symbols, &terrains) {
+                Ok(map) => {
                     maps.insert(key, map);
                 }
                 Err(messages) => {
@@ -650,6 +660,19 @@ impl GameData {
         } else {
             Err(problems.0)
         }
+    }
+
+    /// Reads a map file from another folder, with the terrains of this one.
+    ///
+    /// # Errors
+    /// Every mistake found.
+    pub fn read_map(&self, text: &str) -> Result<Map, Vec<String>> {
+        let file: MapFile = toml::from_str(text).map_err(|error| vec![error.to_string()])?;
+        let symbols = self.terrains.iter();
+        let symbols = symbols
+            .map(|(key, terrain)| (terrain.symbol, key.clone()))
+            .collect();
+        file.into_map(&symbols, &self.terrains)
     }
 
     fn scenario_problems(&self, scenario: &Scenario) -> Vec<String> {
