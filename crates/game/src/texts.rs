@@ -2,7 +2,7 @@
 
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Terrain, Unit};
+use lisiere_rules::data::{Armour, Terrain, Unit};
 use lisiere_rules::fire::Impact;
 use lisiere_rules::turn::Phase;
 
@@ -41,6 +41,10 @@ pub const HELP: &[(&str, &str)] = &[
     (
         "À l'abri",
         "Les autres équipes sont protégées, mais l'ennemi les voit.",
+    ),
+    (
+        "Blindés",
+        "Flèche jaune : l'avant, mieux protégé. Pivoter : R ou les boutons. Il faut une arme qui perce, ou le corps à corps.",
     ),
     ("Aide, réglages, muet", "F1, F2, M"),
 ];
@@ -249,6 +253,26 @@ pub fn spotted(unit: &Unit) -> News {
     }
 }
 
+pub const TURN_LEFT: &str = "Pivoter à gauche";
+pub const TURN_RIGHT: &str = "à droite (R)";
+
+/// Where a shot hits a vehicle.
+pub const fn hit_side(front: bool) -> &'static str {
+    if front {
+        "De face : son blindage le plus épais"
+    } else {
+        "De flanc ou de dos : blindage plus mince"
+    }
+}
+
+pub fn armour(armour: Armour) -> String {
+    format!("Blindage : face {}, flanc {}", armour.front, armour.side)
+}
+
+pub fn pierce(pierce: u8) -> String {
+    format!("Perce un blindage de {pierce} une fois sur deux")
+}
+
 pub const JOIN: &str = "Joindre en un groupe";
 pub const SPLIT: &str = "Séparer le groupe";
 pub const GROUPED: &str = "Groupe : un seul pion, une seule cible.";
@@ -372,7 +396,15 @@ pub fn terrain(terrain: &Terrain) -> String {
         "vue libre"
     };
     let plural = if terrain.movement > 1 { "s" } else { "" };
-    format!("{cover}, {sight}, coûte {} point{plural}", terrain.movement)
+    let vehicles = match terrain.vehicles() {
+        None => ". Véhicules : interdit".into(),
+        Some(points) if points != terrain.movement => format!(". Véhicules : {points}"),
+        Some(_) => String::new(),
+    };
+    format!(
+        "{cover}, {sight}, coûte {} point{plural}{vehicles}",
+        terrain.movement
+    )
 }
 
 pub fn objective(name: &str, held: bool) -> String {

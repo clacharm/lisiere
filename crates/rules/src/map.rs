@@ -15,6 +15,23 @@ const KNOWN: usize = 1500;
 /// Longest side of a map, in hexagons.
 const LARGEST: usize = 200;
 
+/// What a hexagon costs to enter, and its cover.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Ground {
+    /// Movement points on foot.
+    pub foot: u8,
+    /// Movement points for vehicles. None: they cannot enter.
+    pub vehicles: Option<u8>,
+    pub cover: u8,
+}
+
+impl Ground {
+    /// Movement points for units that go together, with or without vehicles.
+    pub(crate) fn cost(self, vehicles: bool) -> Option<u8> {
+        if vehicles { self.vehicles } else { Some(self.foot) }
+    }
+}
+
 /// The board of a battle.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Map {
@@ -24,8 +41,8 @@ pub struct Map {
     rows: Vec<Vec<String>>,
     /// For each pair of hexagons, whether nothing stops the view. Empty when the map is too large.
     sight: Vec<bool>,
-    /// Movement points to enter each hexagon, and its cover.
-    ground: Vec<(u8, u8)>,
+    /// What each hexagon costs and gives.
+    ground: Vec<Ground>,
 }
 
 impl Map {
@@ -87,9 +104,20 @@ impl Map {
         self.rows.get(row)?.get(column).map(String::as_str)
     }
 
-    /// Movement points to enter a hexagon and its cover, or `None` outside the map.
-    pub(crate) fn ground(&self, hex: Hex) -> Option<(u8, u8)> {
+    /// What a hexagon costs and gives, or `None` outside the map.
+    pub(crate) fn ground(&self, hex: Hex) -> Option<Ground> {
         self.ground.get(self.rank(hex)?).copied()
+    }
+
+    /// Stops vehicles on some terrains.
+    #[cfg(test)]
+    pub(crate) fn close_to_vehicles(&mut self, keys: &[&str]) {
+        let closed: Vec<bool> = self.hexes().map(|(_, key)| keys.contains(&key)).collect();
+        for (ground, closed) in self.ground.iter_mut().zip(closed) {
+            if closed {
+                ground.vehicles = None;
+            }
+        }
     }
 
     /// Works out the ground and every line of sight in advance: the computer asks for them all the
@@ -97,7 +125,11 @@ impl Map {
     pub(crate) fn survey(&mut self, terrains: &BTreeMap<String, Terrain>) {
         self.ground = self
             .hexes()
-            .map(|(_, key)| (terrains[key].movement, terrains[key].cover))
+            .map(|(_, key)| Ground {
+                foot: terrains[key].movement,
+                vehicles: terrains[key].vehicles(),
+                cover: terrains[key].cover,
+            })
             .collect();
         let hexes: Vec<Hex> = self.hexes().map(|(hex, _)| hex).collect();
         if hexes.len() > KNOWN {

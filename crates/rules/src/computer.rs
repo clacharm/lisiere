@@ -445,6 +445,7 @@ impl Battle {
             for unit in &pile {
                 // The last one on an objective stays.
                 let group = self.group(*unit);
+                ideas.extend(self.better_facing(data, *unit));
                 if !self.leads(*unit)
                     || self.units[*unit].moved
                     || pile.len() == group.len() && self.is_objective(from)
@@ -466,6 +467,45 @@ impl Battle {
             }
         }
         sorted(ideas)
+    }
+
+    /// Turns a vehicle so that it shows its front to those who can pierce it.
+    fn better_facing(&self, data: &GameData, unit: usize) -> Option<(f32, Order)> {
+        let own = &self.units[unit];
+        let kind = &data.units[&own.kind];
+        if !kind.is_vehicle() || self.clock.phase != Phase::Movement {
+            return None;
+        }
+        let threats: Vec<(Hex, f32, f32)> = self
+            .known_enemies()
+            .filter_map(|enemy| {
+                let there = &self.units[enemy];
+                let theirs = &data.units[&there.kind];
+                let near = there.hex.distance(own.hex) <= u32::from(theirs.range);
+                let strength = self.strength(data, enemy) as f32 / 1000.0;
+                let [front, side] = [true, false].map(|front| theirs.effect(kind, front) as f32 * strength);
+                (near && side > front && self.in_sight(data, there.hex, own.hex))
+                    .then_some((there.hex, front, side))
+            })
+            .collect();
+        let exposed = |facing: u8| -> f32 {
+            let suffered = |(from, front, side): &(Hex, f32, f32)| {
+                if own.hex.in_front(facing, *from) {
+                    *front
+                } else {
+                    *side
+                }
+            };
+            threats.iter().map(suffered).sum()
+        };
+        let now = exposed(own.facing);
+        let best = (0..6)
+            .filter(|facing| self.can_turn(data, unit, *facing).is_ok())
+            .min_by(|one, other| exposed(*one).total_cmp(&exposed(*other)))?;
+        let gain = now - exposed(best);
+        // Worth an order, but after most of the moves: a vehicle that has turned stays there.
+        let order = Order::Turn { unit, facing: best };
+        (gain > 0.1).then(|| (USUAL.moving + 0.1 + (gain / 10.0).min(0.2), order))
     }
 
     /// Where the broken units of the side are, for a leader. Nowhere for the others.
@@ -538,13 +578,15 @@ impl Battle {
         for enemy in self.known_enemies() {
             let there = &self.units[enemy];
             let range = there.hex.distance(hex);
-            let theirs = u32::from(data.units[&there.kind].range);
+            let enemy_kind = &data.units[&there.kind];
+            let theirs = u32::from(enemy_kind.range);
             if range > theirs.max(u32::from(kind.range)) || !self.in_sight(data, there.hex, hex) {
                 continue;
             }
-            target |= range <= u32::from(kind.range);
+            target |= range <= u32::from(kind.range) && kind.effect(enemy_kind, true) > 0;
             if there.state == State::Good && range <= theirs {
-                danger += self.strength(data, enemy) as f32 / 10.0;
+                let effect = enemy_kind.effect(kind, true) as f32 / 100.0;
+                danger += self.strength(data, enemy) as f32 / 10.0 * effect;
             }
         }
         score - danger * style.danger / (1.0 + f32::from(cover) * 0.5)
@@ -560,38 +602,42 @@ impl Battle {
             if self.is_objective(from) {
                 continue;
             }
-            let assailants: Vec<usize> = pile
-                .into_iter()
-                .filter(|unit| {
-                    // Marksmen and machine guns are not made for this.
-                    let kind = &data.units[&self.units[*unit].kind];
-                    self.units[*unit].spent == 0 && kind.range <= 6 && !kind.leader
-                })
-                .collect();
-            let Ok(reach) = self.reach(data, &assailants) else {
-                continue;
-            };
-            let power: u32 = assailants.iter().map(|unit| self.strength(data, *unit)).sum();
-            for to in reach.stops() {
-                let enemies: Vec<usize> = self
-                    .known_enemies()
-                    .filter(|unit| self.units[*unit].hex == *to)
-                    .collect();
-                let resistance: u32 = enemies
-                    .iter()
-                    .filter(|unit| self.units[**unit].state == State::Good)
-                    .map(|unit| self.strength(data, *unit))
-                    .sum();
-                let value = if !enemies.is_empty() {
-                    power as f32 / resistance.max(1) as f32
-                } else if attacking && goals.contains(to) {
-                    f32::INFINITY
-                } else {
+            let ready = pile.into_iter().filter(|unit| {
+                // Marksmen and machine guns are not made for this.
+                let kind = &data.units[&self.units[*unit].kind];
+                self.units[*unit].spent == 0 && (kind.range <= 6 && !kind.leader || kind.is_vehicle())
+            });
+            // Vehicles do not follow men into houses.
+            let (vehicles, men): (Vec<usize>, Vec<usize>) =
+                ready.partition(|unit| self.with_vehicle(data, &[*unit]));
+            for assailants in [men, vehicles] {
+                let Ok(reach) = self.reach(data, &assailants) else {
                     continue;
                 };
-                debug_assert!(assailants.len() <= STACK_LIMIT);
-                let units = assailants.clone();
-                ideas.push((value, Order::Move { units, to: *to }));
+                let power: u32 = assailants.iter().map(|unit| self.strength(data, *unit)).sum();
+                for to in reach.stops() {
+                    let enemies: Vec<usize> = self
+                        .known_enemies()
+                        .filter(|unit| self.units[*unit].hex == *to)
+                        .collect();
+                    let resistance: u32 = enemies
+                        .iter()
+                        .filter(|unit| self.units[**unit].state == State::Good)
+                        .map(|unit| {
+                            self.strength(data, *unit) * 100 / u32::from(100 - self.steel(data, *unit))
+                        })
+                        .sum();
+                    let value = if !enemies.is_empty() {
+                        power as f32 / resistance.max(1) as f32
+                    } else if attacking && goals.contains(to) {
+                        f32::INFINITY
+                    } else {
+                        continue;
+                    };
+                    debug_assert!(assailants.len() <= STACK_LIMIT);
+                    let units = assailants.clone();
+                    ideas.push((value, Order::Move { units, to: *to }));
+                }
             }
         }
         sorted(ideas)

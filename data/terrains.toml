@@ -1,5 +1,6 @@
 # Les terrains.
 # symbol : la lettre qui les dessine dans les cartes. movement : points dépensés pour entrer.
+# vehicles : la même chose pour les véhicules, 0 s'ils ne passent pas (facultatif : comme à pied).
 # color : couleur du dessin (feuillage, blé, terre, tuiles), ou de l'herbe sans dessin. drawing : dessin, "road", "trees", "wheat" ou "house" (facultatif).
 # cover : protection contre les tirs, 0 pour aucune. blocks_sight : arrête la vue.
 [open]
@@ -7,6 +8,7 @@ name.fr = "Terrain découvert"
 symbol = "."
 color = "#93a75c"
 movement = 1
+vehicles = 2
 cover = 0
 blocks_sight = false
 
@@ -34,6 +36,7 @@ symbol = "b"
 color = "#55703a"
 drawing = "trees"
 movement = 3
+vehicles = 0
 cover = 2
 blocks_sight = true
 
@@ -43,5 +46,6 @@ symbol = "M"
 color = "#a4553c"
 drawing = "house"
 movement = 2
+vehicles = 0
 cover = 4
 blocks_sight = true

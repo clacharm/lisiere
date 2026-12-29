@@ -14,6 +14,7 @@ use crate::{Fonts, Game, figures, ground};
 
 const INK: Color = Color::srgb_u8(0x1e, 0x1d, 0x18);
 const PALE: Color = Color::srgb_u8(0xf4, 0xf1, 0xe4);
+const ARROW: Color = Color::srgb_u8(0xf2, 0xc9, 0x3a);
 const FLAG: Color = Color::srgb_u8(0xb5, 0x2a, 0x22);
 
 /// How far each counter of a pile sits from the one below.
@@ -107,6 +108,25 @@ pub struct Men(usize);
 #[derive(Debug, Component)]
 pub struct Values(usize);
 
+/// The arrow that shows where a vehicle looks, beside its counter.
+#[derive(Debug, Component)]
+pub struct Facing(usize);
+
+/// Turns the arrows with their vehicles.
+pub fn show_facing(game: Res<Game>, mut arrows: Query<(&Facing, &mut Transform)>) {
+    for (facing, mut place) in &mut arrows {
+        let unit = &game.battle.units[facing.0];
+        let Some(next) = unit.hex.neighbours().nth(usize::from(unit.facing)) else {
+            continue;
+        };
+        let way = (centre(next) - centre(unit.hex)).normalize_or_zero();
+        // Around the card, whatever the direction.
+        let far = (figures::CARD / 2.0 + 5.0) / way.abs().max_element().max(0.5);
+        place.translation = (way * far.min(37.0)).extend(0.6);
+        place.rotation = Quat::from_rotation_z(way.to_angle() - std::f32::consts::FRAC_PI_2);
+    }
+}
+
 /// Keeps the numbers of men up to date, in red after losses. A group shows them all together.
 pub fn count_men(
     game: Res<Game>,
@@ -149,10 +169,18 @@ pub struct Cards(pub HashMap<String, Handle<Image>>);
 pub fn draw_counters(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
-    game: Res<Game>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    (game, fonts): (Res<Game>, Res<Fonts>),
     mut cards: ResMut<Cards>,
-    fonts: Res<Fonts>,
 ) {
+    // Longer than wide: which way it points must be obvious.
+    let arrow = |size: f32| {
+        let (half, back) = (0.62 * size, -0.6 * size);
+        Triangle2d::new(Vec2::new(-half, back), Vec2::new(half, back), Vec2::Y * size)
+    };
+    let (edge, point) = (meshes.add(arrow(12.0)), meshes.add(arrow(8.0)));
+    let (dark, yellow) = (materials.add(INK), materials.add(ARROW));
     // The hidden ones too: `show_ready` keeps them out of sight.
     for (number, unit) in game.battle.units.iter().enumerate() {
         let kind = &game.data.units[&unit.kind];
@@ -163,7 +191,7 @@ pub fn draw_counters(
             images.add(image(side, side, pixels))
         });
         let values = printed(&game, number);
-        commands.spawn((
+        let mut counter = commands.spawn((
             Sprite {
                 image: card.clone(),
                 custom_size: Some(Vec2::splat(figures::SIDE)),
@@ -191,6 +219,20 @@ pub fn draw_counters(
                 ),
             ],
         ));
+        if kind.is_vehicle() {
+            counter.with_children(|counter| {
+                counter
+                    .spawn((Facing(number), Transform::default(), Visibility::default()))
+                    .with_children(|sign| {
+                        sign.spawn((Mesh2d(edge.clone()), MeshMaterial2d(dark.clone())));
+                        sign.spawn((
+                            Mesh2d(point.clone()),
+                            MeshMaterial2d(yellow.clone()),
+                            Transform::from_xyz(0.0, 0.0, 0.1),
+                        ));
+                    });
+            });
+        }
     }
 }
 

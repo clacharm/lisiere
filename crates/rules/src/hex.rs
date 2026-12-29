@@ -12,6 +12,12 @@ pub struct Hex {
 /// Steps towards the six neighbours, in rotation order.
 const STEPS: [(i16, i16); 6] = [(0, -1), (1, -1), (1, 0), (0, 1), (-1, 1), (-1, 0)];
 
+/// Twice the scalar product of two steps, when neighbours are one unit apart.
+fn along(one: (i16, i16), other: (i16, i16)) -> i64 {
+    let [q, r, other_q, other_r] = [one.0, one.1, other.0, other.1].map(i64::from);
+    2 * (q * other_q + r * other_r) + q * other_r + r * other_q
+}
+
 impl Hex {
     /// The hexagon at column `q`, position `r`.
     #[must_use]
@@ -24,6 +30,34 @@ impl Hex {
         STEPS
             .into_iter()
             .filter_map(move |(q, r)| Some(Self::new(self.q.checked_add(q)?, self.r.checked_add(r)?)))
+    }
+
+    /// The number of the side, from 0 to 5 in the order of [`Hex::neighbours`], that looks the
+    /// most towards another hexagon.
+    #[must_use]
+    pub fn direction(self, to: Self) -> u8 {
+        let mut best = (i64::MIN, 0);
+        for (side, step) in (0..).zip(STEPS) {
+            let along = along(step, self.gap(to));
+            if along > best.0 {
+                best = (along, side);
+            }
+        }
+        best.1
+    }
+
+    /// Whether another hexagon is in front of someone here who looks towards the side `facing`:
+    /// at most 60 degrees to the left or to the right.
+    #[must_use]
+    pub fn in_front(self, facing: u8, other: Self) -> bool {
+        let gap = self.gap(other);
+        let along = along(STEPS[usize::from(facing % 6)], gap);
+        // `along` is twice the length of the gap times the cosine, at least 1/2 here.
+        along >= 0 && along * along >= self::along(gap, gap) / 2
+    }
+
+    fn gap(self, to: Self) -> (i16, i16) {
+        (to.q.saturating_sub(self.q), to.r.saturating_sub(self.r))
     }
 
     /// Range between two hexagons, counted in hexagons.
@@ -51,6 +85,23 @@ mod tests {
         let neighbours: HashSet<Hex> = centre.neighbours().collect();
         assert_eq!(neighbours.len(), 6);
         assert!(neighbours.iter().all(|hex| centre.distance(*hex) == 1));
+    }
+
+    #[test]
+    fn a_third_of_the_surroundings_is_in_front() {
+        let centre = Hex::new(5, 5);
+        for (side, next) in (0..).zip(centre.neighbours()) {
+            assert_eq!(centre.direction(next), side);
+            let far = Hex::new(5 + 4 * (next.q - 5), 5 + 4 * (next.r - 5));
+            assert_eq!(centre.direction(far), side);
+            assert!(centre.in_front(side, far));
+            let front = centre.neighbours().filter(|other| centre.in_front(side, *other));
+            assert_eq!(front.count(), 3, "this side and the two beside it");
+            let behind = Hex::new(5 - (next.q - 5), 5 - (next.r - 5));
+            assert!(!centre.in_front(side, behind));
+        }
+        // Just beyond 60 degrees.
+        assert!(!centre.in_front(0, Hex::new(9, 6)));
     }
 
     #[test]
