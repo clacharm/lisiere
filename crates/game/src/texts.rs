@@ -145,6 +145,8 @@ pub const YOU_PLAY: &str = "À vous de jouer";
 pub const COMPUTER_PLAYS: &str = "L'ordinateur joue";
 pub const EDITOR: &str = "Éditeur de cartes";
 pub const ALWAYS_SAVED: &str = "Chaque changement est enregistré aussitôt.";
+pub const MAP: &str = "Carte";
+pub const SCENARIO: &str = "Scénario";
 pub const KEEP: &str = "Enregistrer";
 pub const NOT_KEPT: &str = "Carte non enregistrée : aucun dossier pour la garder.";
 pub const MY_MAP: &str = "Ma carte";
@@ -196,9 +198,28 @@ pub const NO_GOAL: &str = "Aucun objectif.";
 pub const ARRIVAL: &str = "Tour d'arrivée";
 pub const FROM_TURN: &str = "à partir du tour";
 
-/// What has just been saved, and the page of the menu where it is.
-pub fn saved(name: &str, page: &str) -> String {
-    format!("« {name} » : enregistré. À retrouver dans Menu, « {page} ».")
+/// What has just been saved.
+pub fn saved(map: Option<&str>, scenario: Option<&str>) -> String {
+    let what = match (map, scenario) {
+        (Some(map), Some(scenario)) => format!("Carte « {map} » et scénario « {scenario} » enregistrés"),
+        (Some(map), None) => format!("Carte « {map} » enregistrée"),
+        (None, scenario) => format!("Scénario « {} » enregistré", scenario.unwrap_or_default()),
+    };
+    format!("{what}. À retrouver dans le menu.")
+}
+
+/// The map of the game that a scenario used has been copied.
+pub fn copied(name: &str) -> String {
+    format!("« {name} » : votre copie. La carte du jeu ne change pas.")
+}
+
+/// What no longer had its place on the map.
+pub fn refitted(moved: usize, lost: usize) -> String {
+    let mut text = format!("La carte a changé. Déplacés sur la case possible la plus proche : {moved}.");
+    if lost > 0 {
+        text.push_str(&format!(" Retirés, faute de place : {lost}."));
+    }
+    text
 }
 
 pub const fn editing(editing: Editing) -> &'static str {

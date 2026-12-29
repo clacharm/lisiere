@@ -12,7 +12,7 @@ use lisiere_rules::data::{Campaign, Control, Scenario};
 use lisiere_rules::save::{Stage, Unusable, played_by};
 
 use crate::draft::{self, Draft};
-use crate::editor::{Editor, Source};
+use crate::editor::{self, Editor, Source};
 use crate::play::{News, Selection, Tone, Tracer, next_decision};
 use crate::store::{Kept, OWN, Store};
 use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, RED, column, row, sheet, spread};
@@ -38,6 +38,8 @@ pub enum Request {
     Draft(draft::Source),
     /// Asks once more before.
     DeleteScenario(String),
+    /// Goes from the map editor to the scenario editor, or back.
+    Swap,
     Quit,
 }
 
@@ -229,11 +231,10 @@ pub fn serve(
             }
         }
         Request::Delete(path) => menu.sure = Some(path),
-        Request::Edit(source) => {
-            if let Err(why) = editor.open(&mut game, &store, &source) {
-                menu.said = Some((why, false));
-            }
-        }
+        Request::Edit(source) => match editor.open(&mut game, &store, &source) {
+            Ok(()) => draft.part(),
+            Err(why) => menu.said = Some((why, false)),
+        },
         // It would be written again.
         Request::DeleteMap(path) if game.editing == Some(Editing::Map) && editor.holds(&path) => {
             menu.said = Some((texts::MAP_OPEN.into(), false));
@@ -252,7 +253,11 @@ pub fn serve(
                 menu.said = Some((why, false));
             }
         }
-        Request::DeleteScenario(key) if game.editing == Some(Editing::Scenario) && draft.holds(&key) => {
+        Request::DeleteScenario(key)
+            if draft.holds(&key)
+                && (game.editing == Some(Editing::Scenario)
+                    || game.editing == Some(Editing::Map) && draft.parked().is_some()) =>
+        {
             menu.said = Some((texts::SCENARIO_OPEN.into(), false));
         }
         Request::DeleteScenario(key) if sure.as_deref() == Some(Path::new(&key)) => {
@@ -261,6 +266,16 @@ pub fn serve(
             }
         }
         Request::DeleteScenario(key) => menu.sure = Some(key.into()),
+        Request::Swap if game.editing.is_some() => {
+            if let Err(effect) = editor::swap(&mut editor, &mut draft, &mut game, &store) {
+                game.news = vec![News {
+                    what: texts::EDITOR.into(),
+                    effect,
+                    tone: Tone::Bad,
+                }];
+            }
+        }
+        Request::Swap => {}
         Request::Quit => {
             exit.write(AppExit::Success);
         }

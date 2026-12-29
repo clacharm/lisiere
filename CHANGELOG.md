@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Éditeurs : onglets « Carte » et « Scénario » pour passer de l'un à l'autre sans rien perdre. Ce qui n'a plus sa place quand la carte change est déplacé au plus près, et le jeu le dit. « Enregistrer » garde les deux, chacun dans son fichier.
 - Éditeurs : bouton « Enregistrer », qui confirme et dit où retrouver la carte ou le scénario. L'enregistrement automatique reste.
 - Boutons : un contour montre celui que la souris survole, et un clic laisse une marque qui s'efface.
 - Éditeur de cartes, panneaux refaits : terrains en vignettes, filtrés par type (Europe, désert, montagne, mer, ville ; `landscapes` dans `data/terrains.toml`), hauteurs dessinées, paysages en images, curseurs à glisser pour la taille et le contenu. La carte générée suit chaque réglage, sauf si l'on a dessiné dessus ; les parts qui ne tiennent pas ensemble se réduisent, au lieu d'un refus.

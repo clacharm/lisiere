@@ -4,9 +4,12 @@ use bevy::prelude::*;
 use bevy::ui_widgets::observe;
 use lisiere_rules::turn::Phase;
 
+use crate::menu::{Request, ask};
 use crate::play::Tone;
-use crate::ui::{FADED, GREEN, INK, PAPER, Pen, SHEET, Slot, TAKEN, column, refill, row, side_color, spread};
-use crate::{Fonts, Game, editor, panel, play, texts};
+use crate::ui::{
+    FADED, GREEN, INK, PAPER, Pen, SHEET, Slot, TAKEN, column, grid, refill, row, side_color, spread,
+};
+use crate::{Editing, Fonts, Game, editor, panel, play, texts};
 
 /// Height of the bar, in logical pixels.
 pub const HEIGHT: f32 = 62.0;
@@ -47,7 +50,23 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
                         None => bar.spawn(pen.plain(texts::ALWAYS_SAVED, 13.0, FADED)),
                     };
                 });
-                bar.spawn((pen.choice(texts::KEEP), observe(editor::save_now)));
+                bar.spawn(row(14.0)).with_children(|bar| {
+                    bar.spawn(Node {
+                        width: px(210),
+                        ..grid(2)
+                    })
+                    .with_children(|bar| {
+                        for (other, text) in
+                            [(Editing::Map, texts::MAP), (Editing::Scenario, texts::SCENARIO)]
+                        {
+                            let mut tab = bar.spawn(pen.segment(text, editing == other));
+                            if editing != other {
+                                tab.insert(ask(Request::Swap));
+                            }
+                        }
+                    });
+                    bar.spawn((pen.choice(texts::KEEP), observe(editor::save_now)));
+                });
             });
             return;
         }

@@ -21,7 +21,7 @@ use crate::draft::Draft;
 use crate::layout::{centre, hex_at, outline};
 use crate::menu::{Menu, Request, said, seed};
 use crate::play::{News, Tone};
-use crate::store::{OWN, Store};
+use crate::store::{OWN, Store, own_key};
 use crate::ui::{EARTH, FADED, INK, LINE, Opened, Pen, RED, TAKEN, column, grid, row, sheet, spread};
 use crate::view::Pointed;
 use crate::{Editing, Game, board, ground, texts};
@@ -290,6 +290,11 @@ impl Editor {
         self.past.push(map.clone());
     }
 
+    /// The key of the map among those of the player, once it has been written.
+    fn key(&self) -> Option<String> {
+        self.file.as_deref().map(own_key)
+    }
+
     /// Whether this file is the one being edited.
     pub fn holds(&self, path: &Path) -> bool {
         self.file.as_deref() == Some(path)
@@ -358,20 +363,23 @@ impl Editor {
     }
 
     /// Writes the map if it has changed.
-    fn write(&mut self, game: &mut Game, store: &Store) {
-        if !self.unsaved {
-            return;
+    fn write(&mut self, game: &mut Game, store: &Store) -> bool {
+        if !std::mem::take(&mut self.unsaved) {
+            return self.file.is_some();
         }
-        self.unsaved = false;
         if store.0.is_none() {
             tell(game, texts::NOT_KEPT.into(), false);
-            return;
+            return false;
         }
         let text = game.map().to_file(&game.data.terrains);
         match store.keep_map(self.file.as_deref(), &text) {
             Ok(path) => self.file = Some(path),
-            Err(error) => tell(game, texts::failed(&error), false),
+            Err(error) => {
+                tell(game, texts::failed(&error), false);
+                return false;
+            }
         }
+        true
     }
 }
 
@@ -618,13 +626,78 @@ pub fn follow_recipe(
 }
 
 /// Writes the changes, once the mouse is released.
-pub fn save(mut editor: ResMut<Editor>, mut game: ResMut<Game>, store: Res<Store>) {
-    if editor.unsaved && editor.stroke.is_none() {
-        editor.write(&mut game, &store);
+pub fn save(mut editor: ResMut<Editor>, mut draft: ResMut<Draft>, mut game: ResMut<Game>, store: Res<Store>) {
+    if !editor.unsaved || editor.stroke.is_some() || !editor.write(&mut game, &store) {
+        return;
+    }
+    // The map may have gone to another file: the scenario that waits goes with it.
+    if let Some(key) = editor.key()
+        && draft.parked().is_some_and(|scenario| scenario.map != key)
+    {
+        draft.follow_map(&mut game, &store, &key);
     }
 }
 
-/// Writes the map or the scenario when the player asks, with the text being typed, and says so.
+/// Goes from the map to its scenario, or from the scenario to its map. Both are written first, and
+/// both keep their tools and the changes that can be taken back.
+///
+/// # Errors
+/// What to tell the player, who then stays there.
+pub fn swap(editor: &mut Editor, draft: &mut Draft, game: &mut Game, store: &Store) -> Result<(), String> {
+    game.news.clear();
+    // What went wrong has already been told.
+    let told = |game: &mut Game| {
+        let news = game.news.pop();
+        Err(news.map_or_else(String::new, |news| news.effect))
+    };
+    if game.editing == Some(Editing::Map) {
+        editor.name(game);
+        (editor.stroke, editor.changed) = (None, false);
+        // Even if an earlier attempt has failed: the scenario reads the file.
+        editor.unsaved = true;
+        let written = editor.write(game, store);
+        let Some(key) = editor.key().filter(|_| written) else {
+            return told(game);
+        };
+        if draft.parked().is_some() {
+            draft.unpark(game, store, &key)?;
+            return Ok(());
+        }
+        let mut made = store.scenarios().into_iter();
+        let made = made.find(|(_, scenario)| scenario.as_ref().is_ok_and(|scenario| scenario.map == key));
+        let source = made.map_or(crate::draft::Source::On(key), |(own, _)| {
+            crate::draft::Source::Own(own)
+        });
+        return draft.open(game, store, &source);
+    }
+    if !draft.park(game, store) {
+        return told(game);
+    }
+    let map = game.scenario.map.clone();
+    if editor.key().as_ref() == Some(&map) {
+        let map = game.map().clone();
+        show(game, map);
+        return Ok(());
+    }
+    let own = store.map_file(&map);
+    let copied = own.is_none();
+    let opened = editor.open(game, store, &own.map_or(Source::Game(map), Source::File));
+    if opened.is_err() {
+        draft.part();
+        return opened;
+    }
+    if copied && let Some(key) = editor.key() {
+        draft.follow_map(game, store, &key);
+        if game.news.is_empty() {
+            let effect = texts::copied(&game.map().name.fr);
+            tell(game, effect, true);
+        }
+    }
+    Ok(())
+}
+
+/// Writes the map and its scenario when the player asks, each in its own file, with the text being
+/// typed, and says so.
 pub fn save_now(
     _: On<Activate>,
     mut editor: ResMut<Editor>,
@@ -633,22 +706,36 @@ pub fn save_now(
     store: Res<Store>,
 ) {
     game.news.clear();
-    let what = match game.editing {
+    let (map, scenario) = match game.editing {
         Some(Editing::Map) => {
             editor.name(&mut game);
             editor.unsaved = true;
-            editor.write(&mut game, &store);
-            texts::EDITOR
+            if editor.write(&mut game, &store)
+                && let Some(key) = editor.key()
+            {
+                draft.follow_map(&mut game, &store, &key);
+            }
+            let scenario = draft.parked().map(|scenario| scenario.name.fr.clone());
+            (Some(game.map().name.fr.clone()), scenario)
         }
         Some(Editing::Scenario) => {
             draft.keep(&mut game, &store);
-            texts::DRAFTS
+            let mut map = None;
+            // Those of the game are never written.
+            if let Some(file) = store.map_file(&game.scenario.map) {
+                let text = game.map().to_file(&game.data.terrains);
+                if let Err(error) = store.keep_map(Some(&file), &text) {
+                    tell(&mut game, texts::failed(&error), false);
+                }
+                map = Some(game.map().name.fr.clone());
+            }
+            (map, Some(game.scenario.name.fr.clone()))
         }
         None => return,
     };
     // Anything said meanwhile is a trouble.
     if game.news.is_empty() {
-        let effect = texts::saved(&game.scenario.name.fr, what);
+        let effect = texts::saved(map.as_deref(), scenario.as_deref());
         tell(&mut game, effect, true);
     }
 }
@@ -1483,6 +1570,78 @@ mod tests {
         app.world_mut().trigger(Activate { entity: button });
         app.update();
         assert!(app.world().resource::<Game>().news[0].tone == Tone::Bad);
+    }
+
+    #[test]
+    fn nothing_is_lost_between_the_map_and_its_scenario() {
+        let mut app = app("swap");
+        let button = app.world_mut().spawn(observe(save_now)).id();
+        let past = |app: &App| app.world().resource::<Editor>().past.len();
+        let scenario = |app: &App| app.world().resource::<Game>().scenario.clone();
+        asks(&mut app, Request::Edit(Source::New));
+        change(&mut app, |editor, _, _| {
+            (editor.tab, editor.brush) = (Tab::Draw, Brush::Height(3))
+        });
+        stroke(&mut app, &["C3"]);
+        assert_eq!(past(&app), 1);
+        asks(&mut app, Request::Swap);
+        let game = app.world().resource::<Game>();
+        assert_eq!(game.editing, Some(Editing::Scenario));
+        assert!(game.scenario.map.starts_with(OWN));
+        app.world_mut().resource_scope(|_, mut game: Mut<Game>| {
+            game.scenario.toggle_objective("Le bois", "C3");
+            game.scenario.turns = 7;
+        });
+        asks(&mut app, Request::Swap);
+        assert_eq!(app.world().resource::<Game>().editing, Some(Editing::Map));
+        assert_eq!(past(&app), 1, "the changes can still be taken back");
+        assert_eq!(files(&app).len(), 1, "the same map");
+        // The objective is now under water.
+        change(&mut app, |editor, _, _| {
+            editor.brush = Brush::Terrain("water".into())
+        });
+        stroke(&mut app, &["C3"]);
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert!(app.world().resource::<Game>().news[0].tone == Tone::Good);
+        let store = app.world().resource::<Store>();
+        assert_eq!(store.scenarios().len(), 1);
+        assert_eq!(
+            store.scenarios()[0].1.as_ref().map(|written| written.turns),
+            Ok(7)
+        );
+        asks(&mut app, Request::Swap);
+        let back = scenario(&app);
+        assert_eq!((back.turns, back.objectives.len()), (7, 1));
+        assert_ne!(back.objectives[0].at, "C3", "on the shore");
+        assert!(
+            app.world().resource::<Game>().news[0].tone == Tone::Bad,
+            "it says so"
+        );
+        assert_eq!(map(&app).terrain(at("C3")), Some("water"));
+    }
+
+    #[test]
+    fn the_map_of_the_game_is_copied_for_its_scenario() {
+        let mut app = app("swap-copy");
+        asks(
+            &mut app,
+            Request::Draft(crate::draft::Source::Game("farm".into())),
+        );
+        let before = app.world().resource::<Game>().scenario.clone();
+        assert!(!before.map.starts_with(OWN));
+        asks(&mut app, Request::Swap);
+        assert_eq!(files(&app).len(), 1);
+        asks(&mut app, Request::Swap);
+        let mut after = app.world().resource::<Game>().scenario.clone();
+        assert!(after.map.starts_with(OWN));
+        after.map.clone_from(&before.map);
+        assert_eq!(after, before);
+        // Without a folder, the player stays where the work is.
+        app.insert_resource(Store(None));
+        app.world_mut().resource_mut::<Game>().scenario.turns = 3;
+        asks(&mut app, Request::Swap);
+        assert_eq!(app.world().resource::<Game>().scenario.turns, 3);
     }
 
     #[test]

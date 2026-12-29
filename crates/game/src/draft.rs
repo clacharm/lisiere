@@ -133,6 +133,8 @@ pub struct Draft {
     key: Option<String>,
     /// Something is not written yet.
     unsaved: bool,
+    /// The scenario, while its map is being edited.
+    parked: Option<Scenario>,
     stroke: Option<Stroke>,
 }
 
@@ -149,6 +151,7 @@ impl Default for Draft {
             past: Vec::new(),
             key: None,
             unsaved: false,
+            parked: None,
             stroke: None,
         }
     }
@@ -206,6 +209,20 @@ impl Draft {
             return Err(game.data.scenario_problems(&scenario).join("\n"));
         }
         *self = fresh;
+        self.enter(game, scenario);
+        self.write(game, store);
+        Ok(())
+    }
+
+    /// Shows a scenario in the place of the battle or of the map editor.
+    fn enter(&mut self, game: &mut Game, mut scenario: Scenario) {
+        // Its map may have changed since.
+        let before = scenario.clone();
+        let (moved, lost) = game.data.refit(&mut scenario);
+        if moved + lost > 0 {
+            self.remember(before);
+            self.unsaved = true;
+        }
         game.scenario = scenario;
         game.key.clear();
         game.stage = None;
@@ -213,10 +230,68 @@ impl Draft {
         game.editing = Some(Editing::Scenario);
         game.playing = true;
         game.number += 1;
-        self.unit = first_unit(game, 0);
+        if self.unit.is_none() {
+            self.unit = first_unit(game, self.side);
+        }
         self.show(game);
-        self.write(game, store);
+        if moved + lost > 0 {
+            tell(game, texts::refitted(moved, lost));
+        }
+    }
+
+    /// Leaves the scenario for its map, without losing anything. Whether it is written.
+    pub fn park(&mut self, game: &mut Game, store: &Store) -> bool {
+        self.typed(game);
+        self.stroke = None;
+        self.unsaved = true;
+        let written = self.write(game, store);
+        if written {
+            self.parked = Some(game.scenario.clone());
+        }
+        written
+    }
+
+    /// The scenario that waits while its map is edited.
+    pub const fn parked(&self) -> Option<&Scenario> {
+        self.parked.as_ref()
+    }
+
+    /// Forgets that a scenario waits: its file stays.
+    pub fn part(&mut self) {
+        self.parked = None;
+    }
+
+    /// Comes back from the map with this key.
+    ///
+    /// # Errors
+    /// What to tell the player. The scenario still waits.
+    pub fn unpark(&mut self, game: &mut Game, store: &Store, map: &str) -> Result<(), String> {
+        store.bring_map(&mut game.data, map)?;
+        if let Some(mut scenario) = self.parked.take() {
+            self.unsaved |= scenario.map != map;
+            scenario.map = map.into();
+            self.enter(game, scenario);
+        }
         Ok(())
+    }
+
+    /// Writes the scenario that waits, on the map with this key. Whether that is done.
+    pub fn follow_map(&mut self, game: &mut Game, store: &Store, map: &str) -> bool {
+        let Some(mut scenario) = self.parked.take() else {
+            return true;
+        };
+        scenario.map = map.into();
+        let written = self.write_down(&scenario, game, store);
+        self.parked = Some(scenario);
+        written
+    }
+
+    /// Keeps the scenario as it was before a change.
+    fn remember(&mut self, before: Scenario) {
+        if self.past.len() == UNDONE {
+            self.past.remove(0);
+        }
+        self.past.push(before);
     }
 
     /// Whether this scenario is the one being edited.
@@ -262,10 +337,7 @@ impl Draft {
         let before = std::mem::replace(&mut game.scenario, next);
         // A whole stroke is taken back at once.
         if !kept {
-            if self.past.len() == UNDONE {
-                self.past.remove(0);
-            }
-            self.past.push(before);
+            self.remember(before);
             if let Some(stroke) = &mut self.stroke {
                 stroke.kept = true;
             }
@@ -314,7 +386,10 @@ impl Draft {
 
     /// Takes the last change back.
     fn undo(&mut self, game: &mut Game) {
-        if let Some(scenario) = self.past.pop() {
+        if let Some(mut scenario) = self.past.pop() {
+            // The map may have changed since: it is not taken back.
+            scenario.map.clone_from(&game.scenario.map);
+            game.data.refit(&mut scenario);
             game.scenario = scenario;
             self.typing = None;
             self.unsaved = true;
@@ -344,24 +419,33 @@ impl Draft {
         self.write(game, store);
     }
 
-    /// Writes the scenario if it has changed.
-    fn write(&mut self, game: &mut Game, store: &Store) {
-        if !self.unsaved {
-            return;
-        }
-        self.unsaved = false;
+    /// Writes this scenario in the file of the present one. Whether that is done.
+    fn write_down(&mut self, scenario: &Scenario, game: &mut Game, store: &Store) -> bool {
         if store.0.is_none() {
             tell(game, texts::SCENARIO_NOT_KEPT.into());
-            return;
+            return false;
         }
-        let kept = game.scenario.to_file().and_then(|text| {
+        let kept = scenario.to_file().and_then(|text| {
             let key = store.keep_scenario(self.key.as_deref(), &text);
             key.map_err(|error| error.to_string())
         });
         match kept {
             Ok(key) => self.key = Some(key),
-            Err(why) => tell(game, texts::failed(&why)),
+            Err(why) => {
+                tell(game, texts::failed(&why));
+                return false;
+            }
         }
+        true
+    }
+
+    /// Writes the scenario if it has changed. Whether its file is up to date.
+    fn write(&mut self, game: &mut Game, store: &Store) -> bool {
+        if !std::mem::take(&mut self.unsaved) {
+            return self.key.is_some();
+        }
+        let scenario = game.scenario.clone();
+        self.write_down(&scenario, game, store)
     }
 
     /// Does what the mouse asks on the hexagons it has just crossed.

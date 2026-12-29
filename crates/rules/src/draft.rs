@@ -7,6 +7,9 @@ use crate::data::{
     AirSupport, Control, GameData, Laid, Objective, Obstacle, Placement, Scenario, ScenarioSide, Text,
 };
 
+use crate::hex::Hex;
+use crate::map::{parse_position, position_name};
+
 /// How many sides a battle can have.
 pub const SIDES: std::ops::RangeInclusive<usize> = 2..=4;
 
@@ -247,6 +250,80 @@ impl GameData {
             }
         }
     }
+
+    /// Makes a scenario fit its map again once the map has changed: what can no longer stay where
+    /// it is goes to the nearest hexagon that takes it. How many have moved, and how many found no
+    /// room at all.
+    pub fn refit(&self, scenario: &mut Scenario) -> (usize, usize) {
+        if !self.maps.contains_key(&scenario.map) {
+            return (0, 0);
+        }
+        let old = scenario.clone();
+        for side in &mut scenario.sides {
+            side.units.iter_mut().for_each(|placement| placement.at.clear());
+            side.works.iter_mut().for_each(|laid| laid.at.clear());
+        }
+        scenario.objectives.clear();
+        let mut count = (0, 0);
+        for (number, side) in old.sides.iter().enumerate() {
+            for (rank, laid) in side.works.iter().enumerate() {
+                for at in &laid.at {
+                    self.settle(scenario, at, &mut count, |next, at| {
+                        next.sides[number].works[rank].at.push(at);
+                    });
+                }
+            }
+            for (rank, placement) in side.units.iter().enumerate() {
+                for at in &placement.at {
+                    self.settle(scenario, at, &mut count, |next, at| {
+                        next.sides[number].units[rank].at.push(at);
+                    });
+                }
+            }
+        }
+        for objective in &old.objectives {
+            self.settle(scenario, &objective.at, &mut count, |next, at| {
+                next.objectives.push(Objective {
+                    name: objective.name.clone(),
+                    at,
+                });
+            });
+        }
+        if count.1 > 0 {
+            for side in &mut scenario.sides {
+                side.units.retain(|placement| !placement.at.is_empty());
+                side.works.retain(|laid| !laid.at.is_empty());
+            }
+        }
+        count
+    }
+
+    /// Puts something down there, or as near as possible.
+    fn settle(
+        &self,
+        scenario: &mut Scenario,
+        at: &str,
+        (moved, lost): &mut (usize, usize),
+        put: impl Fn(&mut Scenario, String),
+    ) {
+        if self.change(scenario, |next| put(next, at.into())).is_ok() {
+            return;
+        }
+        let map = &self.maps[&scenario.map];
+        let from = parse_position(at).unwrap_or(Hex::new(0, 0));
+        let mut near: Vec<Hex> = map
+            .hexes()
+            .map(|(hex, _)| hex)
+            .filter(|hex| map.ground(*hex).is_some_and(|ground| ground.foot.is_some()))
+            .collect();
+        near.sort_by_key(|hex| from.distance(*hex));
+        let found = near.into_iter().filter_map(position_name).any(|place| {
+            // Two objectives never share a hexagon.
+            let taken = scenario.objectives.iter().any(|objective| objective.at == place);
+            !taken && self.change(scenario, |next| put(next, place)).is_ok()
+        });
+        *(if found { moved } else { lost }) += 1;
+    }
 }
 
 #[cfg(test)]
@@ -322,6 +399,33 @@ mod tests {
         // Another turn is another pile.
         data.change(&mut scenario, |new| new.put_unit(1, "german_leader", 2, "A1"))
             .expect("they will have moved");
+    }
+
+    #[test]
+    fn a_scenario_fits_its_map_again_after_it_has_changed() {
+        let mut data = data();
+        for scenario in data.scenarios.clone().values() {
+            let mut same = scenario.clone();
+            assert_eq!(data.refit(&mut same), (0, 0));
+            assert_eq!(same, *scenario, "nothing moves without a reason");
+        }
+        let mut scenario = blank();
+        for _ in 0..3 {
+            scenario.put_unit(0, "us_assault", 1, "AD20");
+        }
+        scenario.put_unit(1, "german_leader", 1, "B2");
+        scenario.lay(1, Obstacle::Wire, "AD19");
+        scenario.toggle_objective("Le coin", "AC20");
+        // A smaller map, with water where the leader was.
+        let mut terrains: Vec<String> = vec!["open".into(); 100];
+        terrains[11] = "water".into();
+        let rows = terrains.chunks(10).map(<[String]>::to_vec).collect();
+        let map = crate::map::Map::from_rows(french("Petite"), rows, vec![0; 100], &data.terrains);
+        data.maps.insert("crossing".into(), map);
+        assert_eq!(data.refit(&mut scenario), (6, 0));
+        assert_eq!(data.scenario_problems(&scenario), Vec::<String>::new());
+        assert_eq!(scenario.sides[0].units[0].at.len(), 3);
+        assert_eq!(scenario.objectives.len(), 1);
     }
 
     #[test]
