@@ -141,19 +141,23 @@ fn printed(game: &Game, unit: usize) -> String {
     format!("{fire}-{range}-{}", game.battle.morale(&game.data, unit))
 }
 
+/// The picture of the counter of each unit type, by key.
+#[derive(Debug, Default, Resource)]
+pub struct Cards(pub HashMap<String, Handle<Image>>);
+
 /// Makes the counters. [`crate::play::march`] puts them in their place.
 pub fn draw_counters(
     mut commands: Commands,
     mut images: ResMut<Assets<Image>>,
     game: Res<Game>,
+    mut cards: ResMut<Cards>,
     fonts: Res<Fonts>,
 ) {
-    let mut cards: HashMap<&str, Handle<Image>> = HashMap::new();
     // The hidden ones too: `show_ready` keeps them out of sight.
     for (number, unit) in game.battle.units.iter().enumerate() {
         let kind = &game.data.units[&unit.kind];
         let nation = &game.data.nations[&kind.nation];
-        let card = cards.entry(&unit.kind).or_insert_with(|| {
+        let card = cards.0.entry(unit.kind.clone()).or_insert_with(|| {
             let color = Vec3::from_array(nation.color.rgb.map(f32::from)) / 255.0;
             let (side, pixels) = figures::counter(color, nation.emblem, kind.figures);
             images.add(image(side, side, pixels))

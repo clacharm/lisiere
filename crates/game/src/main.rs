@@ -47,6 +47,9 @@ struct Arguments {
     /// Fait comme si le curseur était sur cet hexagone, pour essayer l'affichage
     #[arg(long, hide = true)]
     hover: Option<String>,
+    /// Amène la vue sur cet hexagone, pour essayer l'affichage
+    #[arg(long, hide = true)]
+    focus: Option<String>,
     /// Déplace d'avance les unités choisies, pour essayer l'affichage
     #[arg(long, hide = true, requires = "select")]
     go: Option<String>,
@@ -211,9 +214,11 @@ fn main() -> AppExit {
     })
     .init_resource::<play::Tracer>()
     .init_resource::<Fonts>()
+    .init_resource::<board::Cards>()
     .insert_resource(view::Pointed {
         hovered,
         chosen: None,
+        focus: arguments.focus.as_deref().and_then(parse_position),
         frozen: hovered.is_some(),
     })
     .add_systems(
@@ -234,6 +239,7 @@ fn main() -> AppExit {
         (
             view::fit,
             view::navigate,
+            view::focus,
             view::point,
             play::act.run_if(no_page),
             ui::keys,

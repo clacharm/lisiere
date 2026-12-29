@@ -9,6 +9,9 @@ use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at, outline};
 use crate::ui::Opened;
 use crate::{Game, bar, panel, troops};
 
+/// Units of the board per pixel at which counters are easy to read.
+const CLOSE: f32 = 1.1;
+
 /// What the player points at.
 #[derive(Debug, Default, Resource)]
 pub struct Pointed {
@@ -16,6 +19,8 @@ pub struct Pointed {
     pub hovered: Option<Hex>,
     /// Clicked.
     pub chosen: Option<Hex>,
+    /// Where the camera is going.
+    pub focus: Option<Hex>,
     /// Set to ignore the real cursor, when capturing an image.
     pub frozen: bool,
 }
@@ -81,14 +86,14 @@ fn zoomed(place: Vec2, scale: f32, from_middle: Vec2, times: f32) -> (Vec2, f32)
 pub fn navigate(
     (game, opened): (Res<Game>, Res<Opened>),
     window: Single<&Window>,
-    buttons: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
+    (buttons, keys): (Res<ButtonInput<MouseButton>>, Res<ButtonInput<KeyCode>>),
     (motion, scroll, time): (
         Res<AccumulatedMouseMotion>,
         Res<AccumulatedMouseScroll>,
         Res<Time>,
     ),
     mut pinches: MessageReader<PinchGesture>,
+    mut pointed: ResMut<Pointed>,
     camera: Single<(&mut Transform, &mut Projection), With<Camera2d>>,
 ) {
     let (mut place, mut projection) = camera.into_inner();
@@ -130,6 +135,10 @@ pub fn navigate(
     }
     if slide == Vec2::ZERO && (times - 1.0).abs() < f32::EPSILON {
         return;
+    }
+    // The hand of the player comes first.
+    if pointed.focus.is_some() {
+        pointed.focus = None;
     }
     let from_middle = cursor.map_or(Vec2::ZERO, |cursor| {
         (cursor - window.size() / 2.0) * Vec2::new(1.0, -1.0)
@@ -179,13 +188,39 @@ pub fn point(
     }
 }
 
+/// Brings the camera to a hexagon, and close enough to read the counters.
+pub fn focus(
+    mut pointed: ResMut<Pointed>,
+    opened: Res<Opened>,
+    time: Res<Time>,
+    camera: Single<(&mut Transform, &mut Projection), With<Camera2d>>,
+) {
+    let Some(hex) = pointed.focus else {
+        return;
+    };
+    let (mut place, mut projection) = camera.into_inner();
+    let Projection::Orthographic(projection) = &mut *projection else {
+        return;
+    };
+    let share = 1.0 - (-8.0 * time.delta_secs()).exp();
+    let scale = projection.scale;
+    projection.scale += (scale.min(CLOSE) - scale) * share;
+    let to = centre(hex) + beside(&opened) * projection.scale;
+    let at = place.translation.truncate();
+    let next = at + (to - at) * share;
+    place.translation = next.extend(place.translation.z);
+    if next.distance(to) < 0.5 && projection.scale - scale.min(CLOSE) < 0.005 {
+        pointed.focus = None;
+    }
+}
+
 /// Outlines the hexagons pointed at.
 pub fn highlight(pointed: Res<Pointed>, mut gizmos: Gizmos) {
     if let Some(hex) = pointed.hovered {
         gizmos.linestrip_2d(outline(hex), Color::WHITE);
     }
     if let Some(hex) = pointed.chosen {
-        gizmos.linestrip_2d(outline(hex), Color::srgb_u8(0xa8, 0x32, 0x2a));
+        gizmos.linestrip_2d(outline(hex), Color::srgb_u8(0xff, 0xd8, 0x3d));
     }
 }
 
