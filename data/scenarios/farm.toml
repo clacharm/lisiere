@@ -12,8 +12,12 @@ nation = "france"
 team = 1
 control = "human"
 units = [
-  { unit = "french_rifle_squad", at = ["B2", "C3", "B4", "B4"] },
-  { unit = "french_scout_squad", at = ["B8"] },
+  { unit = "french_raider_assault", at = ["B4"] },
+  { unit = "french_raider_flankers", at = ["B4"] },
+  { unit = "french_raider_support", at = ["B4"] },
+  { unit = "french_assault", at = ["C3"] },
+  { unit = "french_flankers", at = ["B8"] },
+  { unit = "french_support", at = ["C3"] },
   { unit = "french_machine_gun", at = ["C8"] },
 ]
 
@@ -23,8 +27,10 @@ nation = "germany"
 team = 2
 control = "computer"
 units = [
-  { unit = "german_rifle_squad", at = ["G5", "G5", "I7"] },
-  { unit = "german_scout_squad", at = ["L2"] },
+  { unit = "german_assault", at = ["G5"] },
+  { unit = "german_flankers", at = ["L2"] },
+  { unit = "german_support", at = ["G5"] },
+  { unit = "german_assault", at = ["I7"] },
   { unit = "german_machine_gun", at = ["I7"] },
 ]
 

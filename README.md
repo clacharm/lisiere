@@ -34,7 +34,7 @@ La première compilation prend plusieurs minutes. Le jeu est essayé sur Mac ; s
 
 Un clic choisit une unité ou une pile et montre où elle peut aller, un second clic la déplace. Pour n'emmener qu'une partie d'une pile : recliquer dessus, ou les touches 1 à 3. Recliquer jusqu'au bout, cliquer ailleurs ou Échap désélectionne. Une pastille verte compte les unités qui peuvent encore bouger, celles qui ont fini sont assombries ; Tab passe à la suivante. Entrée finit la phase.
 
-Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à portée et en vue. Sous la souris, chaque chance de toucher s'affiche ; un clic tire. Le feu faiblit avec la distance, l'abri protège, et une pile partage ce qu'elle reçoit selon l'arme (`data/fire.toml`). Une unité touchée est démoralisée, puis perdue si elle est touchée de nouveau ; elle peut se rallier au début de son tour. Tirer avant le mouvement empêche de bouger, bouger divise le tir par deux.
+Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à portée et en vue. Sous la souris, chaque chance de toucher s'affiche ; un clic tire. Le feu faiblit avec la distance, l'abri protège, et une pile partage ce qu'elle reçoit selon l'arme (`data/fire.toml`). Un pion est une équipe : assaut, voltige ou appui, et trois équipes empilées font une escouade. Un coup au but coûte des hommes, au hasard ; le feu baisse avec les hommes perdus, et l'équipe disparaît quand il n'en reste plus. Une équipe touchée peut aussi être démoralisée : elle ne fait plus rien avant de se rallier, au début de son tour. Tirer avant le mouvement empêche de bouger, bouger divise le tir par deux.
 
 | Pour | Trackpad | Souris | Clavier |
 |---|---|---|---|

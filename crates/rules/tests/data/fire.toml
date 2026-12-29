@@ -1,0 +1,6 @@
+# Le tir sur une pile. Une ligne par arme : ce qui divise son feu, pour chaque unité touchée,
+# selon le nombre d'unités dans l'hexagone visé. 1 : chacune reçoit tout le feu.
+#              1 unité, 2 unités, 3 unités
+rifles      = [1.0, 2.0, 3.0]
+machinegun  = [1.0, 1.5, 2.0]
+bombardment = [1.0, 1.0, 1.0]

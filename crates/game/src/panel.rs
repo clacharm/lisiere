@@ -277,9 +277,9 @@ fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
     }
     if let Some((units, shot)) = selection.targets.get(&hex) {
         let mut lines = vec![texts::shot(units.len())];
-        for (target, chance) in &shot.chances {
-            let kind = &game.data.units[&game.battle.units[*target].kind];
-            lines.push(texts::chance(kind, *chance));
+        for threat in shot {
+            let kind = &game.data.units[&game.battle.units[threat.unit].kind];
+            lines.push(texts::threat(kind, *threat));
         }
         parts.push(lines.join("\n"));
     } else if let Some(cost) = selection.reach.cost(hex) {
@@ -296,6 +296,10 @@ fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
             parts.push(texts::forbidden(why));
         }
     }
+    // The targets have just been listed with their chances.
+    if selection.targets.contains_key(&hex) {
+        return parts.join("\n\n");
+    }
     let mut side = None;
     let mut units = Vec::new();
     for unit in game.battle.seen_at(game.viewer, hex) {
@@ -304,7 +308,7 @@ fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
         }
         let kind = &game.data.units[&unit.kind];
         let left = kind.movement.saturating_sub(unit.spent);
-        units.push(texts::unit(kind, left, unit.state == State::Broken));
+        units.push(texts::unit(kind, unit, left));
     }
     if !units.is_empty() {
         parts.push(units.join("\n"));

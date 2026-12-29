@@ -20,9 +20,9 @@ pub const STACK_LIMIT: usize = 3;
 pub enum State {
     /// Ready to fight.
     Good,
-    /// Hit once: it neither moves nor fires until it rallies.
+    /// Shaken by a hit: it neither moves nor fires until it rallies.
     Broken,
-    /// Out of the battle. It keeps its number but is no longer on the map.
+    /// Nobody left. It keeps its number but is no longer on the map.
     Lost,
 }
 
@@ -37,6 +37,8 @@ pub struct BattleUnit {
     pub hex: Hex,
     /// Movement points spent in the current phase.
     pub spent: u8,
+    /// Men left, or weapons. Its firepower follows.
+    pub left: u8,
     /// How it holds.
     pub state: State,
     /// Whether it has moved in this player turn.
@@ -216,7 +218,7 @@ impl Battle {
     ///
     /// All the dice of the battle depend on `seed`.
     #[must_use]
-    pub fn new(scenario: &Scenario, seed: u64) -> Self {
+    pub fn new(data: &GameData, scenario: &Scenario, seed: u64) -> Self {
         let mut units = Vec::new();
         for (side, camp) in scenario.sides.iter().enumerate() {
             for placement in &camp.units {
@@ -226,6 +228,7 @@ impl Battle {
                         side,
                         hex: parse_position(position)?,
                         spent: 0,
+                        left: data.units.get(&placement.unit)?.strength,
                         state: State::Good,
                         moved: false,
                         fired: false,
@@ -407,7 +410,7 @@ impl Battle {
                 Event::Fired {
                     units: units.clone(),
                     at: *at,
-                    impacts: self.fire(units, &shot),
+                    impacts: self.fire(data, units, &shot),
                 }
             }
             Order::EndPhase if self.is_over() => return Err(Refusal::Over),
@@ -463,10 +466,10 @@ mod tests {
     /// The first scenario, at the first movement phase. Units 0 to 5 are French, in B2, C3, B4,
     /// B4, B8 and C8; units 6 to 10 are German, in G5, G5, I7, L2 and I7.
     fn moving() -> (GameData, Battle) {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
         let data = GameData::load(&folder).expect("data folder");
         let (_, scenario) = choose(&data, Some("farm")).expect("farm");
-        let mut battle = Battle::new(scenario, 1);
+        let mut battle = Battle::new(&data, scenario, 1);
         while battle.clock.phase != Phase::Movement {
             battle.apply(&data, Order::EndPhase).expect("next phase");
         }
@@ -622,7 +625,7 @@ mod tests {
         let (data, mut battle) = moving();
         battle.apply(&data, go(&[2, 3], "D5")).expect("move");
         battle.apply(&data, Order::EndPhase).expect("next phase");
-        let mut replayed = Battle::new(&data.scenarios["farm"], 1);
+        let mut replayed = Battle::new(&data, &data.scenarios["farm"], 1);
         for order in battle.orders.clone() {
             replayed.apply(&data, order).expect("same order");
         }
