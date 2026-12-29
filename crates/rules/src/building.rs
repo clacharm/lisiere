@@ -511,6 +511,23 @@ mod tests {
     }
 
     #[test]
+    fn only_mines_are_secret_at_the_beginning() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        for key in ["crossing", "line"] {
+            let battle = Battle::new(&data, &data.scenarios[key], 1);
+            assert!(!battle.works.is_empty());
+            for work in &battle.works {
+                assert_eq!(
+                    battle.knows(0, work),
+                    work.kind != Obstacle::Mines,
+                    "{key}: {work:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_commando_sabotages_a_tank_and_hides_in_the_open() {
         let (data, mut battle, _) = river();
         let field = at("F2");

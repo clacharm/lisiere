@@ -1032,8 +1032,11 @@ mod tests {
     fn the_computer_builds_and_blows_up() {
         let data = load("../../data");
         let mut done = HashMap::new();
-        for seed in 0..6 {
-            let mut battle = Battle::new(&data, &data.scenarios["crossing"], seed);
+        for (key, seed) in ["crossing", "line"]
+            .into_iter()
+            .flat_map(|key| (0..6).map(move |seed| (key, seed)))
+        {
+            let mut battle = Battle::new(&data, &data.scenarios[key], seed);
             while !battle.is_over() {
                 let order = battle.decide(&data, Level::Normal);
                 if let Event::Worked { task, .. } = battle.apply(&data, order).expect("allowed") {

@@ -560,7 +560,7 @@ impl Battle {
                         side,
                         hex,
                         // Mines are buried.
-                        spotted: laid.kind == Obstacle::Wire,
+                        spotted: laid.kind != Obstacle::Mines,
                     })
                 })
                 .collect(),
