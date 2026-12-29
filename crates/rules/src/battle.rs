@@ -7,7 +7,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap};
 
 use crate::assault::Fight;
-use crate::data::{GameData, Scenario};
+use crate::data::{Counted, GameData, Scenario};
 use crate::fire::{Dice, Impact};
 use crate::hex::Hex;
 use crate::map::parse_position;
@@ -52,6 +52,8 @@ pub struct BattleUnit {
     pub exposed: bool,
     /// Whether its enemies know where it is.
     pub spotted: bool,
+    /// Number of the group it has joined.
+    pub group: Option<usize>,
 }
 
 /// What a side can ask for. Units are numbered as in [`Battle::units`].
@@ -74,6 +76,16 @@ pub enum Order {
     /// A broken unit tries to recover.
     Rally {
         /// The broken unit.
+        unit: usize,
+    },
+    /// Teams of the same hexagon join: they act and hold as one.
+    Join {
+        /// The teams, or groups, that join.
+        units: Vec<usize>,
+    },
+    /// The teams of a group part.
+    Split {
+        /// One of the group.
         unit: usize,
     },
     /// Leaves the current phase. In the rally phase, those who have not tried to recover do.
@@ -107,6 +119,11 @@ pub enum Event {
         unit: usize,
         /// Whether it is ready to fight again.
         success: bool,
+    },
+    /// Teams have joined, or parted.
+    Regrouped {
+        /// The teams.
+        units: Vec<usize>,
     },
     /// Another phase begins.
     PhaseBegan {
@@ -145,6 +162,15 @@ pub enum Refusal {
     /// Units only rally at the beginning of their turn.
     #[error("on ne se rallie qu'au début de son tour")]
     NotRallying,
+    /// Teams join and part in the movement phase.
+    #[error("on ne se joint et ne se sépare que pendant le mouvement")]
+    NotRegrouping,
+    /// Machine guns and marksmen stay on their own.
+    #[error("seules les équipes d'infanterie peuvent se joindre")]
+    NotTeams,
+    /// A group moves as one.
+    #[error("ce groupe bouge en entier : séparez-le d'abord")]
+    Joined,
     /// One attempt per turn.
     #[error("cette unité a déjà essayé de se rallier")]
     Tried,
@@ -293,6 +319,7 @@ impl Battle {
                         shots: 0,
                         exposed: false,
                         spotted: true,
+                        group: None,
                     })
                 }));
             }
@@ -412,6 +439,7 @@ impl Battle {
             return Err(Refusal::WrongPhase);
         }
         let from = self.check(units)?;
+        self.whole(units)?;
         if self.clock.phase == Phase::Advance {
             return Ok(self.next_door(data, units, from));
         }
@@ -567,6 +595,25 @@ impl Battle {
                     success: self.try_rally(*unit, chance),
                 }
             }
+            Order::Join { units } => {
+                self.can_join(data, units)?;
+                let first = units.iter().min().copied();
+                for unit in units {
+                    self.units[*unit].group = first;
+                }
+                Event::Regrouped { units: units.clone() }
+            }
+            Order::Split { unit } => {
+                let units = self.group(*unit);
+                self.check(&units)?;
+                if self.clock.phase != Phase::Movement {
+                    return Err(Refusal::NotRegrouping);
+                }
+                for unit in &units {
+                    self.units[*unit].group = None;
+                }
+                Event::Regrouped { units }
+            }
             Order::EndPhase if self.is_over() => return Err(Refusal::Over),
             Order::EndPhase => {
                 let rallied = if self.clock.phase == Phase::Rally {
@@ -606,8 +653,89 @@ impl Battle {
                 }
             }
         };
+        self.tie();
         self.orders.push(order);
         Ok(event)
+    }
+
+    /// The units that act as one with this one, itself included, in order. Alone, only itself.
+    #[must_use]
+    pub fn group(&self, unit: usize) -> Vec<usize> {
+        let Some(group) = self.units.get(unit).and_then(|unit| unit.group) else {
+            return vec![unit];
+        };
+        (0..self.units.len())
+            .filter(|other| {
+                self.units[*other].group == Some(group) && self.units[*other].state != State::Lost
+            })
+            .collect()
+    }
+
+    /// Whether a unit stands for its group. Units on their own do.
+    #[must_use]
+    pub fn leads(&self, unit: usize) -> bool {
+        self.units[unit].group.is_none() || self.group(unit).first() == Some(&unit)
+    }
+
+    /// How well a unit holds, out of 10. A group holds better than its steadiest team.
+    #[must_use]
+    pub fn morale(&self, data: &GameData, unit: usize) -> u8 {
+        let group = self.group(unit);
+        let best = group
+            .iter()
+            .map(|unit| data.units[&self.units[*unit].kind].morale)
+            .max();
+        best.unwrap_or(0) + u8::from(group.len() > 1)
+    }
+
+    /// Whether these units can join.
+    ///
+    /// # Errors
+    /// Why they cannot.
+    pub fn can_join(&self, data: &GameData, units: &[usize]) -> Result<(), Refusal> {
+        self.check(units)?;
+        if self.clock.phase != Phase::Movement {
+            return Err(Refusal::NotRegrouping);
+        }
+        if units.len() < 2 {
+            return Err(Refusal::BadUnits);
+        }
+        let team = |unit: &usize| {
+            let kind = &data.units[&self.units[*unit].kind];
+            kind.counted == Counted::Men && !kind.precise
+        };
+        if !units.iter().all(team) {
+            return Err(Refusal::NotTeams);
+        }
+        self.whole(units)
+    }
+
+    /// Checks that no group is torn apart.
+    fn whole(&self, units: &[usize]) -> Result<(), Refusal> {
+        let whole = |unit: &usize| self.group(*unit).iter().all(|other| units.contains(other));
+        units.iter().all(whole).then_some(()).ok_or(Refusal::Joined)
+    }
+
+    /// Keeps the groups in step: seen as one, and dissolved when a single team is left or when
+    /// they are scattered.
+    fn tie(&mut self) {
+        for unit in 0..self.units.len() {
+            if self.units[unit].group.is_none() {
+                continue;
+            }
+            let group = self.group(unit);
+            let hex = self.units[unit].hex;
+            let lost = self.units[unit].state == State::Lost;
+            if lost || group.len() < 2 || group.iter().any(|other| self.units[*other].hex != hex) {
+                for other in group.into_iter().filter(|_| !lost).chain([unit]) {
+                    self.units[other].group = None;
+                }
+            } else if group.iter().any(|other| self.units[*other].spotted) {
+                for other in group {
+                    self.units[other].spotted = true;
+                }
+            }
+        }
     }
 }
 

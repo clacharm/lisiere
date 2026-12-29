@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
-use lisiere_rules::battle::{BattleUnit, Refusal, State};
+use lisiere_rules::battle::{BattleUnit, Order, Refusal, State};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
@@ -177,11 +177,23 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
     );
     body.spawn(pen.bold(title, 14.0, GREEN));
     for (rank, unit) in selection.pile.iter().enumerate() {
+        if !game.battle.leads(*unit) {
+            continue;
+        }
         let taken = selection.units.contains(unit);
         let now = &game.battle.units[*unit];
         let kind = &game.data.units[&now.kind];
         let ink = if taken { INK } else { FADED };
-        let points = game.battle.movement_left(&game.data, *unit);
+        let group = game.battle.group(*unit);
+        let points = group
+            .iter()
+            .map(|unit| game.battle.movement_left(&game.data, *unit));
+        let points = points.min().unwrap_or(0);
+        let means = if group.len() > 1 {
+            texts::group_means(game, *unit, points)
+        } else {
+            texts::means(kind, now, phase, points)
+        };
         body.spawn((
             Button,
             Node {
@@ -198,13 +210,34 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
                 },
             ),
             children![
-                pen.bold(kind.name.fr.clone(), 14.0, ink),
-                pen.plain(texts::means(kind, now, phase, points), 12.0, ink),
+                pen.bold(texts::name(game, *unit), 14.0, ink),
+                pen.plain(means, 12.0, ink),
             ],
         ));
     }
-    if selection.pile.len() > 1 {
+    if selection
+        .pile
+        .iter()
+        .filter(|unit| game.battle.leads(**unit))
+        .count()
+        > 1
+    {
         body.spawn(pen.plain(texts::PILE, 12.0, FADED));
+    }
+    if let Some(order) = play::regroup(game, selection) {
+        let parts = matches!(order, Order::Split { .. });
+        body.spawn((
+            pen.button(if parts { texts::SPLIT } else { texts::JOIN }, false),
+            observe(
+                |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                    if let Some(order) = play::regroup(&game, &selection) {
+                        play::carry_out(&mut game, order);
+                        let (pile, units) = (selection.pile.clone(), selection.units.clone());
+                        selection.choose(&game, pile, units);
+                    }
+                },
+            ),
+        ));
     }
 }
 
@@ -229,9 +262,8 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
     }
     if let Some((_, threats)) = selection.targets.get(&hex) {
         for threat in threats {
-            let kind = &game.data.units[&game.battle.units[threat.unit].kind];
             body.spawn(spread()).with_children(|line| {
-                line.spawn(pen.plain(kind.name.fr.clone(), 13.0, INK));
+                line.spawn(pen.plain(texts::name(game, threat.unit), 13.0, INK));
                 line.spawn(pen.bold(format!("{} %", threat.chance), 18.0, INK));
                 line.spawn(pen.plain(texts::losses(threat.worst), 12.0, FADED));
             });
@@ -259,6 +291,9 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
         if covered && there.iter().any(plain_sight) {
             body.spawn(pen.plain(texts::COVERED, 12.0, FADED));
         }
+    }
+    if there.iter().any(|unit| unit.group.is_some()) {
+        body.spawn(pen.plain(texts::GROUPED, 12.0, FADED));
     }
     for unit in there {
         let kind = &game.data.units[&unit.kind];

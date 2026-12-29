@@ -64,7 +64,7 @@ pub fn choices(game: &Game, unit: usize) -> Vec<(Choice, bool)> {
         choices.push((Choice::Fire, !battle.targets(&game.data, &[unit]).is_empty()));
     }
     let walks = matches!(phase, Phase::Rally | Phase::PrepFire | Phase::Movement);
-    let reach = battle.reach(&game.data, &[unit]);
+    let reach = battle.reach(&game.data, &battle.group(unit));
     let goes = reach.is_ok_and(|reach| !reach.stops().is_empty());
     if mine && now.shots == 0 && walks && (phase != Phase::Movement || goes) {
         choices.push((Choice::Move, phase == Phase::Movement));
@@ -127,7 +127,7 @@ pub fn follow(
         });
         panel.spawn(pen.plain(texts::CHIPS, 12.0, FADED));
         for (number, unit) in game.battle.units.iter().enumerate() {
-            if unit.side == game.viewer {
+            if unit.side == game.viewer && game.battle.leads(number) {
                 line(panel, &pen, &game, number, selection.units.contains(&number));
             }
         }
@@ -136,7 +136,6 @@ pub fn follow(
 
 fn line(panel: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, number: usize, chosen: bool) {
     let unit = &game.battle.units[number];
-    let kind = &game.data.units[&unit.kind];
     let lost = unit.state == State::Lost;
     let ink = if lost { FADED } else { INK };
     panel
@@ -162,24 +161,27 @@ fn line(panel: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, number: usize,
                     }
                     pointed.chosen = Some(unit.hex);
                     if can_act(&game, number) {
-                        selection.choose(&game, vec![number], vec![number]);
+                        let group = game.battle.group(number);
+                        selection.choose(&game, group.clone(), group);
                     }
                 },
             ),
         ))
         .with_children(|sheet| {
             sheet.spawn(spread()).with_children(|line| {
-                line.spawn(pen.bold(kind.name.fr.clone(), 13.0, ink));
+                line.spawn(pen.bold(texts::name(game, number), 13.0, ink));
                 if !lost {
-                    line.spawn(pen.bold(position_name(unit.hex).unwrap_or_default(), 13.0, FADED));
+                    let mut place = position_name(unit.hex).unwrap_or_default();
+                    if !unit.spotted {
+                        place = format!("{}, {place}", texts::HIDDEN);
+                    }
+                    line.spawn(pen.bold(place, 13.0, FADED));
                 }
             });
             sheet.spawn(spread()).with_children(|line| {
-                let hurt = unit.left < kind.strength && !lost;
-                let mut strength = format!("{}/{}", unit.left, kind.strength);
-                if !unit.spotted && !lost {
-                    strength = format!("{strength}, {}", texts::HIDDEN);
-                }
+                let (left, full) = texts::men(game, number);
+                let hurt = left < full && !lost;
+                let strength = format!("{left}/{full}");
                 line.spawn(pen.plain(strength, 13.0, if hurt { RED } else { ink }));
                 line.spawn(row(4.0)).with_children(|chips| {
                     match unit.state {

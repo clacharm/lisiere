@@ -143,6 +143,8 @@ impl Battle {
                     && there.state != State::Lost
                     && self.teams[there.side] != self.teams[self.clock.acting]
                     && self.sees(self.clock.acting, there)
+                    // A group is a single target: it does not share what it receives.
+                    && self.leads(*unit)
             })
             .collect();
         if targets.is_empty() {
@@ -155,7 +157,7 @@ impl Battle {
         }
         let targets = if alone {
             // A marksman takes the unit that has just fired, or else the one on top.
-            let best = targets.iter().rev().find(|unit| self.units[**unit].exposed);
+            let best = targets.iter().rev().find(|unit| self.exposed(**unit));
             vec![*best.unwrap_or(&targets[targets.len() - 1])]
         } else {
             targets
@@ -190,12 +192,8 @@ impl Battle {
             .map_or(0, |terrain| u32::from(data.terrains[terrain].cover));
         let threats = targets.into_iter().map(|target| {
             let kind = &data.units[&self.units[target].kind];
-            let morale = u32::from(kind.morale);
-            let cover = if alone && self.units[target].exposed {
-                0
-            } else {
-                cover
-            };
+            let morale = u32::from(self.morale(data, target));
+            let cover = if alone && self.exposed(target) { 0 } else { cover };
             let all = received + 100 * (morale + COVER_WEIGHT * cover);
             // Rounded to the nearest percent; never above 100.
             let chance = (200 * received + all) / (2 * all);
@@ -209,12 +207,24 @@ impl Battle {
             Threat {
                 unit: target,
                 chance: u8::try_from(chance).unwrap_or(100),
-                worst: u8::try_from(worst)
-                    .unwrap_or(u8::MAX)
-                    .clamp(1, self.units[target].left),
+                worst: u8::try_from(worst).unwrap_or(u8::MAX).clamp(1, self.men(target)),
             }
         });
         Ok(threats.collect())
+    }
+
+    /// Whether a unit, or someone of its group, has just fired.
+    fn exposed(&self, unit: usize) -> bool {
+        self.group(unit).into_iter().any(|unit| self.units[unit].exposed)
+    }
+
+    /// The men left in a unit and those who have joined it.
+    #[must_use]
+    pub fn men(&self, unit: usize) -> u8 {
+        self.group(unit)
+            .into_iter()
+            .map(|unit| self.units[unit].left)
+            .sum()
     }
 
     /// What units of the same hexagon can fire at: the units able to, and what they threaten.
@@ -253,21 +263,39 @@ impl Battle {
         }
         let mut impacts = Vec::new();
         for threat in threats {
-            let unit = &mut self.units[threat.unit];
+            let mut group = self.group(threat.unit);
             let mut losses = 0;
+            let mut state = self.units[threat.unit].state;
             if self.dice.succeeds(threat.chance) {
-                losses = self.dice.up_to(threat.worst).min(unit.left);
-                unit.left -= losses;
-                if unit.left == 0 {
-                    unit.state = State::Lost;
-                } else if !self.dice.succeeds(data.units[&unit.kind].morale * 10) {
-                    unit.state = State::Broken;
+                losses = self.dice.up_to(threat.worst).min(self.men(threat.unit));
+                let morale = self.morale(data, threat.unit);
+                for _ in 0..losses {
+                    // In a group, anyone can be hit.
+                    let rank = if group.len() > 1 {
+                        self.dice.up_to(u8::try_from(group.len()).unwrap_or(1)) - 1
+                    } else {
+                        0
+                    };
+                    let hit = group[usize::from(rank)];
+                    self.units[hit].left -= 1;
+                    if self.units[hit].left == 0 {
+                        self.units[hit].state = State::Lost;
+                        group.retain(|unit| *unit != hit);
+                    }
+                }
+                if group.is_empty() {
+                    state = State::Lost;
+                } else if !self.dice.succeeds((morale * 10).min(100)) {
+                    state = State::Broken;
+                    for unit in group {
+                        self.units[unit].state = State::Broken;
+                    }
                 }
             }
             impacts.push(Impact {
                 unit: threat.unit,
                 losses,
-                state: unit.state,
+                state,
             });
         }
         impacts
@@ -343,7 +371,7 @@ impl Battle {
             State::Broken if own.tried => return Err(Refusal::Tried),
             State::Broken => {}
         }
-        let morale = data.units[&own.kind].morale * 10;
+        let morale = self.morale(data, unit) * 10;
         let bare = self.cover(data, own.hex) == 0 && self.watched(data, unit).is_some();
         let helped = self.units.iter().any(|other| {
             other.hex == own.hex
@@ -357,10 +385,12 @@ impl Battle {
     /// Rolls the dice for a broken unit. Whether it recovers.
     pub(crate) fn try_rally(&mut self, unit: usize, chance: u8) -> bool {
         let success = self.dice.succeeds(chance);
-        let unit = &mut self.units[unit];
-        unit.tried = true;
-        if success {
-            unit.state = State::Good;
+        for unit in self.group(unit) {
+            let unit = &mut self.units[unit];
+            unit.tried = true;
+            if success {
+                unit.state = State::Good;
+            }
         }
         success
     }
@@ -794,5 +824,78 @@ mod tests {
         battle.apply(&data, Order::EndPhase).expect("next phase");
         assert_eq!(battle.units[0].state, State::Broken, "a second attempt");
         assert_eq!(battle.rally_chance(&data, 0), Err(Refusal::NotRallying));
+    }
+
+    #[test]
+    fn joined_teams_act_as_one() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        let places: Vec<Hex> = battle.units.iter().map(|unit| unit.hex).collect();
+        for unit in [0, 1] {
+            battle.units[unit].hex = places[0];
+        }
+        let join = Order::Join { units: vec![0, 1] };
+        assert_eq!(battle.apply(&data, join.clone()), Err(Refusal::NotRegrouping));
+        while battle.clock.phase != Phase::Movement {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        let steady = battle.morale(&data, 0).max(battle.morale(&data, 1));
+        battle.apply(&data, join).expect("join");
+        assert_eq!(battle.group(1), [0, 1]);
+        assert!(battle.leads(0) && !battle.leads(1));
+        assert_eq!(battle.morale(&data, 1), steady + 1);
+        assert_eq!(battle.reach(&data, &[1]), Err(Refusal::Joined));
+        assert!(battle.reach(&data, &[0, 1]).is_ok());
+        let men = battle.men(0);
+        // A hit costs men anywhere in the group, and breaks it as a whole.
+        for _ in 0..40 {
+            let before = battle.men(0);
+            let threat = Threat {
+                unit: 0,
+                chance: 100,
+                worst: 1,
+            };
+            let impact = battle.fire(&data, &[], &[threat])[0];
+            assert_eq!(battle.men(0) + impact.losses, before);
+            assert_eq!(battle.units[0].state, battle.units[1].state);
+            if impact.state == State::Broken {
+                break;
+            }
+        }
+        assert!(battle.men(0) < men);
+        for unit in [0, 1] {
+            battle.units[unit].state = State::Good;
+        }
+        battle.apply(&data, Order::Split { unit: 1 }).expect("split");
+        assert_eq!((battle.group(0), battle.group(1)), (vec![0], vec![1]));
+    }
+
+    #[test]
+    fn a_group_is_a_single_target_and_ends_with_its_last_team() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        for unit in [0, 1] {
+            battle.units[unit].hex = at("F4");
+        }
+        let gunner = (0..battle.units.len())
+            .find(|unit| battle.units[*unit].side == 1)
+            .expect("enemy");
+        battle.units[gunner].hex = at("F5");
+        while battle.clock.phase != Phase::DefensiveFire {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        let apart = battle.aim(&data, &[gunner], at("F4")).expect("shot");
+        for unit in [0, 1] {
+            battle.units[unit].group = Some(0);
+        }
+        let joined = battle.aim(&data, &[gunner], at("F4")).expect("shot");
+        assert_eq!((apart.len(), joined.len()), (2, 1));
+        assert!(joined[0].worst >= apart[0].worst);
+        battle.units[0].left = 0;
+        battle.units[0].state = State::Lost;
+        battle.apply(&data, Order::EndPhase).expect("next phase");
+        assert_eq!(battle.units[1].group, None);
     }
 }

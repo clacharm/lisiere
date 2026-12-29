@@ -6,6 +6,7 @@ use lisiere_rules::data::{Terrain, Unit};
 use lisiere_rules::fire::Impact;
 use lisiere_rules::turn::Phase;
 
+use crate::Game;
 use crate::play::{News, Tone};
 use crate::troops::Choice;
 use crate::ui::Slot;
@@ -28,6 +29,10 @@ pub const HELP: &[(&str, &str)] = &[
     (
         "Rallier",
         "Au début du tour, clic sur l'unité démoralisée. Un camarade valide sur la case aide.",
+    ),
+    (
+        "Joindre",
+        "Pendant le mouvement : 2 ou 3 équipes d'une case font un seul pion.",
     ),
     (
         "Caché",
@@ -238,12 +243,53 @@ pub fn spotted(unit: &Unit) -> News {
     }
 }
 
-/// How many units of a pile the enemy has not found.
-pub fn hidden(count: usize, all: usize) -> String {
-    if count == all {
-        HIDDEN.into()
+pub const JOIN: &str = "Joindre en un groupe";
+pub const SPLIT: &str = "Séparer le groupe";
+pub const GROUPED: &str = "Groupe : un seul pion, une seule cible.";
+
+/// The name of a unit, or of its group.
+pub fn name(game: &Game, unit: usize) -> String {
+    match game.battle.group(unit).len() {
+        0 | 1 => game.data.units[&game.battle.units[unit].kind].name.fr.clone(),
+        teams => format!("Groupe de {teams} équipes"),
+    }
+}
+
+/// The men left in a unit or its group, and how many they were.
+pub fn men(game: &Game, unit: usize) -> (u8, u8) {
+    let group = game.battle.group(unit);
+    if group.len() < 2 {
+        let now = &game.battle.units[unit];
+        return (now.left, game.data.units[&now.kind].strength);
+    }
+    let full = group
+        .iter()
+        .map(|unit| game.data.units[&game.battle.units[*unit].kind].strength);
+    (game.battle.men(unit), full.sum())
+}
+
+/// What a group has for this phase.
+pub fn group_means(game: &Game, unit: usize, points: u8) -> String {
+    let (left, full) = men(game, unit);
+    let morale = game.battle.morale(&game.data, unit);
+    if on_foot(game.battle.clock.phase) {
+        format!("{left}/{full}, moral {morale}, {points} points de mouvement")
     } else {
-        format!("{HIDDEN} {count}/{all}")
+        format!("{left}/{full}, moral {morale}")
+    }
+}
+
+/// What the band under a pile says: the teams that have joined, and those the enemy has not found.
+pub fn label(hidden: usize, all: usize, joined: usize) -> Option<String> {
+    let group = (joined > 0).then(|| "groupe".to_owned());
+    let hidden = match hidden {
+        0 => None,
+        _ if hidden == all => Some(HIDDEN.to_owned()),
+        _ => Some(format!("{HIDDEN} {hidden}/{all}")),
+    };
+    match (group, hidden) {
+        (Some(_), Some(hidden)) => Some(format!("x{joined}, {hidden}")),
+        (group, hidden) => group.or(hidden),
     }
 }
 

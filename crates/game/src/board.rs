@@ -103,15 +103,42 @@ pub fn draw_objectives(
 #[derive(Debug, Component)]
 pub struct Men(usize);
 
-/// Keeps the numbers of men up to date, in red after losses.
-pub fn count_men(game: Res<Game>, mut numbers: Query<(&Men, &mut Text2d, &mut TextColor)>) {
+/// The firepower, range and morale of a unit, on its counter.
+#[derive(Debug, Component)]
+pub struct Values(usize);
+
+/// Keeps the numbers of men up to date, in red after losses. A group shows them all together.
+pub fn count_men(
+    game: Res<Game>,
+    mut numbers: Query<(&Men, &mut Text2d, &mut TextColor), Without<Values>>,
+    mut values: Query<(&Values, &mut Text2d), Without<Men>>,
+) {
     for (men, mut text, mut color) in &mut numbers {
-        let unit = &game.battle.units[men.0];
-        text.0 = unit.left.to_string();
-        if unit.left < game.data.units[&unit.kind].strength {
-            color.0 = FLAG;
-        }
+        let group = game.battle.group(men.0);
+        let left = game.battle.men(men.0);
+        text.0 = left.to_string();
+        let full: u8 = group
+            .iter()
+            .map(|unit| game.data.units[&game.battle.units[*unit].kind].strength)
+            .sum();
+        color.0 = if left < full { FLAG } else { INK };
     }
+    for (values, mut text) in &mut values {
+        text.0 = printed(&game, values.0);
+    }
+}
+
+/// What a counter says of its fire, its range and its morale.
+fn printed(game: &Game, unit: usize) -> String {
+    let group = game.battle.group(unit);
+    let kinds = || {
+        group
+            .iter()
+            .map(|unit| &game.data.units[&game.battle.units[*unit].kind])
+    };
+    let fire: u32 = kinds().map(|kind| u32::from(kind.fire)).sum();
+    let range = kinds().map(|kind| kind.range).max().unwrap_or(0);
+    format!("{fire}-{range}-{}", game.battle.morale(&game.data, unit))
 }
 
 /// Makes the counters. [`crate::play::march`] puts them in their place.
@@ -131,7 +158,7 @@ pub fn draw_counters(
             let (side, pixels) = figures::counter(color, nation.emblem, kind.figures);
             images.add(image(side, side, pixels))
         });
-        let values = format!("{}-{}-{}", kind.fire, kind.range, kind.morale);
+        let values = printed(&game, number);
         commands.spawn((
             Sprite {
                 image: card.clone(),
@@ -144,7 +171,10 @@ pub fn draw_counters(
                 way: VecDeque::new(),
             },
             children![
-                text(values, &fonts.bold, 14.0, INK, Vec3::new(0.0, -17.5, 0.5)),
+                (
+                    text(values, &fonts.bold, 14.0, INK, Vec3::new(0.0, -17.5, 0.5)),
+                    Values(number),
+                ),
                 (
                     text(
                         unit.left.to_string(),

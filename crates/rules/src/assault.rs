@@ -122,9 +122,7 @@ impl Battle {
         let steady = units
             .iter()
             .filter(|unit| self.units[**unit].state == State::Good);
-        let morale = steady
-            .map(|unit| data.units[&self.units[*unit].kind].morale)
-            .max();
+        let morale = steady.map(|unit| self.morale(data, *unit)).max();
         let power = |own: bool| -> u32 {
             self.alive_at(hex)
                 .filter(|unit| losers(self.team(*unit)) == own && self.units[*unit].state == State::Good)
@@ -132,7 +130,7 @@ impl Battle {
                 .sum()
         };
         let odds = if power(true) < power(false) { 5 } else { 10 };
-        if self.dice.succeeds(morale.unwrap_or(0) * odds) {
+        if self.dice.succeeds((morale.unwrap_or(0) * odds).min(100)) {
             return;
         }
         for unit in units {
