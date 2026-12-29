@@ -1,0 +1,24 @@
+# Une lettre par hexagone (voir terrains.toml et farm.toml). Faite avec « generer », riviere, graine 31.
+name.fr = "Le passage de la rivière"
+grid = '''
+b.....c.cc~#=~~~~~cc......ccc.
+bb....c....=~.....~~cc....cccb
+b..........=....b..b~bb...cbbb
+...........=...bbb.b~bc...cbbb
+M===.....c.=cc.cbbbb~bc...ccbb
+=MM.==..ccc=ccccbbb.~......ccb
+=M.bb.==c=.=ccc.ccb.~.......cc
+Mbbbb...=.==MMcM.ccc~..cbc...=
+bbbbbb....MM==M=====#=c.c..c.=
+bbbbbbb....M=M=MMcc.~.====.===
+bbbbbb.b.b.M=MM..cc.~.....=...
+bbbbb..bbbb.=.....c~~.........
+bbb....bbbb.=....g~....c......
+bbb.....b...=...~....b.ccc.c.b
+.bb.....b...=...~...bbbb...cbb
+bbb...c.....=..c~cccccb....cbc
+..b.........=.cc~cccc......ccc
+cc..........=bbb~bc....c.....c
+ccc.........=bbb~bcc....cc....
+cccc........=bbb~~......c.....
+'''

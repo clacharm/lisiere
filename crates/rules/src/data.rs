@@ -2,7 +2,7 @@
 //!
 //! Every problem found is reported, with its file, so that an author can fix them all at once.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::{fmt, fs, io};
 
@@ -208,6 +208,8 @@ pub struct Stealth {
     pub quiet: u8,
     /// Each time it fires.
     pub firing: u8,
+    /// The same as `quiet` where nothing gives cover. Without it, the unit does not hide there.
+    pub open: Option<u8>,
 }
 
 /// How a weapon spreads its fire: what its firepower is divided by, against one, two or three units.
@@ -291,6 +293,9 @@ pub struct Unit {
     /// Whether it finds mines and clears obstacles.
     #[serde(default)]
     pub engineer: bool,
+    /// Explosives and materials: each thing built or blown up takes one.
+    #[serde(default)]
+    pub charges: u8,
     /// Whether it helps the units around to rally.
     #[serde(default)]
     pub leader: bool,
@@ -370,6 +375,8 @@ pub enum Obstacle {
     Wire,
     /// Mines, that the enemy has to find.
     Mines,
+    /// Trenches and sandbags: cover for whoever is there.
+    Shelter,
 }
 
 /// Obstacles laid before the battle.
@@ -693,7 +700,7 @@ impl GameData {
                     ));
                 }
             }
-            let mut laid = HashSet::new();
+            let mut laid = Vec::new();
             for works in &side.works {
                 for position in &works.at {
                     match position_on(map, position) {
@@ -702,9 +709,10 @@ impl GameData {
                             if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) {
                                 messages.push(format!("{name} : obstacle dans l'eau en {position}"));
                             }
-                            if !laid.insert((hex, works.kind == Obstacle::Mines)) {
+                            if laid.contains(&(hex, works.kind)) {
                                 messages.push(format!("{name} : obstacle posé deux fois en {position}"));
                             }
+                            laid.push((hex, works.kind));
                         }
                     }
                 }

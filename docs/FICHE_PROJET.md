@@ -37,11 +37,13 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : page d'accueil, choix du scénario et du camp, sauvegardes, reprise, première campagne ; appui aérien ; armées soviétique et italienne ; scénarios de la steppe, du faubourg et du désert (entre ordinateurs, l'attaque y gagne 62, 55 et 61 % de 200 parties).
 
-**En cours** (à relire) : transport (camions, semi-chenillés) et génie (sapeurs, mines, barbelés), et huitième scénario, « La ligne barbelée », où l'attaque gagne 64 % de 400 parties entre ordinateurs.
+**Aussi fait** : transport (camions, semi-chenillés) et génie (sapeurs, mines, barbelés), et huitième scénario, « La ligne barbelée », où l'attaque gagne 58 % de 200 parties entre ordinateurs.
+
+**En cours** (à relire) : ouvrages des sapeurs (barbelés, mines, retranchements, ponts construits, réparés ou détruits), commandos cachés sur tous les terrains, et neuvième scénario, « Le passage de la rivière », où l'attaque gagne 55 % de 400 parties entre ordinateurs.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : défense antiaérienne, armée britannique, éditeur de scénarios, destruction et réparation des ponts, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
+**Reste à faire** : défense antiaérienne, armée britannique, éditeur de scénarios, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
 
 ## Technique
 

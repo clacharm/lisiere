@@ -237,9 +237,7 @@ impl Battle {
         } else {
             COVER_WEIGHT
         };
-        let cover = data.maps[&self.map]
-            .terrain(at)
-            .map_or(0, |terrain| u32::from(data.terrains[terrain].cover));
+        let cover = u32::from(self.cover(data, at));
         let threats = targets.into_iter().filter_map(|target| {
             let kind = &data.units[&self.units[target].kind];
             let front = self.shows_front(target, from);
@@ -386,10 +384,10 @@ impl Battle {
     /// Whether a unit knows how to hide, and has something to hide behind.
     pub(crate) fn can_hide(&self, data: &GameData, unit: usize) -> bool {
         let unit = &self.units[unit];
-        let terrain = data.maps[&self.map].terrain(unit.hex);
         unit.aboard.is_none()
-            && data.units[&unit.kind].stealth.is_some()
-            && terrain.is_some_and(|terrain| data.terrains[terrain].cover > 0)
+            && data.units[&unit.kind]
+                .stealth
+                .is_some_and(|stealth| stealth.open.is_some() || self.cover(data, unit.hex) > 0)
     }
 
     /// The range of the nearest enemy with a clear view on a unit.
@@ -426,9 +424,11 @@ impl Battle {
             if self.units[unit].state == State::Lost || !self.can_hide(data, unit) {
                 continue;
             }
-            let quiet = data.units[&self.units[unit].kind]
-                .stealth
-                .map_or(100, |stealth| stealth.quiet);
+            let bare = self.cover(data, self.units[unit].hex) == 0;
+            let stealth = data.units[&self.units[unit].kind].stealth;
+            let quiet = stealth.map_or(100, |stealth| {
+                stealth.open.filter(|_| bare).unwrap_or(stealth.quiet)
+            });
             self.units[unit].spotted = self.watched(data, unit).is_some() && self.dice.succeeds(quiet);
         }
         self.uncover(data);
@@ -739,7 +739,11 @@ mod tests {
         let kind = data.units.get_mut("french_scout_squad").expect("scouts");
         (kind.strength, kind.fire, kind.range) = (2, 12, 10);
         (kind.precise, kind.worst, kind.shots) = (true, Some(3), vec![1, 3]);
-        kind.stealth = Some(Stealth { quiet: 0, firing: 0 });
+        kind.stealth = Some(Stealth {
+            quiet: 0,
+            firing: 0,
+            open: None,
+        });
         battle.units[4].left = 2;
         battle.units[4].spotted = false;
     }
@@ -790,6 +794,7 @@ mod tests {
         kind.stealth = Some(Stealth {
             quiet: 100,
             firing: 0,
+            open: None,
         });
         battle.search(&data);
         assert!(battle.units[4].spotted);
@@ -798,6 +803,7 @@ mod tests {
         kind.stealth = Some(Stealth {
             quiet: 0,
             firing: 100,
+            open: None,
         });
         battle.search(&data);
         assert!(!battle.units[4].spotted);

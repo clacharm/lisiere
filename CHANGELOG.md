@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Ouvrages : pendant le mouvement, des sapeurs qui n'ont ni bougé ni tiré posent des barbelés ou des mines, creusent un retranchement (abri 2), construisent un pont en trois tours de travail ou en réparent un en deux. Ils peuvent aussi faire sauter un pont (70 %) : qui est dessus tombe avec lui. Chaque ouvrage, chaque tour de travail et chaque explosion prend une charge (`charges` dans `data/units.toml`). Un pont qui est un objectif ne peut pas être détruit.
+- Commandos, dans les armées allemande, américaine, soviétique et italienne : ils se cachent sur tous les terrains, moins bien à découvert (`open`), et leurs charges détruisent ponts, obstacles, véhicules et canons voisins. L'explosion les trahit. Le corps franc français a les mêmes capacités.
+- Scénario « Le passage de la rivière », automne 1943, sur une carte de 30 × 20 : `cargo run -- crossing`. L'ordinateur construit, détruit et répare lui aussi.
 - Transport : camions et semi-chenillés embarquent jusqu'à deux unités à pied ou canons de leur case (touche E ou bouton), roulent, puis les débarquent. Un seul trajet par tour et par unité. Un véhicule détruit coûte des hommes à ses passagers. Un camion n'a ni arme ni blindage : une balle suffit.
 - Génie : un scénario peut poser des barbelés et des mines (`works`). Les barbelés ralentissent et arrêtent l'avance à pied ; les mines ennemies sont cachées et sautent quand on y entre. Les sapeurs, nouveaux dans les cinq armées, repèrent les mines voisines et dégagent mines et barbelés.
 - Scénario « La ligne barbelée », automne 1944, sur une carte de 32 × 20 : `cargo run -- line`. L'ordinateur se sert des camions et des sapeurs.

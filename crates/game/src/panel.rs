@@ -3,6 +3,8 @@
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, State};
+use lisiere_rules::building::Task;
+use lisiere_rules::data::Obstacle;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
@@ -332,6 +334,23 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
             ));
         }
     }
+    for task in Task::ALL {
+        let chosen = selection.task == Some(task);
+        if !chosen && play::workplaces(game, selection, task).is_empty() {
+            continue;
+        }
+        body.spawn((
+            pen.button(if chosen { texts::CANCEL } else { texts::task(task) }, chosen),
+            observe(
+                move |_: On<Activate>, game: Res<Game>, mut selection: ResMut<Selection>| {
+                    selection.plan(&game, task);
+                },
+            ),
+        ));
+        if chosen {
+            body.spawn(pen.bold(texts::PLACE_IT, 13.0, INK));
+        }
+    }
     if let Some(order) = play::regroup(game, selection) {
         let parts = matches!(order, Order::Split { .. });
         body.spawn((
@@ -350,13 +369,16 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
 }
 
 fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection, hex: Hex) {
-    if let (Some(name), Some(key)) = (position_name(hex), game.map().terrain(hex)) {
+    if let (Some(name), Some(key)) = (position_name(hex), game.battle.terrain(&game.data, hex)) {
         let terrain = &game.data.terrains[key];
         body.spawn(spread()).with_children(|line| {
             line.spawn(pen.bold(terrain.name.fr.clone(), 16.0, INK));
             line.spawn(pen.bold(name, 16.0, FADED));
         });
         body.spawn(pen.plain(texts::terrain(terrain), 13.0, INK));
+        if game.battle.sites.contains_key(&hex) {
+            body.spawn(pen.plain(texts::BUILDING, 13.0, INK));
+        }
     }
     for objective in &game.scenario.objectives {
         if parse_position(&objective.at) == Some(hex) {
@@ -367,7 +389,8 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
     }
     for work in game.battle.works_at(game.viewer, hex) {
         let friends = game.battle.teams[work.side] == game.battle.teams[game.viewer];
-        let color = if friends { INK } else { RED };
+        let harmless = friends || work.kind == Obstacle::Shelter;
+        let color = if harmless { INK } else { RED };
         body.spawn(pen.bold(texts::obstacle(work.kind, friends), 13.0, color));
     }
     if let Some((text, possible)) = possible(game, selection, hex) {
@@ -411,8 +434,8 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
     }
     let there: Vec<&BattleUnit> = game.battle.seen_at(game.viewer, hex).collect();
     let covered = game
-        .map()
-        .terrain(hex)
+        .battle
+        .terrain(&game.data, hex)
         .is_some_and(|key| game.data.terrains[key].cover > 0);
     let plain_sight =
         |unit: &&BattleUnit| unit.side == game.viewer && game.data.units[&unit.kind].stealth.is_none();
@@ -469,6 +492,14 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
     }
     if let Some(support) = selection.support {
         let refusal = game.battle.can_call(&game.data, support, hex).err()?;
+        return Some((texts::forbidden(refusal), false));
+    }
+    if let Some(task) = selection.task {
+        if let Some((_, chance)) = play::worker(game, selection, task, hex) {
+            return Some((texts::work_here(chance), true));
+        }
+        let unit = *selection.units.first()?;
+        let refusal = game.battle.can_work(&game.data, unit, task, hex).err()?;
         return Some((texts::forbidden(refusal), false));
     }
     if let Some((units, _)) = selection.targets.get(&hex) {

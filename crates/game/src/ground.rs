@@ -89,8 +89,14 @@ struct Painter {
 
 /// Paints a whole map.
 pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
+    paint_around(map, terrains, None)
+}
+
+/// Paints a map, or only a hexagon and its neighbours, exactly as the whole map would show them.
+pub fn paint_around(map: &Map, terrains: &BTreeMap<String, Terrain>, only: Option<Hex>) -> Picture {
+    let near = |hex: Hex| only.is_none_or(|only| only.distance(hex) <= 1);
     let mut place = Rect::EMPTY;
-    for (hex, _) in map.hexes() {
+    for (hex, _) in map.hexes().filter(|(hex, _)| near(*hex)) {
         place = place.union(Rect::from_center_half_size(
             centre(hex),
             Vec2::new(RADIUS, INNER_RADIUS),
@@ -102,7 +108,7 @@ pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
     let painter = Painter::new(map, terrains, place);
 
     let mut pixels = vec![0; width * height * 4];
-    let rows = height.div_ceil(THREADS * 4);
+    let rows = height.div_ceil(THREADS * 4).max(1);
     // Bands shared out in turn, so that every thread gets its part of the woods.
     let mut shares: Vec<Vec<(usize, &mut [u8])>> = (0..THREADS).map(|_| Vec::new()).collect();
     for (band, part) in pixels.chunks_mut(rows * width * 4).enumerate() {
@@ -115,7 +121,9 @@ pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
                     for (number, pixel) in part.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                         let at = Vec2::new((number % width) as f32, (first + number / width) as f32) + 0.5;
                         let point = Vec2::new(place.min.x + at.x / detail, place.max.y - at.y / detail);
-                        if let Some(color) = painter.color(point) {
+                        if near(hex_at(point))
+                            && let Some(color) = painter.color(point)
+                        {
                             let [red, green, blue] = (color * 255.0).to_array().map(|part| part as u8);
                             pixel.copy_from_slice(&[red, green, blue, 255]);
                         }
@@ -174,7 +182,8 @@ impl Painter {
             grass: color(None),
             colors: DRAWINGS.map(|drawing| color(Some(drawing))),
         };
-        painter.plant(place);
+        // Trees just outside still spread their leaves and their shadow inside.
+        painter.plant(place.inflate(20.0));
         painter
     }
 
@@ -585,6 +594,37 @@ mod tests {
     fn drawings_are_in_order() {
         for (rank, drawing) in DRAWINGS.into_iter().enumerate() {
             assert_eq!(drawing as usize, rank);
+        }
+    }
+
+    #[test]
+    fn a_changed_hexagon_blends_into_the_map() {
+        let data = data();
+        let map = &data.maps["crossing"];
+        for position in ["U9", "S4"] {
+            let hex = parse_position(position).expect(position);
+            let patch = paint_around(map, &data.terrains, Some(hex));
+            let whole = Painter::new(map, &data.terrains, Rect::new(-50.0, -1700.0, 1700.0, 50.0));
+            let detail = patch.width as f32 / patch.place.width();
+            let mut seen = 0;
+            for (number, pixel) in patch.pixels.as_chunks::<4>().0.iter().enumerate().step_by(7) {
+                let (column, row) = (number as u32 % patch.width, number as u32 / patch.width);
+                let at = (Vec2::new(column as f32, row as f32) + 0.5) / detail;
+                let point = Vec2::new(patch.place.min.x + at.x, patch.place.max.y - at.y);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                assert!(hex_at(point).distance(hex) <= 1);
+                let color = whole.color(point).expect("on the map") * 255.0;
+                let far = color
+                    .to_array()
+                    .into_iter()
+                    .zip(pixel)
+                    .map(|(one, other)| (one - f32::from(*other)).abs());
+                assert!(far.fold(0.0, f32::max) < 12.0, "{position} {point}");
+                seen += 1;
+            }
+            assert!(seen > 1000);
         }
     }
 

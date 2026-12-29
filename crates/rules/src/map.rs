@@ -2,8 +2,10 @@
 //!
 //! Columns are vertical and every second one (B, D, F…) sits half a hexagon lower.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
+use crate::building::Changes;
 use crate::data::{Terrain, Text};
 use crate::fire::clear_line;
 use crate::hex::Hex;
@@ -26,6 +28,14 @@ pub(crate) struct Ground {
 }
 
 impl Ground {
+    pub(crate) fn of(terrain: &Terrain) -> Self {
+        Self {
+            foot: Some(terrain.movement).filter(|points| *points > 0),
+            vehicles: terrain.vehicles(),
+            cover: terrain.cover,
+        }
+    }
+
     /// Movement points for units that go together, with or without vehicles.
     pub(crate) fn cost(self, vehicles: bool) -> Option<u8> {
         if vehicles { self.vehicles } else { self.foot }
@@ -113,6 +123,23 @@ impl Map {
         map
     }
 
+    /// The same map with other terrains in some hexagons, only to draw it.
+    pub(crate) fn altered(&self, changes: &Changes) -> Self {
+        let mut rows = self.rows.clone();
+        for (hex, key) in changes {
+            let place = to_grid(*hex).and_then(|(column, row)| rows.get_mut(row)?.get_mut(column));
+            if let Some(place) = place {
+                place.clone_from(key);
+            }
+        }
+        Self {
+            name: self.name.clone(),
+            rows,
+            sight: Vec::new(),
+            ground: Vec::new(),
+        }
+    }
+
     /// Columns and rows.
     #[must_use]
     pub fn size(&self) -> (usize, usize) {
@@ -135,8 +162,20 @@ impl Map {
 
     /// Hexagons to cross from everywhere to the nearest goal, on foot or not, by a possible way.
     /// `None` when nothing bars the way: then the range says the same.
-    pub(crate) fn marches(&self, goals: &[Hex], vehicle: bool) -> Option<Vec<u32>> {
-        if self.ground.iter().all(|ground| ground.cost(vehicle).is_some()) {
+    /// `changes` replaces the ground of some hexagons.
+    pub(crate) fn marches(
+        &self,
+        goals: &[Hex],
+        vehicle: bool,
+        changes: &[(Hex, Ground)],
+    ) -> Option<Vec<u32>> {
+        let mut grounds = Cow::Borrowed(&self.ground);
+        for (hex, ground) in changes {
+            if let Some(rank) = self.rank(*hex) {
+                grounds.to_mut()[rank] = *ground;
+            }
+        }
+        if grounds.iter().all(|ground| ground.cost(vehicle).is_some()) {
             return None;
         }
         let mut steps = vec![u32::MAX; self.ground.len()];
@@ -152,7 +191,7 @@ impl Map {
             for hex in hex.neighbours() {
                 if let Some(rank) = self.rank(hex)
                     && steps[rank] == u32::MAX
-                    && self.ground[rank].cost(vehicle).is_some()
+                    && grounds[rank].cost(vehicle).is_some()
                 {
                     steps[rank] = next;
                     waiting.push_back(hex);
@@ -188,14 +227,7 @@ impl Map {
     /// Works out the ground and every line of sight in advance: the computer asks for them all the
     /// time.
     pub(crate) fn survey(&mut self, terrains: &BTreeMap<String, Terrain>) {
-        self.ground = self
-            .hexes()
-            .map(|(_, key)| Ground {
-                foot: Some(terrains[key].movement).filter(|points| *points > 0),
-                vehicles: terrains[key].vehicles(),
-                cover: terrains[key].cover,
-            })
-            .collect();
+        self.ground = self.hexes().map(|(_, key)| Ground::of(&terrains[key])).collect();
         let hexes: Vec<Hex> = self.hexes().map(|(hex, _)| hex).collect();
         if hexes.len() > KNOWN {
             return;
