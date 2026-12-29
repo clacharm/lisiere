@@ -3,7 +3,7 @@
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Aircraft, Armour, Terrain, Unit};
+use lisiere_rules::data::{Aircraft, Armour, Obstacle, Terrain, Unit};
 use lisiere_rules::fire::Impact;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
@@ -52,6 +52,18 @@ pub const HELP: &[(&str, &str)] = &[
     (
         "Blindés",
         "Flèche jaune : l'avant, mieux protégé. Pivoter : R ou les boutons. Il faut une arme qui perce, ou le corps à corps.",
+    ),
+    (
+        "Transport",
+        "Pendant le mouvement, sur la même case : E ou le bouton. Le véhicule roule, puis débarque. S'il est détruit, ses passagers souffrent.",
+    ),
+    (
+        "Sapeurs",
+        "À côté de barbelés ou de mines, sans avoir bougé : bouton Dégager. Ils repèrent les mines voisines.",
+    ),
+    (
+        "Barbelés, mines",
+        "Les barbelés ralentissent et arrêtent l'avance à pied. Les mines ennemies sont cachées et sautent quand on entre.",
     ),
     (
         "Renforts",
@@ -336,6 +348,66 @@ pub fn pierce(pierce: u8) -> String {
     format!("Perce un blindage de {pierce} une fois sur deux")
 }
 
+pub const BOARD: &str = "Embarquer (E)";
+pub const ALIGHT: &str = "Débarquer (E)";
+pub const ABOARD: &str = "à bord";
+
+/// A passenger, under its vehicle.
+pub fn aboard(game: &Game, unit: usize) -> String {
+    let (left, full) = men(game, unit);
+    let kind = &game.data.units[&game.battle.units[unit].kind];
+    format!("  à bord : {}, {left}/{full}", kind.name.fr)
+}
+
+/// What the button of the engineers does.
+pub fn clear(kinds: impl IntoIterator<Item = Obstacle>, at: Hex, chance: u8) -> String {
+    let what = if kinds.into_iter().any(|kind| kind == Obstacle::Mines) {
+        "les mines"
+    } else {
+        "les barbelés"
+    };
+    let place = position_name(at).unwrap_or_default();
+    format!("Dégager {what} en {place} ({chance} %)")
+}
+
+pub const fn obstacle(kind: Obstacle, friends: bool) -> &'static str {
+    match (kind, friends) {
+        (Obstacle::Wire, _) => "Barbelés : 3 points de plus à pied, 1 en véhicule",
+        (Obstacle::Mines, true) => "Vos mines : vous connaissez le passage",
+        (Obstacle::Mines, false) => "Mines ennemies : danger en entrant",
+    }
+}
+
+/// Engineers have tried to clear a hexagon.
+pub fn cleared(kind: Obstacle, at: Hex, success: bool, own: bool) -> News {
+    let place = position_name(at).unwrap_or_default();
+    let what = match kind {
+        Obstacle::Wire => "Barbelés",
+        Obstacle::Mines => "Mines",
+    };
+    let (effect, tone) = match (success, own) {
+        (true, true) => ("Passage dégagé", Tone::Good),
+        (true, false) => ("Dégagés par l'ennemi", Tone::Bad),
+        (false, true) => ("Pas encore dégagés : réessayez au prochain tour", Tone::Bad),
+        (false, false) => ("L'ennemi essaie de les dégager", Tone::Neutral),
+    };
+    News {
+        what: format!("{what} en {place}"),
+        effect: effect.into(),
+        tone,
+    }
+}
+
+/// What mines did to a unit.
+pub fn mined(unit: &Unit, impact: Impact, at: Hex, own: bool) -> News {
+    let place = position_name(at).unwrap_or_default();
+    News {
+        what: format!("Mines en {place}"),
+        // The shooter does not matter: only what happened.
+        ..self::impact(unit, impact, !own, None)
+    }
+}
+
 pub const JOIN: &str = "Joindre en un groupe";
 pub const SPLIT: &str = "Séparer le groupe";
 pub const GROUPED: &str = "Groupe : un seul pion, une seule cible.";
@@ -373,7 +445,15 @@ pub fn group_means(game: &Game, unit: usize, points: u8) -> String {
 }
 
 /// What the band under a pile says: the teams that have joined, and those the enemy has not found.
-pub fn label(hidden: usize, all: usize, joined: usize) -> Option<String> {
+pub fn label(hidden: usize, all: usize, joined: usize, aboard: usize) -> Option<String> {
+    if aboard > 0 {
+        let more = if hidden > 0 {
+            format!(", {HIDDEN}")
+        } else {
+            String::new()
+        };
+        return Some(format!("{aboard} à bord{more}"));
+    }
     let group = (joined > 0).then(|| "groupe".to_owned());
     let hidden = match hidden {
         0 => None,

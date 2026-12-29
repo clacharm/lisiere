@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::air::{Raid, Support};
 use crate::assault::Fight;
-use crate::data::{Counted, GameData, Scenario};
+use crate::data::{Counted, GameData, Obstacle, Scenario};
+use crate::engineers::Work;
 use crate::fire::{Dice, Impact};
 use crate::hex::Hex;
 use crate::map::parse_position;
@@ -61,6 +62,8 @@ pub struct BattleUnit {
     pub facing: u8,
     /// Number of the group it has joined.
     pub group: Option<usize>,
+    /// The vehicle that carries it.
+    pub aboard: Option<usize>,
 }
 
 /// A unit that is not on the map yet.
@@ -118,6 +121,25 @@ pub enum Order {
         /// One of the group.
         unit: usize,
     },
+    /// Units get on a vehicle of their hexagon.
+    Board {
+        /// The units on foot.
+        units: Vec<usize>,
+        /// The vehicle.
+        carrier: usize,
+    },
+    /// Everyone gets off a vehicle.
+    Alight {
+        /// The vehicle.
+        carrier: usize,
+    },
+    /// Engineers try to clear wire or mines, in their hexagon or next door.
+    Clear {
+        /// The engineers.
+        unit: usize,
+        /// The hexagon to clear.
+        at: Hex,
+    },
     /// Leaves the current phase. In the rally phase, those who have not tried to recover do.
     EndPhase,
 }
@@ -127,12 +149,32 @@ pub enum Order {
 pub enum Event {
     /// Units went along a path, from their old hexagon to the new one.
     Moved {
-        /// The units that moved.
+        /// The units that moved, then those that they carried.
         units: Vec<usize>,
         /// Every hexagon crossed, both ends included.
         path: Vec<Hex>,
         /// Whether a hidden enemy has stopped them on the way.
         ambushed: bool,
+        /// What mines did to them, in the last hexagon.
+        mined: Vec<Impact>,
+    },
+    /// Units have got on a vehicle, or off.
+    Loaded {
+        /// The vehicle.
+        carrier: usize,
+        /// The units.
+        units: Vec<usize>,
+    },
+    /// Engineers have tried to clear a hexagon.
+    Cleared {
+        /// The engineers.
+        unit: usize,
+        /// Where.
+        at: Hex,
+        /// What was there.
+        kind: Obstacle,
+        /// Whether it is gone.
+        success: bool,
     },
     /// A vehicle has turned.
     Turned {
@@ -265,6 +307,39 @@ pub enum Refusal {
     /// Men look all around.
     #[error("seuls les véhicules pivotent")]
     NotVehicle,
+    /// Passengers do nothing until they get off.
+    #[error("cette unité est à bord d'un véhicule : débarquez-la d'abord")]
+    Aboard,
+    /// Units get on and off in the movement phase.
+    #[error("on n'embarque et ne débarque que pendant le mouvement")]
+    NotLoading,
+    /// Most vehicles carry nobody.
+    #[error("ce véhicule ne transporte personne")]
+    NotCarrier,
+    /// Vehicles do not carry vehicles.
+    #[error("seules les unités à pied et les canons embarquent")]
+    NotPassengers,
+    /// The vehicle is full.
+    #[error("plus de place dans ce véhicule")]
+    NoRoom,
+    /// Nobody to put down.
+    #[error("personne à bord")]
+    Empty,
+    /// No movement point left.
+    #[error("cette unité a déjà bougé")]
+    Tired,
+    /// Obstacles are cleared in the movement phase.
+    #[error("on dégage un obstacle pendant le mouvement")]
+    NotClearing,
+    /// Only engineers clear obstacles.
+    #[error("il faut des sapeurs")]
+    NotEngineer,
+    /// No obstacle there, as far as the side knows.
+    #[error("rien à dégager ici")]
+    NothingToClear,
+    /// Men do not rush through wire.
+    #[error("les barbelés arrêtent l'avance à pied")]
+    Wired,
     /// Units that act together start from the same hexagon.
     #[error("ces unités ne sont pas dans le même hexagone")]
     Apart,
@@ -359,6 +434,8 @@ pub struct Battle {
     pub arrivals: Vec<Arrival>,
     /// The aircraft of every side.
     pub air: Vec<Support>,
+    /// Wire and mines.
+    pub works: Vec<Work>,
     /// Turn, side and phase.
     pub clock: Clock,
     /// The team that must take the objectives.
@@ -395,6 +472,7 @@ impl Battle {
                         spotted: true,
                         facing: 0,
                         group: None,
+                        aboard: None,
                     })
                 });
                 if placement.turn > 1 {
@@ -425,6 +503,22 @@ impl Battle {
                         gone: false,
                     };
                     std::iter::repeat_n(support, usize::from(air.count))
+                })
+                .collect(),
+            works: scenario
+                .sides
+                .iter()
+                .enumerate()
+                .flat_map(|(side, camp)| camp.works.iter().map(move |laid| (side, laid)))
+                .flat_map(|(side, laid)| {
+                    let hexes = laid.at.iter().filter_map(|position| parse_position(position));
+                    hexes.map(move |hex| Work {
+                        kind: laid.kind,
+                        side,
+                        hex,
+                        // Mines are buried.
+                        spotted: laid.kind == Obstacle::Wire,
+                    })
                 })
                 .collect(),
             clock: Clock::start(),
@@ -574,6 +668,9 @@ impl Battle {
             if unit.side != self.clock.acting {
                 return Err(Refusal::NotYours);
             }
+            if unit.aboard.is_some() {
+                return Err(Refusal::Aboard);
+            }
             if unit.hex != first.hex {
                 return Err(Refusal::Apart);
             }
@@ -632,6 +729,7 @@ impl Battle {
         let on_foot = units
             .iter()
             .any(|unit| !data.units[&self.units[*unit].kind].is_vehicle());
+        let load = self.with_passengers(units).len();
         let mut reach = Reach::starting(from);
         let mut waiting = BinaryHeap::from([Reverse((0, from))]);
         while let Some(Reverse((spent, hex))) = waiting.pop() {
@@ -651,6 +749,7 @@ impl Battle {
                 } else {
                     points
                 };
+                let points = points.saturating_add(self.delay(next, on_foot));
                 let (count, enemy) = present.get(&next).copied().unwrap_or_default();
                 let Some(cost) = spent.checked_add(points) else {
                     continue;
@@ -658,7 +757,7 @@ impl Battle {
                 if enemy || cost > budget || reach.steps.get(&next).is_some_and(|(known, _)| *known <= cost) {
                     continue;
                 }
-                reach.add(next, cost, hex, count + units.len() <= STACK_LIMIT);
+                reach.add(next, cost, hex, count + load <= STACK_LIMIT);
                 waiting.push(Reverse((cost, next)));
             }
         }
@@ -666,6 +765,11 @@ impl Battle {
             reach.stops.retain(|hex| self.shelters(data, *hex));
         }
         Ok(reach)
+    }
+
+    /// Whether so many more units can stop in a hexagon.
+    pub(crate) fn has_room(&self, units: usize, hex: Hex) -> bool {
+        self.alive_at(hex).count() + units <= STACK_LIMIT
     }
 
     /// Follows a path until its end, or until a hidden enemy stops the units: it is spotted, and
@@ -688,12 +792,7 @@ impl Battle {
         }
         path.truncate(met.max(1));
         while path.len() > 1 {
-            let last = path[path.len() - 1];
-            let there = self
-                .units
-                .iter()
-                .filter(|unit| unit.hex == last && unit.state != State::Lost);
-            if there.count() + units.len() <= STACK_LIMIT {
+            if self.has_room(units.len(), path[path.len() - 1]) {
                 break;
             }
             path.pop();
@@ -717,12 +816,14 @@ impl Battle {
             .any(|unit| self.teams[unit.side] != self.teams[own.side])
         {
             Refusal::Enemy
-        } else if hex != own.hex && there.len() + units.len() > STACK_LIMIT {
+        } else if hex != own.hex && there.len() + self.with_passengers(units).len() > STACK_LIMIT {
             Refusal::Full
         } else if !self.fits(data, units, hex) {
             Refusal::Impassable
         } else if self.clock.phase == Phase::Rout {
             Refusal::Unsafe
+        } else if self.clock.phase == Phase::Advance && self.wired(hex) && own.hex.distance(hex) == 1 {
+            Refusal::Wired
         } else {
             Refusal::TooFar
         }
@@ -737,14 +838,19 @@ impl Battle {
             Order::Move { units, to } => {
                 let reach = self.reach(data, units)?;
                 reach.cost(*to).ok_or_else(|| self.obstacle(data, units, *to))?;
-                let (path, ambushed) = self.advance(units, reach.path(*to));
+                let all = self.with_passengers(units);
+                let (mut path, ambushed) = self.advance(&all, reach.path(*to));
+                let trap = self.trap(&all, &path);
+                if let Some(rank) = trap {
+                    path.truncate(rank + 1);
+                }
                 let end = path.last().copied().unwrap_or(*to);
                 let last = path
                     .len()
                     .checked_sub(2)
                     .map(|before| path[before].direction(end));
-                for unit in units {
-                    let cost = if ambushed {
+                for unit in &all {
+                    let cost = if ambushed || trap.is_some() {
                         self.movement_left(data, *unit)
                     } else {
                         reach.steps[&end].0
@@ -755,12 +861,14 @@ impl Battle {
                     unit.spent += cost;
                     unit.moved = true;
                 }
+                let mined = trap.map_or_else(Vec::new, |_| self.blow(data, units, end));
                 self.uncover(data);
                 self.occupy();
                 Event::Moved {
-                    units: units.clone(),
+                    units: all,
                     path,
                     ambushed,
+                    mined,
                 }
             }
             Order::Turn { unit, facing } => {
@@ -813,6 +921,34 @@ impl Battle {
                     self.units[*unit].group = None;
                 }
                 Event::Regrouped { units }
+            }
+            Order::Board { units, carrier } => {
+                self.can_board(data, units, *carrier)?;
+                self.ride(data, units, Some(*carrier));
+                Event::Loaded {
+                    carrier: *carrier,
+                    units: units.clone(),
+                }
+            }
+            Order::Alight { carrier } => {
+                self.can_alight(*carrier)?;
+                let units: Vec<usize> = self.passengers(*carrier).collect();
+                self.ride(data, &units, None);
+                self.uncover(data);
+                Event::Loaded {
+                    carrier: *carrier,
+                    units,
+                }
+            }
+            Order::Clear { unit, at } => {
+                let chance = self.can_clear(data, *unit, *at)?;
+                let (kind, success) = self.clear(data, *unit, *at, chance);
+                Event::Cleared {
+                    unit: *unit,
+                    at: *at,
+                    kind,
+                    success,
+                }
             }
             Order::EndPhase if self.is_over() => return Err(Refusal::Over),
             Order::EndPhase => {
@@ -944,7 +1080,7 @@ impl Battle {
     }
 
     /// Checks that no group is torn apart.
-    fn whole(&self, units: &[usize]) -> Result<(), Refusal> {
+    pub(crate) fn whole(&self, units: &[usize]) -> Result<(), Refusal> {
         let whole = |unit: &usize| self.group(*unit).iter().all(|other| units.contains(other));
         units.iter().all(whole).then_some(()).ok_or(Refusal::Joined)
     }

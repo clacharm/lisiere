@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Transport : camions et semi-chenillés embarquent jusqu'à deux unités à pied ou canons de leur case (touche E ou bouton), roulent, puis les débarquent. Un seul trajet par tour et par unité. Un véhicule détruit coûte des hommes à ses passagers. Un camion n'a ni arme ni blindage : une balle suffit.
+- Génie : un scénario peut poser des barbelés et des mines (`works`). Les barbelés ralentissent et arrêtent l'avance à pied ; les mines ennemies sont cachées et sautent quand on y entre. Les sapeurs, nouveaux dans les cinq armées, repèrent les mines voisines et dégagent mines et barbelés.
+- Scénario « La ligne barbelée », automne 1944, sur une carte de 32 × 20 : `cargo run -- line`. L'ordinateur se sert des camions et des sapeurs.
+- Les parties sauvegardées avec une version précédente ne peuvent pas être reprises : les règles ont changé.
 - Appui aérien : pendant son tir, un camp demande un avion sur une case que ses hommes voient (touche V ou bouton). Il frappe après le mouvement, avant l'assaut, peut dévier d'une case et n'épargne personne. Le scénario fixe les avions disponibles et leur tour (`air`), et `data/aircraft.toml` décrit les avions. L'ordinateur s'en sert aussi.
 - Armée soviétique (T-34, KV-1, T-70, fusil antichar, canon de 76) et armée italienne (bersagliers, M14/41, chenillette L3, canon automoteur de 75).
 - Trois scénarios avec renforts et avions : « Deux villages dans la steppe » (front russe, 1943), « Le faubourg » (combat de rues, 1942) et « Le puits du désert » (1942).

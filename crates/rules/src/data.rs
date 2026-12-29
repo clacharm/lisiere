@@ -2,7 +2,7 @@
 //!
 //! Every problem found is reported, with its file, so that an author can fix them all at once.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::{fmt, fs, io};
 
@@ -181,6 +181,12 @@ pub enum Figures {
     Tank,
     /// An armoured car, on wheels.
     ArmouredCar,
+    /// A truck with its cover.
+    Truck,
+    /// Wheels in front, tracks behind, and an open body.
+    HalfTrack,
+    /// A man kneeling with a mine detector, and another one running.
+    Engineers,
 }
 
 /// What the strength of a unit counts.
@@ -279,6 +285,12 @@ pub struct Unit {
     /// The armour that its fire goes through half of the time. 0: it does nothing to vehicles.
     #[serde(default)]
     pub pierce: u8,
+    /// For vehicles: how many units on foot, or guns, it can carry.
+    #[serde(default)]
+    pub carries: u8,
+    /// Whether it finds mines and clears obstacles.
+    #[serde(default)]
+    pub engineer: bool,
     /// Whether it helps the units around to rally.
     #[serde(default)]
     pub leader: bool,
@@ -350,6 +362,26 @@ const fn one() -> u8 {
     1
 }
 
+/// What slows the enemy down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Obstacle {
+    /// Barbed wire, seen by everyone.
+    Wire,
+    /// Mines, that the enemy has to find.
+    Mines,
+}
+
+/// Obstacles laid before the battle.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Laid {
+    /// What they are.
+    pub kind: Obstacle,
+    /// Their positions, such as `C4`.
+    pub at: Vec<String>,
+}
+
 /// A side of a scenario.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -367,6 +399,9 @@ pub struct ScenarioSide {
     /// Aircraft it can call.
     #[serde(default)]
     pub air: Vec<AirSupport>,
+    /// Obstacles it has laid.
+    #[serde(default)]
+    pub works: Vec<Laid>,
 }
 
 /// A hexagon to hold.
@@ -466,6 +501,10 @@ impl Unit {
 
 /// The chance to go through some armour, in percent.
 pub(crate) fn pierced(pierce: u8, armour: u8) -> u32 {
+    if armour == 0 {
+        // Sheet metal: any bullet will do.
+        return 100;
+    }
     if pierce == 0 {
         return 0;
     }
@@ -654,6 +693,22 @@ impl GameData {
                     ));
                 }
             }
+            let mut laid = HashSet::new();
+            for works in &side.works {
+                for position in &works.at {
+                    match position_on(map, position) {
+                        Err(message) => messages.push(format!("{name}, obstacle : {message}")),
+                        Ok(hex) => {
+                            if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) {
+                                messages.push(format!("{name} : obstacle dans l'eau en {position}"));
+                            }
+                            if !laid.insert((hex, works.kind == Obstacle::Mines)) {
+                                messages.push(format!("{name} : obstacle posé deux fois en {position}"));
+                            }
+                        }
+                    }
+                }
+            }
             for placement in &side.units {
                 if !(1..=scenario.turns.max(1)).contains(&placement.turn) {
                     messages.push(format!(
@@ -761,6 +816,15 @@ fn check_units(
             problems.add(
                 "units.toml",
                 format!("{key} : nearest dépasse range, elle ne tirerait jamais"),
+            );
+        }
+        if unit.carries > 0 && (!unit.is_vehicle() || usize::from(unit.carries) >= STACK_LIMIT) {
+            problems.add(
+                "units.toml",
+                format!(
+                    "{key} : carries est réservé aux véhicules, et vaut {} au plus",
+                    STACK_LIMIT - 1
+                ),
             );
         }
         if !(1..=10).contains(&unit.morale) {

@@ -1,0 +1,62 @@
+# Combat imaginaire de l'automne 1944 : transport et génie.
+name.fr = "La ligne barbelée"
+briefing.fr = "Automne 1944. Des Américains en camions et en semi-chenillés doivent prendre un carrefour, puis le hameau derrière lui. Des barbelés et des mines barrent la route : les sapeurs ouvrent le passage, ou l'on passe par les côtés, plus loin. Les camions vont vite, mais une rafale suffit à les arrêter."
+map = "line"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Colonne américaine"
+nation = "usa"
+team = 1
+control = "human"
+units = [
+  { unit = "us_leader", at = ["C8", "C11"] },
+  { unit = "us_engineers", at = ["D7", "D9", "C11"] },
+  { unit = "us_halftrack", at = ["C8", "C10"] },
+  { unit = "us_assault", at = ["C8", "C10", "C10", "B9"] },
+  { unit = "us_support", at = ["B9", "B11", "B11"] },
+  { unit = "us_truck", at = ["B9", "B11"] },
+  { unit = "us_flankers", at = ["C5", "C13"] },
+  { unit = "us_machine_gun", at = ["D9", "C5"] },
+  { unit = "us_mortar", at = ["B10"] },
+  { unit = "us_bazooka", at = ["D9"] },
+  { unit = "us_sherman", at = ["B8"] },
+  # La seconde vague, par la route.
+  { unit = "us_truck", at = ["A9"], turn = 3 },
+  { unit = "us_assault", at = ["A9", "A9"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Garnison du hameau"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["N7"] },
+  { unit = "german_late_assault", at = ["M7", "M9"] },
+  { unit = "german_late_support", at = ["L8", "O7"] },
+  { unit = "german_late_machine_gun", at = ["L8", "M9"] },
+  { unit = "german_flankers", at = ["J10"] },
+  { unit = "german_panzerschreck", at = ["M7", "Z5"] },
+  { unit = "german_late_antitank_gun", at = ["S6"] },
+  { unit = "german_mortar", at = ["AB5"] },
+  { unit = "german_sniper", at = ["O9"] },
+  { unit = "german_late_support", at = ["AA6"] },
+  { unit = "german_late_machine_gun", at = ["Z5"] },
+  # La réserve arrive en semi-chenillé, par la route de l'est.
+  { unit = "german_halftrack", at = ["AD6"], turn = 4 },
+  { unit = "german_late_assault", at = ["AD6", "AD6"], turn = 4 },
+]
+works = [
+  { kind = "wire", at = ["I5", "I6", "I8", "I9", "I10", "I11", "J11"] },
+  { kind = "mines", at = ["I7", "J6", "J8", "K9", "T6", "S8"] },
+]
+
+[[objectives]]
+name.fr = "Le carrefour"
+at = "N8"
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "AA5"
