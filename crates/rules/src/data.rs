@@ -115,6 +115,43 @@ pub struct Terrain {
     pub blocks_sight: bool,
 }
 
+/// Which soldiers are drawn on a counter.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Figures {
+    /// Three riflemen.
+    #[default]
+    Squad,
+    /// One running, one watching.
+    Scouts,
+    /// A machine gun and its crew.
+    Gunners,
+}
+
+/// How a weapon spreads its fire: what its firepower is divided by, against one, two or three units.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(try_from = "[f64; STACK_LIMIT]")]
+pub struct Spread([u32; STACK_LIMIT]);
+
+impl Spread {
+    /// The divisor against `targets` units, in hundredths. Never less than 100.
+    #[must_use]
+    pub fn hundredths(self, targets: usize) -> u32 {
+        self.0[targets.clamp(1, STACK_LIMIT) - 1]
+    }
+}
+
+impl TryFrom<[f64; STACK_LIMIT]> for Spread {
+    type Error = String;
+
+    fn try_from(divisors: [f64; STACK_LIMIT]) -> Result<Self, String> {
+        match divisors.iter().find(|divisor| !(1.0..=100.0).contains(*divisor)) {
+            Some(wrong) => Err(format!("diviseur {wrong} : attendu de 1 à 100")),
+            None => Ok(Self(divisors.map(|divisor| (divisor * 100.0).round() as u32))),
+        }
+    }
+}
+
 /// A type of unit.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -123,6 +160,8 @@ pub struct Unit {
     pub name: Text,
     /// Key of its nation.
     pub nation: String,
+    /// Key of its weapon, in `fire.toml`.
+    pub weapon: String,
     /// Firepower.
     pub fire: u8,
     /// Range, in hexagons.
@@ -134,6 +173,9 @@ pub struct Unit {
     /// Whether it is trained to find the enemy.
     #[serde(default)]
     pub reconnaissance: bool,
+    /// The soldiers on its counter.
+    #[serde(default)]
+    pub figures: Figures,
 }
 
 /// Who gives the orders.
@@ -215,6 +257,8 @@ pub struct GameData {
     pub nations: BTreeMap<String, Nation>,
     /// Terrains.
     pub terrains: BTreeMap<String, Terrain>,
+    /// How each weapon spreads its fire.
+    pub fire: BTreeMap<String, Spread>,
     /// Unit types.
     pub units: BTreeMap<String, Unit>,
     /// Maps.
@@ -231,7 +275,7 @@ impl GameData {
     pub fn load(folder: &Path) -> Result<Self, Vec<Problem>> {
         let mut problems = Problems::default();
         let mut files = BTreeMap::new();
-        let mut names: Vec<String> = ["nations.toml", "terrains.toml", "units.toml"]
+        let mut names: Vec<String> = ["nations.toml", "terrains.toml", "fire.toml", "units.toml"]
             .map(String::from)
             .into();
         for subfolder in ["maps", "scenarios"] {
@@ -263,6 +307,7 @@ impl GameData {
         let mut problems = Problems::default();
         let nations = problems.table(files, "nations.toml");
         let terrains = problems.table(files, "terrains.toml");
+        let fire = problems.table(files, "fire.toml");
         let units = problems.table(files, "units.toml");
         let map_files: BTreeMap<String, MapFile> = problems.folder(files, "maps/");
         let scenarios = problems.folder(files, "scenarios/");
@@ -278,7 +323,7 @@ impl GameData {
         } else {
             BTreeMap::new()
         };
-        check_units(&units, &nations, &mut problems);
+        check_units(&units, &nations, &fire, &mut problems);
         let mut maps = BTreeMap::new();
         for (key, file) in map_files {
             match Map::parse(file.name, &file.grid, &symbols) {
@@ -300,6 +345,7 @@ impl GameData {
         let data = Self {
             nations,
             terrains,
+            fire,
             units,
             maps,
             scenarios,
@@ -418,13 +464,21 @@ fn check_terrains(terrains: &BTreeMap<String, Terrain>, problems: &mut Problems)
     symbols
 }
 
-fn check_units(units: &BTreeMap<String, Unit>, nations: &BTreeMap<String, Nation>, problems: &mut Problems) {
+fn check_units(
+    units: &BTreeMap<String, Unit>,
+    nations: &BTreeMap<String, Nation>,
+    fire: &BTreeMap<String, Spread>,
+    problems: &mut Problems,
+) {
     for (key, unit) in units {
         if !nations.contains_key(&unit.nation) {
             problems.add(
                 "units.toml",
                 format!("{key} : nation « {} » inconnue", unit.nation),
             );
+        }
+        if !fire.contains_key(&unit.weapon) {
+            problems.add("units.toml", format!("{key} : arme « {} » inconnue", unit.weapon));
         }
         if !(1..=10).contains(&unit.morale) {
             problems.add(
@@ -498,7 +552,8 @@ impl Problems {
 mod tests {
     use super::*;
 
-    const FILES: [&str; 5] = [
+    const FILES: [&str; 6] = [
+        "fire.toml",
         "nations.toml",
         "terrains.toml",
         "units.toml",
@@ -570,6 +625,8 @@ mod tests {
                 "\"francia\"",
                 "nation « francia » inconnue",
             ),
+            ("units.toml", "\"rifles\"", "\"bow\"", "arme « bow » inconnue"),
+            ("fire.toml", "3.0", "0.5", "diviseur 0.5 : attendu de 1 à 100"),
             ("units.toml", "morale = 6", "morale = 11", "morale vaut 11"),
             (
                 "maps/farm.toml",
@@ -667,12 +724,12 @@ mod tests {
 
     #[test]
     fn missing_files_are_all_reported() {
-        assert_eq!(GameData::parse(&BTreeMap::new()).expect_err("no file").len(), 3);
+        assert_eq!(GameData::parse(&BTreeMap::new()).expect_err("no file").len(), 4);
         assert_eq!(
             GameData::load(Path::new("/nowhere"))
                 .expect_err("no folder")
                 .len(),
-            5
+            6
         );
     }
 }

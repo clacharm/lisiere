@@ -7,12 +7,24 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
 use crate::data::{GameData, Scenario};
+use crate::fire::{Dice, Impact};
 use crate::hex::Hex;
 use crate::map::parse_position;
 use crate::turn::{Clock, Phase};
 
 /// How many units can share a hexagon.
 pub const STACK_LIMIT: usize = 3;
+
+/// How a unit holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum State {
+    /// Ready to fight.
+    Good,
+    /// Hit once: it neither moves nor fires until it rallies.
+    Broken,
+    /// Out of the battle. It keeps its number but is no longer on the map.
+    Lost,
+}
 
 /// A unit on the map.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +37,12 @@ pub struct BattleUnit {
     pub hex: Hex,
     /// Movement points spent in the current phase.
     pub spent: u8,
+    /// How it holds.
+    pub state: State,
+    /// Whether it has moved in this player turn.
+    pub moved: bool,
+    /// Whether it has fired in this player turn.
+    pub fired: bool,
 }
 
 /// What a side can ask for. Units are numbered as in [`Battle::units`].
@@ -36,6 +54,13 @@ pub enum Order {
         units: Vec<usize>,
         /// Where they stop.
         to: Hex,
+    },
+    /// Units of the same hexagon fire together at the enemies of another one.
+    Fire {
+        /// The units that fire.
+        units: Vec<usize>,
+        /// The hexagon aimed at.
+        at: Hex,
     },
     /// Leaves the current phase.
     EndPhase,
@@ -51,8 +76,22 @@ pub enum Event {
         /// Every hexagon crossed, both ends included.
         path: Vec<Hex>,
     },
+    /// Units fired.
+    Fired {
+        /// The units that fired.
+        units: Vec<usize>,
+        /// The hexagon aimed at.
+        at: Hex,
+        /// What happened to each target.
+        impacts: Vec<Impact>,
+    },
     /// Another phase begins.
-    PhaseBegan(Clock),
+    PhaseBegan {
+        /// The turn, the side and the phase.
+        clock: Clock,
+        /// The units that have just rallied.
+        rallied: Vec<usize>,
+    },
     /// The last turn has been played.
     Over,
 }
@@ -72,7 +111,25 @@ pub enum Refusal {
     /// The unit belongs to a side that is not playing now.
     #[error("ce n'est pas à cette unité de jouer")]
     NotYours,
-    /// Units that move together start from the same hexagon.
+    /// The unit must rally first.
+    #[error("cette unité est démoralisée")]
+    Broken,
+    /// A unit fires once per player turn, and does not move afterwards.
+    #[error("cette unité a déjà tiré")]
+    HasFired,
+    /// Units only fire in the three fire phases.
+    #[error("on ne tire que pendant les phases de tir")]
+    NotFiring,
+    /// Nobody to fire at.
+    #[error("aucun ennemi dans cet hexagone")]
+    NoTarget,
+    /// The target is beyond the range of the weapon.
+    #[error("hors de portée")]
+    OutOfRange,
+    /// Something stops the view.
+    #[error("la vue est cachée")]
+    Hidden,
+    /// Units that act together start from the same hexagon.
     #[error("ces unités ne sont pas dans le même hexagone")]
     Apart,
     /// Not enough movement points, or no way there.
@@ -150,12 +207,16 @@ pub struct Battle {
     pub clock: Clock,
     /// Every order obeyed since the beginning.
     pub orders: Vec<Order>,
+    /// The dice.
+    pub dice: Dice,
 }
 
 impl Battle {
     /// Sets up a scenario. Its positions are right once [`GameData`] is loaded.
+    ///
+    /// All the dice of the battle depend on `seed`.
     #[must_use]
-    pub fn new(scenario: &Scenario) -> Self {
+    pub fn new(scenario: &Scenario, seed: u64) -> Self {
         let mut units = Vec::new();
         for (side, camp) in scenario.sides.iter().enumerate() {
             for placement in &camp.units {
@@ -165,6 +226,9 @@ impl Battle {
                         side,
                         hex: parse_position(position)?,
                         spent: 0,
+                        state: State::Good,
+                        moved: false,
+                        fired: false,
                     })
                 }));
             }
@@ -176,6 +240,7 @@ impl Battle {
             units,
             clock: Clock::start(),
             orders: Vec::new(),
+            dice: Dice::new(seed),
         }
     }
 
@@ -197,7 +262,7 @@ impl Battle {
     pub fn seen_at(&self, side: usize, hex: Hex) -> impl Iterator<Item = &BattleUnit> {
         self.units
             .iter()
-            .filter(move |unit| unit.hex == hex && self.sees(side, unit))
+            .filter(move |unit| unit.hex == hex && unit.state != State::Lost && self.sees(side, unit))
     }
 
     /// Movement points a unit still has in this phase.
@@ -207,6 +272,33 @@ impl Battle {
             .get(unit)
             .and_then(|unit| Some(data.units.get(&unit.kind)?.movement.saturating_sub(unit.spent)))
             .unwrap_or(0)
+    }
+
+    /// Checks that units can obey an order together, and gives their hexagon.
+    pub(crate) fn check(&self, units: &[usize]) -> Result<Hex, Refusal> {
+        if self.is_over() {
+            return Err(Refusal::Over);
+        }
+        let first = units
+            .first()
+            .and_then(|unit| self.units.get(*unit))
+            .ok_or(Refusal::BadUnits)?;
+        for (rank, number) in units.iter().enumerate() {
+            let unit = self.units.get(*number).ok_or(Refusal::BadUnits)?;
+            if unit.state == State::Lost || units[..rank].contains(number) {
+                return Err(Refusal::BadUnits);
+            }
+            if unit.side != self.clock.acting {
+                return Err(Refusal::NotYours);
+            }
+            if unit.hex != first.hex {
+                return Err(Refusal::Apart);
+            }
+            if unit.state == State::Broken {
+                return Err(Refusal::Broken);
+            }
+        }
+        Ok(first.hex)
     }
 
     /// Where units of the same hexagon can go together: as far as the slowest of them.
@@ -222,21 +314,9 @@ impl Battle {
         if self.clock.phase != Phase::Movement {
             return Err(Refusal::WrongPhase);
         }
-        let first = units
-            .first()
-            .and_then(|unit| self.units.get(*unit))
-            .ok_or(Refusal::BadUnits)?;
-        for (rank, number) in units.iter().enumerate() {
-            let unit = self.units.get(*number).ok_or(Refusal::BadUnits)?;
-            if units[..rank].contains(number) {
-                return Err(Refusal::BadUnits);
-            }
-            if unit.side != self.clock.acting {
-                return Err(Refusal::NotYours);
-            }
-            if unit.hex != first.hex {
-                return Err(Refusal::Apart);
-            }
+        let from = self.check(units)?;
+        if units.iter().any(|unit| self.units[*unit].fired) {
+            return Err(Refusal::HasFired);
         }
         let budget = units
             .iter()
@@ -244,17 +324,17 @@ impl Battle {
             .min()
             .unwrap_or(0);
 
-        let own = self.teams[first.side];
+        let own = self.teams[self.clock.acting];
         let mut present: HashMap<Hex, (usize, bool)> = HashMap::new();
-        for unit in &self.units {
+        for unit in self.units.iter().filter(|unit| unit.state != State::Lost) {
             let (count, enemy) = present.entry(unit.hex).or_default();
             *count += 1;
             *enemy |= self.teams[unit.side] != own;
         }
         let map = &data.maps[&self.map];
         let mut reach = Reach::default();
-        reach.steps.insert(first.hex, (0, first.hex));
-        let mut waiting = BinaryHeap::from([Reverse((0, first.hex))]);
+        reach.steps.insert(from, (0, from));
+        let mut waiting = BinaryHeap::from([Reverse((0, from))]);
         while let Some(Reverse((spent, hex))) = waiting.pop() {
             if spent > reach.steps[&hex].0 {
                 continue;
@@ -286,7 +366,11 @@ impl Battle {
         let Some(own) = units.first().and_then(|unit| self.units.get(*unit)) else {
             return Refusal::BadUnits;
         };
-        let there: Vec<_> = self.units.iter().filter(|unit| unit.hex == hex).collect();
+        let there: Vec<_> = self
+            .units
+            .iter()
+            .filter(|unit| unit.hex == hex && unit.state != State::Lost)
+            .collect();
         if there
             .iter()
             .any(|unit| self.teams[unit.side] != self.teams[own.side])
@@ -311,22 +395,45 @@ impl Battle {
                 for unit in units {
                     self.units[*unit].hex = *to;
                     self.units[*unit].spent += cost;
+                    self.units[*unit].moved = true;
                 }
                 Event::Moved {
                     units: units.clone(),
                     path: reach.path(*to),
                 }
             }
+            Order::Fire { units, at } => {
+                let shot = self.aim(data, units, *at)?;
+                Event::Fired {
+                    units: units.clone(),
+                    at: *at,
+                    impacts: self.fire(units, &shot),
+                }
+            }
             Order::EndPhase if self.is_over() => return Err(Refusal::Over),
             Order::EndPhase => {
+                let rallied = if self.clock.phase == Phase::Rally {
+                    self.rally(data)
+                } else {
+                    Vec::new()
+                };
+                let active = self.clock.active;
                 self.clock = self.clock.advance(&self.teams);
+                let new_player = self.clock.active != active;
                 for unit in &mut self.units {
                     unit.spent = 0;
+                    if new_player {
+                        unit.moved = false;
+                        unit.fired = false;
+                    }
                 }
                 if self.is_over() {
                     Event::Over
                 } else {
-                    Event::PhaseBegan(self.clock)
+                    Event::PhaseBegan {
+                        clock: self.clock,
+                        rallied,
+                    }
                 }
             }
         };
@@ -353,13 +460,13 @@ mod tests {
         parse_position(position).expect(position)
     }
 
-    /// The first scenario, at the first movement phase. Units 0 to 4 are French, in B2, C3, B4,
-    /// B4 and B8; units 5 to 8 are German, in G5, G5, I7 and L2.
+    /// The first scenario, at the first movement phase. Units 0 to 5 are French, in B2, C3, B4,
+    /// B4, B8 and C8; units 6 to 10 are German, in G5, G5, I7, L2 and I7.
     fn moving() -> (GameData, Battle) {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
         let data = GameData::load(&folder).expect("data folder");
         let (_, scenario) = choose(&data, Some("farm")).expect("farm");
-        let mut battle = Battle::new(scenario);
+        let mut battle = Battle::new(scenario, 1);
         while battle.clock.phase != Phase::Movement {
             battle.apply(&data, Order::EndPhase).expect("next phase");
         }
@@ -380,7 +487,7 @@ mod tests {
         assert_eq!(choose(&data, None), choose(&data, Some("farm")));
         assert_eq!(
             (battle.units.len(), battle.teams.as_slice()),
-            (9, [1, 2].as_slice())
+            (11, [1, 2].as_slice())
         );
         let seen: Vec<_> = battle
             .seen_at(0, at("G5"))
@@ -481,7 +588,7 @@ mod tests {
             (go(&[99], "D3"), Refusal::BadUnits),
             (go(&[1, 99], "D3"), Refusal::BadUnits),
             (go(&[1, 1], "D3"), Refusal::BadUnits),
-            (go(&[5], "F5"), Refusal::NotYours),
+            (go(&[6], "F5"), Refusal::NotYours),
             (go(&[0, 1], "D3"), Refusal::Apart),
             (go(&[1], "N10"), Refusal::TooFar),
             (go(&[1], "C3"), Refusal::TooFar),
@@ -515,7 +622,7 @@ mod tests {
         let (data, mut battle) = moving();
         battle.apply(&data, go(&[2, 3], "D5")).expect("move");
         battle.apply(&data, Order::EndPhase).expect("next phase");
-        let mut replayed = Battle::new(&data.scenarios["farm"]);
+        let mut replayed = Battle::new(&data.scenarios["farm"], 1);
         for order in battle.orders.clone() {
             replayed.apply(&data, order).expect("same order");
         }

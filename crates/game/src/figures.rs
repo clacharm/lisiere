@@ -1,7 +1,7 @@
 //! Draws the counters: a card, soldiers seen from the side and the mark of their nation.
 
 use bevy::math::{Vec2, Vec3};
-use lisiere_rules::data::Emblem;
+use lisiere_rules::data::{Emblem, Figures};
 
 use crate::noise::{fade, smooth, to_segment};
 
@@ -67,17 +67,30 @@ const WATCHING: [Limb; 11] = [
     (3.6, 9.6, 3.6, 12.6, 0.8),
 ];
 
+/// Lying behind a machine gun on its bipod.
+const LYING: [Limb; 9] = [
+    (2.4, 5.0, 2.6, 5.0, 1.8),
+    (2.0, 6.0, 2.2, 6.0, 2.4),
+    (-0.4, 5.4, 4.9, 5.2, 0.55),
+    (0.8, 3.0, -4.4, 2.0, 1.7),
+    (-4.4, 1.9, -11.0, 1.1, 1.1),
+    (1.2, 2.8, 5.0, 3.0, 0.85),
+    (4.2, 4.0, 12.4, 4.8, 0.75),
+    (9.6, 4.4, 8.4, 0.5, 0.35),
+    (9.6, 4.4, 10.8, 0.5, 0.35),
+];
+
 /// Binoculars, lighter work than a rifle.
 const BINOCULARS: Limb = (3.0, 13.0, 5.0, 13.1, 0.85);
 
 /// The picture of a counter: its side in pixels, then red, green, blue and opacity.
-pub fn counter(color: Vec3, emblem: Emblem, scouts: bool) -> (u32, Vec<u8>) {
+pub fn counter(color: Vec3, emblem: Emblem, figures: Figures) -> (u32, Vec<u8>) {
     let side = (SIDE * DETAIL) as u32;
     let mut pixels = Vec::new();
     for row in 0..side {
         for column in 0..side {
             let point = Vec2::new(column as f32 + 0.5, side as f32 - row as f32 - 0.5) / DETAIL - SIDE / 2.0;
-            let (shade, opacity) = paint(point, color, emblem, scouts);
+            let (shade, opacity) = paint(point, color, emblem, figures);
             let [red, green, blue] = (shade.clamp(Vec3::ZERO, Vec3::ONE) * 255.0)
                 .to_array()
                 .map(|part| part as u8);
@@ -87,7 +100,7 @@ pub fn counter(color: Vec3, emblem: Emblem, scouts: bool) -> (u32, Vec<u8>) {
     (side, pixels)
 }
 
-fn paint(point: Vec2, color: Vec3, emblem: Emblem, scouts: bool) -> (Vec3, f32) {
+fn paint(point: Vec2, color: Vec3, emblem: Emblem, figures: Figures) -> (Vec3, f32) {
     let edge = card(point);
     let shadow = 0.5 * fade(2.5, -2.5, card(point - Vec2::new(2.2, -2.8)));
     let solid = fade(0.15, -0.15, edge);
@@ -98,7 +111,7 @@ fn paint(point: Vec2, color: Vec3, emblem: Emblem, scouts: bool) -> (Vec3, f32) 
     let lit = if point.y - point.x > 0.0 { 1.18 } else { 0.62 };
     shade = shade.lerp(color * lit, rim);
 
-    let far = soldiers(point, scouts);
+    let far = soldiers(point, figures);
     shade = shade.lerp(color * 1.25, 0.8 * fade(1.1, 0.4, far));
     shade = shade.lerp(INK, fade(0.12, -0.12, far));
     shade = mark(point - Vec2::new(-19.5, 19.5), emblem, shade);
@@ -115,7 +128,7 @@ fn card(point: Vec2) -> f32 {
 }
 
 /// Distance to the nearest soldier, negative inside.
-fn soldiers(point: Vec2, scouts: bool) -> f32 {
+fn soldiers(point: Vec2, figures: Figures) -> f32 {
     let figure = |limbs: &[Limb], x: f32, y: f32, scale: f32| {
         let local = (point - Vec2::new(x, y)) / scale;
         limbs
@@ -126,14 +139,16 @@ fn soldiers(point: Vec2, scouts: bool) -> f32 {
             .fold(f32::MAX, f32::min)
             * scale
     };
-    if scouts {
-        figure(&RUNNING, -7.0, -8.0, 1.25)
+    match figures {
+        Figures::Scouts => figure(&RUNNING, -7.0, -8.0, 1.25)
             .min(figure(&WATCHING, 11.0, -8.0, 1.25))
-            .min(figure(&[BINOCULARS], 11.0, -8.0, 1.25))
-    } else {
-        figure(&RUNNING, -13.0, -7.0, 1.12)
+            .min(figure(&[BINOCULARS], 11.0, -8.0, 1.25)),
+        Figures::Squad => figure(&RUNNING, -13.0, -7.0, 1.12)
             .min(figure(&FIRING, 1.5, -5.0, 1.12))
-            .min(figure(&RUNNING, 14.0, -9.0, 1.12))
+            .min(figure(&RUNNING, 14.0, -9.0, 1.12)),
+        Figures::Gunners => figure(&WATCHING, -9.0, -3.5, 1.15)
+            .min(figure(&[BINOCULARS], -9.0, -3.5, 1.15))
+            .min(figure(&LYING, 8.0, -9.0, 1.2)),
     }
 }
 
@@ -165,7 +180,7 @@ mod tests {
 
     #[test]
     fn a_counter_is_solid_inside_and_clear_outside() {
-        let (side, pixels) = counter(Vec3::splat(0.7), Emblem::Cross, false);
+        let (side, pixels) = counter(Vec3::splat(0.7), Emblem::Cross, Figures::Squad);
         let opacity = |x: u32, y: u32| pixels[((y * side + x) * 4 + 3) as usize];
         assert_eq!(pixels.len(), (side * side * 4) as usize);
         assert_eq!(opacity(side / 2, side / 2), 255);
@@ -174,11 +189,11 @@ mod tests {
 
     #[test]
     fn soldiers_stay_on_their_card() {
-        for scouts in [false, true] {
+        for figures in [Figures::Squad, Figures::Scouts, Figures::Gunners] {
             for step in -320..=320i16 {
                 let along = f32::from(step) / 10.0;
                 for point in [Vec2::new(along, CARD / 2.0), Vec2::new(CARD / 2.0, along)] {
-                    assert!(soldiers(point, scouts) > 0.0 && soldiers(-point, scouts) > 0.0);
+                    assert!(soldiers(point, figures) > 0.0 && soldiers(-point, figures) > 0.0);
                 }
             }
         }

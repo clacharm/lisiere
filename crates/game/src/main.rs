@@ -11,6 +11,7 @@ mod texts;
 mod view;
 
 use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
@@ -18,6 +19,7 @@ use clap::Parser;
 use lisiere_rules::battle::{Battle, Order, choose};
 use lisiere_rules::data::{Control, GameData, Scenario};
 use lisiere_rules::map::{Map, parse_position};
+use lisiere_rules::turn::Phase;
 
 /// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
 #[derive(Debug, Parser)]
@@ -40,6 +42,9 @@ struct Arguments {
     /// Déplace d'avance les unités choisies, pour essayer l'affichage
     #[arg(long, hide = true, requires = "select")]
     go: Option<String>,
+    /// Fait tirer d'avance les unités choisies, pour essayer l'affichage
+    #[arg(long, hide = true, requires = "select")]
+    fire: Option<String>,
 }
 
 /// The battle shown and everything it refers to.
@@ -50,6 +55,8 @@ pub struct Game {
     pub battle: Battle,
     /// The side whose eyes the window shows.
     pub viewer: usize,
+    /// What the last order or phase caused, line by line.
+    pub news: Vec<String>,
 }
 
 impl Game {
@@ -99,7 +106,11 @@ fn main() -> AppExit {
         return AppExit::error();
     };
     let scenario = scenario.clone();
-    let battle = Battle::new(&scenario);
+    // Other dice for each battle.
+    let seed = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_secs() ^ u64::from(time.subsec_nanos()));
+    let battle = Battle::new(&scenario, seed);
     let viewer = scenario
         .sides
         .iter()
@@ -111,8 +122,15 @@ fn main() -> AppExit {
         scenario,
         battle,
         viewer,
+        news: Vec::new(),
     };
     play::next_decision(&mut game);
+    // To try the display of a movement.
+    while arguments.go.is_some() && game.battle.clock.phase != Phase::Movement {
+        if game.battle.apply(&game.data, Order::EndPhase).is_err() {
+            break;
+        }
+    }
     let mut selection = play::Selection::default();
     if let Some(hex) = arguments.select.as_deref().and_then(parse_position) {
         let units = (0..game.battle.units.len()).filter(|unit| game.battle.units[*unit].hex == hex);
@@ -125,6 +143,10 @@ fn main() -> AppExit {
         if let Err(refusal) = game.battle.apply(&game.data, Order::Move { units, to }) {
             eprintln!("{refusal}");
         }
+    }
+
+    if let Some(at) = arguments.fire.as_deref().and_then(parse_position) {
+        play::fire(&mut game, &std::mem::take(&mut selection), at);
     }
 
     let hovered = arguments.hover.as_deref().and_then(parse_position);
@@ -140,6 +162,7 @@ fn main() -> AppExit {
     .insert_resource(game)
     .insert_resource(selection)
     .init_resource::<play::EndAsked>()
+    .init_resource::<play::Tracer>()
     .init_resource::<Fonts>()
     .insert_resource(view::Pointed {
         hovered,
@@ -169,6 +192,7 @@ fn main() -> AppExit {
             play::show_ready.run_if(resource_changed::<Game>),
             view::highlight,
             play::outline_chosen,
+            play::flash,
             panel::describe,
             panel::list_pile.run_if(resource_changed::<play::Selection>),
             panel::follow_clock.run_if(resource_changed::<Game>),

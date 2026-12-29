@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: Ligne de vue et tir, puis l'ordinateur adverse, pour un premier scénario jouable.
+prochaine_etape: L'ordinateur adverse et les conditions de victoire, pour un premier scénario jouable.
 verifie_le: 2026-12-29
 ---
 
@@ -19,9 +19,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Fait** : nom, licence GPL ; projet créé avec Copier, découpé en trois paquets ; hexagones (voisins, distances) ; tours en huit phases, 2 à 4 camps en équipes ; Bevy 0.20.1 compilé sur Mac, la fenêtre montre la carte vue d'avion, les pions, les piles (3 unités au plus) et un panneau d'informations ; compilé aussi sous Ubuntu par la CI ; fichiers du jeu dans `data/` (une carte, un scénario) et leur vérification.
 
-**En cours** : mouvement des unités, seules ou en pile, à la souris (fait, à relire) ; rien n'a encore été essayé sous Fedora.
+**En cours** : mouvement (PR 4) et tir (ligne de vue, portée, distance, abri, piles, démoralisation, ralliement, mitrailleuses), faits et à relire ; rien n'a encore été essayé sous Fedora.
 
-**Reste à faire** : ligne de vue, tir, moral, combat rapproché, ordinateur adverse, éditeur de scénarios.
+**Reste à faire** : ordinateur adverse, conditions de victoire, déroute, combat rapproché, éditeur de scénarios.
 
 ## Technique
 

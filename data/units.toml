@@ -1,9 +1,11 @@
 # Les unités. Valeurs propres à Lisière, provisoires jusqu'aux premières parties d'essai.
 # fire : puissance de feu. range : portée, en hexagones. morale : de 1 à 10.
+# weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts" ou "gunners".
 # movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
 [french_rifle_squad]
 name.fr = "Groupe de combat"
 nation = "france"
+weapon = "rifles"
 fire = 6
 range = 5
 morale = 6
@@ -12,15 +14,28 @@ movement = 6
 [french_scout_squad]
 name.fr = "Groupe d'éclaireurs"
 nation = "france"
+weapon = "rifles"
 fire = 3
 range = 4
 morale = 7
 movement = 8
 reconnaissance = true
+figures = "scouts"
+
+[french_machine_gun]
+name.fr = "Mitrailleuse"
+nation = "france"
+weapon = "machinegun"
+fire = 9
+range = 8
+morale = 6
+movement = 4
+figures = "gunners"
 
 [german_rifle_squad]
 name.fr = "Groupe de fusiliers"
 nation = "germany"
+weapon = "rifles"
 fire = 7
 range = 5
 morale = 6
@@ -29,8 +44,20 @@ movement = 6
 [german_scout_squad]
 name.fr = "Groupe de reconnaissance"
 nation = "germany"
+weapon = "rifles"
 fire = 3
 range = 4
 morale = 7
 movement = 8
 reconnaissance = true
+figures = "scouts"
+
+[german_machine_gun]
+name.fr = "Mitrailleuse"
+nation = "germany"
+weapon = "machinegun"
+fire = 9
+range = 8
+morale = 6
+movement = 4
+figures = "gunners"

@@ -4,7 +4,7 @@ Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat, pen
 
 ![La carte du premier scénario : une ferme au carrefour, des bois, du blé, et les pions des deux camps](docs/images/ferme.jpg)
 
-> **Début du projet.** On peut déplacer ses unités et les empiler, tour après tour. Le tir et l'ordinateur adverse ne sont pas encore faits.
+> **Début du projet.** On peut déplacer ses unités, les empiler et tirer, tour après tour. L'ordinateur adverse ne joue pas encore.
 
 ## L'idée
 
@@ -32,7 +32,9 @@ cargo run -j 4
 
 La première compilation prend plusieurs minutes. Le jeu est essayé sur Mac ; sous Linux, seule la compilation est vérifiée pour l'instant, sur Ubuntu.
 
-Un clic choisit une unité ou une pile et montre où elle peut aller, un second clic la déplace. Pour n'emmener qu'une partie d'une pile : recliquer dessus, ou les touches 1 à 3. Recliquer jusqu'au bout, cliquer ailleurs ou Échap désélectionne. Une pastille verte compte les unités qui peuvent encore bouger, celles qui ont fini sont assombries ; Tab passe à la suivante. Entrée finit le mouvement.
+Un clic choisit une unité ou une pile et montre où elle peut aller, un second clic la déplace. Pour n'emmener qu'une partie d'une pile : recliquer dessus, ou les touches 1 à 3. Recliquer jusqu'au bout, cliquer ailleurs ou Échap désélectionne. Une pastille verte compte les unités qui peuvent encore bouger, celles qui ont fini sont assombries ; Tab passe à la suivante. Entrée finit la phase.
+
+Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à portée et en vue. Sous la souris, chaque chance de toucher s'affiche ; un clic tire. Le feu faiblit avec la distance, l'abri protège, et une pile partage ce qu'elle reçoit selon l'arme (`data/fire.toml`). Une unité touchée est démoralisée, puis perdue si elle est touchée de nouveau ; elle peut se rallier au début de son tour. Tirer avant le mouvement empêche de bouger, bouger divise le tir par deux.
 
 | Pour | Trackpad | Souris | Clavier |
 |---|---|---|---|

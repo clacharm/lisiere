@@ -5,6 +5,7 @@
 
 pub mod battle;
 pub mod data;
+pub mod fire;
 pub mod hex;
 pub mod map;
 pub mod turn;
