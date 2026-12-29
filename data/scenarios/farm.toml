@@ -18,7 +18,7 @@ units = [
   { unit = "french_raider_flankers", at = ["B4"] },
   { unit = "french_raider_support", at = ["B4"] },
   { unit = "french_assault", at = ["C3"] },
-  { unit = "french_flankers", at = ["B8"] },
+  { unit = "french_flankers", at = ["B8", "A9"] },
   { unit = "french_support", at = ["C3"] },
   { unit = "french_machine_gun", at = ["C8"] },
   { unit = "french_sniper", at = ["D2"] },

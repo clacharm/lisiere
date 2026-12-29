@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: Appui lourd (mortier, canons, chef de section, contre-tireur) sur une carte plus grande.
+prochaine_etape: Jonction d'unités, puis appui lourd (mortier, canons, chef de section, contre-tireur) sur une carte plus grande.
 verifie_le: 2026-12-29
 ---
 
@@ -21,9 +21,11 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : mouvement, tir, équipes et pertes en hommes, tireurs d'élite et unités cachées, ordinateur adverse, assaut, corps à corps et victoire (dans `main`). Entre ordinateurs, l'attaque gagne 63 % des parties de « La ferme à la lisière ».
 
-**En cours** : trois niveaux pour l'ordinateur, à relire. Quand il défend, l'attaque gagne 91 % (facile), 63 % (normal) ou environ 50 % (difficile) des parties. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+**Aussi fait** : trois niveaux pour l'ordinateur, bandeau des phases, liste des troupes, fenêtre de réglages.
 
-**Reste à faire** : appui lourd (mortiers, canons), API pour une IA extérieure, blindés, déroute, générateur de cartes, éditeur de scénarios.
+**En cours** : repli des unités démoralisées, ralliement joué, fuite au corps à corps (à relire). Avec ces règles, l'attaque gagne 63 % des parties entre ordinateurs de niveau normal. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+
+**Reste à faire** : jonction d'unités, appui lourd (mortiers, canons), API pour une IA extérieure, blindés, générateur de cartes, éditeur de scénarios.
 
 ## Technique
 

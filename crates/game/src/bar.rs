@@ -76,7 +76,7 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
                 for phase in Phase::ALL {
                     let now = phase == clock.phase;
                     // Nobody decides anything in these phases.
-                    let automatic = matches!(phase, Phase::Rally | Phase::Rout | Phase::CloseCombat);
+                    let automatic = phase == Phase::CloseCombat;
                     let ink = if now || !automatic { INK } else { FADED };
                     line.spawn((
                         Node {

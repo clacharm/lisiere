@@ -22,14 +22,30 @@ pub enum Choice {
     Fire,
     Move,
     Advance,
+    /// Only for broken units.
+    Rally,
+    /// Only for broken units.
+    Retreat,
 }
 
 /// What a unit can still do in this turn, each with whether it can do it right now.
 pub fn choices(game: &Game, unit: usize) -> Vec<(Choice, bool)> {
     let battle = &game.battle;
     let now = &battle.units[unit];
-    if now.state != State::Good || battle.is_over() {
+    if battle.is_over() || now.state == State::Lost {
         return Vec::new();
+    }
+    if now.state == State::Broken {
+        let here = battle.clock.active == now.side;
+        let later = here && !matches!(battle.clock.phase, Phase::Advance | Phase::CloseCombat);
+        let rallies = battle.rally_chance(&game.data, unit).is_ok();
+        let goes = can_act(game, unit) && !rallies;
+        let left = later && (battle.clock.phase != Phase::Rout || goes);
+        let rally = rallies.then_some((Choice::Rally, true));
+        return rally
+            .into_iter()
+            .chain(left.then_some((Choice::Retreat, goes)))
+            .collect();
     }
     let kind = &game.data.units[&now.kind];
     let phase = battle.clock.phase;
@@ -160,7 +176,10 @@ fn line(panel: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, number: usize,
             });
             sheet.spawn(spread()).with_children(|line| {
                 let hurt = unit.left < kind.strength && !lost;
-                let strength = format!("{}/{}", unit.left, kind.strength);
+                let mut strength = format!("{}/{}", unit.left, kind.strength);
+                if !unit.spotted && !lost {
+                    strength = format!("{strength}, {}", texts::HIDDEN);
+                }
                 line.spawn(pen.plain(strength, 13.0, if hurt { RED } else { ink }));
                 line.spawn(row(4.0)).with_children(|chips| {
                     match unit.state {
@@ -170,12 +189,11 @@ fn line(panel: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, number: usize,
                         }
                         State::Broken => {
                             chips.spawn(pen.chip(texts::BROKEN, RED, true));
-                            return;
                         }
                         State::Good => {}
                     }
                     let choices = choices(game, number);
-                    if choices.is_empty() {
+                    if choices.is_empty() && unit.state == State::Good {
                         chips.spawn(pen.chip(texts::DONE, FADED, false));
                     }
                     for (choice, now) in choices {
