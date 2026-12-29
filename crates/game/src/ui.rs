@@ -10,6 +10,8 @@ pub const PAPER: Color = Color::srgb_u8(0xdf, 0xd4, 0xb6);
 pub const SHEET: Color = Color::srgb_u8(0xf8, 0xf2, 0xe1);
 pub const INK: Color = Color::srgb_u8(0x33, 0x2e, 0x26);
 pub const FADED: Color = Color::srgb_u8(0x75, 0x6b, 0x55);
+/// What rises, or fills.
+pub const EARTH: Color = Color::srgb_u8(0x9a, 0x74, 0x43);
 pub const LINE: Color = Color::srgb_u8(0xc9, 0xbc, 0x9a);
 /// Only for the player's losses, and for what is forbidden.
 pub const RED: Color = Color::srgb_u8(0xa8, 0x32, 0x2a);
@@ -195,6 +197,55 @@ impl Pen<'_> {
         )
     }
 
+    /// A button as wide as its neighbours of a [`grid`], yellow when it is on.
+    pub fn segment(&self, text: &str, on: bool) -> impl Bundle + use<> {
+        (
+            Button,
+            Node {
+                padding: UiRect::axes(px(4), px(5)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(4)),
+                justify_content: JustifyContent::Center,
+                ..default()
+            },
+            BackgroundColor(if on { TAKEN } else { SHEET }),
+            BorderColor::all(if on { INK } else { LINE }),
+            children![self.bold(text, 13.0, INK)],
+        )
+    }
+
+    /// The same with a picture above its name. The picture is added with `with_children`, first.
+    pub fn tile(on: bool) -> impl Bundle {
+        (
+            Button,
+            Node {
+                padding: UiRect::all(px(2)),
+                border: UiRect::all(px(2)),
+                border_radius: BorderRadius::all(px(5)),
+                align_items: AlignItems::Center,
+                ..column(2.0)
+            },
+            BackgroundColor(if on { TAKEN } else { SHEET }),
+            BorderColor::all(if on { INK } else { LINE }),
+        )
+    }
+
+    /// The name under the picture of a tile.
+    pub fn caption(&self, text: &str) -> impl Bundle + use<> {
+        (self.plain(text, 10.5, INK), TextLayout::justify(Justify::Center))
+    }
+
+    /// Begins a part of a card.
+    pub fn heading(&self, text: &str) -> impl Bundle + use<> {
+        (
+            Node {
+                margin: UiRect::top(px(5)),
+                ..default()
+            },
+            children![self.bold(text, 11.0, FADED)],
+        )
+    }
+
     /// A small word in a frame, filled when it is about now.
     pub fn chip(&self, text: &str, color: Color, filled: bool) -> impl Bundle + use<> {
         let ink = if filled { SHEET } else { color };
@@ -227,6 +278,17 @@ pub fn row(gap: f32) -> Node {
     Node {
         align_items: AlignItems::Center,
         column_gap: px(gap),
+        ..default()
+    }
+}
+
+/// Items in columns of the same width.
+pub fn grid(columns: u16) -> Node {
+    Node {
+        display: Display::Grid,
+        grid_template_columns: RepeatedGridTrack::flex(columns, 1.0),
+        column_gap: px(5),
+        row_gap: px(5),
         ..default()
     }
 }

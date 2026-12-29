@@ -376,6 +376,7 @@ fn main() -> AppExit {
     ))
     .init_resource::<play::EndAsked>()
     .insert_resource(editor)
+    .init_resource::<editor::Samples>()
     .insert_resource(draft)
     .insert_resource(ui::Opened {
         troops: arguments.troupes,
@@ -441,7 +442,12 @@ fn main() -> AppExit {
             view::focus,
             view::point,
             play::act.run_if(no_page).run_if(editor::not_editing),
-            (editor::draw, editor::save, editor::show_area)
+            (
+                editor::draw,
+                editor::save,
+                editor::show_area,
+                editor::paint_samples,
+            )
                 .chain()
                 .run_if(editor::editing),
             ui::keys,

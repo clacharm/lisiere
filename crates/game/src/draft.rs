@@ -17,7 +17,7 @@ use crate::editor::{NAME, Typed, line, of_the_game, wrapped, write};
 use crate::menu::{Menu, Request, ask, said};
 use crate::play::{News, Tone};
 use crate::store::{OWN, Store, own_key};
-use crate::ui::{FADED, INK, Opened, Pen, RED, row, sheet, spread};
+use crate::ui::{FADED, INK, Opened, Pen, RED, column, grid, row, sheet, spread};
 use crate::view::Pointed;
 use crate::{Editing, Game, texts};
 
@@ -119,6 +119,8 @@ pub struct Draft {
     pub side: usize,
     /// The turn when the units put down arrive. Only those of this turn are shown.
     pub turn: u32,
+    /// Whether the units are listed with their turns, instead of being put down.
+    pub listing: bool,
     /// The key of the unit to put down, or none to take some away.
     pub unit: Option<String>,
     /// The obstacle to lay, or none to take some away.
@@ -140,6 +142,7 @@ impl Default for Draft {
             tab: Tab::default(),
             side: 0,
             turn: 1,
+            listing: false,
             unit: None,
             work: Some(Obstacle::Wire),
             typing: None,
@@ -284,6 +287,24 @@ impl Draft {
         match game.data.change(&mut next, change) {
             Ok(()) => self.put(game, next),
             Err(why) => tell(game, why),
+        }
+    }
+
+    /// Makes a group of units arrive one turn later, or sooner, and shows its new turn.
+    fn delay(&mut self, game: &mut Game, side: usize, rank: usize, later: bool) {
+        self.attempt(game, |next| {
+            let turns = next.turns.max(1);
+            if let Some(placement) = next.sides[side].units.get_mut(rank) {
+                placement.turn = stepped(placement.turn, later, turns);
+            }
+        });
+        if let Some(placement) = game.scenario.sides[side].units.get(rank)
+            && placement.turn != self.turn
+        {
+            self.turn = placement.turn;
+            let news = std::mem::take(&mut game.news);
+            self.show(game);
+            game.news = news;
         }
     }
 
@@ -734,6 +755,18 @@ fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
 fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
     let side = &game.scenario.sides[draft.side];
     which_side(body, pen, game, draft);
+    body.spawn(grid(2)).with_children(|line| {
+        for (listing, text) in [(false, texts::PUT), (true, texts::ARRIVALS)] {
+            line.spawn((
+                pen.segment(text, draft.listing == listing),
+                tool(move |draft, _| draft.listing = listing),
+            ));
+        }
+    });
+    if draft.listing {
+        arrivals(body, pen, game, draft);
+        return;
+    }
     knob(body, pen, (texts::ARRIVAL, draft.turn), |draft, game, more| {
         draft.turn = stepped(draft.turn, more, game.scenario.turns.max(1));
         draft.show(game);
@@ -769,6 +802,41 @@ fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
             ));
         }
     });
+}
+
+/// Every group of units of the side, by turn, each with its own turn to set.
+fn arrivals(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
+    let side = draft.side;
+    let mut entries: Vec<_> = game.scenario.sides[side].units.iter().enumerate().collect();
+    entries.sort_by_key(|(_, placement)| placement.turn);
+    let help = if entries.is_empty() {
+        texts::NOBODY_YET
+    } else {
+        texts::ARRIVALS_HELP
+    };
+    body.spawn(pen.plain(help, 12.0, FADED));
+    for (rank, placement) in entries {
+        let Some(unit) = game.data.units.get(&placement.unit) else {
+            continue;
+        };
+        let (key, turn) = (placement.unit.clone(), placement.turn);
+        body.spawn(column(1.0)).with_children(|entry| {
+            entry.spawn(row(0.0)).with_children(|line| {
+                line.spawn((
+                    pen.button(&texts::entry(&unit.name.fr, &placement.at), draft.turn == turn),
+                    tool(move |draft, game| {
+                        draft.turn = turn;
+                        draft.unit = Some(key.clone());
+                        draft.show(game);
+                    }),
+                ));
+            });
+            let places = placement.at.join(", ");
+            knob(entry, pen, (&places, turn), move |draft, game, more| {
+                draft.delay(game, side, rank, more);
+            });
+        });
+    }
 }
 
 fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
@@ -1091,6 +1159,23 @@ mod tests {
         assert_eq!(laid(&app), 4);
         change(&mut app, Draft::undo);
         assert_eq!(laid(&app), 0);
+    }
+
+    #[test]
+    fn a_group_arrives_later() {
+        let mut app = app("later");
+        asks(&mut app, Request::Draft(Source::Game("farm".into())));
+        let group = game(&app).scenario.sides[1].units[1].clone();
+        change(&mut app, |draft, game| draft.delay(game, 1, 1, false));
+        assert_eq!(
+            game(&app).scenario.sides[1].units[1],
+            group,
+            "never before turn 1"
+        );
+        change(&mut app, |draft, game| draft.delay(game, 1, 1, true));
+        assert_eq!(files(&app)[0].1.sides[1].units[1].turn, 2);
+        assert_eq!(app.world().resource::<Draft>().turn, 2);
+        assert_eq!(counters(&mut app), group.at.len(), "only that group");
     }
 
     #[test]

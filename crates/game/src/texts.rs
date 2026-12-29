@@ -4,7 +4,7 @@ use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
 use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Aircraft, Armour, Obstacle, Terrain, Unit};
+use lisiere_rules::data::{Aircraft, Armour, Landscape, Obstacle, Terrain, Unit};
 use lisiere_rules::fire::Impact;
 use lisiere_rules::generator::Kind;
 use lisiere_rules::hex::Hex;
@@ -182,6 +182,11 @@ pub const ORDER: &str = "Les camps jouent dans cet ordre.";
 pub const REMOVE: &str = "Retirer";
 pub const PUT_UNITS: &str = "Un clic sur la carte pose l'unité choisie, 3 au plus par case.";
 pub const SCROLLS: &str = "La liste continue plus bas : faites-la défiler.";
+pub const PUT: &str = "Poser";
+pub const ARRIVALS: &str = "Arrivées";
+pub const ARRIVALS_HELP: &str =
+    "Réglez le tour d'arrivée. Tour 1 : là dès le début. Clic sur un nom : voir ce tour sur la carte.";
+pub const NOBODY_YET: &str = "Aucune unité dans ce camp.";
 pub const TAKE_UNITS: &str = "Un clic sur la carte retire une unité, de n'importe quel camp.";
 pub const PUT_WORKS: &str = "Cliquez ou glissez sur la carte. Partir d'un obstacle déjà posé : en retirer.";
 pub const TAKE_WORKS: &str = "Cliquez ou glissez sur la carte pour tout retirer d'une case.";
@@ -228,6 +233,11 @@ pub fn waves(waves: &BTreeMap<u32, usize>) -> String {
     format!("Unités du camp, {}", list.join(", "))
 }
 
+/// A line of the arrivals: how many units of a type, and where.
+pub fn entry(unit: &str, places: &[String]) -> String {
+    format!("{} × {unit}", places.len())
+}
+
 pub fn map_used(scenario: &str) -> String {
     format!("Cette carte sert au scénario « {scenario} » : supprimez-le d'abord.")
 }
@@ -240,9 +250,13 @@ pub const UNDO: &str = "Annuler";
 pub const DRAW: &str = "Dessiner";
 pub const MAKE: &str = "Générer";
 pub const AGAIN: &str = "Refaire";
-pub const TERRAIN: &str = "Terrain";
-pub const HEIGHT: &str = "Hauteur";
-pub const BRUSH: &str = "Pinceau";
+pub const TERRAIN: &str = "TERRAIN";
+pub const HEIGHT: &str = "HAUTEUR";
+pub const BRUSH: &str = "PINCEAU";
+pub const EVERY_TERRAIN: &str = "Tous";
+pub const LANDSCAPE: &str = "PAYSAGE";
+pub const SIZE: &str = "TAILLE";
+pub const CONTENT: &str = "CONTENU";
 pub const NARROW: &str = "1 case";
 pub const WIDE: &str = "7 cases";
 pub const MAKE_MAP: &str = "Générer la carte";
@@ -257,6 +271,16 @@ pub const NO: &str = "Non";
 
 pub fn map_size(width: usize, height: usize) -> String {
     format!("{width} × {height} cases")
+}
+
+pub const fn country(landscape: Landscape) -> &'static str {
+    match landscape {
+        Landscape::Europe => "Europe",
+        Landscape::Desert => "Désert",
+        Landscape::Mountain => "Montagne",
+        Landscape::Sea => "Mer",
+        Landscape::Town => "Ville",
+    }
 }
 
 pub fn metres(level: u8) -> String {

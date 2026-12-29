@@ -112,6 +112,22 @@ pub fn paint_around(map: &Map, terrains: &BTreeMap<String, Terrain>, only: Optio
         ));
     }
     let detail = DETAIL.min(LARGEST / place.size().max_element());
+    render(map, terrains, place, detail, near)
+}
+
+/// Paints a part of a map, `width` pixels wide, to show it in small.
+pub fn sample(map: &Map, terrains: &BTreeMap<String, Terrain>, place: Rect, width: f32) -> Picture {
+    render(map, terrains, place, width / place.width(), |_| true)
+}
+
+/// Paints the hexagons that are `near`, with `detail` pixels per unit of the board.
+fn render(
+    map: &Map,
+    terrains: &BTreeMap<String, Terrain>,
+    place: Rect,
+    detail: f32,
+    near: impl Fn(Hex) -> bool + Sync,
+) -> Picture {
     let size = (place.size() * detail).ceil();
     let (width, height) = (size.x as usize, size.y as usize);
     let painter = Painter::new(map, terrains, place);
@@ -125,7 +141,8 @@ pub fn paint_around(map: &Map, terrains: &BTreeMap<String, Terrain>, only: Optio
     }
     std::thread::scope(|scope| {
         for share in shares {
-            scope.spawn(|| {
+            let (near, painter) = (&near, &painter);
+            scope.spawn(move || {
                 for (first, part) in share {
                     for (number, pixel) in part.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                         let at = Vec2::new((number % width) as f32, (first + number / width) as f32) + 0.5;

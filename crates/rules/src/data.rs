@@ -114,6 +114,27 @@ pub enum Drawing {
     Sand,
 }
 
+/// A type of country, to find terrains when drawing maps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Landscape {
+    /// Fields, woods and rivers.
+    Europe,
+    /// Sand and rocks.
+    Desert,
+    /// Heights and forests.
+    Mountain,
+    /// Coasts.
+    Sea,
+    /// Streets.
+    Town,
+}
+
+impl Landscape {
+    /// All of them.
+    pub const ALL: [Self; 5] = [Self::Europe, Self::Desert, Self::Mountain, Self::Sea, Self::Town];
+}
+
 /// What covers a hexagon.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -126,6 +147,9 @@ pub struct Terrain {
     pub color: Color,
     /// What is drawn over the grass.
     pub drawing: Option<Drawing>,
+    /// Where it is found. Everywhere by default.
+    #[serde(default)]
+    landscapes: Vec<Landscape>,
     /// Movement points spent to enter. 0: nobody can, only for water.
     pub movement: u8,
     /// The same for vehicles, 0 where they cannot go. As on foot by default.
@@ -137,6 +161,12 @@ pub struct Terrain {
 }
 
 impl Terrain {
+    /// Whether it is found in a type of country.
+    #[must_use]
+    pub fn belongs(&self, landscape: Landscape) -> bool {
+        self.landscapes.is_empty() || self.landscapes.contains(&landscape)
+    }
+
     /// Movement points that a vehicle spends to enter, or `None` where it cannot go.
     #[must_use]
     pub fn vehicles(&self) -> Option<u8> {
@@ -993,7 +1023,16 @@ mod tests {
     #[test]
     fn the_files_of_the_game_are_sound() {
         let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"));
-        assert_eq!(data.err(), None);
+        let data = data.expect("sound");
+        for landscape in Landscape::ALL {
+            let mut terrains = data.terrains.values();
+            assert!(
+                terrains.any(|terrain| terrain.belongs(landscape)),
+                "{landscape:?}"
+            );
+        }
+        assert!(!data.terrains["sand"].belongs(Landscape::Mountain));
+        assert!(data.terrains["road"].belongs(Landscape::Mountain), "everywhere");
     }
 
     #[test]
