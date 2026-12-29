@@ -32,7 +32,7 @@ cargo run -j 4
 
 La première compilation prend plusieurs minutes. Le jeu est essayé sur Mac ; sous Linux, seule la compilation est vérifiée pour l'instant, sur Ubuntu.
 
-Un clic choisit une unité ou une pile et montre où elle peut aller, un second clic la déplace. Pour n'emmener qu'une partie d'une pile : recliquer dessus, ou les touches 1 à 3. Entrée finit le mouvement, Échap annule le choix.
+Un clic choisit une unité ou une pile et montre où elle peut aller, un second clic la déplace. Pour n'emmener qu'une partie d'une pile : recliquer dessus, ou les touches 1 à 3. Recliquer jusqu'au bout, cliquer ailleurs ou Échap désélectionne. Une pastille verte compte les unités qui peuvent encore bouger, celles qui ont fini sont assombries ; Tab passe à la suivante. Entrée finit le mouvement.
 
 | Pour | Trackpad | Souris | Clavier |
 |---|---|---|---|

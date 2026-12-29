@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use clap::Parser;
-use lisiere_rules::battle::{Battle, choose};
+use lisiere_rules::battle::{Battle, Order, choose};
 use lisiere_rules::data::{Control, GameData, Scenario};
 use lisiere_rules::map::{Map, parse_position};
 
@@ -37,6 +37,9 @@ struct Arguments {
     /// Fait comme si le curseur était sur cet hexagone, pour essayer l'affichage
     #[arg(long, hide = true)]
     hover: Option<String>,
+    /// Déplace d'avance les unités choisies, pour essayer l'affichage
+    #[arg(long, hide = true, requires = "select")]
+    go: Option<String>,
 }
 
 /// The battle shown and everything it refers to.
@@ -117,6 +120,13 @@ fn main() -> AppExit {
         selection.choose(&game, units.clone(), units);
     }
 
+    if let Some(to) = arguments.go.as_deref().and_then(parse_position) {
+        let units = std::mem::take(&mut selection).units;
+        if let Err(refusal) = game.battle.apply(&game.data, Order::Move { units, to }) {
+            eprintln!("{refusal}");
+        }
+    }
+
     let hovered = arguments.hover.as_deref().and_then(parse_position);
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
@@ -156,6 +166,7 @@ fn main() -> AppExit {
             play::show_reach.run_if(resource_changed::<play::Selection>),
             play::preview,
             play::march,
+            play::show_ready.run_if(resource_changed::<Game>),
             view::highlight,
             play::outline_chosen,
             panel::describe,

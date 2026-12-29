@@ -1,6 +1,6 @@
 //! Playing: choosing units, moving them and ending the phase.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
 use bevy::prelude::*;
 use lisiere_rules::battle::{Event, Order, Reach};
@@ -20,6 +20,8 @@ const CHOSEN: Color = Color::srgb_u8(0xff, 0xd8, 0x3d);
 const SHADE: Color = Color::srgba(0.1, 0.1, 0.05, 0.75);
 const POSSIBLE: Color = Color::srgb_u8(0x2f, 0x7d, 0x3b);
 const FORBIDDEN: Color = Color::srgb_u8(0xc4, 0x2b, 0x22);
+/// Darkens the counters that have finished.
+const DONE: Color = Color::srgb(0.55, 0.55, 0.55);
 
 /// The units about to receive an order, and where they can go.
 #[derive(Debug, Default, Resource)]
@@ -46,6 +48,10 @@ pub struct Counter {
 #[derive(Debug, Component)]
 pub struct Within;
 
+/// Counts the units of a pile that can still move.
+#[derive(Debug, Component)]
+pub struct Ready;
+
 /// Shows the way to the hexagon under the cursor.
 #[derive(Debug, Component)]
 pub struct Preview;
@@ -58,7 +64,7 @@ impl Selection {
         self.units = units;
     }
 
-    /// Takes a unit of the pile, or leaves it behind. The last one cannot be left.
+    /// Takes a unit of the pile, or leaves it behind. Without the last one, nothing is chosen.
     pub fn toggle(&mut self, game: &Game, rank: usize) {
         let Some(unit) = self.pile.get(rank).copied() else {
             return;
@@ -69,10 +75,40 @@ impl Selection {
             .copied()
             .filter(|other| self.units.contains(other) != (*other == unit))
             .collect();
-        if !units.is_empty() {
+        if units.is_empty() {
+            *self = Self::default();
+        } else {
             self.choose(game, self.pile.clone(), units);
         }
     }
+}
+
+/// Whether a unit of the acting side can still go somewhere.
+pub fn can_move(game: &Game, unit: usize) -> bool {
+    game.battle
+        .reach(&game.data, &[unit])
+        .is_ok_and(|reach| !reach.stops().is_empty())
+}
+
+/// The units that can still move, pile after pile.
+pub fn ready(game: &Game) -> BTreeMap<Hex, Vec<usize>> {
+    let mut piles: BTreeMap<Hex, Vec<usize>> = BTreeMap::new();
+    for unit in (0..game.battle.units.len()).filter(|unit| can_move(game, *unit)) {
+        piles.entry(game.battle.units[unit].hex).or_default().push(unit);
+    }
+    piles
+}
+
+/// The pile after the chosen one, among those that can still move.
+fn next_pile(game: &Game, selection: &Selection) -> Vec<usize> {
+    let piles = ready(game);
+    let current = selection.units.first().map(|unit| game.battle.units[*unit].hex);
+    piles
+        .iter()
+        .find(|(hex, _)| current.is_none_or(|current| **hex > current))
+        .or_else(|| piles.iter().next())
+        .map(|(_, pile)| pile.clone())
+        .unwrap_or_default()
 }
 
 /// Skips the phases without any order to give, up to the next decision of a player.
@@ -89,11 +125,6 @@ pub fn next_decision(game: &mut Game) {
             return;
         }
     }
-}
-
-/// How many units to take after another click on the same pile: all, then one less each time.
-fn next_count(pile: usize, taken: usize) -> usize {
-    if taken > 1 { taken - 1 } else { pile }
 }
 
 /// Turns clicks and keys into orders.
@@ -120,6 +151,11 @@ pub fn act(
     }
     if keys.just_pressed(KeyCode::Escape) {
         *selection = Selection::default();
+        return;
+    }
+    if keys.just_pressed(KeyCode::Tab) {
+        let pile = next_pile(&game, &selection);
+        selection.choose(&game, pile.clone(), pile);
         return;
     }
     for (rank, key) in [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3]
@@ -156,19 +192,17 @@ pub fn act(
         }
         return;
     }
-    let pile: Vec<usize> = (0..game.battle.units.len())
-        .filter(|unit| {
-            let there = &game.battle.units[*unit];
-            there.hex == hex
-                && there.side == game.battle.clock.acting
-                && game.battle.movement_left(&game.data, *unit) > 0
-        })
-        .collect();
+    let pile = ready(&game).remove(&hex).unwrap_or_default();
+    // Another click on the same pile takes one unit less, down to none.
     let count = if pile == selection.pile {
-        next_count(pile.len(), selection.units.len())
+        selection.units.len().saturating_sub(1)
     } else {
         pile.len()
     };
+    if count == 0 {
+        *selection = Selection::default();
+        return;
+    }
     // From the top of the pile.
     let units = pile[pile.len() - count..].to_vec();
     selection.choose(&game, pile, units);
@@ -353,6 +387,54 @@ pub fn march(
     }
 }
 
+/// Greys the counters that have finished, and marks the piles that can still move.
+pub fn show_ready(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<ColorMaterial>>,
+    (game, fonts): (Res<Game>, Res<Fonts>),
+    shown: Query<Entity, With<Ready>>,
+    mut counters: Query<(&Counter, &mut Sprite)>,
+) {
+    for entity in &shown {
+        commands.entity(entity).despawn();
+    }
+    let piles = ready(&game);
+    for (counter, mut sprite) in &mut counters {
+        let unit = &game.battle.units[counter.unit];
+        let done = unit.side == game.battle.clock.acting
+            && !piles
+                .get(&unit.hex)
+                .is_some_and(|pile| pile.contains(&counter.unit));
+        sprite.color = if done { DONE } else { Color::WHITE };
+    }
+    let edge = meshes.add(Circle::new(8.5));
+    let disc = meshes.add(Circle::new(7.0));
+    let (white, green) = (materials.add(Color::WHITE), materials.add(POSSIBLE));
+    for (hex, pile) in piles {
+        // Below the counters, on the right: the flag of an objective is above.
+        let at = centre(hex) + Vec2::new(29.0, -27.0);
+        for (mesh, material, z) in [(&edge, &white, 21.0), (&disc, &green, 21.1)] {
+            commands.spawn((
+                Mesh2d(mesh.clone()),
+                MeshMaterial2d(material.clone()),
+                Transform::from_translation(at.extend(z)),
+                Ready,
+            ));
+        }
+        commands.spawn((
+            board::text(
+                pile.len().to_string(),
+                &fonts.bold,
+                10.0,
+                Color::WHITE,
+                at.extend(21.2),
+            ),
+            Ready,
+        ));
+    }
+}
+
 /// Outlines the chosen counters.
 pub fn outline_chosen(
     selection: Res<Selection>,
@@ -434,6 +516,7 @@ mod tests {
         let mut app = app();
         assert_eq!(click(&mut app, "B4"), [2, 3]);
         assert_eq!(click(&mut app, "B4"), [3], "the one on top");
+        assert!(click(&mut app, "B4").is_empty(), "nothing is chosen any more");
         assert_eq!(click(&mut app, "B4"), [2, 3]);
         assert!(click(&mut app, "G5").is_empty(), "not our units");
         assert_eq!(click(&mut app, "C3"), [1]);
@@ -453,13 +536,48 @@ mod tests {
             press(&mut app, key);
             app.world().resource::<Selection>().units.clone()
         };
-        assert_eq!(toggled(KeyCode::Digit3), [3], "the last one stays");
         assert_eq!(toggled(KeyCode::Digit1), [0, 3]);
         assert_eq!(toggled(KeyCode::Digit3), [0]);
         click(&mut app, "C5");
         let game = app.world().resource::<Game>();
         let hexes: Vec<_> = game.battle.units.iter().map(|unit| unit.hex).collect();
         assert_eq!((hexes[0], hexes[2], hexes[3]), (at("C5"), at("B4"), at("B4")));
+    }
+
+    #[test]
+    fn leaving_the_last_unit_chooses_nothing() {
+        let mut app = app();
+        click(&mut app, "B4");
+        press(&mut app, KeyCode::Digit1);
+        press(&mut app, KeyCode::Digit2);
+        let selection = app.world().resource::<Selection>();
+        assert!(selection.units.is_empty() && selection.pile.is_empty());
+    }
+
+    #[test]
+    fn units_without_points_left_are_no_longer_ready() {
+        let mut app = app();
+        let mut game = app.world_mut().resource_mut::<Game>();
+        assert_eq!(ready(&game).values().map(Vec::len).sum::<usize>(), 5);
+        assert!(!can_move(&game, 5), "not the side that acts");
+        let spent = game.data.units[&game.battle.units[3].kind].movement;
+        game.battle.units[3].spent = spent;
+        assert_eq!(ready(&game)[&at("B4")], [2]);
+        assert_eq!(click(&mut app, "B4"), [2]);
+        app.world_mut().resource_mut::<Game>().battle.units[2].spent = spent;
+        assert!(click(&mut app, "B4").is_empty());
+    }
+
+    #[test]
+    fn tab_goes_round_the_units_that_can_move() {
+        let mut app = app();
+        let mut seen = Vec::new();
+        for _ in 0..4 {
+            press(&mut app, KeyCode::Tab);
+            seen.extend(app.world().resource::<Selection>().units.clone());
+        }
+        seen.sort_unstable();
+        assert_eq!(seen, [0, 1, 2, 3, 4]);
     }
 
     #[test]

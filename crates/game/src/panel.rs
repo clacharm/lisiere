@@ -7,7 +7,7 @@ use lisiere_rules::map::{parse_position, position_name};
 
 use crate::play::{EndAsked, Selection};
 use crate::view::Pointed;
-use crate::{Fonts, Game, texts};
+use crate::{Fonts, Game, play, texts};
 
 /// Width of the panel, in logical pixels.
 pub const WIDTH: f32 = 310.0;
@@ -215,11 +215,9 @@ fn clock(game: &Game) -> String {
     if game.battle.is_over() {
         texts::over(game.battle.turns)
     } else {
-        texts::clock(
-            clock,
-            game.battle.turns,
-            &game.scenario.sides[clock.acting].name.fr,
-        )
+        let ready = play::ready(game).values().map(Vec::len).sum();
+        let side = &game.scenario.sides[clock.acting].name.fr;
+        texts::clock(clock, game.battle.turns, side) + "\n" + &texts::ready(ready)
     }
 }
 
