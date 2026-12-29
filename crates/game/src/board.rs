@@ -34,7 +34,8 @@ fn image(width: u32, height: u32, pixels: Vec<u8>) -> Image {
     )
 }
 
-fn text(text: String, font: &Handle<Font>, size: f32, color: Color, at: Vec3) -> impl Bundle {
+/// A text laid on the board.
+pub fn text(text: String, font: &Handle<Font>, size: f32, color: Color, at: Vec3) -> impl Bundle {
     // Drawn three times larger, then reduced: stays sharp when zooming in.
     let font = TextFont {
         font: font.clone().into(),

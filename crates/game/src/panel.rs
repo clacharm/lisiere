@@ -15,6 +15,7 @@ pub const WIDTH: f32 = 310.0;
 const PAPER: Color = Color::srgb_u8(0xee, 0xe5, 0xcc);
 const INK: Color = Color::srgb_u8(0x33, 0x2e, 0x26);
 const FADED: Color = Color::srgb_u8(0x75, 0x6b, 0x55);
+const TAKEN: Color = Color::srgb_u8(0xff, 0xd8, 0x3d);
 
 /// The text about the hexagon pointed at.
 #[derive(Debug, Component)]
@@ -23,6 +24,14 @@ pub struct Details;
 /// The text about the turn.
 #[derive(Debug, Component)]
 pub struct ClockText;
+
+/// The introduction, hidden while a pile is chosen to leave room for its units.
+#[derive(Debug, Component)]
+pub struct Briefing;
+
+/// The units of the chosen pile, to take or leave.
+#[derive(Debug, Component)]
+pub struct PileList;
 
 /// The button that ends the phase.
 #[derive(Debug, Component)]
@@ -57,7 +66,10 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
         ))
         .with_children(|panel| {
             panel.spawn(write(scenario.name.fr.clone(), &fonts.title, 25.0, INK));
-            panel.spawn(write(scenario.briefing.fr.clone(), &fonts.medium, 14.0, INK));
+            panel.spawn((
+                write(scenario.briefing.fr.clone(), &fonts.medium, 14.0, INK),
+                Briefing,
+            ));
             panel.spawn((write(clock(&game), &fonts.bold, 16.0, INK), ClockText));
             panel.spawn((
                 Button,
@@ -71,6 +83,15 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 BackgroundColor(INK),
                 observe(|_: On<Activate>, mut asked: ResMut<EndAsked>| asked.0 = true),
                 children![write(texts::END_PHASE.into(), &fonts.bold, 15.0, PAPER)],
+            ));
+            panel.spawn((
+                PileList,
+                Node {
+                    flex_direction: FlexDirection::Column,
+                    row_gap: px(5),
+                    display: Display::None,
+                    ..default()
+                },
             ));
             for (number, side) in scenario.sides.iter().enumerate() {
                 let units = game
@@ -105,6 +126,60 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
             panel.spawn(write(texts::COUNTER_LEGEND.into(), &fonts.medium, 13.0, FADED));
             panel.spawn(write(texts::HELP.into(), &fonts.medium, 13.0, FADED));
         });
+}
+
+/// Lists the units of the chosen pile: a click takes one or leaves it behind.
+pub fn list_pile(
+    mut commands: Commands,
+    game: Res<Game>,
+    selection: Res<Selection>,
+    fonts: Res<Fonts>,
+    list: Single<(Entity, &mut Node), With<PileList>>,
+    mut briefing: Single<&mut Node, (With<Briefing>, Without<PileList>)>,
+) {
+    let (list, mut node) = list.into_inner();
+    commands.entity(list).despawn_children();
+    if selection.pile.len() < 2 {
+        node.display = Display::None;
+        briefing.display = Display::Flex;
+        return;
+    }
+    node.display = Display::Flex;
+    briefing.display = Display::None;
+    let write = |text: String, color: Color| {
+        let font = TextFont {
+            font: fonts.bold.clone().into(),
+            font_size: FontSize::Px(14.0),
+            ..default()
+        };
+        (Text::new(text), font, TextColor(color))
+    };
+    commands.entity(list).with_children(|rows| {
+        rows.spawn(write(texts::WHO_MOVES.into(), INK));
+        for (rank, unit) in selection.pile.iter().enumerate() {
+            let taken = selection.units.contains(unit);
+            let kind = &game.data.units[&game.battle.units[*unit].kind];
+            let left = game.battle.movement_left(&game.data, *unit);
+            let (back, ink) = if taken { (TAKEN, INK) } else { (PAPER, FADED) };
+            rows.spawn((
+                Button,
+                Node {
+                    padding: UiRect::axes(px(10), px(5)),
+                    border: UiRect::all(px(1.5)),
+                    border_radius: BorderRadius::all(px(4)),
+                    ..default()
+                },
+                BackgroundColor(back),
+                BorderColor::all(FADED),
+                observe(
+                    move |_: On<Activate>, game: Res<Game>, mut selection: ResMut<Selection>| {
+                        selection.toggle(&game, rank);
+                    },
+                ),
+                children![write(texts::pile_row(rank + 1, kind, left, taken), ink)],
+            ));
+        }
+    });
 }
 
 /// Describes the hexagon under the cursor, or else the one clicked.
@@ -160,11 +235,24 @@ fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
     }
     if let Some(cost) = selection.reach.cost(hex) {
         parts.push(texts::arrival(cost));
+    } else if !selection.units.is_empty() {
+        let own = game.battle.units[selection.units[0]].hex;
+        if hex != own {
+            parts.push(texts::forbidden(game.battle.obstacle(&selection.units, hex)));
+        }
     }
+    let mut side = None;
+    let mut units = Vec::new();
     for unit in game.battle.seen_at(game.viewer, hex) {
+        if side.replace(unit.side) != Some(unit.side) {
+            units.push(game.scenario.sides[unit.side].name.fr.clone());
+        }
         let kind = &game.data.units[&unit.kind];
         let left = kind.movement.saturating_sub(unit.spent);
-        parts.push(texts::unit(kind, &game.scenario.sides[unit.side].name.fr, left));
+        units.push(texts::unit(kind, left));
+    }
+    if !units.is_empty() {
+        parts.push(units.join("\n"));
     }
     parts.join("\n\n")
 }

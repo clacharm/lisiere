@@ -75,9 +75,15 @@ pub enum Refusal {
     /// Units that move together start from the same hexagon.
     #[error("ces unités ne sont pas dans le même hexagone")]
     Apart,
-    /// Too far, occupied by an enemy, or no room left.
-    #[error("cet hexagone ne peut pas être atteint")]
-    OutOfReach,
+    /// Not enough movement points, or no way there.
+    #[error("trop loin")]
+    TooFar,
+    /// An enemy holds the hexagon.
+    #[error("un ennemi occupe cet hexagone")]
+    Enemy,
+    /// The pile would be too high.
+    #[error("la pile dépasserait {STACK_LIMIT} unités")]
+    Full,
 }
 
 /// Where units can go in one move.
@@ -102,8 +108,20 @@ impl Reach {
         self.stops.contains(&hex).then(|| self.steps[&hex].0)
     }
 
+    /// Whether the units can cross `hex`, even without stopping there. They can where they start.
+    #[must_use]
+    pub fn crosses(&self, hex: Hex) -> bool {
+        self.steps.contains_key(&hex)
+    }
+
+    /// Every hexagon the units can cross, their own included.
+    pub fn crossed(&self) -> impl Iterator<Item = Hex> {
+        self.steps.keys().copied()
+    }
+
     /// The hexagons crossed to reach `hex`, both ends included.
-    fn path(&self, hex: Hex) -> Vec<Hex> {
+    #[must_use]
+    pub fn path(&self, hex: Hex) -> Vec<Hex> {
         let mut path = vec![hex];
         let mut at = hex;
         while let Some((_, before)) = self.steps.get(&at)
@@ -262,6 +280,25 @@ impl Battle {
         Ok(reach)
     }
 
+    /// Why units that can move cannot stop at `hex`.
+    #[must_use]
+    pub fn obstacle(&self, units: &[usize], hex: Hex) -> Refusal {
+        let Some(own) = units.first().and_then(|unit| self.units.get(*unit)) else {
+            return Refusal::BadUnits;
+        };
+        let there: Vec<_> = self.units.iter().filter(|unit| unit.hex == hex).collect();
+        if there
+            .iter()
+            .any(|unit| self.teams[unit.side] != self.teams[own.side])
+        {
+            Refusal::Enemy
+        } else if hex != own.hex && there.len() + units.len() > STACK_LIMIT {
+            Refusal::Full
+        } else {
+            Refusal::TooFar
+        }
+    }
+
     /// Obeys an order, or refuses it and changes nothing.
     ///
     /// # Errors
@@ -270,7 +307,7 @@ impl Battle {
         let event = match &order {
             Order::Move { units, to } => {
                 let reach = self.reach(data, units)?;
-                let cost = reach.cost(*to).ok_or(Refusal::OutOfReach)?;
+                let cost = reach.cost(*to).ok_or_else(|| self.obstacle(units, *to))?;
                 for unit in units {
                     self.units[*unit].hex = *to;
                     self.units[*unit].spent += cost;
@@ -377,7 +414,7 @@ mod tests {
             (battle.units[1].hex, battle.movement_left(&data, 1)),
             (at("E3"), 4)
         );
-        assert_eq!(battle.apply(&data, go(&[1], "J3")), Err(Refusal::OutOfReach));
+        assert_eq!(battle.apply(&data, go(&[1], "J3")), Err(Refusal::TooFar));
         battle.apply(&data, go(&[1], "I3")).expect("move again");
         assert_eq!(battle.movement_left(&data, 1), 0);
         assert!(battle.reach(&data, &[1]).expect("reach").stops().is_empty());
@@ -411,7 +448,9 @@ mod tests {
         }
         let reach = battle.reach(&data, &[1]).expect("reach");
         assert_eq!(reach.cost(at("D3")), None);
-        assert!(reach.steps.contains_key(&at("D3")));
+        assert!(reach.crosses(at("D3")) && reach.crossed().any(|hex| hex == at("D3")));
+        assert_eq!(battle.apply(&data, go(&[1], "D3")), Err(Refusal::Full));
+        assert_eq!(battle.obstacle(&[], at("D3")), Refusal::BadUnits);
         // With two units there, one more fits but not two.
         battle.units[0].hex = at("C3");
         assert!(battle.reach(&data, &[1]).expect("one").cost(at("D3")).is_some());
@@ -430,7 +469,7 @@ mod tests {
         battle.units[1].hex = at("F5");
         let reach = battle.reach(&data, &[1]).expect("reach");
         assert_eq!(reach.cost(at("G5")), None);
-        assert!(!reach.steps.contains_key(&at("G5")));
+        assert!(!reach.crosses(at("G5")));
     }
 
     #[test]
@@ -444,7 +483,9 @@ mod tests {
             (go(&[1, 1], "D3"), Refusal::BadUnits),
             (go(&[5], "F5"), Refusal::NotYours),
             (go(&[0, 1], "D3"), Refusal::Apart),
-            (go(&[1], "N10"), Refusal::OutOfReach),
+            (go(&[1], "N10"), Refusal::TooFar),
+            (go(&[1], "C3"), Refusal::TooFar),
+            (go(&[1], "G5"), Refusal::Enemy),
         ] {
             assert_eq!(battle.apply(&data, order), Err(refusal));
         }

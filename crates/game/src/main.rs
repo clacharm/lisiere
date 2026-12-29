@@ -34,6 +34,9 @@ struct Arguments {
     /// Choisit d'avance les unités d'un hexagone, pour essayer l'affichage
     #[arg(long, hide = true)]
     select: Option<String>,
+    /// Fait comme si le curseur était sur cet hexagone, pour essayer l'affichage
+    #[arg(long, hide = true)]
+    hover: Option<String>,
 }
 
 /// The battle shown and everything it refers to.
@@ -110,9 +113,11 @@ fn main() -> AppExit {
     let mut selection = play::Selection::default();
     if let Some(hex) = arguments.select.as_deref().and_then(parse_position) {
         let units = (0..game.battle.units.len()).filter(|unit| game.battle.units[*unit].hex == hex);
-        selection.choose(&game, units.collect());
+        let units: Vec<_> = units.collect();
+        selection.choose(&game, units.clone(), units);
     }
 
+    let hovered = arguments.hover.as_deref().and_then(parse_position);
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
@@ -126,7 +131,11 @@ fn main() -> AppExit {
     .insert_resource(selection)
     .init_resource::<play::EndAsked>()
     .init_resource::<Fonts>()
-    .init_resource::<view::Pointed>()
+    .insert_resource(view::Pointed {
+        hovered,
+        chosen: None,
+        frozen: hovered.is_some(),
+    })
     .add_systems(
         Startup,
         (
@@ -145,10 +154,12 @@ fn main() -> AppExit {
             view::point,
             play::act,
             play::show_reach.run_if(resource_changed::<play::Selection>),
+            play::preview,
             play::march,
             view::highlight,
             play::outline_chosen,
             panel::describe,
+            panel::list_pile.run_if(resource_changed::<play::Selection>),
             panel::follow_clock.run_if(resource_changed::<Game>),
         )
             .chain(),

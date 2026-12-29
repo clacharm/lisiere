@@ -1,9 +1,10 @@
 //! The texts of the window, apart from the code that shows them.
 
+use lisiere_rules::battle::Refusal;
 use lisiere_rules::data::{Control, Terrain, Unit};
 use lisiere_rules::turn::Clock;
 
-pub const HELP: &str = "Clic sur une unité, puis sur sa destination\nPile : recliquer pour choisir une seule unité\nDeux doigts, clic droit ou flèches : déplacer\nPincer ou molette : zoom\nEspace : recentrer";
+pub const HELP: &str = "Clic sur une unité, puis sur sa destination\nPile : recliquer pour en prendre moins\nDeux doigts, clic droit ou flèches : déplacer\nPincer ou molette : zoom\nEspace : recentrer";
 pub const NOTHING_CHOSEN: &str = "Survolez la carte, ou cliquez sur un hexagone.";
 pub const COUNTER_LEGEND: &str = "Sur un pion : feu, portée, moral.";
 
@@ -15,6 +16,17 @@ pub fn over(turns: u32) -> String {
 
 pub fn arrival(cost: u8) -> String {
     format!("Clic : s'y déplacer ({cost} points)")
+}
+
+pub fn forbidden(why: Refusal) -> String {
+    format!("Impossible : {why}")
+}
+
+pub const WHO_MOVES: &str = "Qui se déplace ? (clic ou touches 1 à 3)";
+
+pub fn pile_row(number: usize, unit: &Unit, left: u8, taken: bool) -> String {
+    let choice = if taken { "part" } else { "reste" };
+    format!("{number}. {} ({left} pts) : {choice}", unit.name.fr)
 }
 
 pub fn side(name: &str, control: Control, units: usize) -> String {
@@ -45,14 +57,14 @@ pub fn objective(name: &str) -> String {
     format!("Objectif : {name}")
 }
 
-pub fn unit(unit: &Unit, side: &str, left: u8) -> String {
+pub fn unit(unit: &Unit, left: u8) -> String {
     let scout = if unit.reconnaissance {
         "\nSpécialiste de la reconnaissance"
     } else {
         ""
     };
     format!(
-        "{}\n{side}\nFeu {}, portée {}, moral {}\nMouvement : {left} sur {}{scout}",
-        unit.name.fr, unit.fire, unit.range, unit.morale, unit.movement
+        "{} ({left} pts sur {})\nFeu {}, portée {}, moral {}{scout}",
+        unit.name.fr, unit.movement, unit.fire, unit.range, unit.morale
     )
 }
