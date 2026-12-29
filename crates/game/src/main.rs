@@ -1,13 +1,17 @@
 //! The window of the game: shows a scenario, its map and its units.
 
+mod bar;
 mod board;
 mod figures;
 mod ground;
 mod layout;
 mod noise;
+mod pages;
 mod panel;
 mod play;
 mod texts;
+mod troops;
+mod ui;
 mod view;
 
 use std::path::PathBuf;
@@ -55,6 +59,12 @@ struct Arguments {
     /// Ouvre l'aide dès le départ
     #[arg(long, hide = true)]
     aide: bool,
+    /// Ouvre les réglages dès le départ
+    #[arg(long, hide = true)]
+    reglages: bool,
+    /// Ouvre la liste des troupes dès le départ
+    #[arg(long, hide = true)]
+    troupes: bool,
 }
 
 /// The battle shown and everything it refers to.
@@ -68,7 +78,7 @@ pub struct Game {
     /// How well the computer plays.
     pub level: Level,
     /// What the last order or phase caused, line by line.
-    pub news: Vec<String>,
+    pub news: Vec<play::News>,
 }
 
 impl Game {
@@ -100,6 +110,11 @@ impl FromWorld for Fonts {
 
 #[derive(Debug, Resource)]
 struct Capture(PathBuf);
+
+/// The battle waits while a window covers the map.
+fn no_page(opened: Res<ui::Opened>) -> bool {
+    opened.page.is_none()
+}
 
 fn main() -> AppExit {
     let arguments = Arguments::parse();
@@ -187,7 +202,13 @@ fn main() -> AppExit {
     .insert_resource(game)
     .insert_resource(selection)
     .init_resource::<play::EndAsked>()
-    .insert_resource(panel::HelpOpen(arguments.aide))
+    .insert_resource(ui::Opened {
+        troops: arguments.troupes,
+        page: arguments
+            .aide
+            .then_some(ui::Page::Help)
+            .or(arguments.reglages.then_some(ui::Page::Settings)),
+    })
     .init_resource::<play::Tracer>()
     .init_resource::<Fonts>()
     .insert_resource(view::Pointed {
@@ -203,6 +224,9 @@ fn main() -> AppExit {
             board::draw_objectives,
             board::draw_counters,
             panel::build,
+            bar::build,
+            troops::build,
+            pages::build,
         ),
     )
     .add_systems(
@@ -211,8 +235,9 @@ fn main() -> AppExit {
             view::fit,
             view::navigate,
             view::point,
-            play::act,
-            play::play_computer,
+            play::act.run_if(no_page),
+            ui::keys,
+            play::play_computer.run_if(no_page),
             play::show_reach.run_if(resource_changed::<play::Selection>),
             play::preview,
             play::march,
@@ -221,11 +246,12 @@ fn main() -> AppExit {
             view::highlight,
             play::outline_chosen,
             play::flash,
-            panel::describe,
-            panel::list_pile.run_if(resource_changed::<play::Selection>),
-            panel::follow_battle.run_if(resource_changed::<Game>),
-            panel::ask_help,
-            panel::arrange,
+            (
+                panel::follow,
+                bar::follow.run_if(resource_changed::<Game>),
+                troops::follow,
+                pages::follow,
+            ),
         )
             .chain(),
     );

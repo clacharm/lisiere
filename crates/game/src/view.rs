@@ -5,9 +5,9 @@ use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseSc
 use bevy::prelude::*;
 use lisiere_rules::hex::Hex;
 
-use crate::Game;
 use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at, outline};
-use crate::panel;
+use crate::ui::Opened;
+use crate::{Game, bar, panel, troops};
 
 /// What the player points at.
 #[derive(Debug, Default, Resource)]
@@ -27,28 +27,43 @@ fn map_bounds(game: &Game) -> Rect {
         .fold(Rect::EMPTY, |bounds, (hex, _)| bounds.union_point(centre(hex)))
 }
 
-/// Shows the whole map beside the panel, when the window changes size or on request.
+/// Room taken by the bar and the panels: left, right and top.
+fn taken(opened: &Opened) -> (f32, f32, f32) {
+    let left = if opened.troops { troops::WIDTH } else { 0.0 };
+    (left, panel::WIDTH, bar::HEIGHT)
+}
+
+/// From the middle of the free space to the middle of the window, in pixels, `y` up.
+fn beside(opened: &Opened) -> Vec2 {
+    let (left, right, top) = taken(opened);
+    Vec2::new(right - left, top) / 2.0
+}
+
+/// Shows the whole map in the free space, when the window changes size or on request.
 pub fn fit(
     game: Res<Game>,
+    opened: Res<Opened>,
     window: Single<&Window>,
     keys: Res<ButtonInput<KeyCode>>,
     camera: Single<(&mut Transform, &mut Projection), With<Camera2d>>,
-    mut last: Local<Vec2>,
+    mut last: Local<(Vec2, bool)>,
 ) {
     let size = window.size();
-    if (size == *last && !keys.just_pressed(KeyCode::Space)) || size.min_element() <= 0.0 {
+    let now = (size, opened.troops);
+    if (now == *last && !keys.just_pressed(KeyCode::Space)) || size.min_element() <= 0.0 {
         return;
     }
-    *last = size;
+    *last = now;
     let bounds = map_bounds(&game);
     let map = bounds.size() + 2.0 * Vec2::new(RADIUS + 16.0, INNER_RADIUS + 16.0);
-    let room = Vec2::new((size.x - panel::WIDTH).max(100.0), size.y);
+    let (left, right, top) = taken(&opened);
+    let room = (size - Vec2::new(left + right, top)).max(Vec2::splat(100.0));
     let scale = (map / room).max_element();
     let (mut place, mut projection) = camera.into_inner();
     if let Projection::Orthographic(projection) = &mut *projection {
         projection.scale = scale;
     }
-    let middle = bounds.center() + Vec2::X * panel::WIDTH / 2.0 * scale;
+    let middle = bounds.center() + beside(&opened) * scale;
     place.translation = middle.extend(place.translation.z);
 }
 
@@ -64,7 +79,7 @@ fn zoomed(place: Vec2, scale: f32, from_middle: Vec2, times: f32) -> (Vec2, f32)
 /// Touchpads scroll by pixels and mouse wheels by lines: this tells them apart.
 /// Pinching only reaches the program on macOS, so Ctrl makes two fingers zoom elsewhere.
 pub fn navigate(
-    game: Res<Game>,
+    (game, opened): (Res<Game>, Res<Opened>),
     window: Single<&Window>,
     buttons: Res<ButtonInput<MouseButton>>,
     keys: Res<ButtonInput<KeyCode>>,
@@ -82,7 +97,7 @@ pub fn navigate(
     };
     let cursor = window
         .cursor_position()
-        .filter(|cursor| over_map(&window, *cursor));
+        .filter(|cursor| over_map(&window, &opened, *cursor));
     let mut times: f32 = pinches
         .read()
         .map(|pinch| 1.0 + pinch.0.clamp(-0.5, 1.0))
@@ -122,20 +137,22 @@ pub fn navigate(
     let (at, scale) = zoomed(place.translation.truncate(), projection.scale, from_middle, times);
     let at = at + slide * Vec2::new(-1.0, 1.0) * scale;
     // The middle of the space beside the panel never leaves the map.
-    let beside = Vec2::X * panel::WIDTH / 2.0 * scale;
+    let beside = beside(&opened) * scale;
     let bounds = map_bounds(&game);
     let at = (at - beside).clamp(bounds.min, bounds.max) + beside;
     place.translation = at.extend(place.translation.z);
     projection.scale = scale;
 }
 
-fn over_map(window: &Window, cursor: Vec2) -> bool {
-    cursor.x < window.width() - panel::WIDTH
+/// Whether the cursor is on the map, and not on what covers it.
+fn over_map(window: &Window, opened: &Opened, cursor: Vec2) -> bool {
+    let (left, right, top) = taken(opened);
+    opened.page.is_none() && cursor.x >= left && cursor.x < window.width() - right && cursor.y >= top
 }
 
 /// Follows the cursor and the clicks.
 pub fn point(
-    game: Res<Game>,
+    (game, opened): (Res<Game>, Res<Opened>),
     window: Single<&Window>,
     camera: Single<(&Camera, &GlobalTransform)>,
     buttons: Res<ButtonInput<MouseButton>>,
@@ -147,7 +164,7 @@ pub fn point(
     let (camera, place) = *camera;
     let hovered = window
         .cursor_position()
-        .filter(|cursor| over_map(&window, *cursor))
+        .filter(|cursor| over_map(&window, &opened, *cursor))
         .and_then(|cursor| camera.viewport_to_world_2d(place, cursor).ok())
         .map(hex_at)
         .filter(|hex| game.map().terrain(*hex).is_some());
@@ -156,7 +173,7 @@ pub fn point(
     }
     if let Some(cursor) = window.cursor_position()
         && buttons.just_pressed(MouseButton::Left)
-        && over_map(&window, cursor)
+        && over_map(&window, &opened, cursor)
     {
         pointed.chosen = hovered;
     }

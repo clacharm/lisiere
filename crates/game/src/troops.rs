@@ -1,0 +1,188 @@
+//! The panel on the left, on demand: every unit of the player and what it can still do.
+
+use bevy::prelude::*;
+use bevy::ui_widgets::{Activate, Button, observe};
+use lisiere_rules::battle::State;
+use lisiere_rules::map::position_name;
+use lisiere_rules::turn::Phase;
+
+use crate::play::{Selection, can_act};
+use crate::ui::{
+    FADED, GREEN, INK, LINE, Opened, PAPER, Pen, RED, SHEET, Slot, TAKEN, column, refill, row, spread,
+};
+use crate::view::Pointed;
+use crate::{Fonts, Game, bar, texts};
+
+/// Width of the panel, in logical pixels.
+pub const WIDTH: f32 = 270.0;
+
+/// Something a unit can do before the end of the turn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice {
+    Fire,
+    Move,
+    Advance,
+}
+
+/// What a unit can still do in this turn, each with whether it can do it right now.
+pub fn choices(game: &Game, unit: usize) -> Vec<(Choice, bool)> {
+    let battle = &game.battle;
+    let now = &battle.units[unit];
+    if now.state != State::Good || battle.is_over() {
+        return Vec::new();
+    }
+    let kind = &game.data.units[&now.kind];
+    let phase = battle.clock.phase;
+    let mine = battle.clock.active == now.side;
+    let mut choices = Vec::new();
+    let loaded = now.shots < kind.shots(now.left);
+    let fires = if mine {
+        matches!(
+            phase,
+            Phase::Rally | Phase::PrepFire | Phase::Movement | Phase::DefensiveFire | Phase::AdvancingFire
+        )
+    } else {
+        phase == Phase::DefensiveFire || matches!(phase, Phase::Rally | Phase::PrepFire | Phase::Movement)
+    };
+    if loaded && fires {
+        choices.push((Choice::Fire, !battle.targets(&game.data, &[unit]).is_empty()));
+    }
+    let walks = matches!(phase, Phase::Rally | Phase::PrepFire | Phase::Movement);
+    let reach = battle.reach(&game.data, &[unit]);
+    let goes = reach.is_ok_and(|reach| !reach.stops().is_empty());
+    if mine && now.shots == 0 && walks && (phase != Phase::Movement || goes) {
+        choices.push((Choice::Move, phase == Phase::Movement));
+    }
+    if mine && phase != Phase::CloseCombat && (phase != Phase::Advance || goes) {
+        choices.push((Choice::Advance, phase == Phase::Advance));
+    }
+    choices
+}
+
+pub fn build(mut commands: Commands) {
+    commands.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            left: px(0),
+            top: px(bar::HEIGHT),
+            bottom: px(0),
+            width: px(WIDTH),
+            padding: UiRect::all(px(10)),
+            border: UiRect::right(px(2)),
+            overflow: Overflow::clip(),
+            display: Display::None,
+            ..column(5.0)
+        },
+        BackgroundColor(PAPER),
+        BorderColor::all(FADED),
+        Slot::Troops,
+    ));
+}
+
+pub fn follow(
+    mut commands: Commands,
+    (game, opened, selection, fonts): (Res<Game>, Res<Opened>, Res<Selection>, Res<Fonts>),
+    slots: Query<(Entity, &Slot)>,
+    mut nodes: Query<(&Slot, &mut Node)>,
+) {
+    if !(game.is_changed() || opened.is_changed() || selection.is_changed()) {
+        return;
+    }
+    for (slot, mut node) in &mut nodes {
+        if *slot == Slot::Troops {
+            node.display = if opened.troops {
+                Display::Flex
+            } else {
+                Display::None
+            };
+        }
+    }
+    let pen = Pen(&fonts);
+    refill(&mut commands, &slots, Slot::Troops, |panel| {
+        if !opened.troops {
+            return;
+        }
+        panel.spawn(spread()).with_children(|line| {
+            line.spawn(pen.title(texts::TROOPS, 18.0));
+            line.spawn((
+                pen.button(texts::CLOSE, false),
+                observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.troops = false),
+            ));
+        });
+        panel.spawn(pen.plain(texts::CHIPS, 12.0, FADED));
+        for (number, unit) in game.battle.units.iter().enumerate() {
+            if unit.side == game.viewer {
+                line(panel, &pen, &game, number, selection.units.contains(&number));
+            }
+        }
+    });
+}
+
+fn line(panel: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, number: usize, chosen: bool) {
+    let unit = &game.battle.units[number];
+    let kind = &game.data.units[&unit.kind];
+    let lost = unit.state == State::Lost;
+    let ink = if lost { FADED } else { INK };
+    panel
+        .spawn((
+            Button,
+            Node {
+                padding: UiRect::axes(px(9), px(4)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(5)),
+                flex_shrink: 0.0,
+                ..column(2.0)
+            },
+            BackgroundColor(if chosen { TAKEN } else { SHEET }),
+            BorderColor::all(LINE),
+            observe(
+                move |_: On<Activate>,
+                      game: Res<Game>,
+                      mut selection: ResMut<Selection>,
+                      mut pointed: ResMut<Pointed>| {
+                    let unit = &game.battle.units[number];
+                    if unit.state == State::Lost {
+                        return;
+                    }
+                    pointed.chosen = Some(unit.hex);
+                    if can_act(&game, number) {
+                        selection.choose(&game, vec![number], vec![number]);
+                    }
+                },
+            ),
+        ))
+        .with_children(|sheet| {
+            sheet.spawn(spread()).with_children(|line| {
+                line.spawn(pen.bold(kind.name.fr.clone(), 13.0, ink));
+                if !lost {
+                    line.spawn(pen.bold(position_name(unit.hex).unwrap_or_default(), 13.0, FADED));
+                }
+            });
+            sheet.spawn(spread()).with_children(|line| {
+                let hurt = unit.left < kind.strength && !lost;
+                let strength = format!("{}/{}", unit.left, kind.strength);
+                line.spawn(pen.plain(strength, 13.0, if hurt { RED } else { ink }));
+                line.spawn(row(4.0)).with_children(|chips| {
+                    match unit.state {
+                        State::Lost => {
+                            chips.spawn(pen.chip(texts::GONE, FADED, false));
+                            return;
+                        }
+                        State::Broken => {
+                            chips.spawn(pen.chip(texts::BROKEN, RED, true));
+                            return;
+                        }
+                        State::Good => {}
+                    }
+                    let choices = choices(game, number);
+                    if choices.is_empty() {
+                        chips.spawn(pen.chip(texts::DONE, FADED, false));
+                    }
+                    for (choice, now) in choices {
+                        let color = if now { GREEN } else { FADED };
+                        chips.spawn(pen.chip(texts::choice(choice), color, now));
+                    }
+                });
+            });
+        });
+}

@@ -1,101 +1,25 @@
-//! The panel on the right: one card for each question a player asks.
+//! The panel on the right: what to do, who is chosen, and the hexagon pointed at.
 
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
-use lisiere_rules::computer::Level;
-use lisiere_rules::data::Control;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 
-use crate::play::{EndAsked, Selection};
+use crate::play::{EndAsked, Selection, Tone};
+use crate::ui::{
+    FADED, GREEN, INK, LINE, Opened, PAPER, Page, Pen, RED, SHEET, Slot, TAKEN, column, refill, row, sheet,
+    side_color, spread,
+};
 use crate::view::Pointed;
 use crate::{Fonts, Game, play, texts};
 
 /// Width of the panel, in logical pixels.
 pub const WIDTH: f32 = 310.0;
 
-const PAPER: Color = Color::srgb_u8(0xdf, 0xd4, 0xb6);
-const SHEET: Color = Color::srgb_u8(0xf8, 0xf2, 0xe1);
-const INK: Color = Color::srgb_u8(0x33, 0x2e, 0x26);
-const FADED: Color = Color::srgb_u8(0x75, 0x6b, 0x55);
-const LINE: Color = Color::srgb_u8(0xc9, 0xbc, 0x9a);
-const RED: Color = Color::srgb_u8(0xa8, 0x32, 0x2a);
-const GREEN: Color = Color::srgb_u8(0x2a, 0x6b, 0x34);
-const TAKEN: Color = Color::srgb_u8(0xff, 0xd8, 0x3d);
-
-/// The cards, from top to bottom. Each one hides when it has nothing to say.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Component)]
-pub enum Card {
-    /// Whose turn it is, what to do now, and the button to go on.
-    Turn,
-    /// The sides, the objectives and the level of the computer.
-    Sides,
-    /// How to play.
-    Help,
-    /// The story, before the first shot.
-    Briefing,
-    /// What has just happened.
-    News,
-    /// The units of the chosen pile, to take or leave.
-    Pile,
-    /// The hexagon pointed at, with its units.
-    Place,
-}
-
-/// The part of a card that changes.
+/// The sheet around a slot. It hides when it has nothing to say.
 #[derive(Debug, Component)]
-pub struct Body(Card);
-
-/// Whether the player is reading the help.
-#[derive(Debug, Default, Resource)]
-pub struct HelpOpen(pub bool);
-
-/// Writes with the fonts of the game.
-struct Pen<'a>(&'a Fonts);
-
-impl Pen<'_> {
-    fn write(
-        &self,
-        text: impl Into<String>,
-        font: &Handle<Font>,
-        size: f32,
-        color: Color,
-    ) -> (Text, TextFont, TextColor) {
-        let font = TextFont {
-            font: font.clone().into(),
-            font_size: FontSize::Px(size),
-            ..default()
-        };
-        (Text::new(text), font, TextColor(color))
-    }
-
-    fn bold(&self, text: impl Into<String>, size: f32, color: Color) -> (Text, TextFont, TextColor) {
-        self.write(text, &self.0.bold, size, color)
-    }
-
-    fn plain(&self, text: impl Into<String>, size: f32, color: Color) -> (Text, TextFont, TextColor) {
-        self.write(text, &self.0.medium, size, color)
-    }
-}
-
-/// A line with its first item on the left and its last one on the right.
-fn spread() -> Node {
-    Node {
-        justify_content: JustifyContent::SpaceBetween,
-        align_items: AlignItems::Center,
-        column_gap: px(6),
-        ..default()
-    }
-}
-
-fn column(gap: f32) -> Node {
-    Node {
-        flex_direction: FlexDirection::Column,
-        row_gap: px(gap),
-        ..default()
-    }
-}
+pub struct Card(Slot);
 
 /// Builds the panel once, when the window opens. The cards are filled afterwards.
 pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
@@ -109,170 +33,100 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 height: percent(100),
                 padding: UiRect::all(px(12)),
                 border: UiRect::left(px(2)),
-                flex_direction: FlexDirection::Column,
-                row_gap: px(8),
                 overflow: Overflow::clip(),
-                ..default()
+                ..column(9.0)
             },
             BackgroundColor(PAPER),
             BorderColor::all(FADED),
         ))
         .with_children(|panel| {
-            panel.spawn(spread()).with_children(|row| {
-                row.spawn(pen.write(game.scenario.name.fr.clone(), &fonts.title, 18.0, INK));
-                row.spawn((
-                    Button,
-                    Node {
-                        padding: UiRect::axes(px(9), px(3)),
-                        border: UiRect::all(px(1.5)),
-                        border_radius: BorderRadius::all(px(12)),
-                        ..default()
-                    },
-                    BorderColor::all(FADED),
-                    observe(|_: On<Activate>, mut open: ResMut<HelpOpen>| open.0 = !open.0),
-                    children![pen.bold("?", 14.0, INK)],
+            panel.spawn(pen.title(game.scenario.name.fr.clone(), 20.0));
+            panel.spawn(row(6.0)).with_children(|line| {
+                line.spawn((
+                    pen.button(texts::TROOPS_BUTTON, false),
+                    observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.troops = !opened.troops),
+                ));
+                line.spawn((
+                    pen.button(texts::SETTINGS, false),
+                    observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.turn(Page::Settings)),
+                ));
+                line.spawn((
+                    pen.button(texts::HELP_TITLE, false),
+                    observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.turn(Page::Help)),
                 ));
             });
-            for card in [
-                Card::Turn,
-                Card::Sides,
-                Card::Help,
-                Card::Briefing,
-                Card::News,
-                Card::Pile,
-                Card::Place,
-            ] {
-                panel
-                    .spawn((
-                        card,
-                        Node {
-                            padding: UiRect::axes(px(11), px(9)),
-                            border: UiRect::all(px(1)),
-                            border_radius: BorderRadius::all(px(6)),
-                            flex_shrink: 0.0,
-                            ..column(5.0)
-                        },
-                        BackgroundColor(SHEET),
-                        BorderColor::all(LINE),
-                    ))
-                    .with_children(|sheet| {
-                        // Long lists are tighter: everything must fit in the window.
-                        let gap = match card {
-                            Card::News => 1.0,
-                            Card::Place => 3.0,
-                            _ => 5.0,
-                        };
-                        if let Some(title) = texts::card(card) {
-                            sheet.spawn(pen.bold(title, 11.0, FADED));
-                        }
-                        let mut body = sheet.spawn((Body(card), column(gap)));
-                        body.with_children(|body| match card {
-                            Card::Help => {
-                                for (what, how) in texts::HELP {
-                                    body.spawn(column(0.0)).with_children(|line| {
-                                        line.spawn(pen.bold(*what, 13.0, INK));
-                                        line.spawn(pen.plain(*how, 13.0, FADED));
-                                    });
-                                }
-                            }
-                            Card::Briefing => {
-                                body.spawn(pen.plain(game.scenario.briefing.fr.clone(), 14.0, INK));
-                                body.spawn(pen.plain(texts::NOTHING_CHOSEN, 13.0, FADED));
-                            }
-                            _ => {}
-                        });
-                    });
+            for slot in [Slot::Todo, Slot::Chosen, Slot::Place, Slot::News] {
+                panel.spawn((Card(slot), sheet())).with_children(|sheet| {
+                    sheet.spawn(pen.bold(texts::card(slot), 11.0, FADED));
+                    sheet.spawn((slot, column(4.0)));
+                });
             }
         });
 }
 
-/// Opens and closes the help with a key.
-pub fn ask_help(keys: Res<ButtonInput<KeyCode>>, mut open: ResMut<HelpOpen>) {
-    if keys.just_pressed(KeyCode::F1) {
-        open.0 = !open.0;
-    }
+/// The hexagon to describe. Not the one of the chosen units: they already have their card.
+fn place(pointed: &Pointed, game: &Game, selection: &Selection) -> Option<Hex> {
+    let own = selection.units.first().map(|unit| game.battle.units[*unit].hex);
+    pointed.hovered.or(pointed.chosen).filter(|hex| Some(*hex) != own)
 }
 
-/// Shows only the cards that have something to say.
-pub fn arrange(
-    game: Res<Game>,
-    pointed: Res<Pointed>,
-    selection: Res<Selection>,
-    help: Res<HelpOpen>,
+/// Fills the cards, and shows only those that have something to say.
+pub fn follow(
+    mut commands: Commands,
+    (game, pointed, selection, fonts): (Res<Game>, Res<Pointed>, Res<Selection>, Res<Fonts>),
+    slots: Query<(Entity, &Slot)>,
     mut cards: Query<(&Card, &mut Node)>,
 ) {
-    let place = pointed.hovered.or(pointed.chosen).is_some();
-    let pile = selection.pile.len() > 1;
+    let place = place(&pointed, &game, &selection);
+    let battle = game.is_changed() || selection.is_changed();
+    if !battle && !pointed.is_changed() {
+        return;
+    }
+    let playing = play::player_acts(&game) && !game.battle.is_over();
     for (card, mut node) in &mut cards {
-        let shown = match card {
-            Card::Turn | Card::Sides => true,
-            Card::Help => help.0,
-            Card::Briefing => !help.0 && !place && !pile && game.news.is_empty(),
-            // Someone who chooses units has read them.
-            Card::News => !help.0 && !pile && !game.news.is_empty(),
-            Card::Pile => !help.0 && pile,
-            Card::Place => !help.0 && place,
+        let shown = match card.0 {
+            Slot::Chosen => playing,
+            Slot::Place => place.is_some(),
+            Slot::News => !game.news.is_empty(),
+            _ => true,
         };
-        let display = if shown { Display::Flex } else { Display::None };
-        if node.display != display {
-            node.display = display;
-        }
+        node.display = if shown { Display::Flex } else { Display::None };
     }
-}
-
-/// Fills a card again.
-fn refill(
-    commands: &mut Commands,
-    bodies: &Query<(Entity, &Body)>,
-    card: Card,
-    write: impl FnOnce(&mut ChildSpawnerCommands),
-) {
-    if let Some((body, _)) = bodies.iter().find(|(_, body)| body.0 == card) {
-        commands.entity(body).despawn_children().with_children(write);
-    }
-}
-
-/// Keeps the turn, the sides and the news up to date.
-pub fn follow_battle(
-    mut commands: Commands,
-    game: Res<Game>,
-    fonts: Res<Fonts>,
-    bodies: Query<(Entity, &Body)>,
-) {
     let pen = Pen(&fonts);
-    refill(&mut commands, &bodies, Card::Turn, |body| turn(body, &pen, &game));
-    refill(&mut commands, &bodies, Card::Sides, |body| {
-        sides(body, &pen, &game)
-    });
-    refill(&mut commands, &bodies, Card::News, |body| {
-        for line in &game.news {
-            // Titles end with a colon, and what follows is set back.
-            if line.ends_with(':') {
-                body.spawn(pen.bold(line.clone(), 13.0, RED));
-            } else {
-                body.spawn(pen.plain(line.clone(), 13.0, INK));
+    // Buttons are only built again when they change: a click must find the same one.
+    if battle {
+        refill(&mut commands, &slots, Slot::Todo, |body| todo(body, &pen, &game));
+        refill(&mut commands, &slots, Slot::Chosen, |body| {
+            chosen(body, &pen, &game, &selection);
+        });
+        refill(&mut commands, &slots, Slot::News, |body| {
+            for news in &game.news {
+                let color = match news.tone {
+                    Tone::Bad => RED,
+                    Tone::Good => GREEN,
+                    Tone::Neutral => INK,
+                };
+                body.spawn(column(0.0)).with_children(|body| {
+                    body.spawn(pen.plain(news.what.clone(), 13.0, FADED));
+                    body.spawn(pen.bold(news.effect.clone(), 13.0, color));
+                });
             }
+        });
+    }
+    refill(&mut commands, &slots, Slot::Place, |body| {
+        if let Some(hex) = place {
+            describe(body, &pen, &game, &selection, hex);
         }
     });
 }
 
-fn side_color(game: &Game, side: usize) -> Color {
-    let nation = &game.scenario.sides[side].nation;
-    crate::board::color(game.data.nations[nation].color).darker(0.35)
-}
-
-/// How many objectives the player's team holds.
-fn held(game: &Game) -> usize {
+fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
     let own = Some(game.battle.teams[game.viewer]);
     let objectives = game.battle.objectives.iter();
-    objectives.filter(|(_, holder)| *holder == own).count()
-}
-
-fn turn(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
-    let clock = game.battle.clock;
-    let turns = game.battle.turns;
+    let held = objectives.filter(|(_, holder)| *holder == own).count();
+    let held = texts::held(held, game.battle.objectives.len());
     if game.battle.is_over() {
-        let attacks = game.battle.teams[game.viewer] == game.battle.attacker;
+        let attacks = own == Some(game.battle.attacker);
         let won = game.battle.attackers_won() == Some(attacks);
         let (text, color) = if won {
             (texts::WON, GREEN)
@@ -280,38 +134,19 @@ fn turn(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
             (texts::LOST, RED)
         };
         body.spawn(pen.bold(text, 24.0, color));
-        body.spawn(pen.plain(texts::held(held(game), game.battle.objectives.len()), 14.0, INK));
+        body.spawn(pen.plain(held, 14.0, INK));
         return;
     }
-    body.spawn(spread()).with_children(|row| {
-        row.spawn(pen.bold(texts::turn(clock.turn, turns), 13.0, INK));
-        let side = &game.scenario.sides[clock.acting].name.fr;
-        row.spawn(pen.bold(side.clone(), 13.0, side_color(game, clock.acting)));
-    });
-    // One mark for each turn, filled up to this one.
-    body.spawn(Node {
-        column_gap: px(3),
-        ..default()
-    })
-    .with_children(|row| {
-        for turn in 1..=turns {
-            row.spawn((
-                Node {
-                    height: px(4),
-                    flex_grow: 1.0,
-                    ..default()
-                },
-                BackgroundColor(if turn <= clock.turn { INK } else { LINE }),
-            ));
-        }
-    });
-    body.spawn(pen.bold(clock.phase.to_string(), 19.0, INK));
+    let phase = game.battle.clock.phase;
     if !play::player_acts(game) {
-        body.spawn(pen.plain(texts::COMPUTER_PLAYS, 14.0, FADED));
+        body.spawn(pen.plain(texts::WAIT, 15.0, INK));
+        body.spawn(pen.plain(held, 13.0, FADED));
         return;
     }
+    body.spawn(pen.bold(texts::todo(phase), 15.0, INK));
     let ready = play::ready(game).values().map(Vec::len).sum();
-    body.spawn(pen.plain(texts::ready(ready, clock.phase), 14.0, GREEN));
+    body.spawn(pen.plain(texts::ready(ready, phase), 13.0, GREEN));
+    body.spawn(pen.plain(held, 13.0, FADED));
     body.spawn((
         Button,
         Node {
@@ -322,159 +157,113 @@ fn turn(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
         },
         BackgroundColor(INK),
         observe(|_: On<Activate>, mut asked: ResMut<EndAsked>| asked.0 = true),
-        children![pen.bold(texts::end_phase(clock.phase), 14.0, SHEET)],
+        children![pen.bold(texts::end_phase(phase), 14.0, SHEET)],
     ));
 }
 
-fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
-    for (number, side) in game.scenario.sides.iter().enumerate() {
-        let units = game.battle.units.iter();
-        let left = units.filter(|unit| {
-            unit.side == number && unit.state != State::Lost && game.battle.sees(game.viewer, unit)
-        });
-        let count = texts::units(left.count(), side.control == Control::Human);
-        let color = side_color(game, number);
-        body.spawn(spread()).with_children(|row| {
-            row.spawn(pen.bold(side.name.fr.clone(), 14.0, color));
-            row.spawn(pen.plain(count, 13.0, INK));
-        });
-    }
-    body.spawn(spread()).with_children(|row| {
-        row.spawn(pen.plain(texts::OBJECTIVES, 13.0, INK));
-        let count = format!("{} / {}", held(game), game.battle.objectives.len());
-        row.spawn(pen.bold(count, 14.0, INK));
-    });
-    body.spawn(spread()).with_children(|row| {
-        row.spawn(pen.plain(texts::LEVEL, 13.0, INK));
-        for level in Level::ALL {
-            let back = if game.level == level { TAKEN } else { SHEET };
-            row.spawn((
-                Button,
-                Node {
-                    padding: UiRect::axes(px(7), px(2)),
-                    border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(4)),
-                    ..default()
-                },
-                BackgroundColor(back),
-                BorderColor::all(FADED),
-                observe(move |_: On<Activate>, mut game: ResMut<Game>| game.level = level),
-                children![pen.bold(level.to_string(), 12.0, INK)],
-            ));
-        }
-    });
-}
-
-/// Lists the units of the chosen pile: a click takes one or leaves it behind.
-pub fn list_pile(
-    mut commands: Commands,
-    game: Res<Game>,
-    selection: Res<Selection>,
-    fonts: Res<Fonts>,
-    bodies: Query<(Entity, &Body)>,
-) {
-    let pen = Pen(&fonts);
-    let phase = game.battle.clock.phase;
-    refill(&mut commands, &bodies, Card::Pile, |body| {
-        body.spawn(pen.plain(texts::who(phase), 13.0, FADED));
-        for (rank, unit) in selection.pile.iter().enumerate() {
-            let taken = selection.units.contains(unit);
-            let kind = &game.data.units[&game.battle.units[*unit].kind];
-            let left = game.battle.movement_left(&game.data, *unit);
-            let (back, ink) = if taken { (TAKEN, INK) } else { (SHEET, FADED) };
-            body.spawn((
-                Button,
-                Node {
-                    padding: UiRect::axes(px(9), px(4)),
-                    border: UiRect::all(px(1)),
-                    border_radius: BorderRadius::all(px(4)),
-                    ..spread()
-                },
-                BackgroundColor(back),
-                BorderColor::all(FADED),
-                observe(
-                    move |_: On<Activate>, game: Res<Game>, mut selection: ResMut<Selection>| {
-                        selection.toggle(&game, rank);
-                    },
-                ),
-                children![
-                    pen.bold(format!("{}. {}", rank + 1, kind.name.fr), 13.0, ink),
-                    pen.plain(texts::choice(kind, phase, left, taken), 12.0, ink),
-                ],
-            ));
-        }
-    });
-}
-
-/// Describes the hexagon under the cursor, or else the one clicked.
-pub fn describe(
-    mut commands: Commands,
-    game: Res<Game>,
-    pointed: Res<Pointed>,
-    selection: Res<Selection>,
-    fonts: Res<Fonts>,
-    bodies: Query<(Entity, &Body)>,
-) {
-    if !(pointed.is_changed() || game.is_changed() || selection.is_changed()) {
+/// The chosen units. In a pile, a click takes one or leaves it behind.
+fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection) {
+    let Some(first) = selection.units.first() else {
+        body.spawn(pen.plain(texts::NOBODY, 14.0, INK));
         return;
+    };
+    let phase = game.battle.clock.phase;
+    let hex = game.battle.units[*first].hex;
+    let title = texts::acting(
+        selection.units.len(),
+        phase,
+        &position_name(hex).unwrap_or_default(),
+    );
+    body.spawn(pen.bold(title, 14.0, GREEN));
+    for (rank, unit) in selection.pile.iter().enumerate() {
+        let taken = selection.units.contains(unit);
+        let now = &game.battle.units[*unit];
+        let kind = &game.data.units[&now.kind];
+        let ink = if taken { INK } else { FADED };
+        let points = game.battle.movement_left(&game.data, *unit);
+        body.spawn((
+            Button,
+            Node {
+                padding: UiRect::axes(px(9), px(4)),
+                border: UiRect::all(px(1)),
+                border_radius: BorderRadius::all(px(4)),
+                ..column(0.0)
+            },
+            BackgroundColor(if taken { TAKEN } else { SHEET }),
+            BorderColor::all(FADED),
+            observe(
+                move |_: On<Activate>, game: Res<Game>, mut selection: ResMut<Selection>| {
+                    selection.toggle(&game, rank);
+                },
+            ),
+            children![
+                pen.bold(kind.name.fr.clone(), 14.0, ink),
+                pen.plain(texts::means(kind, now, phase, points), 12.0, ink),
+            ],
+        ));
     }
-    let pen = Pen(&fonts);
-    refill(&mut commands, &bodies, Card::Place, |body| {
-        if let Some(hex) = pointed.hovered.or(pointed.chosen) {
-            place(body, &pen, &game, &selection, hex);
-        }
-    });
+    if selection.pile.len() > 1 {
+        body.spawn(pen.plain(texts::PILE, 12.0, FADED));
+    }
 }
 
-fn place(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection, hex: Hex) {
+fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection, hex: Hex) {
     if let (Some(name), Some(key)) = (position_name(hex), game.map().terrain(hex)) {
         let terrain = &game.data.terrains[key];
-        body.spawn(spread()).with_children(|row| {
-            row.spawn(pen.bold(terrain.name.fr.clone(), 16.0, INK));
-            row.spawn(pen.bold(name, 16.0, FADED));
+        body.spawn(spread()).with_children(|line| {
+            line.spawn(pen.bold(terrain.name.fr.clone(), 16.0, INK));
+            line.spawn(pen.bold(name, 16.0, FADED));
         });
-        body.spawn(spread()).with_children(|row| {
-            for (label, value) in texts::terrain(terrain) {
-                row.spawn((
-                    Node {
-                        flex_grow: 1.0,
-                        flex_basis: px(0),
-                        align_items: AlignItems::Center,
-                        padding: UiRect::axes(px(2), px(3)),
-                        border_radius: BorderRadius::all(px(4)),
-                        ..column(0.0)
-                    },
-                    BackgroundColor(PAPER),
-                    children![pen.bold(value, 15.0, INK), pen.plain(label, 11.0, FADED)],
-                ));
-            }
-        });
+        body.spawn(pen.plain(texts::terrain(terrain), 13.0, INK));
     }
     for objective in &game.scenario.objectives {
         if parse_position(&objective.at) == Some(hex) {
             let own = Some(game.battle.teams[game.viewer]);
             let held = game.battle.objectives.contains(&(hex, own));
-            let color = if held { GREEN } else { RED };
-            body.spawn(pen.bold(texts::objective(&objective.name.fr, held), 13.0, color));
+            body.spawn(pen.bold(texts::objective(&objective.name.fr, held), 13.0, INK));
         }
     }
-    let targets = selection.targets.get(&hex);
     if let Some((text, possible)) = possible(game, selection, hex) {
-        body.spawn(pen.bold(text, 13.0, if possible { GREEN } else { RED }));
+        body.spawn(pen.bold(text, 14.0, if possible { GREEN } else { RED }));
     }
-    if let Some((_, threats)) = targets {
+    if let Some((_, threats)) = selection.targets.get(&hex) {
         for threat in threats {
             let kind = &game.data.units[&game.battle.units[threat.unit].kind];
-            body.spawn(spread()).with_children(|row| {
-                row.spawn(pen.plain(kind.name.fr.clone(), 13.0, INK));
-                row.spawn(pen.bold(format!("{} %", threat.chance), 18.0, INK));
-                row.spawn(pen.plain(texts::losses(threat.worst), 12.0, FADED));
+            body.spawn(spread()).with_children(|line| {
+                line.spawn(pen.plain(kind.name.fr.clone(), 13.0, INK));
+                line.spawn(pen.bold(format!("{} %", threat.chance), 18.0, INK));
+                line.spawn(pen.plain(texts::losses(threat.worst), 12.0, FADED));
             });
         }
         // The targets have just been listed with their chances.
         return;
     }
-    units(body, pen, game, hex);
+    let there: Vec<&BattleUnit> = game.battle.seen_at(game.viewer, hex).collect();
+    if let Some(first) = there.first() {
+        let side = &game.scenario.sides[first.side].name.fr;
+        body.spawn((
+            Node {
+                height: px(1),
+                ..default()
+            },
+            BackgroundColor(LINE),
+        ));
+        body.spawn(pen.bold(side.clone(), 13.0, side_color(game, first.side)));
+    }
+    for unit in there {
+        let kind = &game.data.units[&unit.kind];
+        body.spawn(column(0.0)).with_children(|body| {
+            body.spawn(spread()).with_children(|line| {
+                line.spawn(pen.bold(kind.name.fr.clone(), 13.0, INK));
+                if unit.state == State::Broken {
+                    line.spawn(pen.chip(texts::BROKEN, FADED, true));
+                } else if !unit.spotted {
+                    line.spawn(pen.chip(texts::HIDDEN, GREEN, false));
+                }
+            });
+            body.spawn(pen.plain(texts::values(kind, unit), 12.0, FADED));
+        });
+    }
 }
 
 /// What a click on the hexagon would do with the chosen units, or why it is impossible.
@@ -492,8 +281,7 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
         };
         return Some((text, true));
     }
-    let first = *selection.units.first()?;
-    if game.battle.units[first].hex == hex {
+    if selection.units.is_empty() {
         return None;
     }
     let why = if texts::on_foot(game.battle.clock.phase) {
@@ -505,73 +293,22 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
     Some((texts::forbidden(why), false))
 }
 
-/// The units of a hexagon, as a table: the names of the columns only once.
-fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, hex: Hex) {
-    let there: Vec<&BattleUnit> = game.battle.seen_at(game.viewer, hex).collect();
-    let Some(first) = there.first() else {
-        return;
-    };
-    body.spawn((
-        Node {
-            height: px(1),
-            ..default()
-        },
-        BackgroundColor(LINE),
-    ));
-    let cells = |body: &mut ChildSpawnerCommands, texts: Vec<(Text, TextFont, TextColor)>| {
-        body.spawn(Node::default()).with_children(|row| {
-            for text in texts {
-                row.spawn((
-                    Node {
-                        flex_grow: 1.0,
-                        flex_basis: px(0),
-                        ..default()
-                    },
-                    children![text],
-                ));
-            }
-        });
-    };
-    let side = &game.scenario.sides[first.side].name.fr;
-    body.spawn(pen.bold(side.clone(), 13.0, side_color(game, first.side)));
-    let titles = texts::COLUMNS.map(|title| pen.plain(title, 11.0, FADED));
-    cells(body, titles.to_vec());
-    for unit in there {
-        let kind = &game.data.units[&unit.kind];
-        body.spawn(column(0.0)).with_children(|body| {
-            body.spawn(spread()).with_children(|row| {
-                row.spawn(pen.bold(kind.name.fr.clone(), 13.0, INK));
-                if unit.state == State::Broken {
-                    row.spawn(pen.bold(texts::BROKEN, 12.0, RED));
-                } else if !unit.spotted {
-                    row.spawn(pen.bold(texts::HIDDEN, 12.0, GREEN));
-                }
-            });
-            let points = kind.movement.saturating_sub(unit.spent);
-            let values = texts::values(kind, unit, points).into_iter().enumerate();
-            let hurt = unit.left < kind.strength;
-            let values = values.map(|(rank, value)| {
-                let color = if hurt && rank < 2 { RED } else { INK };
-                pen.plain(value, 14.0, color)
-            });
-            cells(body, values.collect());
-        });
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lisiere_rules::battle::Battle;
+    use crate::{bar, pages, troops, ui};
+    use lisiere_rules::battle::{Battle, Order};
+    use lisiere_rules::computer::Level;
     use lisiere_rules::data::GameData;
     use std::path::Path;
 
-    /// The panel with the cursor on G5, where the enemy holds a house.
+    /// The whole display with the cursor on G5, where the enemy holds a house.
     fn app() -> App {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../rules/tests/data");
         let data = GameData::load(&folder).expect("data folder");
         let scenario = data.scenarios["farm"].clone();
-        let battle = Battle::new(&data, &scenario, 1);
+        let mut battle = Battle::new(&data, &scenario, 1);
+        battle.apply(&data, Order::EndPhase).expect("fire phase");
         let mut app = App::new();
         app.insert_resource(Game {
             data,
@@ -592,50 +329,58 @@ mod tests {
             frozen: true,
         })
         .init_resource::<Selection>()
-        .init_resource::<HelpOpen>()
+        .init_resource::<Opened>()
         .init_resource::<EndAsked>()
-        .add_systems(Startup, build)
-        .add_systems(Update, (describe, list_pile, follow_battle, arrange).chain());
+        .init_resource::<ButtonInput<KeyCode>>()
+        .add_systems(Startup, (build, bar::build, troops::build, pages::build))
+        .add_systems(
+            Update,
+            (ui::keys, follow, bar::follow, troops::follow, pages::follow).chain(),
+        );
+        app.update();
         app
     }
 
-    fn shown(app: &mut App) -> Vec<Card> {
-        let mut cards = app.world_mut().query::<(&Card, &Node)>();
-        cards
-            .iter(app.world())
-            .filter(|(_, node)| node.display != Display::None)
-            .map(|(card, _)| *card)
-            .collect()
+    fn count(app: &mut App, text: &str) -> usize {
+        let mut texts = app.world_mut().query::<&Text>();
+        texts.iter(app.world()).filter(|other| other.0 == text).count()
+    }
+
+    fn press(app: &mut App, key: KeyCode) {
+        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        keys.reset_all();
+        keys.press(key);
+        app.update();
     }
 
     #[test]
-    fn cards_without_content_hide() {
+    fn it_says_who_plays_and_what_to_do() {
         let mut app = app();
-        app.update();
-        assert_eq!(shown(&mut app), [Card::Turn, Card::Sides, Card::Place]);
-        app.world_mut().resource_mut::<Pointed>().hovered = None;
-        app.update();
-        assert_eq!(shown(&mut app), [Card::Turn, Card::Sides, Card::Briefing]);
-        app.world_mut().resource_mut::<Game>().news.push("Tir".into());
-        app.update();
-        assert_eq!(shown(&mut app), [Card::Turn, Card::Sides, Card::News]);
-        app.world_mut().resource_mut::<HelpOpen>().0 = true;
-        app.update();
-        assert_eq!(shown(&mut app), [Card::Turn, Card::Sides, Card::Help]);
-    }
-
-    #[test]
-    fn a_card_is_filled_again_without_repeating() {
-        let mut app = app();
-        app.update();
-        let count = |app: &mut App| {
-            let mut texts = app.world_mut().query::<&Text>();
-            let texts = texts.iter(app.world());
-            texts.filter(|text| text.0 == "Maison de pierre").count()
-        };
-        assert_eq!(count(&mut app), 1);
+        assert_eq!(count(&mut app, texts::YOU_PLAY), 1);
+        assert_eq!(
+            count(&mut app, texts::todo(lisiere_rules::turn::Phase::PrepFire)),
+            1
+        );
+        assert_eq!(count(&mut app, "Maison de pierre"), 1);
+        assert_eq!(count(&mut app, texts::NOBODY), 1);
+        // Filled again without repeating.
         app.world_mut().resource_mut::<Game>().level = Level::Hard;
         app.update();
-        assert_eq!(count(&mut app), 1);
+        assert_eq!(count(&mut app, "Maison de pierre"), 1);
+    }
+
+    #[test]
+    fn the_troops_and_the_windows_open_on_demand() {
+        let mut app = app();
+        assert_eq!(count(&mut app, texts::TROOPS), 0);
+        press(&mut app, KeyCode::KeyT);
+        assert_eq!(count(&mut app, texts::TROOPS), 1);
+        assert!(count(&mut app, "Tir") > 0, "some can fire");
+        press(&mut app, KeyCode::F2);
+        assert_eq!(count(&mut app, texts::LEVEL), 1);
+        press(&mut app, KeyCode::Escape);
+        assert_eq!(count(&mut app, texts::LEVEL), 0);
+        press(&mut app, KeyCode::KeyT);
+        assert_eq!(count(&mut app, texts::TROOPS), 0);
     }
 }
