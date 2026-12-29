@@ -145,6 +145,7 @@ pub const YOU_PLAY: &str = "À vous de jouer";
 pub const COMPUTER_PLAYS: &str = "L'ordinateur joue";
 pub const EDITOR: &str = "Éditeur de cartes";
 pub const ALWAYS_SAVED: &str = "Chaque changement est enregistré aussitôt.";
+pub const KEEP: &str = "Enregistrer";
 pub const NOT_KEPT: &str = "Carte non enregistrée : aucun dossier pour la garder.";
 pub const MY_MAP: &str = "Ma carte";
 pub const MY_MAPS: &str = "Mes cartes";
@@ -194,6 +195,11 @@ pub const PUT_GOALS: &str = "Un clic sur la carte pose un objectif ; un second c
 pub const NO_GOAL: &str = "Aucun objectif.";
 pub const ARRIVAL: &str = "Tour d'arrivée";
 pub const FROM_TURN: &str = "à partir du tour";
+
+/// What has just been saved, and the page of the menu where it is.
+pub fn saved(name: &str, page: &str) -> String {
+    format!("« {name} » : enregistré. À retrouver dans Menu, « {page} ».")
+}
 
 pub const fn editing(editing: Editing) -> &'static str {
     match editing {
@@ -259,8 +265,9 @@ pub const SIZE: &str = "TAILLE";
 pub const CONTENT: &str = "CONTENU";
 pub const NARROW: &str = "1 case";
 pub const WIDE: &str = "7 cases";
-pub const MAKE_MAP: &str = "Générer la carte";
-pub const MAKES_AGAIN: &str = "Remplace cette carte. Chaque essai en donne une autre.";
+pub const MAKE_MAP: &str = "Générer une nouvelle carte";
+pub const MAKE_ANOTHER: &str = "Une autre carte au hasard";
+pub const MAKES_AGAIN: &str = "La carte suit chaque réglage. Le bouton en tire une autre, avec les mêmes.";
 pub const MAKES_ANOTHER: &str = "Votre dessin est gardé : la nouvelle carte aura son propre fichier.";
 pub const CHOOSE_AREA: &str = "Choisissez les cases avec la souris. Partir d'une case choisie : en retirer.";
 pub const NO_AREA: &str = "Aucune case";

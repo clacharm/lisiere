@@ -116,13 +116,19 @@ pub fn follow(
         return;
     }
     let playing = play::player_acts(&game) && !game.battle.is_over();
-    let described = place.is_some() && !is_tall(&game, &editor, &draft);
+    let roomy = !is_tall(&game, &editor, &draft);
+    let described = place.is_some() && roomy;
     for (card, mut node) in &mut cards {
         let shown = match card.0 {
             Slot::Tools => game.editing.is_some(),
             Slot::Todo => game.editing.is_none(),
             Slot::Chosen => playing && game.editing.is_none(),
             Slot::Place => described,
+            // The bar tells what has been saved, and the tools that need all the room say the rest.
+            Slot::News if game.editing.is_some() => {
+                game.news.iter().any(|news| news.tone == Tone::Bad)
+                    && (game.editing != Some(Editing::Map) || roomy)
+            }
             Slot::News => !game.news.is_empty(),
             _ => true,
         };
@@ -750,7 +756,7 @@ mod tests {
         assert_eq!(count(&mut app, texts::NOBODY), 1, "hidden, not removed");
         assert_eq!(count(&mut app, texts::HEIGHT), 1);
         assert_eq!(count(&mut app, texts::YOU_PLAY), 0);
-        for (tab, text) in [(Tab::Make, texts::MAKE_MAP), (Tab::Again, texts::EMPTY_AREA)] {
+        for (tab, text) in [(Tab::Make, texts::MAKE_ANOTHER), (Tab::Again, texts::EMPTY_AREA)] {
             app.world_mut().resource_mut::<Editor>().tab = tab;
             app.update();
             assert_eq!((count(&mut app, text), count(&mut app, texts::HEIGHT)), (1, 0));

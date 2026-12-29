@@ -13,15 +13,16 @@ use bevy::ui_widgets::{
 };
 use lisiere_rules::battle::Battle;
 use lisiere_rules::data::{Drawing, Landscape, Terrain, Text as Words};
-use lisiere_rules::generator::{self, Kind, Recipe};
+use lisiere_rules::generator::{self, Kind, LARGEST_SHARE, Recipe};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{HIGHEST, Map, parse_position};
 
+use crate::draft::Draft;
 use crate::layout::{centre, hex_at, outline};
 use crate::menu::{Menu, Request, said, seed};
 use crate::play::{News, Tone};
 use crate::store::{OWN, Store};
-use crate::ui::{EARTH, FADED, INK, LINE, Opened, Pen, TAKEN, column, grid, row, sheet, spread};
+use crate::ui::{EARTH, FADED, INK, LINE, Opened, Pen, RED, TAKEN, column, grid, row, sheet, spread};
 use crate::view::Pointed;
 use crate::{Editing, Game, board, ground, texts};
 
@@ -78,6 +79,15 @@ pub enum Dial {
 
 impl Dial {
     const SIZE: [Self; 2] = [Self::Width, Self::Height];
+    /// Those that share the map between them.
+    const SHARES: [Self; 6] = [
+        Self::Woods,
+        Self::Fields,
+        Self::Houses,
+        Self::Rocks,
+        Self::Sand,
+        Self::Sea,
+    ];
     const CONTENT: [Self; 8] = [
         Self::Woods,
         Self::Fields,
@@ -118,7 +128,10 @@ impl Dial {
     fn set(self, recipe: &mut Recipe, value: f32) {
         let (least, most, step) = self.range();
         let value = (value / step as f32).round().max(0.0) as usize * step;
-        let value = value.clamp(least, most);
+        self.put(recipe, value.clamp(least, most));
+    }
+
+    fn put(self, recipe: &mut Recipe, value: usize) {
         let share = u8::try_from(value).unwrap_or(u8::MAX);
         match self {
             Self::Width => recipe.width = value,
@@ -131,6 +144,19 @@ impl Dial {
             Self::Sea => recipe.sea = share,
             Self::Hills => recipe.hills = share,
             Self::Roads => recipe.roads = share,
+        }
+    }
+
+    /// Takes from the largest other shares what is too much for a single map.
+    fn make_room(self, recipe: &mut Recipe) {
+        let total: usize = Self::SHARES.iter().map(|dial| dial.value(recipe)).sum();
+        for _ in LARGEST_SHARE as usize..total {
+            let others = Self::SHARES.into_iter().filter(|dial| *dial != self);
+            let Some(largest) = others.max_by_key(|dial| dial.value(recipe)) else {
+                return;
+            };
+            let less = largest.value(recipe).saturating_sub(1);
+            largest.put(recipe, less);
         }
     }
 
@@ -162,6 +188,10 @@ pub struct Editor {
     file: Option<PathBuf>,
     /// Whether the player has drawn on it: another whole map then goes into another file.
     drawn: bool,
+    /// The recipe has changed: the map follows once the mouse is released.
+    changed: bool,
+    /// The slider that the player has just moved.
+    moved: Option<Dial>,
     /// Something is not written yet.
     unsaved: bool,
     /// The last hexagon of the stroke under way.
@@ -186,6 +216,8 @@ impl Default for Editor {
             past: Vec::new(),
             file: None,
             drawn: false,
+            changed: false,
+            moved: None,
             unsaved: false,
             stroke: None,
             erasing: false,
@@ -275,9 +307,20 @@ impl Editor {
         }
     }
 
-    /// Makes a whole map. What the player has drawn stays in its own file.
+    /// Gives the map the name that has been typed.
+    fn name(&mut self, game: &mut Game) {
+        let name = self.naming.take().unwrap_or_default().trim().to_owned();
+        if !name.is_empty() && name != game.map().name.fr {
+            self.unsaved = true;
+            game.scenario.name.fr.clone_from(&name);
+            if let Some(map) = game.data.maps.get_mut(KEY) {
+                map.name.fr = name;
+            }
+        }
+    }
+
+    /// Makes a whole map with the present recipe. What the player has drawn stays in its own file.
     fn make(&mut self, game: &mut Game, store: &Store) {
-        self.recipe.seed = seed();
         let mut name = game.map().name.clone();
         if self.drawn {
             name.fr = store.new_map_name(&game.data, texts::MY_MAP);
@@ -434,17 +477,7 @@ pub fn type_name(
             return;
         };
         match write(name, key, NAME) {
-            Typed::Kept => {
-                let name = name.trim().to_owned();
-                editor.naming = None;
-                if !name.is_empty() && name != game.map().name.fr {
-                    editor.unsaved = true;
-                    game.scenario.name.fr.clone_from(&name);
-                    if let Some(map) = game.data.maps.get_mut(KEY) {
-                        map.name.fr = name;
-                    }
-                }
-            }
+            Typed::Kept => editor.name(&mut game),
             Typed::Dropped => editor.naming = None,
             Typed::Going => {}
         }
@@ -564,10 +597,59 @@ pub fn draw(
     }
 }
 
+/// Makes the map follow the recipe, once the mouse is released: a slider must not be built again
+/// in the hand of the player. A drawing is only replaced when the player asks with the button.
+pub fn follow_recipe(
+    buttons: Res<ButtonInput<MouseButton>>,
+    mut editor: ResMut<Editor>,
+    mut game: ResMut<Game>,
+    store: Res<Store>,
+) {
+    if !editor.changed || buttons.pressed(MouseButton::Left) {
+        return;
+    }
+    editor.changed = false;
+    if let Some(dial) = editor.moved.take() {
+        dial.make_room(&mut editor.recipe);
+    }
+    if editor.tab == Tab::Make && !editor.drawn {
+        editor.make(&mut game, &store);
+    }
+}
+
 /// Writes the changes, once the mouse is released.
 pub fn save(mut editor: ResMut<Editor>, mut game: ResMut<Game>, store: Res<Store>) {
     if editor.unsaved && editor.stroke.is_none() {
         editor.write(&mut game, &store);
+    }
+}
+
+/// Writes the map or the scenario when the player asks, with the text being typed, and says so.
+pub fn save_now(
+    _: On<Activate>,
+    mut editor: ResMut<Editor>,
+    mut draft: ResMut<Draft>,
+    mut game: ResMut<Game>,
+    store: Res<Store>,
+) {
+    game.news.clear();
+    let what = match game.editing {
+        Some(Editing::Map) => {
+            editor.name(&mut game);
+            editor.unsaved = true;
+            editor.write(&mut game, &store);
+            texts::EDITOR
+        }
+        Some(Editing::Scenario) => {
+            draft.keep(&mut game, &store);
+            texts::DRAFTS
+        }
+        None => return,
+    };
+    // Anything said meanwhile is a trouble.
+    if game.news.is_empty() {
+        let effect = texts::saved(&game.scenario.name.fr, what);
+        tell(&mut game, effect, true);
     }
 }
 
@@ -641,16 +723,29 @@ pub fn tools(
             ));
         }
     });
+    // Said here: below, it would be out of the window.
+    if editor.tab != Tab::Draw {
+        for news in game.news.iter().filter(|news| news.tone == Tone::Bad) {
+            body.spawn(pen.bold(news.effect.clone(), 13.0, RED));
+        }
+    }
     match editor.tab {
         Tab::Draw => brushes(body, pen, game, (editor, samples)),
         Tab::Make => {
             body.spawn((
-                pen.choice(texts::MAKE_MAP),
+                pen.choice(if editor.drawn {
+                    texts::MAKE_MAP
+                } else {
+                    texts::MAKE_ANOTHER
+                }),
                 observe(
                     |_: On<Activate>,
                      mut game: ResMut<Game>,
                      mut editor: ResMut<Editor>,
-                     store: Res<Store>| editor.make(&mut game, &store),
+                     store: Res<Store>| {
+                        editor.recipe.seed = seed();
+                        editor.make(&mut game, &store);
+                    },
                 ),
             ));
             body.spawn(pen.plain(
@@ -867,7 +962,9 @@ fn recipe(body: &mut ChildSpawnerCommands, pen: &Pen, (editor, samples): (&Edito
                 tool(move |editor| {
                     let Recipe { width, height, .. } = editor.recipe;
                     editor.kind = kind;
-                    editor.recipe = Recipe::new(kind, width, height, 1);
+                    let seed = editor.recipe.seed;
+                    editor.recipe = Recipe::new(kind, width, height, seed);
+                    editor.changed = true;
                 }),
             ))
             .with_children(|tile| {
@@ -902,7 +999,10 @@ fn recipe(body: &mut ChildSpawnerCommands, pen: &Pen, (editor, samples): (&Edito
                 for (river, text) in [(false, texts::NO), (true, texts::YES)] {
                     line.spawn((
                         pen.segment(text, editor.recipe.river == river),
-                        tool(move |editor| editor.recipe.river = river),
+                        tool(move |editor| {
+                            editor.recipe.river = river;
+                            editor.changed = true;
+                        }),
                     ));
                 }
             });
@@ -933,6 +1033,7 @@ fn slide(
 ) {
     let editor = editor.bypass_change_detection();
     dial.set(&mut editor.recipe, change.value);
+    (editor.changed, editor.moved) = (true, Some(dial));
     let value = dial.value(&editor.recipe);
     commands.entity(change.source).insert(SliderValue(value as f32));
     for part in children.iter_descendants(change.source) {
@@ -1127,8 +1228,7 @@ mod tests {
                 (
                     type_name,
                     menu::serve,
-                    draw.run_if(editing),
-                    save.run_if(editing),
+                    (draw, follow_recipe, save).chain().run_if(editing),
                     menu::keep,
                 )
                     .chain(),
@@ -1365,6 +1465,53 @@ mod tests {
         let mut handles = app.world_mut().query_filtered::<&Node, With<SliderThumb>>();
         assert_eq!(handles.single(app.world()).expect("a handle").left, percent(50));
         assert!(!app.world().resource_ref::<Editor>().is_changed());
+    }
+
+    #[test]
+    fn the_button_saves_the_map_with_the_name_being_typed() {
+        let mut app = app("button");
+        let button = app.world_mut().spawn(observe(save_now)).id();
+        asks(&mut app, Request::Edit(Source::New));
+        change(&mut app, |editor, _, _| editor.naming = Some("Le gué".into()));
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert_eq!(files(&app)[0].1.name.fr, "Le gué");
+        let news = &app.world().resource::<Game>().news;
+        assert!(news[0].tone == Tone::Good && news[0].effect.contains("Le gué"));
+        // Without a folder, it must not claim to have saved.
+        app.insert_resource(Store(None));
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert!(app.world().resource::<Game>().news[0].tone == Tone::Bad);
+    }
+
+    #[test]
+    fn the_map_follows_the_recipe_but_never_replaces_a_drawing() {
+        let mut app = app("follow");
+        asks(&mut app, Request::Edit(Source::New));
+        let sand = |app: &App| map(app).hexes().filter(|(_, key)| *key == "sand").count();
+        assert_eq!(sand(&app), 0);
+        change(&mut app, |editor, _, _| {
+            editor.recipe = Recipe::new(Kind::Desert, 20, 20, 5);
+            editor.changed = true;
+        });
+        assert!(sand(&app) > 200);
+        // More woods than there is room for: the sand gives way.
+        change(&mut app, |editor, _, _| {
+            Dial::Woods.set(&mut editor.recipe, 60.0);
+            (editor.changed, editor.moved) = (true, Some(Dial::Woods));
+        });
+        let woods = map(&app).hexes().filter(|(_, key)| *key == "wood").count();
+        assert_eq!(woods, 240, "60 % of 400");
+        assert!(app.world().resource::<Game>().news.is_empty());
+        change(&mut app, |editor, _, _| editor.drawn = true);
+        let before = map(&app).clone();
+        change(&mut app, |editor, _, _| {
+            editor.recipe = Recipe::new(Kind::Town, 20, 20, 5);
+            editor.changed = true;
+        });
+        assert!(same(map(&app), &before));
+        assert_eq!(files(&app).len(), 1);
     }
 
     #[test]

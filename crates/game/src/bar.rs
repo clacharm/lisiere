@@ -1,10 +1,12 @@
 //! The bar above the map: who plays, the turn, and the phases with the current one lit.
 
 use bevy::prelude::*;
+use bevy::ui_widgets::observe;
 use lisiere_rules::turn::Phase;
 
-use crate::ui::{FADED, INK, PAPER, Pen, SHEET, Slot, TAKEN, column, refill, row, side_color, spread};
-use crate::{Fonts, Game, panel, play, texts};
+use crate::play::Tone;
+use crate::ui::{FADED, GREEN, INK, PAPER, Pen, SHEET, Slot, TAKEN, column, refill, row, side_color, spread};
+use crate::{Fonts, Game, editor, panel, play, texts};
 
 /// Height of the bar, in logical pixels.
 pub const HEIGHT: f32 = 62.0;
@@ -33,13 +35,19 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
     refill(&mut commands, &slots, Slot::Bar, |bar| {
         if let Some(editing) = game.editing {
             bar.spawn(Node {
-                padding: UiRect::left(px(16)),
-                justify_content: JustifyContent::Center,
-                ..column(2.0)
+                padding: UiRect::horizontal(px(16)),
+                flex_grow: 1.0,
+                ..spread()
             })
             .with_children(|bar| {
-                bar.spawn(pen.bold(texts::editing(editing), 19.0, INK));
-                bar.spawn(pen.plain(texts::ALWAYS_SAVED, 13.0, FADED));
+                bar.spawn(column(2.0)).with_children(|bar| {
+                    bar.spawn(pen.bold(texts::editing(editing), 19.0, INK));
+                    match game.news.iter().find(|news| news.tone == Tone::Good) {
+                        Some(news) => bar.spawn(pen.bold(news.effect.clone(), 13.0, GREEN)),
+                        None => bar.spawn(pen.plain(texts::ALWAYS_SAVED, 13.0, FADED)),
+                    };
+                });
+                bar.spawn((pen.choice(texts::KEEP), observe(editor::save_now)));
             });
             return;
         }

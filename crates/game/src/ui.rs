@@ -1,6 +1,8 @@
 //! What the bar, the panels and the windows share: colours, texts, buttons, and what is open.
 
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::ui::{Pressed, UiGlobalTransform};
 use bevy::ui_widgets::Button;
 
 use crate::menu::{Menu, Request};
@@ -134,6 +136,77 @@ pub fn keys(
     // The menu cannot be closed on nothing.
     if opened.page.is_none() && !game.playing {
         opened.page = Some(Page::Home);
+    }
+}
+
+/// How long a click stays visible, in seconds, and how dark it begins.
+const FLASH: f32 = 0.35;
+const DARK: f32 = 0.55;
+
+/// Outlines the button under the mouse.
+pub fn hover(
+    mut commands: Commands,
+    new: Query<Entity, (With<Button>, Without<Hovered>)>,
+    changed: Query<(Entity, &Hovered), Changed<Hovered>>,
+) {
+    for button in &new {
+        commands.entity(button).insert(Hovered::default());
+    }
+    for (button, hovered) in &changed {
+        if hovered.get() {
+            commands.entity(button).insert(Outline::new(px(2), px(0), ORANGE));
+        } else {
+            commands.entity(button).remove::<Outline>();
+        }
+    }
+}
+
+/// The mark of a click, that fades. It lies over the button, which is often built again at once.
+#[derive(Debug, Component)]
+pub struct Flash(f32);
+
+/// Marks a button as soon as it is pressed.
+pub fn flash(
+    pressed: On<Insert<Pressed>>,
+    buttons: Query<(&ComputedNode, &UiGlobalTransform), With<Button>>,
+    mut commands: Commands,
+) {
+    let Ok((node, place)) = buttons.get(pressed.entity) else {
+        return;
+    };
+    let scale = node.inverse_scale_factor();
+    let size = node.size() * scale;
+    let corner = place.translation * scale - size / 2.0;
+    commands.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            left: px(corner.x),
+            top: px(corner.y),
+            width: px(size.x),
+            height: px(size.y),
+            border_radius: BorderRadius::all(px(5)),
+            ..default()
+        },
+        BackgroundColor(ORANGE.with_alpha(DARK)),
+        GlobalZIndex(20),
+        Pickable::IGNORE,
+        Flash(FLASH),
+    ));
+}
+
+/// Fades the marks of the clicks away.
+pub fn fade(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut marks: Query<(Entity, &mut Flash, &mut BackgroundColor)>,
+) {
+    for (mark, mut flash, mut color) in &mut marks {
+        flash.0 -= time.delta_secs();
+        if flash.0 <= 0.0 {
+            commands.entity(mark).despawn();
+        } else {
+            color.0.set_alpha(DARK * flash.0 / FLASH);
+        }
     }
 }
 
@@ -332,4 +405,33 @@ pub fn refill(
 pub fn side_color(game: &Game, side: usize) -> Color {
     let nation = &game.scenario.sides[side].nation;
     board::color(game.data.nations[nation].color).darker(0.35)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn a_click_stays_visible_after_its_button_is_gone() {
+        let mut app = App::new();
+        app.init_resource::<Time>()
+            .add_observer(flash)
+            .add_systems(Update, (hover, fade));
+        let button = app.world_mut().spawn((Button, Node::default())).id();
+        app.update();
+        app.update();
+        assert!(app.world().get::<Hovered>(button).is_some());
+        app.world_mut().entity_mut(button).insert(Pressed);
+        app.world_mut().flush();
+        app.world_mut().despawn(button);
+        let marks = |app: &mut App| app.world_mut().query::<&Flash>().iter(app.world()).count();
+        app.update();
+        assert_eq!(marks(&mut app), 1);
+        app.world_mut()
+            .resource_mut::<Time>()
+            .advance_by(Duration::from_secs(1));
+        app.update();
+        assert_eq!(marks(&mut app), 0);
+    }
 }

@@ -322,6 +322,28 @@ impl Draft {
         }
     }
 
+    /// Puts the text that has been typed in its place.
+    fn typed(&mut self, game: &mut Game) {
+        let Some((field, text)) = self.typing.take() else {
+            return;
+        };
+        let text = text.trim().to_owned();
+        if !text.is_empty() || field == Field::Briefing {
+            self.edit(game, |next| {
+                if let Some(place) = field.of(next) {
+                    *place = text;
+                }
+            });
+        }
+    }
+
+    /// Writes the scenario because the player asks, with the text being typed.
+    pub fn keep(&mut self, game: &mut Game, store: &Store) {
+        self.typed(game);
+        self.unsaved = true;
+        self.write(game, store);
+    }
+
     /// Writes the scenario if it has changed.
     fn write(&mut self, game: &mut Game, store: &Store) {
         if !self.unsaved {
@@ -436,17 +458,7 @@ pub fn type_text(
         match write(text, key, field.longest()) {
             Typed::Going => {}
             Typed::Dropped => draft.typing = None,
-            Typed::Kept => {
-                let (field, text) = (*field, text.trim().to_owned());
-                draft.typing = None;
-                if !text.is_empty() || field == Field::Briefing {
-                    draft.edit(&mut game, |next| {
-                        if let Some(place) = field.of(next) {
-                            *place = text;
-                        }
-                    });
-                }
-            }
+            Typed::Kept => draft.typed(&mut game),
         }
     }
 }
@@ -1033,6 +1045,21 @@ mod tests {
             draft.unit = unit.map(Into::into);
             draft.show(game);
         }
+    }
+
+    #[test]
+    fn the_button_saves_the_scenario_with_the_text_being_typed() {
+        let mut app = app("button");
+        let button = app.world_mut().spawn(observe(editor::save_now)).id();
+        asks(&mut app, Request::Draft(Source::Game("farm".into())));
+        change(&mut app, |draft, _| {
+            draft.typing = Some((Field::Name, "Le gué".into()))
+        });
+        app.world_mut().trigger(Activate { entity: button });
+        app.update();
+        assert_eq!(files(&app).len(), 1);
+        assert_eq!(game(&app).scenario.name.fr, "Le gué");
+        assert!(game(&app).news[0].tone == Tone::Good);
     }
 
     #[test]

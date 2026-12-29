@@ -394,6 +394,8 @@ fn main() -> AppExit {
     .insert_resource(selection)
     .insert_resource(game)
     .init_resource::<play::Tracer>()
+    .add_observer(ui::flash)
+    .add_systems(Update, (ui::hover, ui::fade))
     .init_resource::<Fonts>()
     .init_resource::<board::Cards>()
     .insert_resource(sound::Volume {
@@ -444,6 +446,7 @@ fn main() -> AppExit {
             play::act.run_if(no_page).run_if(editor::not_editing),
             (
                 editor::draw,
+                editor::follow_recipe,
                 editor::save,
                 editor::show_area,
                 editor::paint_samples,

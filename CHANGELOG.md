@@ -2,7 +2,9 @@
 
 ## Non publié
 
-- Éditeur de cartes, panneaux refaits : terrains en vignettes, filtrés par type (Europe, désert, montagne, mer, ville ; `landscapes` dans `data/terrains.toml`), hauteurs dessinées, paysages en images, curseurs à glisser pour la taille et le contenu.
+- Éditeurs : bouton « Enregistrer », qui confirme et dit où retrouver la carte ou le scénario. L'enregistrement automatique reste.
+- Boutons : un contour montre celui que la souris survole, et un clic laisse une marque qui s'efface.
+- Éditeur de cartes, panneaux refaits : terrains en vignettes, filtrés par type (Europe, désert, montagne, mer, ville ; `landscapes` dans `data/terrains.toml`), hauteurs dessinées, paysages en images, curseurs à glisser pour la taille et le contenu. La carte générée suit chaque réglage, sauf si l'on a dessiné dessus ; les parts qui ne tiennent pas ensemble se réduisent, au lieu d'un refus.
 - Éditeur de scénarios : liste des arrivées, avec le tour de chaque groupe d'unités à régler.
 - Éditeur de scénarios, dans le menu ou par `cargo run -- --composer village`. Sur une carte du jeu ou du joueur, on règle les camps, les unités, les renforts, les obstacles, les avions, les objectifs et la durée ; ce qui est impossible est refusé avec la raison, et l'éditeur liste ce qui manque avant de jouer. Les scénarios du joueur se jouent, se sauvegardent et se reprennent comme les autres. Une carte utilisée par un scénario ne peut pas être supprimée.
 - Un objectif posé dans l'eau est maintenant signalé comme une erreur.
