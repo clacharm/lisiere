@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Panneau réorganisé en cartes : tour, forces, événements, pile choisie, case. Aide avec F1 ou le bouton « ? ».
 - Tireurs d'élite : portée de 12 hexagones (600 m, à 50 m par hexagone).
 - Trois niveaux pour l'ordinateur : facile, normal, difficile (`--niveau`, ou les boutons du panneau). Le difficile imagine la suite avant chaque ordre.
 - `lisiere-tool simuler` oppose les niveaux (`--attaque`, `--defense`) et joue plusieurs parties à la fois (`--taches`).

@@ -30,7 +30,7 @@ const BROKEN: Color = Color::srgb(1.0, 0.55, 0.5);
 /// Seconds between two orders of the computer.
 const COMPUTER_PACE: f32 = 1.1;
 /// Lines of news kept.
-const NEWS_LINES: usize = 7;
+const NEWS_LINES: usize = 6;
 /// How long a shot stays visible, in seconds.
 const FLASH: f32 = 0.9;
 

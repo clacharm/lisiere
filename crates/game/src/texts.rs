@@ -1,14 +1,46 @@
 //! The texts of the window, apart from the code that shows them.
 
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
-use lisiere_rules::data::{Control, Counted, Terrain, Unit};
-use lisiere_rules::fire::{Impact, Threat};
-use lisiere_rules::turn::{Clock, Phase};
+use lisiere_rules::data::{Terrain, Unit};
+use lisiere_rules::fire::Impact;
+use lisiere_rules::turn::Phase;
 
-pub const HELP: &str = "Clic sur une unité, puis destination ou cible\nRecliquer : en prendre moins, puis aucune\nTab : unité suivante   Échap : désélectionner\nDeux doigts, clic droit ou flèches : déplacer\nPincer ou molette : zoom\nEspace : recentrer";
-pub const LEVEL: &str = "Niveau :";
-pub const NOTHING_CHOSEN: &str = "Survolez la carte, ou cliquez sur un hexagone.";
-pub const COUNTER_LEGEND: &str = "Pion : hommes ; feu, portée, moral.";
+use crate::panel::Card;
+
+/// What to do, and how.
+pub const HELP: &[(&str, &str)] = &[
+    (
+        "Choisir",
+        "Clic sur une unité. Recliquer : en prendre moins, puis aucune.",
+    ),
+    ("Agir", "Clic sur une destination ou une cible."),
+    ("Unité suivante", "Tab"),
+    ("Désélectionner", "Échap"),
+    ("Déplacer la carte", "Deux doigts, clic droit ou flèches"),
+    ("Zoomer", "Pincer ou molette. Espace : recentrer"),
+    ("Lire un pion", "En haut : hommes. En bas : feu, portée, moral."),
+    ("Fermer l'aide", "F1 ou le bouton ?"),
+];
+pub const LEVEL: &str = "Ordinateur";
+pub const OBJECTIVES: &str = "Objectifs tenus";
+pub const NOTHING_CHOSEN: &str = "Survolez la carte pour en savoir plus. Aide : F1 ou le bouton ?";
+pub const COLUMNS: [&str; 5] = ["Effectif", "Feu", "Portée", "Moral", "Points"];
+pub const BROKEN: &str = "à rallier";
+pub const HIDDEN: &str = "caché";
+pub const WON: &str = "Victoire !";
+pub const LOST: &str = "Défaite";
+
+/// The title of a card, when its content is not enough.
+pub const fn card(card: Card) -> Option<&'static str> {
+    match card {
+        Card::Turn | Card::Place => None,
+        Card::Sides => Some("FORCES"),
+        Card::Help => Some("AIDE"),
+        Card::Briefing => Some("SITUATION"),
+        Card::News => Some("DERNIERS ÉVÉNEMENTS"),
+        Card::Pile => Some("PILE CHOISIE"),
+    }
+}
 
 /// Whether units move in this phase. They fire in the others.
 pub fn on_foot(phase: Phase) -> bool {
@@ -27,17 +59,16 @@ pub fn end_phase(phase: Phase) -> String {
 
 pub fn shot(units: usize) -> String {
     match units {
-        1 => "Clic : tirer. Chances de toucher :".into(),
-        _ => format!("Clic : tirer à {units} unités. Chances de toucher :"),
+        1 => "Clic : tirer".into(),
+        _ => format!("Clic : tirer à {units} unités"),
     }
 }
 
-pub fn threat(unit: &Unit, threat: Threat) -> String {
-    let losses = match threat.worst {
+pub fn losses(worst: u8) -> String {
+    match worst {
         1 => "1 perte".into(),
         worst => format!("1 à {worst} pertes"),
-    };
-    format!("{} : {} %, {losses}", unit.name.fr, threat.chance)
+    }
 }
 
 pub fn impact(unit: &Unit, impact: Impact) -> String {
@@ -64,9 +95,8 @@ pub fn rallied(unit: &Unit) -> String {
     format!("{} : se rallie", unit.name.fr)
 }
 
-pub fn over(won: bool, held: usize, objectives: usize) -> String {
-    let result = if won { "Victoire !" } else { "Défaite." };
-    format!("{result}\nVous tenez {held} objectif(s) sur {objectives}.")
+pub fn held(held: usize, objectives: usize) -> String {
+    format!("Objectifs tenus : {held} sur {objectives}")
 }
 
 pub const COMPUTER_PLAYS: &str = "L'ordinateur joue…";
@@ -99,27 +129,26 @@ pub fn who(phase: Phase) -> String {
     format!("Qui {acts} ? (clic ou touches 1 à 3)")
 }
 
-pub fn pile_row(number: usize, unit: &Unit, phase: Phase, left: u8, taken: bool) -> String {
-    let name = &unit.name.fr;
+/// What a unit of the pile will do, and with what.
+pub fn choice(unit: &Unit, phase: Phase, left: u8, taken: bool) -> String {
     if on_foot(phase) {
         let choice = if taken { "part" } else { "reste" };
-        format!("{number}. {name} ({left} pts) : {choice}")
+        format!("{left} pts, {choice}")
     } else {
         let choice = if taken { "tire" } else { "attend" };
-        format!("{number}. {name} (feu {}) : {choice}", unit.fire)
+        format!("feu {}, {choice}", unit.fire)
     }
 }
 
-pub fn side(name: &str, control: Control, units: usize) -> String {
-    let control = match control {
-        Control::Human => format!("joueur, {units} unités"),
-        Control::Computer => format!("ordinateur, {units} unités en vue"),
-    };
-    format!("{name}\n{control}")
+/// How many units a side has: those of the enemy are only the ones in sight.
+pub fn units(count: usize, own: bool) -> String {
+    let plural = if count > 1 { "s" } else { "" };
+    let sight = if own { "" } else { " en vue" };
+    format!("{count} unité{plural}{sight}")
 }
 
-pub fn clock(clock: Clock, turns: u32, side: &str) -> String {
-    format!("Tour {} sur {turns}\n{side}\n{}", clock.turn, clock.phase)
+pub fn turn(turn: u32, turns: u32) -> String {
+    format!("Tour {turn} sur {turns}")
 }
 
 pub fn ready(units: usize, phase: Phase) -> String {
@@ -131,16 +160,18 @@ pub fn ready(units: usize, phase: Phase) -> String {
     }
 }
 
-pub fn terrain(position: &str, terrain: &Terrain) -> String {
+/// The labels and values of a terrain.
+pub fn terrain(terrain: &Terrain) -> [(&'static str, String); 3] {
     let sight = if terrain.blocks_sight {
-        "arrête la vue"
+        "arrêtée"
     } else {
-        "laisse voir"
+        "libre"
     };
-    format!(
-        "{position} · {}\nCoût {}, abri {}, {sight}",
-        terrain.name.fr, terrain.movement, terrain.cover
-    )
+    [
+        ("Coût d'entrée", terrain.movement.to_string()),
+        ("Abri", terrain.cover.to_string()),
+        ("Vue", sight.into()),
+    ]
 }
 
 pub fn objective(name: &str, held: bool) -> String {
@@ -148,24 +179,14 @@ pub fn objective(name: &str, held: bool) -> String {
     format!("Objectif {state} : {name}")
 }
 
-pub fn unit(unit: &Unit, now: &BattleUnit, points: u8) -> String {
-    let counted = match unit.counted {
-        Counted::Men => "hommes",
-        Counted::Weapons => "pièces",
-    };
-    let broken = if now.state == State::Broken {
-        "\nÀ rallier : ne bouge ni ne tire"
-    } else {
-        ""
-    };
-    let hidden = if now.spotted { "" } else { "\nCaché" };
-    format!(
-        "{}\n{} {counted} sur {}, {points} points\nFeu {}, portée {}, moral {}{hidden}{broken}",
-        unit.name.fr,
-        now.left,
-        unit.strength,
-        u32::from(unit.fire) * u32::from(now.left) / u32::from(unit.strength),
-        unit.range,
-        unit.morale
-    )
+/// The values of a unit, in the order of [`COLUMNS`].
+pub fn values(unit: &Unit, now: &BattleUnit, points: u8) -> [String; 5] {
+    let fire = u32::from(unit.fire) * u32::from(now.left) / u32::from(unit.strength);
+    [
+        format!("{}/{}", now.left, unit.strength),
+        fire.to_string(),
+        unit.range.to_string(),
+        unit.morale.to_string(),
+        points.to_string(),
+    ]
 }

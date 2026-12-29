@@ -52,6 +52,9 @@ struct Arguments {
     /// Finit d'avance la première phase, pour voir jouer l'ordinateur
     #[arg(long, hide = true)]
     pass: bool,
+    /// Ouvre l'aide dès le départ
+    #[arg(long, hide = true)]
+    aide: bool,
 }
 
 /// The battle shown and everything it refers to.
@@ -184,6 +187,7 @@ fn main() -> AppExit {
     .insert_resource(game)
     .insert_resource(selection)
     .init_resource::<play::EndAsked>()
+    .insert_resource(panel::HelpOpen(arguments.aide))
     .init_resource::<play::Tracer>()
     .init_resource::<Fonts>()
     .insert_resource(view::Pointed {
@@ -219,8 +223,9 @@ fn main() -> AppExit {
             play::flash,
             panel::describe,
             panel::list_pile.run_if(resource_changed::<play::Selection>),
-            panel::make_room.run_if(resource_changed::<Game>),
-            panel::follow_clock.run_if(resource_changed::<Game>),
+            panel::follow_battle.run_if(resource_changed::<Game>),
+            panel::ask_help,
+            panel::arrange,
         )
             .chain(),
     );
