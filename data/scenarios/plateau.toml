@@ -1,6 +1,6 @@
 # Combat imaginaire, sur une grande carte : les premiers blindés. Cette fois, le joueur défend.
 name.fr = "Les chars sur le plateau"
-briefing.fr = "Mai 1940. Des blindés allemands débouchent sur le plateau et foncent vers le carrefour. Une compagnie française, deux canons antichars et quelques chars doivent les arrêter."
+briefing.fr = "Mai 1940. Des blindés allemands débouchent sur le plateau et foncent vers le carrefour. Une compagnie française, deux canons antichars et quelques chars doivent les arrêter. Un second échelon allemand suit par la route ; des secours français arrivent par l'est."
 map = "plateau"
 turns = 10
 attacker = 2
@@ -21,6 +21,12 @@ units = [
   { unit = "german_support", at = ["D8", "D10", "D14", "D16"] },
   { unit = "german_machine_gun", at = ["C9", "C15"] },
   { unit = "german_mortar", at = ["A12"] },
+  # Le second échelon, par la route.
+  { unit = "german_panzer2", at = ["A12"], turn = 3 },
+  { unit = "german_panzer3", at = ["A11"], turn = 3 },
+  { unit = "german_flankers", at = ["A11"], turn = 3 },
+  { unit = "german_assault", at = ["A12"], turn = 3 },
+  { unit = "german_support", at = ["A12"], turn = 3 },
 ]
 
 [[sides]]
@@ -30,7 +36,6 @@ team = 1
 control = "human"
 units = [
   { unit = "french_somua", at = ["Z12"] },
-  { unit = "french_hotchkiss", at = ["Y16"] },
   { unit = "french_panhard", at = ["O12"] },
   { unit = "french_antitank_gun", at = ["V11", "R15"] },
   { unit = "french_infantry_gun", at = ["AA13"] },
@@ -40,6 +45,10 @@ units = [
   { unit = "french_support", at = ["M11", "W10", "V13"] },
   { unit = "french_machine_gun", at = ["N11", "W14"] },
   { unit = "french_sniper", at = ["L5"] },
+  # Les secours, par la route de l'est.
+  { unit = "french_hotchkiss", at = ["AH12"], turn = 3 },
+  { unit = "french_assault", at = ["AH12"], turn = 4 },
+  { unit = "french_support", at = ["AH12"], turn = 4 },
 ]
 
 [[objectives]]

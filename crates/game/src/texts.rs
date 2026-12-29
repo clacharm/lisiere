@@ -46,6 +46,10 @@ pub const HELP: &[(&str, &str)] = &[
         "Blindés",
         "Flèche jaune : l'avant, mieux protégé. Pivoter : R ou les boutons. Il faut une arme qui perce, ou le corps à corps.",
     ),
+    (
+        "Renforts",
+        "Des unités peuvent arriver en cours de partie. Mes troupes (T) dit quand et où.",
+    ),
     ("Aide, réglages, muet", "F1, F2, M"),
 ];
 pub const HELP_TITLE: &str = "Aide";
@@ -356,6 +360,33 @@ pub fn fight(place: &str, winner: &str, won: bool) -> News {
         what: format!("Corps à corps en {place}"),
         effect: format!("{winner} l'emporte"),
         tone: if won { Tone::Good } else { Tone::Bad },
+    }
+}
+
+pub fn reinforcements(units: usize, place: &str, friends: bool) -> News {
+    let (what, tone) = if friends {
+        ("Renforts", Tone::Good)
+    } else {
+        ("Renforts ennemis", Tone::Bad)
+    };
+    News {
+        what: what.into(),
+        effect: match units {
+            1 => format!("Une unité arrive en {place}"),
+            _ => format!("{units} unités arrivent, vers {place}"),
+        },
+        tone,
+    }
+}
+
+pub const EXPECTED: &str = "Renforts attendus";
+
+/// When a reinforcement arrives, and where.
+pub fn expected(turn: u32, now: u32, place: &str) -> String {
+    if turn > now {
+        format!("tour {turn}, en {place}")
+    } else {
+        format!("dès que possible, en {place}")
     }
 }
 

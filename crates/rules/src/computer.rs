@@ -315,13 +315,16 @@ impl Battle {
         best.1
     }
 
-    /// The battle as the acting side knows it: without the enemies it does not see, and with
-    /// other dice than the real ones.
+    /// The battle as the acting side knows it: without the enemies it does not see or that
+    /// have not arrived, and with other dice than the real ones.
     fn imagined(&self, dice: &mut Dice) -> Self {
         let mut battle = self.clone();
         battle.orders.clear();
         battle.dice = dice.split();
         let own = self.teams[self.clock.acting];
+        battle
+            .arrivals
+            .retain(|arrival| self.teams[arrival.unit.side] == own);
         for (number, unit) in battle.units.iter_mut().enumerate() {
             if self.team(number) != own && !self.sees(self.clock.acting, unit) {
                 unit.state = State::Lost;
@@ -751,6 +754,23 @@ mod tests {
         battle.units[hidden].hex = parse_position("H9").expect("H9");
         assert_eq!(Level::ALL.map(|level| battle.decide(&data, level)), before);
         assert!(battle.known_enemies().all(|unit| unit != hidden));
+    }
+
+    #[test]
+    fn the_computer_only_expects_its_own_reinforcements() {
+        let data = load("tests/data");
+        let mut scenario = data.scenarios["farm"].clone();
+        for side in &mut scenario.sides {
+            side.units[1].turn = 3;
+        }
+        let battle = Battle::new(&data, &scenario, 1);
+        let imagined = battle.imagined(&mut battle.dice.aside());
+        let sides: Vec<_> = imagined
+            .arrivals
+            .iter()
+            .map(|arrival| arrival.unit.side)
+            .collect();
+        assert_eq!((battle.arrivals.len(), sides), (2, vec![battle.clock.acting]));
     }
 
     #[test]

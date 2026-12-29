@@ -464,6 +464,18 @@ mod tests {
     }
 
     #[test]
+    fn the_troops_tell_the_reinforcements_to_come() {
+        let mut app = app();
+        let mut game = app.world_mut().resource_mut::<Game>();
+        let mut scenario = game.scenario.clone();
+        scenario.sides[0].units[1].turn = 3;
+        game.battle = Battle::new(&game.data, &scenario, 1);
+        press(&mut app, KeyCode::KeyT);
+        assert_eq!(count(&mut app, texts::EXPECTED), 1);
+        assert_eq!(count(&mut app, "tour 3, en B8"), 1);
+    }
+
+    #[test]
     fn the_troops_and_the_windows_open_on_demand() {
         let mut app = app();
         assert_eq!(count(&mut app, texts::TROOPS), 0);

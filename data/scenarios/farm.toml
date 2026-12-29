@@ -1,5 +1,7 @@
 # Combat imaginaire. Les camps jouent dans l'ordre du fichier.
 # at : une position par unité. La même position plusieurs fois fait une pile, de 3 unités au plus.
+# turn : pour des renforts, le tour où ils arrivent, au début du tour de leur camp (voir plateau.toml).
+#   Case prise ou pile pleine : ils entrent à 3 hexagones au plus, ou attendent le tour suivant.
 # team : les camps de même numéro sont alliés. control : "human" ou "computer".
 name.fr = "La ferme à la lisière"
 briefing.fr = "Mai 1940. Une ferme tient le carrefour. Les Français sortent du bois pour la prendre avant la nuit."

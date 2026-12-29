@@ -296,6 +296,14 @@ pub struct Placement {
     pub unit: String,
     /// One position per unit, such as `C4`.
     pub at: Vec<String>,
+    /// The turn when they arrive, at the beginning of the player turn of their side. 1: they are
+    /// there from the start.
+    #[serde(default = "first_turn")]
+    pub turn: u32,
+}
+
+const fn first_turn() -> u32 {
+    1
 }
 
 /// A side of a scenario.
@@ -310,7 +318,7 @@ pub struct ScenarioSide {
     pub team: u8,
     /// Who gives the orders.
     pub control: Control,
-    /// Units at the start.
+    /// Units at the start, and reinforcements.
     pub units: Vec<Placement>,
 }
 
@@ -523,16 +531,27 @@ impl GameData {
             return messages;
         };
 
+        // Reinforcements only have to fit with those of their turn: the others will have moved.
         let mut occupied: HashMap<_, (u8, usize)> = HashMap::new();
         for side in &scenario.sides {
             let name = &side.name.fr;
             if !self.nations.contains_key(&side.nation) {
                 messages.push(format!("{name} : nation « {} » inconnue", side.nation));
             }
-            if side.units.iter().all(|placement| placement.at.is_empty()) {
-                messages.push(format!("{name} : aucune unité"));
+            if side
+                .units
+                .iter()
+                .all(|placement| placement.at.is_empty() || placement.turn > 1)
+            {
+                messages.push(format!("{name} : aucune unité au premier tour"));
             }
             for placement in &side.units {
+                if !(1..=scenario.turns.max(1)).contains(&placement.turn) {
+                    messages.push(format!(
+                        "{name} : « {} » arrive au tour {}, la bataille va du tour 1 au tour {}",
+                        placement.unit, placement.turn, scenario.turns
+                    ));
+                }
                 match self.units.get(&placement.unit) {
                     None => messages.push(format!("{name} : unité « {} » inconnue", placement.unit)),
                     Some(unit) if unit.nation != side.nation => messages.push(format!(
@@ -552,7 +571,8 @@ impl GameData {
                             if vehicle && map.ground(hex).is_some_and(|ground| ground.vehicles.is_none()) {
                                 messages.push(format!("{name} : aucun véhicule ne peut être en {position}"));
                             }
-                            let (team, pile) = occupied.entry(hex).or_insert((side.team, 0));
+                            let (team, pile) =
+                                occupied.entry((hex, placement.turn)).or_insert((side.team, 0));
                             *pile += 1;
                             if *team != side.team {
                                 messages.push(format!("{name} : {position} est déjà occupé par un ennemi"));
@@ -863,6 +883,24 @@ mod tests {
             ),
             (
                 "scenarios/farm.toml",
+                "at = [\"L2\"]",
+                "at = [\"L2\"], turn = 7",
+                "arrive au tour 7, la bataille va du tour 1 au tour 6",
+            ),
+            (
+                "scenarios/farm.toml",
+                "at = [\"L2\"]",
+                "at = [\"L2\"], turn = 0",
+                "arrive au tour 0",
+            ),
+            (
+                "scenarios/farm.toml",
+                "at = [\"L2\"]",
+                "at = [\"L2\", \"L2\", \"L2\", \"L2\"], turn = 2",
+                "L2 porte plus de 3 unités",
+            ),
+            (
+                "scenarios/farm.toml",
                 "\"L2\"",
                 "\"B8\"",
                 "B8 est déjà occupé par un ennemi",
@@ -885,9 +923,15 @@ mod tests {
         let mut scenario = data.scenarios.remove("farm").expect("farm");
         scenario.objectives.clear();
         scenario.sides.truncate(1);
-        scenario.sides[0].units.clear();
+        for placement in &mut scenario.sides[0].units {
+            placement.turn = 2;
+        }
         let found = data.scenario_problems(&scenario).join("\n");
-        for expected in ["1 camp(s)", "aucune unité", "au moins un objectif"] {
+        for expected in [
+            "1 camp(s)",
+            "aucune unité au premier tour",
+            "au moins un objectif",
+        ] {
             assert!(found.contains(expected), "{found}");
         }
         scenario.sides.clear();

@@ -56,7 +56,7 @@ Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à po
 
 ## Créer une carte ou un scénario
 
-Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison.
+Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour.
 
 Après une modification, cette commande explique chaque erreur en français :
 
