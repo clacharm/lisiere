@@ -240,8 +240,8 @@ mod tests {
             let mut survivors = 0;
             for seed in 0..20 {
                 let mut battle = Battle::new(&data, &scenario, seed);
-                for unit in 0..3 {
-                    battle.units[unit].hex = at(from);
+                for unit in battle.units.iter_mut().take(3) {
+                    unit.hex = at(from);
                 }
                 battle.units[0].left = 1;
                 let threat = Threat {
