@@ -402,16 +402,20 @@ impl Battle {
         for (from, pile) in self.piles() {
             for unit in &pile {
                 // The last one on an objective stays.
-                if self.units[*unit].moved || pile.len() == 1 && self.is_objective(from) {
+                let group = self.group(*unit);
+                if !self.leads(*unit)
+                    || self.units[*unit].moved
+                    || pile.len() == group.len() && self.is_objective(from)
+                {
                     continue;
                 }
-                let Ok(reach) = self.reach(data, &[*unit]) else {
+                let Ok(reach) = self.reach(data, &group) else {
                     continue;
                 };
                 let stay = self.position(data, style, *unit, from, &goals, attacking);
                 for to in reach.stops() {
                     let gain = self.position(data, style, *unit, *to, &goals, attacking) - stay;
-                    let units = vec![*unit];
+                    let units = group.clone();
                     ideas.push((gain, Order::Move { units, to: *to }));
                 }
             }
@@ -424,14 +428,15 @@ impl Battle {
         let goals: Vec<Hex> = self.objectives.iter().map(|(hex, _)| *hex).collect();
         let mut ideas = Vec::new();
         for (from, pile) in self.piles() {
-            for unit in pile {
-                let Ok(reach) = self.reach(data, &[unit]) else {
+            for unit in pile.into_iter().filter(|unit| self.leads(*unit)) {
+                let group = self.group(unit);
+                let Ok(reach) = self.reach(data, &group) else {
                     continue;
                 };
                 let stay = self.position(data, &SHAKEN, unit, from, &goals, false);
                 for to in reach.stops() {
                     let gain = self.position(data, &SHAKEN, unit, *to, &goals, false) - stay;
-                    let units = vec![unit];
+                    let units = group.clone();
                     ideas.push((gain, Order::Move { units, to: *to }));
                 }
             }

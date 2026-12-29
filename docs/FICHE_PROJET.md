@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: Jonction d'unités, puis appui lourd (mortier, canons, chef de section, contre-tireur) sur une carte plus grande.
+prochaine_etape: Appui lourd (mortier, canons, chef de section, contre-tireur) sur une carte plus grande.
 verifie_le: 2026-12-29
 ---
 
@@ -23,9 +23,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : trois niveaux pour l'ordinateur, bandeau des phases, liste des troupes, fenêtre de réglages.
 
-**En cours** : repli des unités démoralisées, ralliement joué, fuite au corps à corps (à relire). Avec ces règles, l'attaque gagne 63 % des parties entre ordinateurs de niveau normal. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+**En cours** : jonction d'équipes en un seul pion, repli des unités démoralisées, ralliement joué, fuite au corps à corps (à relire). Avec ces règles, l'attaque gagne 63 % des parties entre ordinateurs de niveau normal. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : jonction d'unités, appui lourd (mortiers, canons), API pour une IA extérieure, blindés, générateur de cartes, éditeur de scénarios.
+**Reste à faire** : appui lourd (mortiers, canons), API pour une IA extérieure, blindés, générateur de cartes, éditeur de scénarios.
 
 ## Technique
 

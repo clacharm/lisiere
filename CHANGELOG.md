@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Jonction : pendant le mouvement, 2 ou 3 équipes d'infanterie d'une même case peuvent former un seul pion. Le groupe agit d'un bloc et a un point de moral de plus, mais il reçoit tout le feu d'un tir et craque en entier. On peut le séparer.
 - Repli : les unités démoralisées reculent vers un abri ou hors de vue. À découvert devant l'ennemi, elles se rallient deux fois moins bien.
 - Ralliement joué : au début du tour, un clic tente de rallier une unité démoralisée, avec la chance affichée. Un camarade valide sur la même case ajoute 20 points. Finir la phase le tente pour les autres.
 - Les unités cachées portent la mention « caché » sur la carte, dans la liste des troupes et dans le panneau.

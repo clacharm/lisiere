@@ -87,11 +87,12 @@ impl Selection {
         let Some(unit) = self.pile.get(rank).copied() else {
             return;
         };
+        let group = game.battle.group(unit);
         let units: Vec<usize> = self
             .pile
             .iter()
             .copied()
-            .filter(|other| self.units.contains(other) != (*other == unit))
+            .filter(|other| self.units.contains(other) != group.contains(other))
             .collect();
         if units.is_empty() {
             *self = Self::default();
@@ -104,7 +105,7 @@ impl Selection {
 /// Whether a unit of the acting side can still go somewhere or fire at someone.
 pub fn can_act(game: &Game, unit: usize) -> bool {
     game.battle
-        .reach(&game.data, &[unit])
+        .reach(&game.data, &game.battle.group(unit))
         .is_ok_and(|reach| !reach.stops().is_empty())
         || !game.battle.targets(&game.data, &[unit]).is_empty()
         || game.battle.rally_chance(&game.data, unit).is_ok()
@@ -222,8 +223,10 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         .filter(|unit| !game.battle.units[*unit].spotted)
         .collect();
     let from = match &order {
-        Order::Fire { units, .. } | Order::Move { units, .. } => game.battle.units.get(*units.first()?)?.hex,
-        Order::Rally { unit } => game.battle.units.get(*unit)?.hex,
+        Order::Fire { units, .. } | Order::Move { units, .. } | Order::Join { units } => {
+            game.battle.units.get(*units.first()?)?.hex
+        }
+        Order::Rally { unit } | Order::Split { unit } => game.battle.units.get(*unit)?.hex,
         Order::EndPhase => return None,
     };
     let mut carried = Carried::default();
@@ -266,7 +269,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             };
             tell(game, news);
         }
-        Event::PhaseBegan { .. } | Event::Over => {}
+        Event::Regrouped { .. } | Event::PhaseBegan { .. } | Event::Over => {}
     }
     Some(carried)
 }
@@ -341,6 +344,20 @@ pub fn play_computer(
         }
         unchanged => unchanged,
     };
+}
+
+/// The order that the button under the chosen units gives: join them, or part them.
+pub fn regroup(game: &Game, selection: &Selection) -> Option<Order> {
+    let units = selection.units.clone();
+    let first = *units.first()?;
+    if game.battle.clock.phase != Phase::Movement {
+        None
+    } else if units.len() > 1 && game.battle.group(first).len() == units.len() {
+        Some(Order::Split { unit: first })
+    } else {
+        let joins = game.battle.can_join(&game.data, &units).is_ok();
+        joins.then_some(Order::Join { units })
+    }
 }
 
 /// Turns clicks and keys into orders.
@@ -438,17 +455,20 @@ pub fn act(
         return;
     }
     // Another click on the same pile takes one unit less, down to none.
-    let count = if pile == selection.pile {
-        selection.units.len().saturating_sub(1)
+    let units: Vec<usize> = if pile == selection.pile {
+        let first = selection
+            .units
+            .first()
+            .map_or_else(Vec::new, |unit| game.battle.group(*unit));
+        let kept = selection.units.iter().copied();
+        kept.filter(|unit| !first.contains(unit)).collect()
     } else {
-        pile.len()
+        pile.clone()
     };
-    if count == 0 {
+    if units.is_empty() {
         *selection = Selection::default();
         return;
     }
-    // From the top of the pile.
-    let units = pile[pile.len() - count..].to_vec();
     selection.choose(&game, pile, units);
 }
 
@@ -625,7 +645,10 @@ pub fn march(
         let hex = units[counter.unit].hex;
         let level = units[..counter.unit]
             .iter()
-            .filter(|unit| unit.hex == hex && unit.state != State::Lost)
+            .enumerate()
+            .filter(|(number, unit)| {
+                unit.hex == hex && unit.state != State::Lost && game.battle.leads(*number)
+            })
             .count() as f32;
         let rest = centre(hex) + PILE_STEP * level;
         let Some(next) = counter.way.front().copied() else {
@@ -673,18 +696,20 @@ pub fn show_ready(
     let playing = player_acts(&game) && !game.battle.is_over();
     let piles = if playing { ready(&game) } else { BTreeMap::new() };
     let mut broken: BTreeMap<Hex, usize> = BTreeMap::new();
-    let mut hidden: BTreeMap<Hex, (usize, usize)> = BTreeMap::new();
+    let mut hidden: BTreeMap<Hex, (usize, usize, usize)> = BTreeMap::new();
     for (entity, counter, mut sprite, mut visibility) in &mut counters {
         let unit = &game.battle.units[counter.unit];
-        *visibility = if game.battle.sees(game.viewer, unit) {
+        // A single counter stands for a group.
+        *visibility = if game.battle.sees(game.viewer, unit) && game.battle.leads(counter.unit) {
             Visibility::Inherited
         } else {
             Visibility::Hidden
         };
         if unit.side == game.viewer && unit.state != State::Lost {
-            let (count, all) = hidden.entry(unit.hex).or_default();
+            let (count, all, joined) = hidden.entry(unit.hex).or_default();
             *count += usize::from(!unit.spotted);
             *all += 1;
+            *joined += usize::from(unit.group.is_some());
         }
         match unit.state {
             State::Good => {}
@@ -708,9 +733,14 @@ pub fn show_ready(
         let alpha = if unit.spotted { 1.0 } else { 0.62 };
         sprite.color = if done { DONE } else { Color::WHITE }.with_alpha(alpha);
     }
-    let band = meshes.add(Rectangle::new(44.0, 12.0));
+    let narrow = meshes.add(Rectangle::new(44.0, 12.0));
+    let wide = meshes.add(Rectangle::new(66.0, 12.0));
     let dark = materials.add(Color::srgb_u8(0x26, 0x33, 0x22));
-    for (hex, (count, all)) in hidden.into_iter().filter(|(_, (count, _))| *count > 0) {
+    for (hex, (count, all, joined)) in hidden {
+        let Some(label) = texts::label(count, all, joined) else {
+            continue;
+        };
+        let band = if joined > 0 { &wide } else { &narrow };
         let at = centre(hex) + Vec2::new(0.0, -31.0);
         commands.spawn((
             Mesh2d(band.clone()),
@@ -718,7 +748,6 @@ pub fn show_ready(
             Transform::from_translation(at.extend(20.0)),
             Ready,
         ));
-        let label = texts::hidden(count, all);
         commands.spawn((
             board::text(label, &fonts.bold, 9.5, Color::WHITE, at.extend(20.1)),
             Ready,
@@ -761,13 +790,14 @@ pub fn show_ready(
 
 /// Outlines the chosen counters.
 pub fn outline_chosen(
+    game: Res<Game>,
     selection: Res<Selection>,
     counters: Query<(&Counter, &Transform)>,
     mut gizmos: Gizmos,
 ) {
     for (_, place) in counters
         .iter()
-        .filter(|(counter, _)| selection.units.contains(&counter.unit))
+        .filter(|(counter, _)| selection.units.contains(&counter.unit) && game.battle.leads(counter.unit))
     {
         for margin in [1.0, 2.0, 3.0] {
             gizmos.rect_2d(place.translation.truncate(), Vec2::splat(CARD + margin), CHOSEN);
