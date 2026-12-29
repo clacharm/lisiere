@@ -2,8 +2,10 @@
 
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
+use lisiere_rules::battle::{Refusal, State};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
+use lisiere_rules::turn::Phase;
 
 use crate::play::{EndAsked, Selection};
 use crate::view::Pointed;
@@ -15,17 +17,27 @@ pub const WIDTH: f32 = 310.0;
 const PAPER: Color = Color::srgb_u8(0xee, 0xe5, 0xcc);
 const INK: Color = Color::srgb_u8(0x33, 0x2e, 0x26);
 const FADED: Color = Color::srgb_u8(0x75, 0x6b, 0x55);
+const NEWS: Color = Color::srgb_u8(0xa8, 0x32, 0x2a);
 const TAKEN: Color = Color::srgb_u8(0xff, 0xd8, 0x3d);
 
 /// The text about the hexagon pointed at.
 #[derive(Debug, Component)]
 pub struct Details;
 
-/// The text about the turn.
+/// The texts that follow the battle.
 #[derive(Debug, Component)]
-pub struct ClockText;
+pub enum Live {
+    /// Turn, side and phase.
+    Clock,
+    /// On the button that ends the phase.
+    End,
+    /// The name of a side and how many units it has left.
+    Side(usize),
+    /// What has just happened.
+    News,
+}
 
-/// The introduction, hidden while a pile is chosen to leave room for its units.
+/// The introduction, hidden to leave room for a pile or for the news.
 #[derive(Debug, Component)]
 pub struct Briefing;
 
@@ -70,7 +82,7 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 write(scenario.briefing.fr.clone(), &fonts.medium, 14.0, INK),
                 Briefing,
             ));
-            panel.spawn((write(clock(&game), &fonts.bold, 16.0, INK), ClockText));
+            panel.spawn((write(clock(&game), &fonts.bold, 16.0, INK), Live::Clock));
             panel.spawn((
                 Button,
                 EndButton,
@@ -82,7 +94,15 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 },
                 BackgroundColor(INK),
                 observe(|_: On<Activate>, mut asked: ResMut<EndAsked>| asked.0 = true),
-                children![write(texts::END_PHASE.into(), &fonts.bold, 15.0, PAPER)],
+                children![(
+                    write(
+                        texts::end_phase(game.battle.clock.phase),
+                        &fonts.bold,
+                        15.0,
+                        PAPER
+                    ),
+                    Live::End,
+                )],
             ));
             panel.spawn((
                 PileList,
@@ -94,18 +114,10 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 },
             ));
             for (number, side) in scenario.sides.iter().enumerate() {
-                let units = game
-                    .battle
-                    .units
-                    .iter()
-                    .filter(|unit| unit.side == number)
-                    .count();
                 let color = crate::board::color(game.data.nations[&side.nation].color).darker(0.35);
-                panel.spawn(write(
-                    texts::side(&side.name.fr, side.control, units),
-                    &fonts.bold,
-                    14.0,
-                    color,
+                panel.spawn((
+                    write(side_text(&game, number), &fonts.bold, 14.0, color),
+                    Live::Side(number),
                 ));
             }
             panel.spawn((
@@ -114,6 +126,14 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                     ..default()
                 },
                 BackgroundColor(FADED),
+            ));
+            panel.spawn((
+                write(String::new(), &fonts.bold, 15.0, NEWS),
+                Node {
+                    display: Display::None,
+                    ..default()
+                },
+                Live::News,
             ));
             panel.spawn((
                 write(texts::NOTHING_CHOSEN.into(), &fonts.medium, 15.0, INK),
@@ -141,7 +161,11 @@ pub fn list_pile(
     commands.entity(list).despawn_children();
     if selection.pile.len() < 2 {
         node.display = Display::None;
-        briefing.display = Display::Flex;
+        briefing.display = if game.news.is_empty() {
+            Display::Flex
+        } else {
+            Display::None
+        };
         return;
     }
     node.display = Display::Flex;
@@ -154,8 +178,9 @@ pub fn list_pile(
         };
         (Text::new(text), font, TextColor(color))
     };
+    let phase = game.battle.clock.phase;
     commands.entity(list).with_children(|rows| {
-        rows.spawn(write(texts::WHO_MOVES.into(), INK));
+        rows.spawn(write(texts::who(phase), INK));
         for (rank, unit) in selection.pile.iter().enumerate() {
             let taken = selection.units.contains(unit);
             let kind = &game.data.units[&game.battle.units[*unit].kind];
@@ -176,7 +201,7 @@ pub fn list_pile(
                         selection.toggle(&game, rank);
                     },
                 ),
-                children![write(texts::pile_row(rank + 1, kind, left, taken), ink)],
+                children![write(texts::pile_row(rank + 1, kind, phase, left, taken), ink)],
             ));
         }
     });
@@ -198,16 +223,35 @@ pub fn describe(
     }
 }
 
-/// Keeps the turn up to date, and removes the button at the end of the battle.
+/// Keeps the turn, the sides and the news up to date, and removes the button at the end.
 pub fn follow_clock(
     game: Res<Game>,
-    mut text: Single<&mut Text, With<ClockText>>,
-    mut button: Single<&mut Node, With<EndButton>>,
+    mut lines: Query<(&Live, &mut Text, &mut Node)>,
+    mut button: Single<&mut Node, (With<EndButton>, Without<Live>)>,
 ) {
-    text.0 = clock(&game);
+    for (live, mut text, mut node) in &mut lines {
+        text.0 = match live {
+            Live::Clock => clock(&game),
+            Live::End => texts::end_phase(game.battle.clock.phase),
+            Live::Side(number) => side_text(&game, *number),
+            Live::News => game.news.join("\n"),
+        };
+        node.display = if text.0.is_empty() {
+            Display::None
+        } else {
+            Display::Flex
+        };
+    }
     if game.battle.is_over() {
         button.display = Display::None;
     }
+}
+
+fn side_text(game: &Game, number: usize) -> String {
+    let side = &game.scenario.sides[number];
+    let units = game.battle.units.iter();
+    let left = units.filter(|unit| unit.side == number && unit.state != State::Lost);
+    texts::side(&side.name.fr, side.control, left.count())
 }
 
 fn clock(game: &Game) -> String {
@@ -217,7 +261,7 @@ fn clock(game: &Game) -> String {
     } else {
         let ready = play::ready(game).values().map(Vec::len).sum();
         let side = &game.scenario.sides[clock.acting].name.fr;
-        texts::clock(clock, game.battle.turns, side) + "\n" + &texts::ready(ready)
+        texts::clock(clock, game.battle.turns, side) + "\n" + &texts::ready(ready, clock.phase)
     }
 }
 
@@ -231,12 +275,25 @@ fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
             parts.push(texts::objective(&objective.name.fr));
         }
     }
-    if let Some(cost) = selection.reach.cost(hex) {
+    if let Some((units, shot)) = selection.targets.get(&hex) {
+        let mut lines = vec![texts::shot(units.len())];
+        for (target, chance) in &shot.chances {
+            let kind = &game.data.units[&game.battle.units[*target].kind];
+            lines.push(texts::chance(kind, *chance));
+        }
+        parts.push(lines.join("\n"));
+    } else if let Some(cost) = selection.reach.cost(hex) {
         parts.push(texts::arrival(cost));
     } else if !selection.units.is_empty() {
         let own = game.battle.units[selection.units[0]].hex;
-        if hex != own {
-            parts.push(texts::forbidden(game.battle.obstacle(&selection.units, hex)));
+        let why = if game.battle.clock.phase == Phase::Movement {
+            Some(game.battle.obstacle(&selection.units, hex))
+        } else {
+            let refusal = game.battle.aim(&game.data, &selection.units, hex).err();
+            refusal.filter(|why| *why != Refusal::NoTarget)
+        };
+        if let Some(why) = why.filter(|_| hex != own) {
+            parts.push(texts::forbidden(why));
         }
     }
     let mut side = None;
@@ -247,7 +304,7 @@ fn description(game: &Game, selection: &Selection, hex: Hex) -> String {
         }
         let kind = &game.data.units[&unit.kind];
         let left = kind.movement.saturating_sub(unit.spent);
-        units.push(texts::unit(kind, left));
+        units.push(texts::unit(kind, left, unit.state == State::Broken));
     }
     if !units.is_empty() {
         parts.push(units.join("\n"));

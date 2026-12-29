@@ -1,10 +1,11 @@
-//! Playing: choosing units, moving them and ending the phase.
+//! Playing: choosing units, moving them, firing and ending the phase.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use bevy::prelude::*;
-use lisiere_rules::battle::{Event, Order, Reach};
+use lisiere_rules::battle::{Event, Order, Reach, Refusal, State};
 use lisiere_rules::data::Control;
+use lisiere_rules::fire::Shot;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::turn::Phase;
 
@@ -12,7 +13,7 @@ use crate::board::PILE_STEP;
 use crate::figures::CARD;
 use crate::layout::{RADIUS, centre};
 use crate::view::Pointed;
-use crate::{Fonts, Game, board};
+use crate::{Fonts, Game, board, texts};
 
 /// Speed of a counter on the map, in units of the board per second.
 const SPEED: f32 = 420.0;
@@ -22,6 +23,10 @@ const POSSIBLE: Color = Color::srgb_u8(0x2f, 0x7d, 0x3b);
 const FORBIDDEN: Color = Color::srgb_u8(0xc4, 0x2b, 0x22);
 /// Darkens the counters that have finished.
 const DONE: Color = Color::srgb(0.55, 0.55, 0.55);
+/// Reddens the counters that must rally.
+const BROKEN: Color = Color::srgb(1.0, 0.55, 0.5);
+/// How long a shot stays visible, in seconds.
+const FLASH: f32 = 0.9;
 
 /// The units about to receive an order, and where they can go.
 #[derive(Debug, Default, Resource)]
@@ -31,7 +36,13 @@ pub struct Selection {
     /// Those that will move: one of them at least.
     pub units: Vec<usize>,
     pub reach: Reach,
+    /// In a fire phase: the hexagons they can fire at, with those in range among them.
+    pub targets: BTreeMap<Hex, (Vec<usize>, Shot)>,
 }
+
+/// The last shot, drawn for a short time.
+#[derive(Debug, Default, Resource)]
+pub struct Tracer(Option<(Hex, Hex, f32)>);
 
 /// Set by the button of the panel.
 #[derive(Debug, Default, Resource)]
@@ -48,7 +59,7 @@ pub struct Counter {
 #[derive(Debug, Component)]
 pub struct Within;
 
-/// Counts the units of a pile that can still move.
+/// Counts the units of a pile that can still act, or that must rally.
 #[derive(Debug, Component)]
 pub struct Ready;
 
@@ -60,6 +71,7 @@ impl Selection {
     /// Gets some units of a pile ready to move.
     pub fn choose(&mut self, game: &Game, pile: Vec<usize>, units: Vec<usize>) {
         self.reach = game.battle.reach(&game.data, &units).unwrap_or_default();
+        self.targets = targets(game, &units);
         self.pile = pile;
         self.units = units;
     }
@@ -83,23 +95,36 @@ impl Selection {
     }
 }
 
-/// Whether a unit of the acting side can still go somewhere.
-pub fn can_move(game: &Game, unit: usize) -> bool {
+/// Whether a unit of the acting side can still go somewhere or fire at someone.
+pub fn can_act(game: &Game, unit: usize) -> bool {
     game.battle
         .reach(&game.data, &[unit])
         .is_ok_and(|reach| !reach.stops().is_empty())
+        || !targets(game, &[unit]).is_empty()
 }
 
-/// The units that can still move, pile after pile.
+/// What units of the same hexagon can fire at. Only those in range take part in each shot.
+fn targets(game: &Game, units: &[usize]) -> BTreeMap<Hex, (Vec<usize>, Shot)> {
+    let hexes: BTreeSet<Hex> = game.battle.units.iter().map(|unit| unit.hex).collect();
+    let shots = hexes.into_iter().filter_map(|hex| {
+        let able = |unit: &usize| game.battle.aim(&game.data, &[*unit], hex).is_ok();
+        let units: Vec<usize> = units.iter().copied().filter(able).collect();
+        let shot = game.battle.aim(&game.data, &units, hex).ok()?;
+        Some((hex, (units, shot)))
+    });
+    shots.collect()
+}
+
+/// The units that can still act in this phase, pile after pile.
 pub fn ready(game: &Game) -> BTreeMap<Hex, Vec<usize>> {
     let mut piles: BTreeMap<Hex, Vec<usize>> = BTreeMap::new();
-    for unit in (0..game.battle.units.len()).filter(|unit| can_move(game, *unit)) {
+    for unit in (0..game.battle.units.len()).filter(|unit| can_act(game, *unit)) {
         piles.entry(game.battle.units[unit].hex).or_default().push(unit);
     }
     piles
 }
 
-/// The pile after the chosen one, among those that can still move.
+/// The pile after the chosen one, among those that can still act.
 fn next_pile(game: &Game, selection: &Selection) -> Vec<usize> {
     let piles = ready(game);
     let current = selection.units.first().map(|unit| game.battle.units[*unit].hex);
@@ -113,28 +138,54 @@ fn next_pile(game: &Game, selection: &Selection) -> Vec<usize> {
 
 /// Skips the phases without any order to give, up to the next decision of a player.
 ///
-/// Only movement exists for now, and the computer does not play yet.
+/// The computer does not play yet. The units that rally are told in the news.
 pub fn next_decision(game: &mut Game) {
     while !game.battle.is_over() {
         let clock = game.battle.clock;
-        if clock.phase == Phase::Movement && game.scenario.sides[clock.acting].control == Control::Human {
+        if game.scenario.sides[clock.acting].control == Control::Human
+            && (clock.phase == Phase::Movement || !ready(game).is_empty())
+        {
             game.viewer = clock.acting;
             return;
         }
-        if game.battle.apply(&game.data, Order::EndPhase).is_err() {
-            return;
+        end_phase(game);
+    }
+}
+
+/// Leaves the phase, and tells which units have rallied.
+fn end_phase(game: &mut Game) {
+    if let Ok(Event::PhaseBegan { rallied, .. }) = game.battle.apply(&game.data, Order::EndPhase) {
+        for unit in rallied {
+            let kind = &game.data.units[&game.battle.units[unit].kind];
+            game.news.push(texts::rallied(kind));
         }
     }
+}
+
+/// Fires at `hex` with the chosen units, and tells what happened. Returns the shot to draw.
+pub fn fire(game: &mut Game, selection: &Selection, hex: Hex) -> Option<(Hex, Hex, f32)> {
+    let (units, _) = selection.targets.get(&hex)?.clone();
+    let from = game.battle.units[units[0]].hex;
+    let order = Order::Fire { units, at: hex };
+    let Ok(Event::Fired { impacts, .. }) = game.battle.apply(&game.data, order) else {
+        return None;
+    };
+    game.news.clear();
+    for impact in impacts {
+        let kind = &game.data.units[&game.battle.units[impact.unit].kind];
+        game.news.push(texts::impact(kind, impact));
+    }
+    Some((from, hex, FLASH))
 }
 
 /// Turns clicks and keys into orders.
 pub fn act(
     mut game: ResMut<Game>,
     pointed: Res<Pointed>,
-    buttons: Res<ButtonInput<MouseButton>>,
-    keys: Res<ButtonInput<KeyCode>>,
+    (buttons, keys): (Res<ButtonInput<MouseButton>>, Res<ButtonInput<KeyCode>>),
     mut end_asked: ResMut<EndAsked>,
     mut selection: ResMut<Selection>,
+    mut tracer: ResMut<Tracer>,
     mut counters: Query<&mut Counter>,
 ) {
     let button = end_asked.0;
@@ -143,9 +194,9 @@ pub fn act(
     }
     if (button || keys.any_just_pressed([KeyCode::Enter, KeyCode::NumpadEnter])) && !game.battle.is_over() {
         let game = &mut *game;
-        if game.battle.apply(&game.data, Order::EndPhase).is_ok() {
-            next_decision(game);
-        }
+        game.news.clear();
+        end_phase(game);
+        next_decision(game);
         *selection = Selection::default();
         return;
     }
@@ -172,12 +223,18 @@ pub fn act(
     else {
         return;
     };
+    if selection.targets.contains_key(&hex) {
+        tracer.0 = fire(&mut game, &selection, hex);
+        *selection = Selection::default();
+        return;
+    }
     if selection.reach.cost(hex).is_some() {
         let order = Order::Move {
             units: selection.units.clone(),
             to: hex,
         };
         let game = &mut *game;
+        game.news.clear();
         if let Ok(Event::Moved { units, path }) = game.battle.apply(&game.data, order) {
             for mut counter in &mut counters {
                 if units.contains(&counter.unit) {
@@ -208,7 +265,7 @@ pub fn act(
     selection.choose(&game, pile, units);
 }
 
-/// Lights up the hexagons within reach and draws the outline of the whole area.
+/// Outlines the area within reach and lights it up, or outlines each target.
 pub fn show_reach(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
@@ -219,9 +276,11 @@ pub fn show_reach(
     for entity in &shown {
         commands.entity(entity).despawn();
     }
+    let mut sides = border(selection.reach.crossed(), |hex| selection.reach.crosses(hex));
     if selection.reach.stops().is_empty() {
-        return;
+        sides.clear();
     }
+    sides.extend(border(selection.targets.keys().copied(), |_| false));
     let shape = meshes.add(RegularPolygon::new(RADIUS - 0.5, 6));
     let light = materials.add(Color::srgba(1.0, 0.95, 0.6, 0.05));
     for hex in selection.reach.stops() {
@@ -236,24 +295,24 @@ pub fn show_reach(
     for (width, color, z) in [(6.0, SHADE, 6.0), (3.2, CHOSEN, 6.1)] {
         let line = meshes.add(Rectangle::new(RADIUS + width / 2.0, width));
         let material = materials.add(color);
-        for (middle, along) in border(&selection.reach) {
+        for (middle, along) in &sides {
             commands.spawn((
                 Mesh2d(line.clone()),
                 MeshMaterial2d(material.clone()),
-                Transform::from_translation(middle.extend(z)).with_rotation(Quat::from_rotation_z(along)),
+                Transform::from_translation(middle.extend(z)).with_rotation(Quat::from_rotation_z(*along)),
                 Within,
             ));
         }
     }
 }
 
-/// The sides between the hexagons that can be crossed and the others: middle and direction.
-fn border(reach: &Reach) -> Vec<(Vec2, f32)> {
-    reach
-        .crossed()
+/// The sides between some hexagons and those that are not `inside`: middle and direction.
+fn border(hexes: impl Iterator<Item = Hex>, inside: impl Fn(Hex) -> bool) -> Vec<(Vec2, f32)> {
+    let inside = &inside;
+    hexes
         .flat_map(|hex| {
             hex.neighbours()
-                .filter(|other| !reach.crosses(*other))
+                .filter(move |other| !inside(*other))
                 .map(move |other| {
                     let across = centre(other) - centre(hex);
                     (centre(hex) + across / 2.0, across.perp().to_angle())
@@ -262,12 +321,12 @@ fn border(reach: &Reach) -> Vec<(Vec2, f32)> {
         .collect()
 }
 
-/// Under the cursor: the way and its cost if the units can go there, a red cross if not.
+/// Under the cursor: the way and its cost, or the shot and its best chance, or a red cross.
 pub fn preview(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
-    (selection, pointed, fonts): (Res<Selection>, Res<Pointed>, Res<Fonts>),
+    (game, selection, pointed, fonts): (Res<Game>, Res<Selection>, Res<Pointed>, Res<Fonts>),
     shown: Query<Entity, With<Preview>>,
 ) {
     if !selection.is_changed() && !pointed.is_changed() {
@@ -281,9 +340,15 @@ pub fn preview(
     };
     let reach = &selection.reach;
     // The hexagon of the pile itself is neither possible nor forbidden.
-    if selection.units.is_empty() || reach.path(hex).len() < 2 && reach.crosses(hex) {
+    let Some(own) = selection.units.first().map(|unit| game.battle.units[*unit].hex) else {
+        return;
+    };
+    let firing = game.battle.clock.phase != Phase::Movement;
+    // When firing, only the hexagons with enemies matter.
+    if hex == own || firing && game.battle.aim(&game.data, &selection.units, hex) == Err(Refusal::NoTarget) {
         return;
     }
+    let target = selection.targets.get(&hex);
     let mut draw = |mesh: Mesh, color: Color, place: Transform| {
         commands.spawn((
             Mesh2d(meshes.add(mesh)),
@@ -293,7 +358,17 @@ pub fn preview(
         ));
     };
     let end = centre(hex);
-    let Some(cost) = reach.cost(hex) else {
+    let label = target.map_or_else(
+        || reach.cost(hex).map(|cost| cost.to_string()),
+        |(_, shot)| {
+            shot.chances
+                .iter()
+                .map(|(_, chance)| chance)
+                .max()
+                .map(|best| format!("{best}%"))
+        },
+    );
+    let Some(label) = label else {
         let flat = Quat::from_rotation_z(std::f32::consts::FRAC_PI_6);
         draw(
             RegularPolygon::new(RADIUS - 0.5, 6).into(),
@@ -310,9 +385,15 @@ pub fn preview(
         }
         return;
     };
-    for pair in reach.path(hex).windows(2) {
+    let way = if target.is_some() {
+        vec![own, hex]
+    } else {
+        reach.path(hex)
+    };
+    let line = if target.is_some() { FORBIDDEN } else { Color::WHITE };
+    for pair in way.windows(2) {
         let (from, to) = (centre(pair[0]), centre(pair[1]));
-        for (width, color, z) in [(8.0, SHADE, 6.3), (4.5, Color::WHITE, 6.4)] {
+        for (width, color, z) in [(8.0, SHADE, 6.3), (4.5, line, 6.4)] {
             draw(
                 Capsule2d::new(width / 2.0, from.distance(to)).into(),
                 color,
@@ -322,24 +403,20 @@ pub fn preview(
             );
         }
     }
+    // Chances need more room than costs.
+    let size = if target.is_some() { 1.35 } else { 1.0 };
     draw(
-        Circle::new(14.0).into(),
+        Circle::new(14.0 * size).into(),
         Color::WHITE,
         Transform::from_translation(end.extend(24.0)),
     );
     draw(
-        Circle::new(12.0).into(),
+        Circle::new(12.0 * size).into(),
         POSSIBLE,
         Transform::from_translation(end.extend(24.1)),
     );
     commands.spawn((
-        board::text(
-            cost.to_string(),
-            &fonts.bold,
-            15.0,
-            Color::WHITE,
-            end.extend(24.2),
-        ),
+        board::text(label, &fonts.bold, 15.0, Color::WHITE, end.extend(24.2)),
         Preview,
     ));
 }
@@ -356,7 +433,7 @@ pub fn march(
         let hex = units[counter.unit].hex;
         let level = units[..counter.unit]
             .iter()
-            .filter(|unit| unit.hex == hex)
+            .filter(|unit| unit.hex == hex && unit.state != State::Lost)
             .count() as f32;
         let rest = centre(hex) + PILE_STEP * level;
         let Some(next) = counter.way.front().copied() else {
@@ -387,21 +464,35 @@ pub fn march(
     }
 }
 
-/// Greys the counters that have finished, and marks the piles that can still move.
+/// Greys the counters that have finished, marks the piles that can still act or must rally,
+/// and removes the lost units.
 pub fn show_ready(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
     (game, fonts): (Res<Game>, Res<Fonts>),
     shown: Query<Entity, With<Ready>>,
-    mut counters: Query<(&Counter, &mut Sprite)>,
+    mut counters: Query<(Entity, &Counter, &mut Sprite)>,
 ) {
     for entity in &shown {
         commands.entity(entity).despawn();
     }
     let piles = ready(&game);
-    for (counter, mut sprite) in &mut counters {
+    let mut broken: BTreeMap<Hex, usize> = BTreeMap::new();
+    for (entity, counter, mut sprite) in &mut counters {
         let unit = &game.battle.units[counter.unit];
+        match unit.state {
+            State::Good => {}
+            State::Broken => {
+                *broken.entry(unit.hex).or_default() += 1;
+                sprite.color = BROKEN;
+                continue;
+            }
+            State::Lost => {
+                commands.entity(entity).despawn();
+                continue;
+            }
+        }
         let done = unit.side == game.battle.clock.acting
             && !piles
                 .get(&unit.hex)
@@ -410,11 +501,10 @@ pub fn show_ready(
     }
     let edge = meshes.add(Circle::new(8.5));
     let disc = meshes.add(Circle::new(7.0));
-    let (white, green) = (materials.add(Color::WHITE), materials.add(POSSIBLE));
-    for (hex, pile) in piles {
-        // Below the counters, on the right: the flag of an objective is above.
-        let at = centre(hex) + Vec2::new(29.0, -27.0);
-        for (mesh, material, z) in [(&edge, &white, 21.0), (&disc, &green, 21.1)] {
+    let white = materials.add(Color::WHITE);
+    let mut mark = |at: Vec2, color: Color, text: String| {
+        let color = materials.add(color);
+        for (mesh, material, z) in [(&edge, &white, 21.0), (&disc, &color, 21.1)] {
             commands.spawn((
                 Mesh2d(mesh.clone()),
                 MeshMaterial2d(material.clone()),
@@ -423,15 +513,24 @@ pub fn show_ready(
             ));
         }
         commands.spawn((
-            board::text(
-                pile.len().to_string(),
-                &fonts.bold,
-                10.0,
-                Color::WHITE,
-                at.extend(21.2),
-            ),
+            board::text(text, &fonts.bold, 10.0, Color::WHITE, at.extend(21.2)),
             Ready,
         ));
+    };
+    // Below the counters: the flag of an objective is above.
+    for (hex, pile) in piles {
+        mark(
+            centre(hex) + Vec2::new(29.0, -27.0),
+            POSSIBLE,
+            pile.len().to_string(),
+        );
+    }
+    for (hex, units) in broken {
+        mark(
+            centre(hex) + Vec2::new(-27.0, -27.0),
+            FORBIDDEN,
+            units.to_string(),
+        );
     }
 }
 
@@ -451,6 +550,26 @@ pub fn outline_chosen(
     }
 }
 
+/// Draws the last shot, fading away.
+pub fn flash(mut tracer: ResMut<Tracer>, time: Res<Time>, mut gizmos: Gizmos) {
+    let Some((from, to, left)) = tracer.0 else {
+        return;
+    };
+    let (from, to) = (centre(from), centre(to));
+    let across = (to - from).perp().normalize_or_zero();
+    for shift in [-5.0, 0.0, 5.0] {
+        let shift = across * shift;
+        gizmos.line_2d(from + shift, to + shift, CHOSEN.with_alpha(left / FLASH));
+    }
+    gizmos.circle_2d(
+        to,
+        RADIUS * (1.0 - left / FLASH),
+        FORBIDDEN.with_alpha(left / FLASH),
+    );
+    let left = left - time.delta_secs();
+    tracer.0 = (left > 0.0).then_some((crate::layout::hex_at(from), crate::layout::hex_at(to), left));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -463,19 +582,22 @@ mod tests {
         parse_position(position).expect(position)
     }
 
-    /// The game without any window, at the first decision.
+    /// The game without any window, at the first movement.
     fn app() -> App {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
         let data = GameData::load(&folder).expect("data folder");
         let scenario = data.scenarios["farm"].clone();
-        let battle = Battle::new(&scenario);
+        let battle = Battle::new(&scenario, 1);
         let mut game = Game {
             data,
             scenario,
             battle,
             viewer: 0,
+            news: Vec::new(),
         };
-        next_decision(&mut game);
+        while game.battle.clock.phase != Phase::Movement {
+            end_phase(&mut game);
+        }
         let mut app = App::new();
         for unit in 0..game.battle.units.len() {
             app.world_mut().spawn(Counter {
@@ -487,6 +609,7 @@ mod tests {
             .init_resource::<Pointed>()
             .init_resource::<Selection>()
             .init_resource::<EndAsked>()
+            .init_resource::<Tracer>()
             .init_resource::<ButtonInput<MouseButton>>()
             .init_resource::<ButtonInput<KeyCode>>()
             .add_systems(Update, act);
@@ -558,8 +681,8 @@ mod tests {
     fn units_without_points_left_are_no_longer_ready() {
         let mut app = app();
         let mut game = app.world_mut().resource_mut::<Game>();
-        assert_eq!(ready(&game).values().map(Vec::len).sum::<usize>(), 5);
-        assert!(!can_move(&game, 5), "not the side that acts");
+        assert_eq!(ready(&game).values().map(Vec::len).sum::<usize>(), 6);
+        assert!(!can_act(&game, 6), "not the side that acts");
         let spent = game.data.units[&game.battle.units[3].kind].movement;
         game.battle.units[3].spent = spent;
         assert_eq!(ready(&game)[&at("B4")], [2]);
@@ -572,12 +695,12 @@ mod tests {
     fn tab_goes_round_the_units_that_can_move() {
         let mut app = app();
         let mut seen = Vec::new();
-        for _ in 0..4 {
+        for _ in 0..5 {
             press(&mut app, KeyCode::Tab);
             seen.extend(app.world().resource::<Selection>().units.clone());
         }
         seen.sort_unstable();
-        assert_eq!(seen, [0, 1, 2, 3, 4]);
+        assert_eq!(seen, [0, 1, 2, 3, 4, 5]);
     }
 
     #[test]
@@ -585,7 +708,7 @@ mod tests {
         let app = app();
         let game = app.world().resource::<Game>();
         let reach = game.battle.reach(&game.data, &[1]).expect("reach");
-        let border = border(&reach);
+        let border = border(reach.crossed(), |hex| reach.crosses(hex));
         // Each corner of a closed outline joins two sides, or four where areas touch.
         let mut corners: std::collections::HashMap<(i32, i32), u8> = std::collections::HashMap::new();
         for (middle, along) in &border {
@@ -623,13 +746,43 @@ mod tests {
     }
 
     #[test]
+    fn a_pile_fires_with_the_units_in_range() {
+        let mut app = app();
+        let mut game = app.world_mut().resource_mut::<Game>();
+        // A squad and the machine gun, too far from G5 for the squad only.
+        game.battle.units[0].hex = at("A6");
+        game.battle.units[5].hex = at("A6");
+        // Close enough for both.
+        game.battle.units[9].hex = at("C6");
+        while game.battle.clock.phase != Phase::AdvancingFire {
+            end_phase(&mut game);
+        }
+        assert_eq!(click(&mut app, "A6"), [0, 5]);
+        let selection = app.world().resource::<Selection>();
+        assert_eq!(selection.targets[&at("G5")].0, [5]);
+        assert!(click(&mut app, "G5").is_empty());
+        let game = app.world().resource::<Game>();
+        assert!(game.battle.units[5].fired && !game.battle.units[0].fired);
+        assert_eq!(game.news.len(), 2, "one line for each target");
+        assert!(app.world().resource::<Tracer>().0.is_some());
+    }
+
+    #[test]
     fn ending_the_phase_leads_to_the_next_decision() {
         let mut app = app();
-        for turn in 1..=6 {
+        let mut turns = BTreeSet::new();
+        for _ in 0..30 {
             let battle = &app.world().resource::<Game>().battle;
-            assert_eq!((battle.clock.turn, battle.clock.acting), (turn, 0));
+            if battle.is_over() {
+                break;
+            }
+            assert_eq!(battle.clock.acting, 0, "the computer does not play yet");
+            if battle.clock.phase == Phase::Movement {
+                turns.insert(battle.clock.turn);
+            }
             press(&mut app, KeyCode::Enter);
         }
+        assert_eq!(turns.len(), 6);
         assert!(app.world().resource::<Game>().battle.is_over());
         press(&mut app, KeyCode::Enter);
     }

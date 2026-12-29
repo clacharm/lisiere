@@ -113,7 +113,7 @@ pub fn draw_counters(
         let nation = &game.data.nations[&kind.nation];
         let card = cards.entry(&unit.kind).or_insert_with(|| {
             let color = Vec3::from_array(nation.color.rgb.map(f32::from)) / 255.0;
-            let (side, pixels) = figures::counter(color, nation.emblem, kind.reconnaissance);
+            let (side, pixels) = figures::counter(color, nation.emblem, kind.figures);
             images.add(image(side, side, pixels))
         });
         let values = format!("{}-{}-{}", kind.fire, kind.range, kind.morale);
