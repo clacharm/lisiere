@@ -31,6 +31,10 @@ pub const HELP: &[(&str, &str)] = &[
     ("Lire un pion", "En haut : hommes. En bas : feu, portée, moral."),
     ("Pastille verte", "Nombre d'unités qui peuvent encore agir."),
     (
+        "Mortiers et canons",
+        "Ils règlent leur tir : chaque tir sur la même case ou une case voisine ajoute 25 % de puissance au suivant, jusqu'à 75 %. Bouger ou viser ailleurs annule le réglage.",
+    ),
+    (
         "Appui aérien",
         "Pendant le tir : V ou le bouton, puis une case que vos hommes voient. L'avion frappe après votre mouvement. Il peut dévier d'une case, et n'épargne pas vos troupes.",
     ),
@@ -81,6 +85,34 @@ pub const HELP: &[(&str, &str)] = &[
     ("Aide, réglages, muet", "F1, F2, M"),
 ];
 pub const HELP_TITLE: &str = "Aide";
+pub const RULES: &str = "Règles";
+pub const ALL_RULES: &str = "Toutes les règles";
+
+/// The button that shows the rules of a unit.
+pub fn rules_of(unit: &Unit) -> String {
+    format!("Règles : {}", unit.name.fr)
+}
+
+/// The values of a unit, all on a line.
+pub fn figures(unit: &Unit) -> String {
+    let mut text = format!(
+        "Effectif {}, feu {}, portée {}, moral {}, mouvement {}",
+        unit.strength, unit.fire, unit.range, unit.morale, unit.movement
+    );
+    if let Some(armour) = unit.armour {
+        text = format!(
+            "{text}, blindage {} de face et {} de flanc",
+            armour.front, armour.side
+        );
+    }
+    if unit.pierce > 0 {
+        text = format!("{text}, perce {}", unit.pierce);
+    }
+    if unit.charges > 0 {
+        text = format!("{text}, charges {}", unit.charges);
+    }
+    text
+}
 pub const SETTINGS: &str = "Réglages";
 pub const CLOSE: &str = "Fermer";
 pub const TROOPS: &str = "Mes troupes";
@@ -187,6 +219,10 @@ pub fn means(unit: &Unit, now: &BattleUnit, phase: Phase, points: u8) -> String 
     let mut men = format!("{}/{}", now.left, unit.strength);
     if unit.charges > 0 {
         men = format!("{men}, charges {}", now.charges);
+    }
+    if let Some(ranging) = now.ranging.filter(|ranging| ranging.from == now.hex) {
+        let place = position_name(ranging.at).unwrap_or_default();
+        men = format!("{men}, tir réglé sur {place}");
     }
     if phase == Phase::Rally {
         format!("{men}, moral {}", unit.morale)

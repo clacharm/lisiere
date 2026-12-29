@@ -16,7 +16,7 @@ use crate::ui::{
     side_color, spread,
 };
 use crate::view::Pointed;
-use crate::{Fonts, Game, play, texts};
+use crate::{Fonts, Game, pages, play, texts};
 
 /// Width of the panel, in logical pixels.
 pub const WIDTH: f32 = 310.0;
@@ -281,6 +281,12 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
                 pen.plain(means, 12.0, ink),
             ],
         ));
+        if taken {
+            body.spawn((
+                pen.button(&texts::rules_of(kind), false),
+                pages::read(Some(now.kind.clone())),
+            ));
+        }
         for passenger in game.battle.passengers(*unit) {
             body.spawn(pen.plain(texts::aboard(game, passenger), 12.0, ink));
         }

@@ -43,6 +43,8 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : version 0.0.1 et script d'installation, essayé sur Mac seulement.
 
+**En cours** (à relire) : réglage du tir des mortiers et des canons ; règles écrites (`docs/REGLES.md`) et affichées dans le jeu.
+
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
 **Reste à faire** : défense antiaérienne, armée britannique, éditeur de scénarios, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).

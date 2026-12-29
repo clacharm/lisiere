@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Règles écrites dans `docs/REGLES.md`, et affichées par le jeu : dans le menu, dans l'aide, et par un bouton sur l'unité choisie, qui ne montre que ce qui la concerne.
+- Réglage du tir : un mortier ou un canon qui ne bouge pas gagne 25 % de puissance à chaque tir sur la même case ou une case voisine, jusqu'à 75 %. Bouger ou viser ailleurs annule le réglage. Le panneau indique la case réglée. Les parties sauvegardées avec la version 0.0.1 ne peuvent pas être reprises.
+
 ## 0.0.1 (2026-12-29)
 
 - Première version numérotée. `scripts/installer.sh` installe le jeu, avec son icône : Lisière.app sur Mac, une entrée dans le menu sous Linux. Le numéro de version est affiché dans le menu.

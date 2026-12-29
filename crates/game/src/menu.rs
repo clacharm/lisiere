@@ -15,7 +15,7 @@ use crate::play::{News, Selection, Tone, Tracer, next_decision};
 use crate::store::{Kept, Store};
 use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, RED, column, row, sheet, spread};
 use crate::view::Pointed;
-use crate::{Game, texts};
+use crate::{Game, pages, texts};
 
 /// What a button of the menu asks for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -268,6 +268,7 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     body.spawn((pen.choice(texts::LOAD), open(Page::Saves)));
     body.spawn((pen.choice(texts::SETTINGS), open(Page::Settings)));
     body.spawn((pen.choice(texts::HELP_TITLE), open(Page::Help)));
+    body.spawn((pen.choice(texts::RULES), pages::read(None)));
     body.spawn((pen.choice(texts::QUIT), ask(Request::Quit)));
     body.spawn(pen.plain(texts::VERSION, 12.0, FADED));
 }
