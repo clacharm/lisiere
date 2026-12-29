@@ -4,7 +4,7 @@
 # strength : hommes au départ. counted = "weapons" : strength compte des pièces, perdues une par une.
 # fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones.
 # weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts", "gunners",
-#   "sniper", "mortar", "gun", "leader",
+#   "sniper", "mortar", "gun", "leader", "rocket",
 #   "lighttank", "tank" ou "armouredcar".
 # stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
 # Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
@@ -433,3 +433,302 @@ morale = 6
 movement = 15
 armour = { front = 1, side = 1 }
 reconnaissance = true
+
+# États-Unis, 1942-1945 : fusils semi-automatiques, beaucoup de feu, un bazooka contre les blindés.
+[us_assault]
+name.fr = "Équipe d'assaut"
+nation = "usa"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 7
+range = 4
+morale = 6
+movement = 6
+
+[us_flankers]
+name.fr = "Équipe de voltige"
+nation = "usa"
+weapon = "rifles"
+figures = "scouts"
+strength = 10
+fire = 5
+range = 4
+morale = 6
+movement = 8
+reconnaissance = true
+
+[us_support]
+name.fr = "Équipe d'appui"
+nation = "usa"
+weapon = "rifles"
+figures = "gunners"
+strength = 10
+fire = 8
+range = 6
+morale = 6
+movement = 5
+
+[us_machine_gun]
+name.fr = "Mitrailleuse"
+nation = "usa"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 8
+morale = 6
+movement = 4
+
+# Lance-roquettes à pied : portée très courte, peu d'effet sur des hommes.
+[us_bazooka]
+name.fr = "Bazooka"
+nation = "usa"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 6
+range = 3
+pierce = 9
+morale = 6
+movement = 6
+
+[us_leader]
+name.fr = "Chef de section"
+nation = "usa"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 9
+movement = 8
+leader = true
+
+[us_sniper]
+name.fr = "Tireur d'élite"
+nation = "usa"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 12
+range = 12
+morale = 8
+movement = 5
+shots = [1, 3]
+worst = 3
+precise = true
+stealth = { quiet = 10, firing = 35 }
+
+[us_mortar]
+name.fr = "Mortier"
+nation = "usa"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 18
+nearest = 3
+pierce = 1
+morale = 6
+movement = 3
+indirect = true
+heavy = true
+
+[us_antitank_gun]
+name.fr = "Canon antichar de 57"
+nation = "usa"
+weapon = "rifles"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 6
+range = 18
+pierce = 8
+morale = 6
+movement = 3
+heavy = true
+piercing = true
+
+[us_sherman]
+name.fr = "Char Sherman"
+nation = "usa"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 16
+pierce = 7
+morale = 7
+movement = 12
+armour = { front = 7, side = 4 }
+
+[us_stuart]
+name.fr = "Char léger Stuart"
+nation = "usa"
+weapon = "machinegun"
+figures = "lighttank"
+strength = 3
+counted = "weapons"
+fire = 7
+range = 12
+pierce = 5
+morale = 7
+movement = 15
+armour = { front = 5, side = 3 }
+reconnaissance = true
+
+# Chasseur de chars : il perce loin, mais se protège mal.
+[us_tank_destroyer]
+name.fr = "Chasseur de chars M10"
+nation = "usa"
+weapon = "rifles"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 8
+range = 18
+pierce = 10
+morale = 7
+movement = 12
+armour = { front = 5, side = 2 }
+piercing = true
+
+[us_armoured_car]
+name.fr = "Automitrailleuse M8"
+nation = "usa"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 3
+counted = "weapons"
+fire = 6
+range = 14
+pierce = 5
+morale = 6
+movement = 16
+armour = { front = 2, side = 1 }
+reconnaissance = true
+
+# Allemagne, 1942-1945. Voltige, tireurs, mortier et chef de section : ceux de 1940.
+[german_late_assault]
+name.fr = "Grenadiers, assaut"
+nation = "germany"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 7
+range = 4
+morale = 6
+movement = 6
+
+[german_late_support]
+name.fr = "Grenadiers, appui"
+nation = "germany"
+weapon = "rifles"
+figures = "gunners"
+strength = 10
+fire = 10
+range = 6
+morale = 6
+movement = 4
+
+[german_late_machine_gun]
+name.fr = "Mitrailleuse MG 42"
+nation = "germany"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 11
+range = 8
+morale = 6
+movement = 4
+
+# 1943 : presque à bout portant, mais aucun blindage n'y résiste.
+[german_panzerfaust]
+name.fr = "Panzerfaust"
+nation = "germany"
+weapon = "rifles"
+figures = "rocket"
+strength = 3
+counted = "weapons"
+fire = 8
+range = 1
+pierce = 18
+morale = 6
+movement = 6
+
+# 1943 : plus loin que le Panzerfaust, plus lourd à porter.
+[german_panzerschreck]
+name.fr = "Panzerschreck"
+nation = "germany"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 7
+range = 3
+pierce = 15
+morale = 6
+movement = 5
+
+[german_late_antitank_gun]
+name.fr = "Canon antichar de 75"
+nation = "germany"
+weapon = "rifles"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 20
+pierce = 11
+morale = 6
+movement = 2
+heavy = true
+piercing = true
+
+[german_late_panzer4]
+name.fr = "Panzer IV, canon long"
+nation = "germany"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 18
+pierce = 10
+morale = 7
+movement = 11
+armour = { front = 8, side = 3 }
+
+[german_panther]
+name.fr = "Panther"
+nation = "germany"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 20
+pierce = 13
+morale = 7
+movement = 12
+armour = { front = 12, side = 5 }
+
+[german_tiger]
+name.fr = "Tigre"
+nation = "germany"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 12
+range = 20
+pierce = 12
+morale = 8
+movement = 8
+armour = { front = 10, side = 8 }

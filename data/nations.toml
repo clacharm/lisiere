@@ -1,4 +1,4 @@
-# Les nations. `color` : la couleur des pions. emblem : leur marque, "roundel" (cocarde) ou "cross" (croix droite).
+# Les nations. `color` : la couleur des pions. emblem : leur marque, "roundel" (cocarde), "cross" (croix droite) ou "star" (étoile).
 [france]
 name.fr = "France"
 color = "#9fbcd2"
@@ -8,3 +8,8 @@ emblem = "roundel"
 name.fr = "Allemagne"
 color = "#b9bda0"
 emblem = "cross"
+
+[usa]
+name.fr = "États-Unis"
+color = "#a9ad7c"
+emblem = "star"

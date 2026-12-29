@@ -1,0 +1,59 @@
+# Combat imaginaire de l'été 1944, avec des renforts des deux côtés.
+name.fr = "Le pont intact"
+briefing.fr = "Été 1944. Les Américains veulent prendre un pont avant qu'il ne saute, puis le village de l'autre rive. Un gué, au sud, permet de contourner. Un Sherman et un chasseur de chars arrivent en renfort ; deux Panzer IV et des grenadiers sont en route pour les Allemands."
+map = "bridge"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie américaine"
+nation = "usa"
+team = 1
+control = "human"
+units = [
+  { unit = "us_leader", at = ["O9", "O15"] },
+  { unit = "us_assault", at = ["P9", "P11", "P13", "P16"] },
+  { unit = "us_flankers", at = ["Q7", "R10", "Q16"] },
+  { unit = "us_support", at = ["P9", "P11", "P13"] },
+  { unit = "us_machine_gun", at = ["O9", "O13"] },
+  { unit = "us_bazooka", at = ["P11", "P16"] },
+  { unit = "us_mortar", at = ["M10"] },
+  { unit = "us_sniper", at = ["Q11"] },
+  { unit = "us_stuart", at = ["O11"] },
+  { unit = "us_armoured_car", at = ["P14"] },
+  # Les chars, par la route de l'ouest.
+  { unit = "us_sherman", at = ["H11"], turn = 2 },
+  { unit = "us_tank_destroyer", at = ["H12"], turn = 3 },
+  { unit = "us_assault", at = ["H12"], turn = 3 },
+  { unit = "us_support", at = ["H12"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Garde du pont"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["Z11"] },
+  { unit = "german_late_assault", at = ["Z11", "Y11", "Y9"] },
+  { unit = "german_flankers", at = ["U10", "Y16"] },
+  { unit = "german_late_support", at = ["Z11", "Y9", "Y15"] },
+  { unit = "german_late_machine_gun", at = ["Y11", "Y15"] },
+  { unit = "german_panzerfaust", at = ["U10"] },
+  { unit = "german_panzerschreck", at = ["Y11"] },
+  { unit = "german_late_antitank_gun", at = ["Z10"] },
+  { unit = "german_mortar", at = ["AB10"] },
+  { unit = "german_sniper", at = ["Y13"] },
+  # La contre-attaque, par la route de l'est.
+  { unit = "german_late_panzer4", at = ["AD9", "AD9"], turn = 4 },
+  { unit = "german_late_assault", at = ["AD10"], turn = 4 },
+  { unit = "german_late_support", at = ["AD10"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "Le pont"
+at = "W11"
+
+[[objectives]]
+name.fr = "Le village"
+at = "AA11"

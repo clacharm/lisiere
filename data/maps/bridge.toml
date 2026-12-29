@@ -1,0 +1,24 @@
+# Une lettre par hexagone (voir terrains.toml et farm.toml). Faite avec « generer », graine 8.
+name.fr = "Le pont"
+grid = '''
+bb..b.==.........~cc...bb.ccc.
+b......=..........~~...bb.ccc.
+.......=.....b.....~.bbb..c...
+.......=.....bbb...~bbbbcccc..
+......c=cc.cbbbc..cb~~bcccccc.
+...c.cM=ccccbbccc...b~bcccccc.
+....cbM=M..bbbbb.....~.ccccccb
+cc.bbbM=M.b.bbbbb.cc.~.ccc...b
+ccbb..M=M.....b...cc.~..cM.M.=
+ccbbb..=.............~.===M==M
+ccbbbb.=....c...b....=#~cM=MMb
+..bbbb.=...cc...b..==..~ccM.bb
+..bbbb.=.c.cc....==c...~cc..bb
+...bbb.=.b..cc.==cccbbb~cb...c
+==.=bb.=bMbMM==c....bbb~cbbb..
+..=.===b==M==M.c....bbb~bbbbb.
+......b.bM==M.ccc......gbbb...
+cb......b.MM==.......~~...b...
+b........c....==..c~~.....cc..
+bc.......b......==c~.......c..
+'''

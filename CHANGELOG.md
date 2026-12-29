@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Armée américaine de 1942 à 1945 : infanterie, bazooka, mortier, canon de 57, Sherman, Stuart, chasseur de chars M10 et automitrailleuse M8.
+- Armée allemande de 1942 à 1945 : grenadiers, MG 42, Panzerfaust, Panzerschreck, canon de 75, Panzer IV à canon long, Panther et Tigre.
+- Quatrième scénario, « Le pont intact », été 1944, sur une carte de 30 × 20, avec des renforts dans les deux camps : `cargo run -- bridge`.
+- L'ordinateur contourne les chars qu'il ne perce que de flanc, et tente le tout pour le tout sur un objectif dans les deux derniers tours.
 - Renforts : un scénario peut faire arriver des unités à un tour prévu (`turn` dans son fichier). La fenêtre les annonce, et « Mes troupes » dit quand et où les siens arrivent. L'ordinateur ne connaît pas ceux de l'ennemi. Un camp qui en attend n'est pas battu.
 - « Les chars sur le plateau » : un second échelon allemand et des secours français arrivent en cours de partie.
 - Générateur de cartes, en ligne de commande : plaine, forêt, rivière, côte, montagne, désert ou ville, taille et parts au choix. Il refait aussi une partie seulement d'une carte, en prolongeant les routes et les rivières.
