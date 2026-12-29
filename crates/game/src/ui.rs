@@ -13,6 +13,7 @@ pub const LINE: Color = Color::srgb_u8(0xc9, 0xbc, 0x9a);
 /// Only for the player's losses, and for what is forbidden.
 pub const RED: Color = Color::srgb_u8(0xa8, 0x32, 0x2a);
 /// What can be done now.
+pub const ORANGE: Color = Color::srgb_u8(0xc9, 0x7a, 0x1e);
 pub const GREEN: Color = Color::srgb_u8(0x2a, 0x6b, 0x34);
 pub const TAKEN: Color = Color::srgb_u8(0xff, 0xd8, 0x3d);
 

@@ -1,0 +1,51 @@
+# Combat imaginaire, sur une carte moyenne, avec l'appui lourd.
+name.fr = "Le village du carrefour"
+briefing.fr = "Mai 1940. Une compagnie française contre-attaque pour reprendre un village et son carrefour. Mortiers et canons appuient les deux camps."
+map = "village"
+turns = 9
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie française"
+nation = "france"
+team = 1
+control = "human"
+units = [
+  { unit = "french_leader", at = ["C4", "C16"] },
+  { unit = "french_assault", at = ["D3", "D4", "D16", "D17"] },
+  { unit = "french_flankers", at = ["E2", "C5", "E17", "C15"] },
+  { unit = "french_support", at = ["D3", "D4", "D16", "D17"] },
+  { unit = "french_raider_assault", at = ["I2"] },
+  { unit = "french_raider_flankers", at = ["I2"] },
+  { unit = "french_raider_support", at = ["I2"] },
+  { unit = "french_machine_gun", at = ["E3", "E16"] },
+  { unit = "french_mortar", at = ["B5"] },
+  { unit = "french_infantry_gun", at = ["C10"] },
+  { unit = "french_sniper", at = ["I7"] },
+  { unit = "french_countersniper", at = ["F18"] },
+]
+
+[[sides]]
+name.fr = "Garnison allemande"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["R9"] },
+  { unit = "german_assault", at = ["P9", "P11", "R11", "R9"] },
+  { unit = "german_flankers", at = ["R7", "P13", "V9"] },
+  { unit = "german_support", at = ["P9", "P11", "R9"] },
+  { unit = "german_machine_gun", at = ["O9", "N11", "R7"] },
+  { unit = "german_mortar", at = ["V10"] },
+  { unit = "german_antitank_gun", at = ["S11"] },
+  { unit = "german_sniper", at = ["N6"] },
+  { unit = "german_countersniper", at = ["R13"] },
+]
+
+[[objectives]]
+name.fr = "La mairie"
+at = "P9"
+
+[[objectives]]
+name.fr = "L'école"
+at = "R11"

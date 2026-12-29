@@ -3,9 +3,13 @@
 #   assaut (rapide, puissante), voltige (très rapide, moins puissante), appui (lente, plus puissante).
 # strength : hommes au départ. counted = "weapons" : strength compte des pièces, perdues une par une.
 # fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones.
-# weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts" "gunners" ou "sniper".
+# weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts", "gunners",
+#   "sniper", "mortar", "gun" ou "leader".
 # stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
 # Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
+#   indirect : tire par-dessus les obstacles, si une unité de son camp voit la cible. nearest : portée au plus court.
+#   heavy : ne tire pas pendant un tour où elle a bougé. piercing : l'abri protège deux fois moins.
+#   leader : aide à se rallier sur sa case et les cases voisines.
 #   precise : vise une seule unité, que l'abri ne protège plus si elle vient de tirer.
 # morale : de 1 à 10. movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
 
@@ -171,3 +175,147 @@ shots = [1, 3]
 worst = 3
 precise = true
 stealth = { quiet = 10, firing = 35 }
+
+# France, commandement et appui lourd.
+[french_leader]
+name.fr = "Chef de section"
+nation = "france"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 9
+movement = 8
+leader = true
+
+[french_mortar]
+name.fr = "Mortier"
+nation = "france"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 18
+nearest = 3
+morale = 6
+movement = 3
+indirect = true
+heavy = true
+
+[french_infantry_gun]
+name.fr = "Canon d'infanterie"
+nation = "france"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 16
+morale = 6
+movement = 2
+heavy = true
+
+# Peu d'éclats : redoutable contre un mur ou un blindé, moins contre des hommes.
+[french_antitank_gun]
+name.fr = "Canon antichar"
+nation = "france"
+weapon = "rifles"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 6
+range = 18
+morale = 6
+movement = 3
+heavy = true
+piercing = true
+
+# Fusil lourd : une balle par tour, très loin, à travers l'abri ; la détonation le trahit.
+[french_countersniper]
+name.fr = "Contre-tireur"
+nation = "france"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 14
+range = 18
+morale = 8
+movement = 3
+worst = 2
+precise = true
+piercing = true
+stealth = { quiet = 10, firing = 95 }
+
+# Allemagne, commandement et appui lourd.
+[german_leader]
+name.fr = "Chef de section"
+nation = "germany"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 9
+movement = 8
+leader = true
+
+[german_mortar]
+name.fr = "Mortier"
+nation = "germany"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 18
+nearest = 3
+morale = 6
+movement = 3
+indirect = true
+heavy = true
+
+[german_infantry_gun]
+name.fr = "Canon d'infanterie"
+nation = "germany"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 16
+morale = 6
+movement = 2
+heavy = true
+
+# Peu d'éclats : redoutable contre un mur ou un blindé, moins contre des hommes.
+[german_antitank_gun]
+name.fr = "Canon antichar"
+nation = "germany"
+weapon = "rifles"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 6
+range = 18
+morale = 6
+movement = 3
+heavy = true
+piercing = true
+
+# Fusil lourd : une balle par tour, très loin, à travers l'abri ; la détonation le trahit.
+[german_countersniper]
+name.fr = "Contre-tireur"
+nation = "germany"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 14
+range = 18
+morale = 8
+movement = 3
+worst = 2
+precise = true
+piercing = true
+stealth = { quiet = 10, firing = 95 }

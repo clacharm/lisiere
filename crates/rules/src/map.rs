@@ -2,10 +2,15 @@
 //!
 //! Columns are vertical and every second one (B, D, F…) sits half a hexagon lower.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
-use crate::data::Text;
+use crate::data::{Terrain, Text};
+use crate::fire::clear_line;
 use crate::hex::Hex;
+
+/// Largest map whose lines of sight are all worked out in advance, in hexagons. On larger ones,
+/// they would take too long to open the game.
+const KNOWN: usize = 1500;
 
 /// Longest side of a map, in hexagons.
 const LARGEST: usize = 200;
@@ -17,6 +22,10 @@ pub struct Map {
     pub name: Text,
     /// Terrain keys, row by row. All the rows have the same length.
     rows: Vec<Vec<String>>,
+    /// For each pair of hexagons, whether nothing stops the view. Empty when the map is too large.
+    sight: Vec<bool>,
+    /// Movement points to enter each hexagon, and its cover.
+    ground: Vec<(u8, u8)>,
 }
 
 impl Map {
@@ -60,7 +69,12 @@ impl Map {
             rows.push(terrains);
         }
         if problems.is_empty() {
-            Ok(Self { name, rows })
+            Ok(Self {
+                name,
+                rows,
+                sight: Vec::new(),
+                ground: Vec::new(),
+            })
         } else {
             Err(problems)
         }
@@ -71,6 +85,44 @@ impl Map {
     pub fn terrain(&self, hex: Hex) -> Option<&str> {
         let (column, row) = to_grid(hex)?;
         self.rows.get(row)?.get(column).map(String::as_str)
+    }
+
+    /// Movement points to enter a hexagon and its cover, or `None` outside the map.
+    pub(crate) fn ground(&self, hex: Hex) -> Option<(u8, u8)> {
+        self.ground.get(self.rank(hex)?).copied()
+    }
+
+    /// Works out the ground and every line of sight in advance: the computer asks for them all the
+    /// time.
+    pub(crate) fn survey(&mut self, terrains: &BTreeMap<String, Terrain>) {
+        self.ground = self
+            .hexes()
+            .map(|(_, key)| (terrains[key].movement, terrains[key].cover))
+            .collect();
+        let hexes: Vec<Hex> = self.hexes().map(|(hex, _)| hex).collect();
+        if hexes.len() > KNOWN {
+            return;
+        }
+        let blocking: Vec<bool> = self.hexes().map(|(_, key)| terrains[key].blocks_sight).collect();
+        let clear = |hex| self.rank(hex).is_none_or(|rank| !blocking[rank]);
+        let mut sight = Vec::with_capacity(hexes.len() * hexes.len());
+        for from in &hexes {
+            sight.extend(hexes.iter().map(|to| clear_line(*from, *to, clear)));
+        }
+        self.sight = sight;
+    }
+
+    /// Whether nothing stops the view between two hexagons, when it is known in advance.
+    pub(crate) fn sight(&self, from: Hex, to: Hex) -> Option<bool> {
+        let count = self.rows.len() * self.rows.first()?.len();
+        self.sight.get(self.rank(from)? * count + self.rank(to)?).copied()
+    }
+
+    /// The place of a hexagon in the order of [`Map::hexes`].
+    fn rank(&self, hex: Hex) -> Option<usize> {
+        let (column, row) = to_grid(hex)?;
+        let width = self.rows.first()?.len();
+        (column < width && row < self.rows.len()).then_some(row * width + column)
     }
 
     /// Every hexagon with its terrain key, row by row.

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::battle::{Battle, Refusal, State};
-use crate::data::{Counted, GameData};
+use crate::data::{Counted, GameData, Unit};
 use crate::hex::Hex;
 use crate::turn::Phase;
 
@@ -104,8 +104,19 @@ fn between(from: Hex, to: Hex, side: i64) -> impl Iterator<Item = Hex> {
     })
 }
 
+/// Whether a line between two hexagons only crosses clear ones. Along the edge between two
+/// hexagons, one of them being clear is enough.
+pub(crate) fn clear_line(from: Hex, to: Hex, clear: impl Fn(Hex) -> bool) -> bool {
+    [1, -1]
+        .into_iter()
+        .any(|side| between(from, to, side).all(&clear))
+}
+
 /// What a steady comrade in the same hexagon adds to the chance to rally.
 const COMRADE: u8 = 20;
+
+/// What a leader adds, in the same hexagon or next door.
+const LEADER: u8 = 30;
 
 impl Battle {
     /// Whether nothing stops the view between two hexagons. Their own terrain does not count.
@@ -118,7 +129,7 @@ impl Battle {
             map.terrain(hex)
                 .is_none_or(|terrain| !data.terrains[terrain].blocks_sight)
         };
-        [1, -1].into_iter().any(|side| between(from, to, side).all(clear))
+        map.sight(from, to).unwrap_or_else(|| clear_line(from, to, clear))
     }
 
     /// Prepares the fire of units of the same hexagon, together, at the enemies in `at`.
@@ -172,6 +183,12 @@ impl Battle {
             if from.distance(at) > u32::from(kind.range) {
                 return Err(Refusal::OutOfRange);
             }
+            if from.distance(at) < u32::from(kind.nearest) {
+                return Err(Refusal::TooNear);
+            }
+            if kind.heavy && unit.moved {
+                return Err(Refusal::NotSetUp);
+            }
             let fire = u32::from(kind.fire) * 10_000 * u32::from(unit.left) / u32::from(kind.strength);
             let share = fire / data.fire[&kind.weapon].hundredths(targets.len());
             // The whole fire next door, down to half of it at the longest range.
@@ -184,9 +201,24 @@ impl Battle {
                 share
             };
         }
+        let all = |quality: fn(&Unit) -> bool| {
+            units
+                .iter()
+                .all(|unit| quality(&data.units[&self.units[*unit].kind]))
+        };
         if !self.in_sight(data, from, at) {
-            return Err(Refusal::Hidden);
+            if !all(|kind| kind.indirect) {
+                return Err(Refusal::Hidden);
+            }
+            if !self.observed(data, at) {
+                return Err(Refusal::NoObserver);
+            }
         }
+        let cover_weight = if all(|kind| kind.piercing) {
+            COVER_WEIGHT / 2
+        } else {
+            COVER_WEIGHT
+        };
         let cover = data.maps[&self.map]
             .terrain(at)
             .map_or(0, |terrain| u32::from(data.terrains[terrain].cover));
@@ -194,7 +226,7 @@ impl Battle {
             let kind = &data.units[&self.units[target].kind];
             let morale = u32::from(self.morale(data, target));
             let cover = if alone && self.exposed(target) { 0 } else { cover };
-            let all = received + 100 * (morale + COVER_WEIGHT * cover);
+            let all = received + 100 * (morale + cover_weight * cover);
             // Rounded to the nearest percent; never above 100.
             let chance = (200 * received + all) / (2 * all);
             let worst = match kind.counted {
@@ -211,6 +243,14 @@ impl Battle {
             }
         });
         Ok(threats.collect())
+    }
+
+    /// Whether a steady unit of the acting team sees a hexagon.
+    fn observed(&self, data: &GameData, at: Hex) -> bool {
+        let own = self.teams[self.clock.acting];
+        self.units.iter().any(|unit| {
+            unit.state == State::Good && self.teams[unit.side] == own && self.in_sight(data, unit.hex, at)
+        })
     }
 
     /// Whether a unit, or someone of its group, has just fired.
@@ -351,7 +391,8 @@ impl Battle {
     }
 
     /// The chance of a broken unit to recover, out of 100: ten per point of morale, half of it
-    /// in the open under the eyes of the enemy, and more with a steady comrade beside it.
+    /// in the open under the eyes of the enemy, more with a steady comrade beside it, and more
+    /// still with a leader, even next door.
     ///
     /// # Errors
     ///
@@ -378,7 +419,15 @@ impl Battle {
                 && other.state == State::Good
                 && self.teams[other.side] == self.teams[own.side]
         });
-        let chance = if bare { morale / 2 } else { morale } + if helped { COMRADE } else { 0 };
+        let led = self.units.iter().any(|other| {
+            other.hex.distance(own.hex) <= 1
+                && other.state == State::Good
+                && self.teams[other.side] == self.teams[own.side]
+                && data.units[&other.kind].leader
+        });
+        let chance = if led { LEADER } else { 0 }
+            + if bare { morale / 2 } else { morale }
+            + if helped { COMRADE } else { 0 };
         Ok(chance.min(95))
     }
 
@@ -897,5 +946,106 @@ mod tests {
         battle.units[0].state = State::Lost;
         battle.apply(&data, Order::EndPhase).expect("next phase");
         assert_eq!(battle.units[1].group, None);
+    }
+
+    /// The farm, with changed units, at its first fire phase.
+    fn armed(change: impl Fn(&mut Unit)) -> (GameData, Battle) {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let mut data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        // The first unit becomes one of a kind, far from the others.
+        let mut kind = data.units[&battle.units[0].kind].clone();
+        kind.range = 20;
+        change(&mut kind);
+        data.units.insert("tried".into(), kind);
+        battle.units[0].kind = "tried".into();
+        while battle.clock.phase != Phase::PrepFire {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        (data, battle)
+    }
+
+    #[test]
+    fn lines_of_sight_known_in_advance_are_right() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let map = &data.maps["farm"];
+        let clear = |hex| {
+            let terrain = map.terrain(hex);
+            terrain.is_none_or(|terrain| !data.terrains[terrain].blocks_sight)
+        };
+        for (from, _) in map.hexes() {
+            for (to, _) in map.hexes() {
+                assert_eq!(map.sight(from, to), Some(clear_line(from, to, clear)));
+            }
+        }
+    }
+
+    #[test]
+    fn mortars_fire_over_obstacles_at_what_a_comrade_sees() {
+        let (data, mut battle) = armed(|kind| {
+            kind.indirect = true;
+            kind.nearest = 3;
+        });
+        let enemy = (0..battle.units.len())
+            .find(|unit| battle.units[*unit].side == 1)
+            .expect("enemy");
+        let comrade = (1..enemy).next().expect("comrade");
+        let map = &data.maps[&battle.map];
+        let hexes: Vec<Hex> = map.hexes().map(|(hex, _)| hex).collect();
+        for unit in 1..battle.units.len() {
+            if unit != enemy && unit != comrade {
+                battle.units[unit].state = State::Lost;
+            }
+        }
+        let target = battle.units[enemy].hex;
+        let blind =
+            |battle: &Battle, hex: &&Hex| hex.distance(target) >= 3 && !battle.in_sight(&data, **hex, target);
+        let far = *hexes
+            .iter()
+            .find(|hex| blind(&battle, hex))
+            .expect("behind something");
+        battle.units[0].hex = far;
+        battle.units[comrade].hex = far;
+        assert_eq!(battle.aim(&data, &[0], target), Err(Refusal::NoObserver));
+        let clear = |hex: &&Hex| hex.distance(target) == 2 && battle.in_sight(&data, **hex, target);
+        let post = *hexes.iter().find(clear).expect("post");
+        battle.units[comrade].hex = post;
+        assert!(battle.aim(&data, &[0], target).is_ok());
+        battle.units[0].hex = post;
+        assert_eq!(battle.aim(&data, &[0], target), Err(Refusal::TooNear));
+    }
+
+    #[test]
+    fn heavy_weapons_need_time_and_some_pierce_cover() {
+        let chance = |piercing: bool| {
+            let (data, mut battle) = armed(|kind| {
+                kind.heavy = true;
+                kind.piercing = piercing;
+            });
+            battle.units[0].hex = at("F4");
+            let threat = battle.aim(&data, &[0], at("G5")).expect("shot")[0];
+            battle.units[0].moved = true;
+            assert_eq!(battle.aim(&data, &[0], at("G5")), Err(Refusal::NotSetUp));
+            threat.chance
+        };
+        assert!(chance(true) > chance(false));
+    }
+
+    #[test]
+    fn a_leader_helps_from_next_door() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let mut data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        let mut kind = data.units[&battle.units[0].kind].clone();
+        kind.leader = true;
+        data.units.insert("leader".into(), kind);
+        battle.units[0].kind = "leader".into();
+        battle.units[1].state = State::Broken;
+        battle.units[1].hex = at("B2");
+        battle.units[0].hex = at("H9");
+        let alone = battle.rally_chance(&data, 1).expect("chance");
+        battle.units[0].hex = at("B2").neighbours().next().expect("next door");
+        assert_eq!(battle.rally_chance(&data, 1), Ok((alone + LEADER).min(95)));
     }
 }

@@ -192,6 +192,15 @@ pub enum Refusal {
     /// The target is beyond the range of the weapon.
     #[error("hors de portée")]
     OutOfRange,
+    /// Mortars do not fire at their feet.
+    #[error("trop près pour cette arme")]
+    TooNear,
+    /// Heavy weapons do not fire in a turn when they have moved.
+    #[error("cette arme lourde vient de bouger : elle tirera au prochain tour")]
+    NotSetUp,
+    /// Nobody sees the target for those who fire over obstacles.
+    #[error("aucune de vos unités ne voit la cible")]
+    NoObserver,
     /// Something stops the view.
     #[error("la vue est cachée")]
     Hidden,
@@ -390,8 +399,7 @@ impl Battle {
 
     /// The cover of a hexagon, 0 in the open.
     pub(crate) fn cover(&self, data: &GameData, hex: Hex) -> u8 {
-        let terrain = data.maps[&self.map].terrain(hex);
-        terrain.map_or(0, |terrain| data.terrains[terrain].cover)
+        data.maps[&self.map].ground(hex).map_or(0, |(_, cover)| cover)
     }
 
     /// Checks that units can obey an order together, and gives their hexagon.
@@ -472,11 +480,11 @@ impl Battle {
                 continue;
             }
             for next in hex.neighbours() {
-                let Some(terrain) = map.terrain(next) else {
+                let Some((points, _)) = map.ground(next) else {
                     continue;
                 };
                 let (count, enemy) = present.get(&next).copied().unwrap_or_default();
-                let Some(cost) = spent.checked_add(data.terrains[terrain].movement) else {
+                let Some(cost) = spent.checked_add(points) else {
                     continue;
                 };
                 if enemy || cost > budget || reach.steps.get(&next).is_some_and(|(known, _)| *known <= cost) {
@@ -702,7 +710,7 @@ impl Battle {
         }
         let team = |unit: &usize| {
             let kind = &data.units[&self.units[*unit].kind];
-            kind.counted == Counted::Men && !kind.precise
+            kind.counted == Counted::Men && !kind.precise && !kind.leader
         };
         if !units.iter().all(team) {
             return Err(Refusal::NotTeams);

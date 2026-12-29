@@ -29,6 +29,8 @@ const DONE: Color = Color::srgb(0.55, 0.55, 0.55);
 const BROKEN: Color = Color::srgb(1.0, 0.55, 0.5);
 /// Seconds between two orders of the computer.
 const COMPUTER_PACE: f32 = 1.1;
+/// Threads that a far-sighted computer uses.
+const THINKING: usize = 4;
 /// Lines of news kept.
 const NEWS_LINES: usize = 3;
 /// How long a shot stays visible, in seconds.
@@ -327,7 +329,7 @@ pub fn play_computer(
     *plan = match std::mem::take(&mut *plan) {
         Plan::Nothing => {
             let (battle, data, level) = (game.battle.clone(), game.data.clone(), game.level);
-            Plan::Thinking(thread::spawn(move || battle.decide(&data, level)))
+            Plan::Thinking(thread::spawn(move || battle.decide_with(&data, level, THINKING)))
         }
         // Should the thought fail, the phase ends.
         Plan::Thinking(thought) if thought.is_finished() => {

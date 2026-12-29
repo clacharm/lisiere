@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- Second scénario, « Le village du carrefour », sur une carte de 26 × 20 : `cargo run -- village`.
+- Appui lourd : mortier (tire par-dessus les obstacles si une unité voit la cible), canon d'infanterie, canon antichar (l'abri protège deux fois moins). Ces armes ne tirent pas dans un tour où elles ont bougé.
+- Chef de section : 30 points de plus pour se rallier sur sa case et les cases voisines.
+- Contre-tireur au fusil lourd : 18 hexagones, une balle par tour, l'abri protège deux fois moins, mais il se trahit presque toujours en tirant.
+- La liste des troupes montre le pion et une jauge d'hommes pour chaque unité, et elle défile. Un clic choisit l'unité et amène la carte dessus.
+- L'ordinateur calcule plus vite, et le niveau difficile réfléchit sur quatre cœurs.
 - Jonction : pendant le mouvement, 2 ou 3 équipes d'infanterie d'une même case peuvent former un seul pion. Le groupe agit d'un bloc et a un point de moral de plus, mais il reçoit tout le feu d'un tir et craque en entier. On peut le séparer.
 - Repli : les unités démoralisées reculent vers un abri ou hors de vue. À découvert devant l'ennemi, elles se rallient deux fois moins bien.
 - Ralliement joué : au début du tour, un clic tente de rallier une unité démoralisée, avec la chance affichée. Un camarade valide sur la même case ajoute 20 points. Finir la phase le tente pour les autres.

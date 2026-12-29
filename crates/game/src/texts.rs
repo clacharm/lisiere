@@ -64,6 +64,7 @@ pub const YOU_PLAY: &str = "À vous de jouer";
 pub const COMPUTER_PLAYS: &str = "L'ordinateur joue";
 pub const WAIT: &str = "Rien à faire : l'adversaire joue.";
 pub const NOBODY: &str = "Personne. Cliquez sur une unité à pastille verte, ou Tab.";
+pub const NOTHING_NOW: &str = "Rien à faire dans cette phase.";
 pub const PILE: &str = "Cliquez pour prendre ou laisser une unité.";
 
 /// The title of a card.

@@ -175,7 +175,11 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
         phase,
         &position_name(hex).unwrap_or_default(),
     );
-    body.spawn(pen.bold(title, 14.0, GREEN));
+    if selection.units.iter().any(|unit| play::can_act(game, *unit)) {
+        body.spawn(pen.bold(title, 14.0, GREEN));
+    } else {
+        body.spawn(pen.plain(texts::NOTHING_NOW, 13.0, FADED));
+    }
     for (rank, unit) in selection.pile.iter().enumerate() {
         if !game.battle.leads(*unit) {
             continue;
@@ -379,9 +383,11 @@ mod tests {
         .insert_resource(Pointed {
             hovered: parse_position("G5"),
             chosen: None,
+            focus: None,
             frozen: true,
         })
         .init_resource::<Selection>()
+        .init_resource::<crate::board::Cards>()
         .init_resource::<Opened>()
         .init_resource::<EndAsked>()
         .init_resource::<ButtonInput<KeyCode>>()
