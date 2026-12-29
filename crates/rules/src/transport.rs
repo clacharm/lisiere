@@ -153,8 +153,8 @@ mod tests {
         data.units.insert("truck".into(), truck);
         battle.units[1].kind = "truck".into();
         battle.units[1].left = 1;
-        for unit in 0..4 {
-            battle.units[unit].hex = at("D3");
+        for unit in battle.units.iter_mut().take(4) {
+            unit.hex = at("D3");
         }
         while battle.clock.phase != Phase::Movement {
             battle.apply(&data, Order::EndPhase).expect("next phase");
