@@ -48,6 +48,8 @@ pub enum Page {
     Saves,
     Settings,
     Help,
+    /// The rules, all of them or those of a unit.
+    Rules,
 }
 
 impl Page {
@@ -57,6 +59,7 @@ impl Page {
             "scenarios" => Some(Self::Scenarios),
             "campagnes" => Some(Self::Campaigns),
             "parties" => Some(Self::Saves),
+            "regles" => Some(Self::Rules),
             _ => None,
         }
     }
@@ -67,12 +70,20 @@ impl Page {
 pub struct Opened {
     pub troops: bool,
     pub page: Option<Page>,
+    /// The kind of unit whose rules are shown, or all of them.
+    pub rules: Option<String>,
 }
 
 impl Opened {
     /// Opens a page, or closes it.
     pub fn turn(&mut self, page: Page) {
         self.page = (self.page != Some(page)).then_some(page);
+    }
+
+    /// Opens the rules, all of them or those of a kind of unit.
+    pub fn read(&mut self, kind: Option<String>) {
+        self.rules = kind;
+        self.page = Some(Page::Rules);
     }
 
     /// Leaves a page: for the menu it comes from, or for the battle under way.

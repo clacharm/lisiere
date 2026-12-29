@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::battle::{Battle, Refusal, State};
+use crate::battle::{Battle, Ranging, Refusal, State};
 use crate::data::{Counted, GameData, Unit};
 use crate::hex::Hex;
 use crate::turn::Phase;
@@ -121,6 +121,11 @@ pub(crate) fn clear_line(from: Hex, to: Hex, clear: impl Fn(Hex) -> bool) -> boo
 /// What a steady comrade in the same hexagon adds to the chance to rally.
 const COMRADE: u8 = 20;
 
+/// What each shot adds to the firepower of the next one, in percent, for a mortar or a gun that
+/// stays where it is, and the most that it adds up to.
+const CORRECTION: u32 = 25;
+const RANGED: u32 = 75;
+
 /// What a leader adds, in the same hexagon or next door.
 const LEADER: u8 = 30;
 
@@ -215,6 +220,7 @@ impl Battle {
             // The whole fire next door, down to half of it at the longest range.
             let slope = 2 * u32::from(kind.range).saturating_sub(1).max(1);
             let share = share * (slope - from.distance(at).saturating_sub(1)) / slope;
+            let share = share * (100 + self.ranged(*number, at)) / 100;
             // Units that have moved fire half as well.
             let halved = unit.moved && self.clock.phase == Phase::AdvancingFire;
             shares.push((kind, if halved { share / 2 } else { share }));
@@ -318,6 +324,33 @@ impl Battle {
             Some((hex, (units, threats)))
         });
         shots.collect()
+    }
+
+    /// What a mortar or a gun gains by having already fired at a hexagon or next door, without
+    /// moving since, in percent of its firepower.
+    #[must_use]
+    pub fn ranged(&self, unit: usize, at: Hex) -> u32 {
+        let unit = &self.units[unit];
+        unit.ranging
+            .filter(|ranging| ranging.from == unit.hex && ranging.at.distance(at) <= 1)
+            .map_or(0, |ranging| (CORRECTION * u32::from(ranging.shots)).min(RANGED))
+    }
+
+    /// Mortars and guns correct their aim after a shot.
+    pub(crate) fn correct(&mut self, data: &GameData, units: &[usize], at: Hex) {
+        for number in units {
+            if !data.units[&self.units[*number].kind].heavy {
+                continue;
+            }
+            let known = self.ranged(*number, at) > 0;
+            let unit = &mut self.units[*number];
+            let before = unit.ranging.filter(|_| known).map_or(0, |ranging| ranging.shots);
+            unit.ranging = Some(Ranging {
+                from: unit.hex,
+                at,
+                shots: before.saturating_add(1),
+            });
+        }
     }
 
     /// Fires a shot that [`Battle::aim`] has allowed.
@@ -900,6 +933,51 @@ mod tests {
         };
         let (open, wood) = (rallied("F5"), rallied("B2"));
         assert!(open * 3 < wood * 2, "{open} in the open, {wood} in the wood");
+    }
+
+    #[test]
+    fn heavy_weapons_correct_their_aim() {
+        let (mut data, mut battle) = firing();
+        let mut gun = data.units[&battle.units[0].kind].clone();
+        (gun.heavy, gun.range) = (true, 12);
+        data.units.insert("gun".into(), gun);
+        battle.units[0].kind = "gun".into();
+        battle.units[0].hex = at("F4");
+        for number in 6..9 {
+            battle.units[number].hex = at("G5");
+        }
+        let target = at("G5");
+        let chance = |battle: &Battle| battle.aim(&data, &[0], target).expect("shot")[0].chance;
+        let mut chances = Vec::new();
+        for gain in [0, 25, 50, 75, 75] {
+            assert_eq!(battle.ranged(0, target), gain);
+            chances.push(chance(&battle));
+            battle.correct(&data, &[0], target);
+        }
+        assert!(chances.is_sorted() && chances[0] < chances[3], "{chances:?}");
+        assert_eq!(chances[3], chances[4]);
+        // Next door it still helps, further away it does not.
+        assert_eq!(battle.ranged(0, at("G6")), 75);
+        assert_eq!(battle.ranged(0, at("G8")), 0);
+        let mut elsewhere = battle.clone();
+        elsewhere.correct(&data, &[0], at("G8"));
+        assert_eq!(
+            (elsewhere.ranged(0, at("G8")), elsewhere.ranged(0, target)),
+            (25, 0)
+        );
+        // Moving loses everything, even to come back.
+        let mut gone = battle.clone();
+        gone.units[0].hex = at("F5");
+        assert_eq!(gone.ranged(0, target), 0);
+        battle.units[0].moved = true;
+        let turn = battle.clock.active;
+        while battle.clock.active == turn {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        assert_eq!(battle.ranged(0, target), 0);
+        // The others never correct anything.
+        battle.correct(&data, &[1], target);
+        assert_eq!(battle.units[1].ranging, None);
     }
 
     #[test]

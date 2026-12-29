@@ -6,6 +6,7 @@ use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::computer::Level;
 
 use crate::menu::{self, Menu};
+use crate::rulebook::{self, Line};
 use crate::sound::{Sound, Volume};
 use crate::ui::{FADED, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
 use crate::{Fonts, Game, board, scenery, texts};
@@ -118,7 +119,7 @@ pub fn follow(
                 .spawn(Node {
                     width: px(match page {
                         Page::Home => 300,
-                        Page::Settings | Page::Help => 400,
+                        Page::Settings | Page::Help => 460,
                         _ => 640,
                     }),
                     ..column(12.0)
@@ -135,6 +136,7 @@ pub fn follow(
                                 Page::Saves => texts::SAVES,
                                 Page::Settings => texts::SETTINGS,
                                 Page::Help => texts::HELP_TITLE,
+                                Page::Rules => texts::RULES,
                             };
                             line.spawn(pen.title(title, 24.0));
                             let inner = matches!(page, Page::Scenarios | Page::Campaigns | Page::Saves);
@@ -158,6 +160,7 @@ pub fn follow(
                         Page::Saves => menu::saves(body, &pen, &game, &menu),
                         Page::Settings => settings(body, &pen, &game, &volume),
                         Page::Help => help(body, &pen),
+                        Page::Rules => rules(body, &pen, &game, opened.rules.as_deref()),
                     });
                 });
         });
@@ -220,7 +223,38 @@ fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Vo
     });
 }
 
+/// A button that opens the rules, all of them or those of a kind of unit.
+pub fn read(kind: Option<String>) -> impl Bundle {
+    observe(move |_: On<Activate>, mut opened: ResMut<Opened>| opened.read(kind.clone()))
+}
+
+/// The rules, all of them or those of a kind of unit.
+fn rules(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, kind: Option<&str>) {
+    let unit = kind.and_then(|kind| game.data.units.get(kind));
+    if let Some(unit) = unit {
+        body.spawn(spread()).with_children(|line| {
+            line.spawn(pen.bold(unit.name.fr.clone(), 18.0, INK));
+            line.spawn((pen.button(texts::ALL_RULES, false), read(None)));
+        });
+        body.spawn(pen.plain(texts::figures(unit), 14.0, INK));
+    }
+    for section in rulebook::sections(unit) {
+        body.spawn(pen.bold(section.title, 16.0, INK));
+        for line in section.lines {
+            match line {
+                Line::Plain(text) => {
+                    body.spawn(pen.plain(text, 14.0, FADED));
+                }
+                Line::Item(head, rest) => {
+                    body.spawn(pen.plain(format!("•  {head}{rest}"), 14.0, FADED));
+                }
+            }
+        }
+    }
+}
+
 fn help(body: &mut ChildSpawnerCommands, pen: &Pen) {
+    body.spawn((pen.choice(texts::ALL_RULES), read(None)));
     for (what, how) in texts::HELP {
         body.spawn(row(10.0)).with_children(|line| {
             line.spawn((

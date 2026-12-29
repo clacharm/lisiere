@@ -67,6 +67,19 @@ pub struct BattleUnit {
     pub aboard: Option<usize>,
     /// Charges left, to build and to blow up.
     pub charges: u8,
+    /// Where a heavy weapon has set its aim. See [`Battle::ranged`].
+    pub ranging: Option<Ranging>,
+}
+
+/// The aim of a mortar or a gun, corrected shot after shot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ranging {
+    /// Where the weapon stands.
+    pub from: Hex,
+    /// Where its last shot fell.
+    pub at: Hex,
+    /// Shots fired there or next door.
+    pub shots: u8,
 }
 
 /// A unit that is not on the map yet.
@@ -516,6 +529,7 @@ impl Battle {
                         group: None,
                         aboard: None,
                         charges: data.units.get(&placement.unit)?.charges,
+                        ranging: None,
                     })
                 });
                 if placement.turn > 1 {
@@ -935,10 +949,12 @@ impl Battle {
             }
             Order::Fire { units, at } => {
                 let shot = self.aim(data, units, *at)?;
+                let impacts = self.fire(data, units, &shot);
+                self.correct(data, units, *at);
                 Event::Fired {
                     units: units.clone(),
                     at: *at,
-                    impacts: self.fire(data, units, &shot),
+                    impacts,
                 }
             }
             Order::Strike { support, at } => {
@@ -1042,6 +1058,9 @@ impl Battle {
                 for unit in &mut self.units {
                     unit.spent = 0;
                     if new_player {
+                        if unit.moved {
+                            unit.ranging = None;
+                        }
                         unit.moved = false;
                         unit.tried = false;
                         unit.exposed = unit.shots > 0;

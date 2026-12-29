@@ -10,6 +10,7 @@ mod noise;
 mod pages;
 mod panel;
 mod play;
+mod rulebook;
 mod scenery;
 mod sound;
 mod store;
@@ -312,7 +313,6 @@ fn main() -> AppExit {
         ..default()
     }))
     .insert_resource(ClearColor(Color::srgb_u8(0x4a, 0x45, 0x39)))
-    .insert_resource(selection)
     .insert_resource(store)
     .insert_resource(menu::Menu::asking(
         arguments.reprendre.then_some(menu::Request::Resume),
@@ -326,7 +326,12 @@ fn main() -> AppExit {
             .or(arguments.reglages.then_some(ui::Page::Settings))
             .or(arguments.page.as_deref().and_then(ui::Page::named))
             .or((!game.playing).then_some(ui::Page::Home)),
+        rules: selection
+            .units
+            .first()
+            .map(|unit| game.battle.units[*unit].kind.clone()),
     })
+    .insert_resource(selection)
     .insert_resource(game)
     .init_resource::<play::Tracer>()
     .init_resource::<Fonts>()
