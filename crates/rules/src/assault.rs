@@ -37,7 +37,8 @@ impl Battle {
         reach
     }
 
-    pub(crate) fn team(&self, unit: usize) -> u8 {
+    #[must_use]
+    pub fn team(&self, unit: usize) -> u8 {
         self.teams[self.units[unit].side]
     }
 

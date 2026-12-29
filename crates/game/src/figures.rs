@@ -229,19 +229,23 @@ fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
             let white = disc(3.1, Vec3::splat(0.95), red);
             disc(1.6, Vec3::new(0.13, 0.24, 0.5), white)
         }
-        Emblem::Star => {
-            let far = point.length();
-            // Folded onto half of one of the five points.
-            let turn = std::f32::consts::TAU / 5.0;
-            let angle = (point.x.atan2(point.y) + 5.5 * turn).rem_euclid(turn) - turn / 2.0;
-            let folded = Vec2::new(far * angle.sin().abs(), far * angle.cos());
-            let (tip, hollow) = (
-                Vec2::new(0.0, 5.2),
-                Vec2::from_angle(turn.mul_add(-0.5, 1.570_796_4)) * 2.0,
-            );
-            let side = hollow - tip;
-            let gap = side.perp_dot(folded - tip) / side.length();
-            under.lerp(Vec3::splat(0.97), fade(0.15, -0.15, gap))
+        Emblem::Star => star(point, 5.2, Vec3::splat(0.97), under),
+        Emblem::RedStar => star(
+            point,
+            4.4,
+            Vec3::new(0.72, 0.12, 0.1),
+            star(point, 5.8, Vec3::splat(0.95), under),
+        ),
+        Emblem::Tricolour => {
+            let far = point.abs() - Vec2::new(5.0, 3.6);
+            let band = if point.x < -1.67 {
+                Vec3::new(0.1, 0.42, 0.24)
+            } else if point.x < 1.67 {
+                Vec3::splat(0.95)
+            } else {
+                Vec3::new(0.74, 0.14, 0.15)
+            };
+            under.lerp(band, fade(0.15, -0.15, far.max_element()))
         }
         Emblem::Cross => {
             let arms = |half: f32, long: f32| {
@@ -254,6 +258,22 @@ fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
             white.lerp(INK, fade(0.15, -0.15, arms(1.0, 4.6)))
         }
     }
+}
+
+/// A star with five points, `size` from its centre to each of them.
+fn star(point: Vec2, size: f32, color: Vec3, under: Vec3) -> Vec3 {
+    let far = point.length();
+    // Folded onto half of one of the five points.
+    let turn = std::f32::consts::TAU / 5.0;
+    let angle = (point.x.atan2(point.y) + 5.5 * turn).rem_euclid(turn) - turn / 2.0;
+    let folded = Vec2::new(far * angle.sin().abs(), far * angle.cos());
+    let (tip, hollow) = (
+        Vec2::new(0.0, size),
+        Vec2::from_angle(turn.mul_add(-0.5, 1.570_796_4)) * (0.385 * size),
+    );
+    let side = hollow - tip;
+    let gap = side.perp_dot(folded - tip) / side.length();
+    under.lerp(color, fade(0.15, -0.15, gap))
 }
 
 #[cfg(test)]

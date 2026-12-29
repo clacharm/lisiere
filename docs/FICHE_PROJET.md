@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: Armées italienne et soviétique, puis scénarios de désert, de ville et du front russe.
+prochaine_etape: Transport et génie, éditeur de scénarios, puis extension sur des guerres plus récentes.
 verifie_le: 2026-12-29
 ---
 
@@ -35,11 +35,11 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : armées américaine et allemande de 1942 à 1945, et quatrième scénario, « Le pont intact », sur une carte de 30 × 20.
 
-**En cours** (à relire) : page d'accueil, choix du scénario et du camp, sauvegardes, reprise, première campagne.
+**En cours** (à relire) : page d'accueil, choix du scénario et du camp, sauvegardes, reprise, première campagne ; appui aérien ; armées soviétique et italienne ; scénarios de la steppe, du faubourg et du désert (entre ordinateurs, l'attaque y gagne 62, 55 et 61 % de 200 parties).
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : armées italienne et soviétique, scénarios de désert, de ville et du front russe, éditeur de scénarios, transport et génie, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
+**Reste à faire** : défense antiaérienne, armée britannique, éditeur de scénarios, transport et génie, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
 
 ## Technique
 

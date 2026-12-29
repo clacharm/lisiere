@@ -111,7 +111,9 @@ pub fn follow(
     let pen = Pen(&fonts);
     // Buttons are only built again when they change: a click must find the same one.
     if battle {
-        refill(&mut commands, &slots, Slot::Todo, |body| todo(body, &pen, &game));
+        refill(&mut commands, &slots, Slot::Todo, |body| {
+            todo(body, &pen, &game, &selection)
+        });
         refill(&mut commands, &slots, Slot::Chosen, |body| {
             chosen(body, &pen, &game, &selection);
         });
@@ -136,7 +138,38 @@ pub fn follow(
     });
 }
 
-fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
+/// The aircraft that the player can call, or will be able to.
+fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection) {
+    let kind = |support: usize| &game.data.aircraft[&game.battle.air[support].aircraft];
+    if let Some(support) = play::next_support(game) {
+        let same = |other: &usize| game.battle.air[*other].aircraft == game.battle.air[support].aircraft;
+        let count = game.battle.ready_support(game.viewer).filter(same).count();
+        let aiming = selection.support.is_some();
+        let text = if aiming {
+            texts::CANCEL.into()
+        } else {
+            texts::call(kind(support), count)
+        };
+        if aiming {
+            body.spawn(pen.bold(texts::AIMING, 14.0, INK));
+            body.spawn(pen.plain(texts::drift(kind(support)), 12.0, FADED));
+        }
+        body.spawn((
+            pen.button(&text, aiming),
+            observe(
+                |_: On<Activate>, game: Res<Game>, mut selection: ResMut<Selection>| selection.call(&game),
+            ),
+        ));
+    }
+    let turn = game.battle.clock.turn;
+    for (number, support) in game.battle.air.iter().enumerate() {
+        if support.side == game.viewer && support.turn > turn {
+            body.spawn(pen.plain(texts::expected_aircraft(kind(number), support.turn), 12.0, FADED));
+        }
+    }
+}
+
+fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection) {
     if game.battle.units.is_empty() {
         body.spawn(pen.plain(texts::MAP_ALONE, 15.0, INK));
         return;
@@ -174,6 +207,7 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
     body.spawn(pen.bold(texts::todo(phase), 15.0, INK));
     let ready = play::ready(game).values().map(Vec::len).sum();
     body.spawn(pen.plain(texts::ready(ready, phase), 13.0, GREEN));
+    aircraft(body, pen, game, selection);
     body.spawn(pen.plain(held, 13.0, FADED));
     body.spawn((
         Button,
@@ -307,6 +341,24 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
     if let Some((text, possible)) = possible(game, selection, hex) {
         body.spawn(pen.bold(text, 14.0, if possible { GREEN } else { RED }));
     }
+    if let Some(support) = selection.support {
+        for threat in game.battle.under_bombs(&game.data, support, hex, game.viewer) {
+            let friend = game.battle.team(threat.unit) == game.battle.teams[game.viewer];
+            if friend {
+                body.spawn(pen.bold(texts::FRIENDS_THERE, 13.0, RED));
+            }
+            body.spawn(spread()).with_children(|line| {
+                line.spawn(pen.plain(texts::name(game, threat.unit), 13.0, INK));
+                line.spawn(pen.bold(
+                    format!("{} %", threat.chance),
+                    18.0,
+                    if friend { RED } else { INK },
+                ));
+                line.spawn(pen.plain(texts::losses(threat.worst), 12.0, FADED));
+            });
+        }
+        return;
+    }
     if let Some((_, threats)) = selection.targets.get(&hex) {
         for threat in threats {
             body.spawn(spread()).with_children(|line| {
@@ -380,6 +432,10 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
         let unit = play::rallying(selection, &pile)?;
         let chance = game.battle.rally_chance(&game.data, unit).ok()?;
         return Some((texts::rally(chance), true));
+    }
+    if let Some(support) = selection.support {
+        let refusal = game.battle.can_call(&game.data, support, hex).err()?;
+        return Some((texts::forbidden(refusal), false));
     }
     if let Some((units, _)) = selection.targets.get(&hex) {
         return Some((texts::shot(units.len()), true));

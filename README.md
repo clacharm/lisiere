@@ -30,7 +30,7 @@ Puis, sur Mac comme sur Linux :
 git clone https://github.com/clacharm/lisiere.git
 cd lisiere
 cargo run -j 4                 # le menu
-cargo run -j 4 -- village      # directement un scénario : farm, village, plateau ou bridge
+cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins ou desert
 cargo run -j 4 -- --reprendre  # directement la partie en cours
 ```
 
@@ -62,7 +62,7 @@ Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à po
 
 ## Créer une carte ou un scénario
 
-Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
+Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `air` lui donne des avions à appeler. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
 
 Après une modification, cette commande explique chaque erreur en français :
 

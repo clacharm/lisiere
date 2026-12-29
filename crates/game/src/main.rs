@@ -26,6 +26,7 @@ use clap::Parser;
 use lisiere_rules::battle::{Battle, Order, choose};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{GameData, Scenario};
+use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{Map, parse_position};
 use lisiere_rules::save::{Save, Stage};
 use lisiere_rules::turn::Phase;
@@ -78,6 +79,9 @@ struct Arguments {
     /// Ouvre l'aide dès le départ
     #[arg(long, hide = true)]
     aide: bool,
+    /// Vise avec le premier avion, sans attendre son tour
+    #[arg(long, hide = true)]
+    avion: bool,
     /// Ouvre une page du menu dès le départ : scenarios, campagnes ou parties
     #[arg(long, hide = true)]
     page: Option<String>,
@@ -117,6 +121,8 @@ pub struct Game {
     pub sounds: sound::Queue,
     /// What the last order or phase caused, line by line.
     pub news: Vec<play::News>,
+    /// Where bombs have just fallen, until the window shows it.
+    pub bombed: Option<Hex>,
 }
 
 impl Game {
@@ -137,6 +143,7 @@ impl Game {
             level: Level::default(),
             sounds: sound::Queue::default(),
             news: Vec::new(),
+            bombed: None,
         }
     }
 
@@ -251,6 +258,13 @@ fn main() -> AppExit {
         if let Err(refusal) = game.battle.apply(&game.data, Order::Move { units, to }) {
             eprintln!("{refusal}");
         }
+    }
+
+    if arguments.avion {
+        for support in &mut game.battle.air {
+            support.turn = 1;
+        }
+        selection.call(&game);
     }
 
     if let Some(at) = arguments.fire.as_deref().and_then(parse_position) {
