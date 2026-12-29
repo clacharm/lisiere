@@ -374,6 +374,7 @@ mod tests {
             viewer: 0,
             level: Level::Normal,
             news: Vec::new(),
+            sounds: crate::sound::Queue::default(),
         })
         .insert_resource(Fonts {
             title: Handle::default(),
@@ -388,6 +389,7 @@ mod tests {
         })
         .init_resource::<Selection>()
         .init_resource::<crate::board::Cards>()
+        .init_resource::<crate::sound::Volume>()
         .init_resource::<Opened>()
         .init_resource::<EndAsked>()
         .init_resource::<ButtonInput<KeyCode>>()

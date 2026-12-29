@@ -319,6 +319,7 @@ mod tests {
             viewer: 0,
             level: Level::Normal,
             news: Vec::new(),
+            sounds: crate::sound::Queue::default(),
         };
         let (mut selection, mut pointed) = (Selection::default(), Pointed::default());
         // Even in the rally phase, when it has nothing to do.

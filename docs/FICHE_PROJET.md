@@ -25,7 +25,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : repli, ralliement joué, fuite au corps à corps, jonction d'équipes en un seul pion.
 
-**En cours** (à relire) : appui lourd (mortier, canons, chef de section, contre-tireur) et second scénario, « Le village du carrefour », sur une carte de 26 × 20. Entre ordinateurs de niveau normal, l'attaque gagne 64 % des parties à la ferme et 61 % au village. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+**Aussi fait** : appui lourd (mortier, canons, chef de section, contre-tireur) et second scénario, « Le village du carrefour », sur une carte de 26 × 20. Entre ordinateurs de niveau normal, l'attaque gagne 64 % des parties à la ferme et 61 % au village.
+
+**En cours** (à relire) : sons calculés par le programme, volume dans les réglages. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
 **Reste à faire** : API pour une IA extérieure, blindés, générateur de cartes, éditeur de scénarios.
 

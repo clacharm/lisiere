@@ -9,6 +9,7 @@ mod noise;
 mod pages;
 mod panel;
 mod play;
+mod sound;
 mod texts;
 mod troops;
 mod ui;
@@ -35,6 +36,9 @@ struct Arguments {
     /// Niveau de l'ordinateur : facile, normal ou difficile
     #[arg(long, default_value_t)]
     niveau: Level,
+    /// Coupe le son
+    #[arg(long)]
+    muet: bool,
     /// Dossier des fichiers du jeu
     #[arg(long, default_value = "data")]
     data: PathBuf,
@@ -80,6 +84,8 @@ pub struct Game {
     pub viewer: usize,
     /// How well the computer plays.
     pub level: Level,
+    /// What is about to be heard.
+    pub sounds: sound::Queue,
     /// What the last order or phase caused, line by line.
     pub news: Vec<play::News>,
 }
@@ -154,6 +160,7 @@ fn main() -> AppExit {
         viewer,
         level: arguments.niveau,
         news: Vec::new(),
+        sounds: sound::Queue::default(),
     };
     play::next_decision(&mut game);
     // To try the display of a movement.
@@ -215,6 +222,10 @@ fn main() -> AppExit {
     .init_resource::<play::Tracer>()
     .init_resource::<Fonts>()
     .init_resource::<board::Cards>()
+    .insert_resource(sound::Volume {
+        muted: arguments.muet || arguments.capture.is_some(),
+        ..default()
+    })
     .insert_resource(view::Pointed {
         hovered,
         chosen: None,
@@ -225,6 +236,7 @@ fn main() -> AppExit {
         Startup,
         (
             open_eyes,
+            sound::prepare,
             board::draw_map,
             board::draw_objectives,
             board::draw_counters,
@@ -257,6 +269,8 @@ fn main() -> AppExit {
                 bar::follow.run_if(resource_changed::<Game>),
                 troops::follow,
                 troops::scroll,
+                sound::keys,
+                sound::play,
                 pages::follow,
             ),
         )

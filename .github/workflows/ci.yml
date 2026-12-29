@@ -44,7 +44,7 @@ jobs:
       - name: Bibliothèques demandées par Bevy sous Linux
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends g++ pkg-config libx11-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0
+          sudo apt-get install --yes --no-install-recommends g++ pkg-config libx11-dev libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0
       - run: rustup show active-toolchain || rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: scripts/ci.sh controles
