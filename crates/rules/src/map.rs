@@ -238,6 +238,38 @@ impl Map {
         level.copied().unwrap_or(0)
     }
 
+    /// Puts another terrain in a hexagon. Whether it has changed anything.
+    ///
+    /// Lines of sight are no longer known in advance afterwards: only for drawing maps.
+    pub fn set_terrain(&mut self, hex: Hex, key: &str, terrains: &BTreeMap<String, Terrain>) -> bool {
+        let (Some(rank), Some(terrain)) = (self.rank(hex), terrains.get(key)) else {
+            return false;
+        };
+        let width = self.size().0;
+        let place = &mut self.rows[rank / width][rank % width];
+        if place == key {
+            return false;
+        }
+        key.clone_into(place);
+        if let Some(ground) = self.ground.get_mut(rank) {
+            *ground = Ground::of(terrain);
+        }
+        self.sight.clear();
+        true
+    }
+
+    /// Gives another height to a hexagon. Whether it has changed anything.
+    ///
+    /// Lines of sight are no longer known in advance afterwards: only for drawing maps.
+    pub fn set_level(&mut self, hex: Hex, level: u8) -> bool {
+        let Some(rank) = self.rank(hex).filter(|rank| self.levels[*rank] != level) else {
+            return false;
+        };
+        self.levels[rank] = level.min(HIGHEST);
+        self.sight.clear();
+        true
+    }
+
     /// Movement points added by the slope from a hexagon to the next one. None: too steep, only
     /// for vehicles, up or down.
     pub(crate) fn climb(&self, from: Hex, to: Hex, vehicle: bool) -> Option<u8> {

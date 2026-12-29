@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Éditeur de cartes, dans le menu ou par `cargo run -- --editer nouvelle`. On dessine terrains et hauteurs à la souris, on génère une carte entière, ou on refait seulement les cases choisies, avec des raccords aux bords. Annuler : bouton ou Cmd + Z (Ctrl + Z sous Linux), 50 changements au plus. Chaque changement est enregistré aussitôt dans le dossier du joueur, à côté des parties ; les cartes du jeu ne sont jamais modifiées, on en fait une copie. Générer une carte après avoir dessiné ouvre un nouveau fichier : le dessin est gardé.
 - Hauteurs : chaque case peut avoir une hauteur de 0 à 3 (`heights` dans les fichiers de carte, facultatif). D'en haut, on voit par-dessus un bois ou une maison plus bas ; une crête cache ce qui est derrière. Monter coûte plus cher, tirer vers le bas donne 10 % de feu en plus, et un véhicule ne franchit pas 2 niveaux d'un coup. La carte montre les pentes et des courbes de niveau. Le plateau et la ligne barbelée ont maintenant des collines ; les autres cartes restent plates.
 - Générateur de cartes : collines, part au choix avec `--collines`.
 - Jonction : le groupe tire mieux, 10 % de feu en plus par équipe ajoutée.

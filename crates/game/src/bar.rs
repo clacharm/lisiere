@@ -31,6 +31,18 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
     let pen = Pen(&fonts);
     let clock = game.battle.clock;
     refill(&mut commands, &slots, Slot::Bar, |bar| {
+        if game.editing {
+            bar.spawn(Node {
+                padding: UiRect::left(px(16)),
+                justify_content: JustifyContent::Center,
+                ..column(2.0)
+            })
+            .with_children(|bar| {
+                bar.spawn(pen.bold(texts::EDITOR, 19.0, INK));
+                bar.spawn(pen.plain(texts::ALWAYS_SAVED, 13.0, FADED));
+            });
+            return;
+        }
         if game.battle.is_over() {
             bar.spawn(Node {
                 padding: UiRect::left(px(16)),

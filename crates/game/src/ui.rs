@@ -33,6 +33,8 @@ pub enum Slot {
     News,
     /// The list of the player's units.
     Troops,
+    /// The tools of the map editor.
+    Tools,
     /// The window over the map.
     Page,
 }
@@ -46,6 +48,8 @@ pub enum Page {
     Campaigns,
     /// The saved games.
     Saves,
+    /// The maps to edit.
+    Maps,
     Settings,
     Help,
     /// The rules, all of them or those of a unit.
@@ -59,6 +63,7 @@ impl Page {
             "scenarios" => Some(Self::Scenarios),
             "campagnes" => Some(Self::Campaigns),
             "parties" => Some(Self::Saves),
+            "cartes" => Some(Self::Maps),
             "regles" => Some(Self::Rules),
             _ => None,
         }
@@ -88,7 +93,10 @@ impl Opened {
 
     /// Leaves a page: for the menu it comes from, or for the battle under way.
     pub fn leave(&mut self, playing: bool) {
-        let inner = matches!(self.page, Some(Page::Scenarios | Page::Campaigns | Page::Saves));
+        let inner = matches!(
+            self.page,
+            Some(Page::Scenarios | Page::Campaigns | Page::Saves | Page::Maps)
+        );
         self.page = (inner || !playing).then_some(Page::Home);
     }
 }
@@ -100,7 +108,7 @@ pub fn keys(
     mut opened: ResMut<Opened>,
     mut menu: ResMut<Menu>,
 ) {
-    if keys.just_pressed(KeyCode::KeyT) {
+    if keys.just_pressed(KeyCode::KeyT) && !game.editing {
         opened.troops = !opened.troops;
     }
     if keys.just_pressed(KeyCode::F1) {
@@ -112,7 +120,7 @@ pub fn keys(
     if keys.just_pressed(KeyCode::F10) {
         opened.turn(Page::Home);
     }
-    if keys.just_pressed(KeyCode::F5) && game.playing && !game.battle.is_over() {
+    if keys.just_pressed(KeyCode::F5) && game.playing && !game.editing && !game.battle.is_over() {
         menu.asked = Some(Request::Save);
     }
     if opened.page.is_some() && keys.just_pressed(KeyCode::Escape) {

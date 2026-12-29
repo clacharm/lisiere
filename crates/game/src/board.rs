@@ -53,9 +53,10 @@ pub fn text(text: String, font: &Handle<Font>, size: f32, color: Color, at: Vec3
 #[derive(Debug, Component)]
 pub struct Printed;
 
-/// Whether another battle has begun since the last time.
-pub fn another(game: Res<Game>, mut last: Local<Option<u32>>) -> bool {
-    last.replace(game.number) != Some(game.number)
+/// Whether another battle has begun since the last time, or the whole map has changed.
+pub fn another(game: Res<Game>, mut last: Local<Option<(u32, u32)>>) -> bool {
+    let now = (game.number, game.redrawn);
+    last.replace(now) != Some(now)
 }
 
 type Old = Or<(
