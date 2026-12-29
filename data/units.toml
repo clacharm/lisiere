@@ -5,7 +5,7 @@
 # fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones.
 # weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts", "gunners",
 #   "sniper", "mortar", "gun", "leader", "rocket",
-#   "lighttank", "tank" ou "armouredcar".
+#   "lighttank", "tank", "armouredcar", "truck", "halftrack" ou "engineers".
 # stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
 # Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
 #   indirect : tire par-dessus les obstacles, si une unité de son camp voit la cible. nearest : portée au plus court.
@@ -13,6 +13,11 @@
 #   pierce : blindage que l'arme perce une fois sur deux ; 20 points de chance de plus ou de moins par cran d'écart.
 #     Sans pierce, l'arme ne fait rien aux véhicules, sauf au corps à corps.
 #   armour : pour les véhicules, blindage de face (front), de flanc et d'arrière (side), un cran par centimètre environ.
+#     Un blindage de 0 (camion) arrête aussi mal une balle qu'un obus.
+#   carries : pour les véhicules, unités à pied ou canons transportés, 2 au plus.
+#   engineer : repère les mines voisines, dégage mines et barbelés.
+#   charges : chaque ouvrage construit ou détruit en prend une. Sans engineer, elles ne servent qu'à détruire.
+#     open, dans stealth : se cache aussi à découvert, avec cette chance d'être repérée à chaque tour.
 #   leader : aide à se rallier sur sa case et les cases voisines.
 #   precise : vise une seule unité, que l'abri ne protège plus si elle vient de tirer.
 # morale : de 1 à 10. movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
@@ -75,7 +80,8 @@ fire = 8
 range = 4
 morale = 8
 movement = 7
-stealth = { quiet = 50, firing = 90 }
+stealth = { quiet = 50, firing = 90, open = 75 }
+charges = 2
 
 # Armes silencieuses : tirer la trahit moins.
 [french_raider_flankers]
@@ -89,7 +95,8 @@ range = 4
 morale = 8
 movement = 9
 reconnaissance = true
-stealth = { quiet = 40, firing = 40 }
+stealth = { quiet = 40, firing = 40, open = 65 }
+charges = 1
 
 [french_raider_support]
 name.fr = "Corps franc, appui"
@@ -101,7 +108,8 @@ fire = 10
 range = 6
 morale = 8
 movement = 5
-stealth = { quiet = 60, firing = 100 }
+stealth = { quiet = 60, firing = 100, open = 80 }
+charges = 1
 
 [french_sniper]
 name.fr = "Tireur d'élite"
@@ -1101,3 +1109,232 @@ morale = 6
 movement = 15
 armour = { front = 2, side = 1 }
 reconnaissance = true
+
+# Génie : charges et grenades de près, contre les abris et les blindages minces.
+[french_engineers]
+name.fr = "Sapeurs"
+nation = "france"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 7
+range = 2
+pierce = 3
+morale = 7
+movement = 6
+piercing = true
+engineer = true
+charges = 3
+
+[german_engineers]
+name.fr = "Sapeurs"
+nation = "germany"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 7
+range = 2
+pierce = 3
+morale = 7
+movement = 6
+piercing = true
+engineer = true
+charges = 3
+
+[us_engineers]
+name.fr = "Sapeurs"
+nation = "usa"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 7
+range = 2
+pierce = 3
+morale = 7
+movement = 6
+piercing = true
+engineer = true
+charges = 3
+
+[soviet_engineers]
+name.fr = "Sapeurs"
+nation = "soviet"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 7
+range = 2
+pierce = 3
+morale = 7
+movement = 6
+piercing = true
+engineer = true
+charges = 3
+
+[italian_engineers]
+name.fr = "Sapeurs"
+nation = "italy"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 7
+range = 2
+pierce = 3
+morale = 7
+movement = 6
+piercing = true
+engineer = true
+charges = 3
+
+# Transport : le camion n'a ni arme ni blindage. strength : nombre de véhicules.
+[french_truck]
+name.fr = "Camion"
+nation = "france"
+weapon = "rifles"
+figures = "truck"
+strength = 2
+counted = "weapons"
+fire = 0
+range = 0
+morale = 5
+movement = 16
+armour = { front = 0, side = 0 }
+carries = 2
+
+[german_truck]
+name.fr = "Camion"
+nation = "germany"
+weapon = "rifles"
+figures = "truck"
+strength = 2
+counted = "weapons"
+fire = 0
+range = 0
+morale = 5
+movement = 16
+armour = { front = 0, side = 0 }
+carries = 2
+
+[us_truck]
+name.fr = "Camion"
+nation = "usa"
+weapon = "rifles"
+figures = "truck"
+strength = 2
+counted = "weapons"
+fire = 0
+range = 0
+morale = 5
+movement = 16
+armour = { front = 0, side = 0 }
+carries = 2
+
+[soviet_truck]
+name.fr = "Camion"
+nation = "soviet"
+weapon = "rifles"
+figures = "truck"
+strength = 2
+counted = "weapons"
+fire = 0
+range = 0
+morale = 5
+movement = 16
+armour = { front = 0, side = 0 }
+carries = 2
+
+[italian_truck]
+name.fr = "Camion"
+nation = "italy"
+weapon = "rifles"
+figures = "truck"
+strength = 2
+counted = "weapons"
+fire = 0
+range = 0
+morale = 5
+movement = 16
+armour = { front = 0, side = 0 }
+carries = 2
+
+# Semi-chenillés : les balles ne les percent pas, une mitrailleuse couvre le débarquement.
+[us_halftrack]
+name.fr = "Semi-chenillé M3"
+nation = "usa"
+weapon = "machinegun"
+figures = "halftrack"
+strength = 2
+counted = "weapons"
+fire = 6
+range = 8
+morale = 6
+movement = 13
+armour = { front = 1, side = 1 }
+carries = 2
+
+[german_halftrack]
+name.fr = "Semi-chenillé Sd.Kfz. 251"
+nation = "germany"
+weapon = "machinegun"
+figures = "halftrack"
+strength = 2
+counted = "weapons"
+fire = 7
+range = 8
+morale = 6
+movement = 13
+armour = { front = 1, side = 1 }
+carries = 2
+
+# Commandos : peu nombreux, cachés partout, avec des explosifs.
+[german_commando]
+name.fr = "Commando"
+nation = "germany"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2
+
+[us_commando]
+name.fr = "Commando"
+nation = "usa"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2
+
+[soviet_commando]
+name.fr = "Commando"
+nation = "soviet"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2
+
+[italian_commando]
+name.fr = "Commando"
+nation = "italy"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2

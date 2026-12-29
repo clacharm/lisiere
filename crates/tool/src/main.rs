@@ -89,6 +89,9 @@ struct Order {
     /// Part de mer, le long d'un côté
     #[arg(long)]
     mer: Option<u8>,
+    /// Part de collines, quel que soit ce qui les couvre
+    #[arg(long)]
+    collines: Option<u8>,
     /// Une rivière traverse la carte, ou non
     #[arg(long)]
     riviere: Option<bool>,
@@ -122,6 +125,7 @@ fn make(data: &GameData, order: &Order) -> Result<String, String> {
         (&mut recipe.rocks, order.rochers),
         (&mut recipe.sand, order.sable),
         (&mut recipe.sea, order.mer),
+        (&mut recipe.hills, order.collines),
         (&mut recipe.roads, order.routes),
     ] {
         *share = wanted.unwrap_or(*share);

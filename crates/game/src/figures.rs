@@ -130,6 +130,34 @@ const ARMOURED_CAR: [Limb; 7] = [
     (-4.0, 9.6, -5.4, 16.0, 0.25),
 ];
 
+/// A truck: two wheels, a bonnet, a cab and a cover over the back.
+const TRUCK: [Limb; 9] = [
+    (-7.0, 2.6, -7.0, 2.6, 2.6),
+    (7.4, 2.6, 7.4, 2.6, 2.6),
+    (-11.0, 5.2, 11.4, 5.2, 0.9),
+    (-10.0, 8.0, 1.0, 8.0, 2.2),
+    (-9.6, 12.0, 0.6, 12.0, 2.6),
+    (4.4, 7.4, 4.4, 11.6, 1.5),
+    (3.4, 13.2, 5.6, 13.2, 0.7),
+    (7.0, 7.4, 10.6, 7.0, 1.6),
+    (10.8, 5.4, 11.6, 5.4, 1.0),
+];
+
+/// A half-track: a wheel in front, tracks behind, and a machine gun above the open body.
+const HALF_TRACK: [Limb; 8] = [
+    (-8.4, 2.6, 1.0, 2.6, 2.6),
+    (8.6, 2.5, 8.6, 2.5, 2.5),
+    (-10.6, 6.6, 6.0, 6.4, 1.5),
+    (-10.6, 8.8, 3.4, 8.8, 1.4),
+    (3.4, 8.8, 5.2, 7.2, 1.3),
+    (6.0, 6.6, 11.2, 5.6, 1.4),
+    (0.4, 10.0, 0.4, 12.2, 0.5),
+    (-2.4, 12.6, 6.4, 13.2, 0.6),
+];
+
+/// A mine detector: its handle and its plate on the ground. Goes with a man looking down.
+const DETECTOR: [Limb; 2] = [(3.4, 9.4, 11.0, 1.2, 0.55), (9.0, 0.8, 13.4, 0.8, 0.8)];
+
 /// A tube on the shoulder, and the arm that holds it. Goes with a kneeling man.
 const LAUNCHER: [Limb; 3] = [
     (-6.5, 10.6, 11.5, 12.2, 0.95),
@@ -216,6 +244,11 @@ pub fn soldiers(point: Vec2, figures: Figures) -> f32 {
         Figures::Tank => figure(&TANK, -1.5, -8.0, 1.4),
         Figures::LightTank => figure(&LIGHT_TANK, 0.0, -8.0, 1.5),
         Figures::ArmouredCar => figure(&ARMOURED_CAR, 0.0, -8.0, 1.55),
+        Figures::Truck => figure(&TRUCK, 0.0, -8.0, 1.5),
+        Figures::HalfTrack => figure(&HALF_TRACK, 0.0, -8.0, 1.5),
+        Figures::Engineers => figure(&RUNNING, -12.5, -8.0, 1.12)
+            .min(figure(&WATCHING, 5.0, -8.0, 1.3))
+            .min(figure(&DETECTOR, 5.0, -8.0, 1.3)),
         Figures::Leader => figure(&WATCHING, -1.0, -8.0, 1.75).min(figure(&[BINOCULARS], -1.0, -8.0, 1.75)),
     }
 }
@@ -312,6 +345,9 @@ mod tests {
             Figures::Tank,
             Figures::LightTank,
             Figures::ArmouredCar,
+            Figures::Truck,
+            Figures::HalfTrack,
+            Figures::Engineers,
         ] {
             for step in -320..=320i16 {
                 let along = f32::from(step) / 10.0;

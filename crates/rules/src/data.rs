@@ -181,6 +181,12 @@ pub enum Figures {
     Tank,
     /// An armoured car, on wheels.
     ArmouredCar,
+    /// A truck with its cover.
+    Truck,
+    /// Wheels in front, tracks behind, and an open body.
+    HalfTrack,
+    /// A man kneeling with a mine detector, and another one running.
+    Engineers,
 }
 
 /// What the strength of a unit counts.
@@ -202,6 +208,8 @@ pub struct Stealth {
     pub quiet: u8,
     /// Each time it fires.
     pub firing: u8,
+    /// The same as `quiet` where nothing gives cover. Without it, the unit does not hide there.
+    pub open: Option<u8>,
 }
 
 /// How a weapon spreads its fire: what its firepower is divided by, against one, two or three units.
@@ -279,6 +287,15 @@ pub struct Unit {
     /// The armour that its fire goes through half of the time. 0: it does nothing to vehicles.
     #[serde(default)]
     pub pierce: u8,
+    /// For vehicles: how many units on foot, or guns, it can carry.
+    #[serde(default)]
+    pub carries: u8,
+    /// Whether it finds mines and clears obstacles.
+    #[serde(default)]
+    pub engineer: bool,
+    /// Explosives and materials: each thing built or blown up takes one.
+    #[serde(default)]
+    pub charges: u8,
     /// Whether it helps the units around to rally.
     #[serde(default)]
     pub leader: bool,
@@ -350,6 +367,28 @@ const fn one() -> u8 {
     1
 }
 
+/// What slows the enemy down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Obstacle {
+    /// Barbed wire, seen by everyone.
+    Wire,
+    /// Mines, that the enemy has to find.
+    Mines,
+    /// Trenches and sandbags: cover for whoever is there.
+    Shelter,
+}
+
+/// Obstacles laid before the battle.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Laid {
+    /// What they are.
+    pub kind: Obstacle,
+    /// Their positions, such as `C4`.
+    pub at: Vec<String>,
+}
+
 /// A side of a scenario.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -367,6 +406,9 @@ pub struct ScenarioSide {
     /// Aircraft it can call.
     #[serde(default)]
     pub air: Vec<AirSupport>,
+    /// Obstacles it has laid.
+    #[serde(default)]
+    pub works: Vec<Laid>,
 }
 
 /// A hexagon to hold.
@@ -417,6 +459,23 @@ pub struct Campaign {
 struct MapFile {
     name: Text,
     grid: String,
+    /// How high each hexagon is. Flat by default.
+    heights: Option<String>,
+}
+
+impl MapFile {
+    fn into_map(
+        self,
+        symbols: &HashMap<char, String>,
+        terrains: &BTreeMap<String, Terrain>,
+    ) -> Result<Map, Vec<String>> {
+        let mut map = Map::parse(self.name, &self.grid, symbols)?;
+        if let Some(heights) = self.heights {
+            map.raise(&heights)?;
+        }
+        map.survey(terrains);
+        Ok(map)
+    }
 }
 
 /// Everything the data folder holds, checked. Keys are the names used in the files.
@@ -466,6 +525,10 @@ impl Unit {
 
 /// The chance to go through some armour, in percent.
 pub(crate) fn pierced(pierce: u8, armour: u8) -> u32 {
+    if armour == 0 {
+        // Sheet metal: any bullet will do.
+        return 100;
+    }
     if pierce == 0 {
         return 0;
     }
@@ -543,9 +606,8 @@ impl GameData {
         check_units(&units, &nations, &fire, &mut problems);
         let mut maps = BTreeMap::new();
         for (key, file) in map_files {
-            match Map::parse(file.name, &file.grid, &symbols) {
-                Ok(mut map) => {
-                    map.survey(&terrains);
+            match file.into_map(&symbols, &terrains) {
+                Ok(map) => {
                     maps.insert(key, map);
                 }
                 Err(messages) => {
@@ -600,6 +662,19 @@ impl GameData {
         }
     }
 
+    /// Reads a map file from another folder, with the terrains of this one.
+    ///
+    /// # Errors
+    /// Every mistake found.
+    pub fn read_map(&self, text: &str) -> Result<Map, Vec<String>> {
+        let file: MapFile = toml::from_str(text).map_err(|error| vec![error.to_string()])?;
+        let symbols = self.terrains.iter();
+        let symbols = symbols
+            .map(|(key, terrain)| (terrain.symbol, key.clone()))
+            .collect();
+        file.into_map(&symbols, &self.terrains)
+    }
+
     fn scenario_problems(&self, scenario: &Scenario) -> Vec<String> {
         let mut messages = Vec::new();
         if scenario.turns == 0 {
@@ -652,6 +727,23 @@ impl GameData {
                         "{name} : « {} » ne viendrait jamais, vérifier count et turn",
                         air.aircraft
                     ));
+                }
+            }
+            let mut laid = Vec::new();
+            for works in &side.works {
+                for position in &works.at {
+                    match position_on(map, position) {
+                        Err(message) => messages.push(format!("{name}, obstacle : {message}")),
+                        Ok(hex) => {
+                            if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) {
+                                messages.push(format!("{name} : obstacle dans l'eau en {position}"));
+                            }
+                            if laid.contains(&(hex, works.kind)) {
+                                messages.push(format!("{name} : obstacle posé deux fois en {position}"));
+                            }
+                            laid.push((hex, works.kind));
+                        }
+                    }
                 }
             }
             for placement in &side.units {
@@ -761,6 +853,15 @@ fn check_units(
             problems.add(
                 "units.toml",
                 format!("{key} : nearest dépasse range, elle ne tirerait jamais"),
+            );
+        }
+        if unit.carries > 0 && (!unit.is_vehicle() || usize::from(unit.carries) >= STACK_LIMIT) {
+            problems.add(
+                "units.toml",
+                format!(
+                    "{key} : carries est réservé aux véhicules, et vaut {} au plus",
+                    STACK_LIMIT - 1
+                ),
             );
         }
         if !(1..=10).contains(&unit.morale) {

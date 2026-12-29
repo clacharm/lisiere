@@ -1,0 +1,55 @@
+# Combat imaginaire de l'automne 1943 : ouvrages et commandos.
+name.fr = "Le passage de la rivière"
+briefing.fr = "Automne 1943. Les Soviétiques arrivent de l'est et veulent le village de l'autre rive. Un seul pont, et un gué plus au sud. Les sapeurs allemands peuvent faire sauter le pont ; les sapeurs soviétiques savent le réparer, ou en construire un autre. Un commando a déjà passé la rivière pour s'en prendre aux canons."
+map = "crossing"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Avant-garde soviétique"
+nation = "soviet"
+team = 1
+control = "human"
+units = [
+  { unit = "soviet_leader", at = ["AB10", "AA14"] },
+  { unit = "soviet_engineers", at = ["AA10", "Z13"] },
+  { unit = "soviet_commando", at = ["O4", "N14"] },
+  { unit = "soviet_assault", at = ["AA10", "AB10", "AA13"] },
+  { unit = "soviet_support", at = ["AA9", "AB10", "AA13"] },
+  { unit = "soviet_flankers", at = ["AA8", "Z15"] },
+  { unit = "soviet_machine_gun", at = ["AA9", "AA14"] },
+  { unit = "soviet_mortar", at = ["AD11"] },
+  { unit = "soviet_field_gun", at = ["AC9"] },
+  { unit = "soviet_t34", at = ["AD10"] },
+  { unit = "soviet_assault", at = ["AD10", "AD10"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Garnison allemande"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["M9", "L10"] },
+  { unit = "german_engineers", at = ["T9", "O9"] },
+  { unit = "german_late_assault", at = ["O9", "Q10", "L10"] },
+  { unit = "german_late_support", at = ["M8", "L10", "O8"] },
+  { unit = "german_late_machine_gun", at = ["O9", "P10", "M9"] },
+  { unit = "german_flankers", at = ["Q13"] },
+  { unit = "german_late_antitank_gun", at = ["O8"] },
+  { unit = "german_mortar", at = ["I10", "I9"] },
+  { unit = "german_sniper", at = ["Q5"] },
+  { unit = "german_late_assault", at = ["A6"], turn = 5 },
+]
+works = [
+  { kind = "shelter", at = ["O8", "T9"] },
+  { kind = "mines", at = ["Q12"] },
+]
+
+[[objectives]]
+name.fr = "L'entrée du village"
+at = "O9"
+
+[[objectives]]
+name.fr = "La ferme"
+at = "L10"

@@ -62,7 +62,7 @@ pub fn choices(game: &Game, unit: usize) -> Vec<(Choice, bool)> {
     } else {
         phase == Phase::DefensiveFire || matches!(phase, Phase::Rally | Phase::PrepFire | Phase::Movement)
     };
-    if loaded && fires {
+    if loaded && fires && kind.fire > 0 {
         choices.push((Choice::Fire, !battle.targets(&game.data, &[unit]).is_empty()));
     }
     let walks = matches!(phase, Phase::Rally | Phase::PrepFire | Phase::Movement);
@@ -305,6 +305,10 @@ fn state(chips: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, number: usize
     let state = game.battle.units[number].state;
     if state == State::Lost {
         chips.spawn(pen.chip(texts::GONE, FADED, false));
+        return;
+    }
+    if game.battle.units[number].aboard.is_some() {
+        chips.spawn(pen.chip(texts::ABOARD, FADED, true));
         return;
     }
     let choices = choices(game, number);

@@ -2,14 +2,17 @@
 
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
+use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Aircraft, Armour, Terrain, Unit};
+use lisiere_rules::data::{Aircraft, Armour, Obstacle, Terrain, Unit};
 use lisiere_rules::fire::Impact;
+use lisiere_rules::generator::Kind;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
 use lisiere_rules::turn::Phase;
 
 use crate::Game;
+use crate::editor::Dial;
 use crate::play::{News, Tone};
 use crate::troops::Choice;
 use crate::ui::Slot;
@@ -30,20 +33,28 @@ pub const HELP: &[(&str, &str)] = &[
     ("Lire un pion", "En haut : hommes. En bas : feu, portée, moral."),
     ("Pastille verte", "Nombre d'unités qui peuvent encore agir."),
     (
+        "Mortiers et canons",
+        "Ils règlent leur tir : chaque tir sur la même case ou une case voisine ajoute 25 % de puissance au suivant, jusqu'à 75 %. Bouger ou viser ailleurs annule le réglage.",
+    ),
+    (
         "Appui aérien",
         "Pendant le tir : V ou le bouton, puis une case que vos hommes voient. L'avion frappe après votre mouvement. Il peut dévier d'une case, et n'épargne pas vos troupes.",
     ),
     (
         "Rallier",
-        "Au début du tour, clic sur l'unité démoralisée. Un camarade valide sur la case aide.",
+        "Au début du tour, clic sur l'unité démoralisée. Un camarade valide sur la case aide, un chef encore plus.",
+    ),
+    (
+        "Chef",
+        "Les unités à pied et les canons de sa case tirent, marchent et tiennent mieux. Elles ne craquent pas avant 50 % de pertes. Il aide aussi à rallier, jusqu'aux cases voisines.",
     ),
     (
         "Joindre",
-        "Pendant le mouvement : 2 ou 3 équipes d'une case font un seul pion.",
+        "Pendant le mouvement : 2 ou 3 équipes d'une case font un seul pion, qui tire et tient mieux, mais reçoit tout le feu.",
     ),
     (
         "Caché",
-        "Tireurs d'élite et corps franc, à l'abri, tant que l'ennemi ne les repère pas.",
+        "Tireurs d'élite à l'abri, commandos et corps franc partout, tant que l'ennemi ne les repère pas.",
     ),
     (
         "À l'abri",
@@ -52,6 +63,22 @@ pub const HELP: &[(&str, &str)] = &[
     (
         "Blindés",
         "Flèche jaune : l'avant, mieux protégé. Pivoter : R ou les boutons. Il faut une arme qui perce, ou le corps à corps.",
+    ),
+    (
+        "Transport",
+        "Pendant le mouvement, sur la même case : E ou le bouton. Le véhicule roule, puis débarque. S'il est détruit, ses passagers souffrent.",
+    ),
+    (
+        "Sapeurs",
+        "Sans avoir bougé, sur leur case ou à côté : dégager, poser barbelés et mines, retrancher, construire ou faire sauter un pont. Chaque ouvrage prend une charge. Ils repèrent les mines voisines.",
+    ),
+    (
+        "Commandos",
+        "Se cachent partout, même à découvert, mais mieux à l'abri. Leurs charges détruisent ponts, obstacles, véhicules et canons voisins. L'explosion les trahit.",
+    ),
+    (
+        "Barbelés, mines",
+        "Les barbelés ralentissent et arrêtent l'avance à pied. Les mines ennemies sont cachées et sautent quand on entre.",
     ),
     (
         "Renforts",
@@ -64,6 +91,34 @@ pub const HELP: &[(&str, &str)] = &[
     ("Aide, réglages, muet", "F1, F2, M"),
 ];
 pub const HELP_TITLE: &str = "Aide";
+pub const RULES: &str = "Règles";
+pub const ALL_RULES: &str = "Toutes les règles";
+
+/// The button that shows the rules of a unit.
+pub fn rules_of(unit: &Unit) -> String {
+    format!("Règles : {}", unit.name.fr)
+}
+
+/// The values of a unit, all on a line.
+pub fn figures(unit: &Unit) -> String {
+    let mut text = format!(
+        "Effectif {}, feu {}, portée {}, moral {}, mouvement {}",
+        unit.strength, unit.fire, unit.range, unit.morale, unit.movement
+    );
+    if let Some(armour) = unit.armour {
+        text = format!(
+            "{text}, blindage {} de face et {} de flanc",
+            armour.front, armour.side
+        );
+    }
+    if unit.pierce > 0 {
+        text = format!("{text}, perce {}", unit.pierce);
+    }
+    if unit.charges > 0 {
+        text = format!("{text}, charges {}", unit.charges);
+    }
+    text
+}
 pub const SETTINGS: &str = "Réglages";
 pub const CLOSE: &str = "Fermer";
 pub const TROOPS: &str = "Mes troupes";
@@ -86,6 +141,85 @@ pub const LOST: &str = "Défaite";
 pub const OVER: &str = "La bataille est finie";
 pub const YOU_PLAY: &str = "À vous de jouer";
 pub const COMPUTER_PLAYS: &str = "L'ordinateur joue";
+pub const EDITOR: &str = "Éditeur de cartes";
+pub const ALWAYS_SAVED: &str = "Chaque changement est enregistré aussitôt.";
+pub const NOT_KEPT: &str = "Carte non enregistrée : aucun dossier pour la garder.";
+pub const MY_MAP: &str = "Ma carte";
+pub const MY_MAPS: &str = "Mes cartes";
+pub const NO_OWN_MAP: &str = "Aucune carte pour l'instant.";
+pub const GAME_MAPS: &str = "Partir d'une copie d'une carte du jeu";
+pub const NEW_MAP: &str = "Nouvelle carte";
+pub const NO_MAP: &str = "Carte introuvable";
+pub const MAP_OPEN: &str = "Cette carte est ouverte : ouvrez-en une autre avant de la supprimer.";
+pub const OPEN: &str = "Ouvrir";
+pub const RENAME: &str = "Renommer";
+pub const TYPING: &str = "Tapez le nom, puis Entrée. Échap : annuler.";
+pub const UNDO: &str = "Annuler";
+pub const DRAW: &str = "Dessiner";
+pub const MAKE: &str = "Générer";
+pub const AGAIN: &str = "Refaire";
+pub const TERRAIN: &str = "Terrain";
+pub const HEIGHT: &str = "Hauteur";
+pub const BRUSH: &str = "Pinceau";
+pub const NARROW: &str = "1 case";
+pub const WIDE: &str = "7 cases";
+pub const MAKE_MAP: &str = "Générer la carte";
+pub const MAKES_AGAIN: &str = "Remplace cette carte. Chaque essai en donne une autre.";
+pub const MAKES_ANOTHER: &str = "Votre dessin est gardé : la nouvelle carte aura son propre fichier.";
+pub const CHOOSE_AREA: &str = "Choisissez les cases avec la souris. Partir d'une case choisie : en retirer.";
+pub const NO_AREA: &str = "Aucune case";
+pub const EMPTY_AREA: &str = "Aucune case choisie.";
+pub const RIVER: &str = "Rivière";
+pub const YES: &str = "Oui";
+pub const NO: &str = "Non";
+
+pub fn map_size(width: usize, height: usize) -> String {
+    format!("{width} × {height} cases")
+}
+
+pub fn metres(level: u8) -> String {
+    format!("{} m", 10 * u32::from(level))
+}
+
+pub fn make_again(hexes: usize) -> String {
+    let plural = if hexes > 1 { "s" } else { "" };
+    format!("Refaire {hexes} case{plural}")
+}
+
+pub const fn landscape(kind: Kind) -> &'static str {
+    match kind {
+        Kind::Plain => "Plaine",
+        Kind::Forest => "Forêt",
+        Kind::River => "Rivière",
+        Kind::Coast => "Côte",
+        Kind::Mountain => "Montagne",
+        Kind::Desert => "Désert",
+        Kind::Town => "Ville",
+    }
+}
+
+pub const fn dial(dial: Dial) -> &'static str {
+    match dial {
+        Dial::Width => "Largeur",
+        Dial::Height => "Hauteur",
+        Dial::Woods => "Bois",
+        Dial::Fields => "Champs",
+        Dial::Houses => "Maisons",
+        Dial::Rocks => "Rochers",
+        Dial::Sand => "Sable",
+        Dial::Sea => "Mer",
+        Dial::Hills => "Collines",
+        Dial::Roads => "Routes",
+    }
+}
+
+pub fn dialled(dial: Dial, value: usize) -> String {
+    match dial {
+        Dial::Width | Dial::Height | Dial::Roads => value.to_string(),
+        _ => format!("{value} %"),
+    }
+}
+
 pub const MAP_ALONE: &str = "Une carte seule, sans bataille.";
 pub const WAIT: &str = "Rien à faire : l'adversaire joue.";
 pub const NOBODY: &str = "Personne. Cliquez sur une unité à pastille verte, ou Tab.";
@@ -95,6 +229,7 @@ pub const PILE: &str = "Cliquez pour prendre ou laisser une unité.";
 /// The title of a card.
 pub const fn card(slot: Slot) -> &'static str {
     match slot {
+        Slot::Tools => "OUTILS",
         Slot::Todo => "À FAIRE",
         Slot::Chosen => "SÉLECTION",
         Slot::Place => "CASE SURVOLÉE",
@@ -166,8 +301,18 @@ pub fn acting(units: usize, phase: Phase, place: &str) -> String {
 }
 
 /// What a unit has for this phase.
-pub fn means(unit: &Unit, now: &BattleUnit, phase: Phase, points: u8) -> String {
-    let men = format!("{}/{}", now.left, unit.strength);
+pub fn means(unit: &Unit, now: &BattleUnit, led: bool, phase: Phase, points: u8) -> String {
+    let mut men = format!("{}/{}", now.left, unit.strength);
+    if unit.charges > 0 {
+        men = format!("{men}, charges {}", now.charges);
+    }
+    if let Some(ranging) = now.ranging.filter(|ranging| ranging.from == now.hex) {
+        let place = position_name(ranging.at).unwrap_or_default();
+        men = format!("{men}, tir réglé sur {place}");
+    }
+    if led {
+        men = format!("{men}, avec un chef");
+    }
     if phase == Phase::Rally {
         format!("{men}, moral {}", unit.morale)
     } else if on_foot(phase) {
@@ -336,6 +481,130 @@ pub fn pierce(pierce: u8) -> String {
     format!("Perce un blindage de {pierce} une fois sur deux")
 }
 
+pub const BOARD: &str = "Embarquer (E)";
+pub const ALIGHT: &str = "Débarquer (E)";
+pub const ABOARD: &str = "à bord";
+
+/// A passenger, under its vehicle.
+pub fn aboard(game: &Game, unit: usize) -> String {
+    let (left, full) = men(game, unit);
+    let kind = &game.data.units[&game.battle.units[unit].kind];
+    format!("  à bord : {}, {left}/{full}", kind.name.fr)
+}
+
+/// What the button of the engineers does.
+pub fn clear(kinds: impl IntoIterator<Item = Obstacle>, at: Hex, chance: u8) -> String {
+    let seen: Vec<Obstacle> = kinds.into_iter().collect();
+    let what = if seen.contains(&Obstacle::Mines) {
+        "les mines"
+    } else if seen.contains(&Obstacle::Wire) {
+        "les barbelés"
+    } else {
+        "le retranchement"
+    };
+    let place = position_name(at).unwrap_or_default();
+    format!("Dégager {what} en {place} ({chance} %)")
+}
+
+pub const fn obstacle(kind: Obstacle, friends: bool) -> &'static str {
+    match (kind, friends) {
+        (Obstacle::Wire, _) => "Barbelés : 3 points de plus à pied, 1 en véhicule",
+        (Obstacle::Shelter, _) => "Retranchement : abri 2 pour qui s'y trouve",
+        (Obstacle::Mines, true) => "Vos mines : vous connaissez le passage",
+        (Obstacle::Mines, false) => "Mines ennemies : danger en entrant",
+    }
+}
+
+pub const PLACE_IT: &str = "Cliquez sur une case entourée.";
+pub const BUILDING: &str = "Pont en construction";
+
+/// The button of a task.
+pub const fn task(task: Task) -> &'static str {
+    match task {
+        Task::Wire => "Poser des barbelés",
+        Task::Mines => "Poser des mines",
+        Task::Shelter => "Creuser un retranchement",
+        Task::Bridge => "Construire ou réparer un pont",
+        Task::Demolish => "Faire sauter le pont",
+        Task::Sabotage => "Saboter véhicule ou canon",
+    }
+}
+
+pub fn work_here(chance: u8) -> String {
+    format!("Clic : ici ({chance} %)")
+}
+
+/// What a unit has built or destroyed.
+pub fn worked(task: Task, at: Hex, done: &Done, own: bool) -> News {
+    let place = position_name(at).unwrap_or_default();
+    let what = match task {
+        Task::Wire => "Barbelés",
+        Task::Mines => "Mines",
+        Task::Shelter => "Retranchement",
+        Task::Bridge => "Pont",
+        Task::Demolish => "Charges sur le pont",
+        Task::Sabotage => "Sabotage",
+    };
+    let effect = match (task, done.success, done.left) {
+        (Task::Demolish, true, _) => "Le pont est détruit".into(),
+        (Task::Demolish, false, _) => "Le pont tient encore".into(),
+        (Task::Sabotage, true, _) => "Au but".into(),
+        (Task::Sabotage, false, _) => "Manqué".into(),
+        (Task::Bridge, _, 0) => "On peut passer".into(),
+        (Task::Bridge, _, 1) => "Encore un tour de travail".into(),
+        (Task::Bridge, _, left) => format!("Encore {left} tours de travail"),
+        _ => "En place".into(),
+    };
+    News {
+        what: format!("{what} en {place}"),
+        effect,
+        tone: match (done.success, own) {
+            (true, true) => Tone::Good,
+            (true, false) => Tone::Bad,
+            (false, _) => Tone::Neutral,
+        },
+    }
+}
+
+/// Who has suffered from a charge.
+pub fn blasted(unit: &Unit, impact: Impact, own: bool) -> News {
+    News {
+        what: "Explosion".into(),
+        ..self::impact(unit, impact, own, None)
+    }
+}
+
+/// Engineers have tried to clear a hexagon.
+pub fn cleared(kind: Obstacle, at: Hex, success: bool, own: bool) -> News {
+    let place = position_name(at).unwrap_or_default();
+    let what = match kind {
+        Obstacle::Wire => "Barbelés",
+        Obstacle::Mines => "Mines",
+        Obstacle::Shelter => "Retranchement",
+    };
+    let (effect, tone) = match (success, own) {
+        (true, true) => ("Passage dégagé", Tone::Good),
+        (true, false) => ("Dégagés par l'ennemi", Tone::Bad),
+        (false, true) => ("Pas encore dégagés : réessayez au prochain tour", Tone::Bad),
+        (false, false) => ("L'ennemi essaie de les dégager", Tone::Neutral),
+    };
+    News {
+        what: format!("{what} en {place}"),
+        effect: effect.into(),
+        tone,
+    }
+}
+
+/// What mines did to a unit.
+pub fn mined(unit: &Unit, impact: Impact, at: Hex, own: bool) -> News {
+    let place = position_name(at).unwrap_or_default();
+    News {
+        what: format!("Mines en {place}"),
+        // The shooter does not matter: only what happened.
+        ..self::impact(unit, impact, !own, None)
+    }
+}
+
 pub const JOIN: &str = "Joindre en un groupe";
 pub const SPLIT: &str = "Séparer le groupe";
 pub const GROUPED: &str = "Groupe : un seul pion, une seule cible.";
@@ -373,7 +642,15 @@ pub fn group_means(game: &Game, unit: usize, points: u8) -> String {
 }
 
 /// What the band under a pile says: the teams that have joined, and those the enemy has not found.
-pub fn label(hidden: usize, all: usize, joined: usize) -> Option<String> {
+pub fn label(hidden: usize, all: usize, joined: usize, aboard: usize) -> Option<String> {
+    if aboard > 0 {
+        let more = if hidden > 0 {
+            format!(", {HIDDEN}")
+        } else {
+            String::new()
+        };
+        return Some(format!("{aboard} à bord{more}"));
+    }
     let group = (joined > 0).then(|| "groupe".to_owned());
     let hidden = match hidden {
         0 => None,
@@ -473,6 +750,7 @@ pub const SAVED: &str = "Partie sauvegardée";
 pub const DELETE: &str = "Supprimer";
 pub const SURE: &str = "Vraiment ?";
 pub const QUIT: &str = "Quitter";
+pub const VERSION: &str = concat!("Version ", env!("CARGO_PKG_VERSION"));
 pub const NO_SAVE: &str = "Aucune partie sauvegardée.";
 pub const PREVIOUS: &str = "Partie précédente, gardée toute seule";
 pub const PLAY: &str = "Jouer";
@@ -571,6 +849,11 @@ pub fn terrain(terrain: &Terrain) -> String {
         "{cover}, {sight}, coûte {} point{plural}{vehicles}",
         terrain.movement
     )
+}
+
+/// How high a hexagon is.
+pub fn height(level: u8) -> String {
+    format!("Hauteur {level} ({} m)", 10 * u32::from(level))
 }
 
 pub fn objective(name: &str, held: bool) -> String {

@@ -1,0 +1,312 @@
+//! Wire and mines, and the engineers who find them and clear them.
+
+use crate::battle::{Battle, Refusal, State};
+use crate::data::{Counted, GameData, Obstacle, pierced};
+use crate::fire::{Impact, Threat, chance, worst};
+use crate::hex::Hex;
+
+/// Chance to clear a hexagon, in percent.
+const CLEARING: u8 = 70;
+/// More points to cross wire on foot, or mines that are known: slowly, one step after the other.
+const SLOW: u8 = 3;
+/// The same for vehicles in wire, which they crush.
+const CRUSHED: u8 = 1;
+/// The cover of a shelter, where the ground gives less.
+pub(crate) const SHELTER: u8 = 2;
+/// Firepower of the mines, in hundredths, on each unit that enters.
+const MINES_FIRE: u32 = 800;
+/// The armour that mines go through half of the time, from below.
+const MINES_PIERCE: u8 = 4;
+
+/// An obstacle on the map.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Work {
+    /// What it is.
+    pub kind: Obstacle,
+    /// The side that has laid it. Its team knows the way through its mines.
+    pub side: usize,
+    /// Where it is.
+    pub hex: Hex,
+    /// Whether the enemies know about it.
+    pub spotted: bool,
+}
+
+impl Battle {
+    /// Whether a side knows about an obstacle. The window and the computer must both ask here.
+    #[must_use]
+    pub fn knows(&self, side: usize, work: &Work) -> bool {
+        work.spotted || self.teams[work.side] == self.teams[side]
+    }
+
+    /// The obstacles of a hexagon that a side knows about.
+    pub fn works_at(&self, side: usize, hex: Hex) -> impl Iterator<Item = &Work> {
+        self.works
+            .iter()
+            .filter(move |work| work.hex == hex && self.knows(side, work))
+    }
+
+    /// Whether mines wait for the team of a side in a hexagon, known or not.
+    fn mined(&self, side: usize, hex: Hex) -> bool {
+        self.works.iter().any(|work| {
+            work.hex == hex && work.kind == Obstacle::Mines && self.teams[work.side] != self.teams[side]
+        })
+    }
+
+    /// Whether the acting side knows that a hexagon is dangerous for it.
+    pub(crate) fn known_mines(&self, hex: Hex) -> bool {
+        let side = self.clock.acting;
+        self.mined(side, hex) && self.works_at(side, hex).any(|work| work.kind == Obstacle::Mines)
+    }
+
+    /// Whether men cannot rush into a hexagon in the advance phase.
+    pub(crate) fn wired(&self, hex: Hex) -> bool {
+        self.works
+            .iter()
+            .any(|work| work.hex == hex && work.kind == Obstacle::Wire)
+    }
+
+    /// Movement points to add for the obstacles that the acting side knows about.
+    pub(crate) fn delay(&self, hex: Hex, on_foot: bool) -> u8 {
+        let side = self.clock.acting;
+        self.works_at(side, hex)
+            .map(|work| match work.kind {
+                Obstacle::Wire if on_foot => SLOW,
+                Obstacle::Wire => CRUSHED,
+                Obstacle::Shelter => 0,
+                Obstacle::Mines if self.teams[work.side] == self.teams[side] => 0,
+                Obstacle::Mines => SLOW,
+            })
+            .sum()
+    }
+
+    /// Engineers find the mines next to them.
+    pub(crate) fn probe(&mut self, data: &GameData) {
+        for number in 0..self.works.len() {
+            let work = &self.works[number];
+            if work.spotted {
+                continue;
+            }
+            let found = self.units.iter().any(|unit| {
+                unit.state == State::Good
+                    && unit.aboard.is_none()
+                    && unit.hex.distance(work.hex) <= 1
+                    && self.teams[unit.side] != self.teams[work.side]
+                    && data.units[&unit.kind].engineer
+            });
+            self.works[number].spotted = found;
+        }
+    }
+
+    /// Where units that follow a path step on mines: its rank in the path.
+    pub(crate) fn trap(&self, units: &[usize], path: &[Hex]) -> Option<usize> {
+        let side = self.units[*units.first()?].side;
+        (1..path.len()).find(|rank| self.mined(side, path[*rank]) && self.has_room(units.len(), path[*rank]))
+    }
+
+    /// Mines go off under units that have just entered their hexagon. They stay dangerous.
+    pub(crate) fn blow(&mut self, data: &GameData, units: &[usize], hex: Hex) -> Vec<Impact> {
+        for work in &mut self.works {
+            work.spotted |= work.hex == hex && work.kind == Obstacle::Mines;
+        }
+        let mut impacts = Vec::new();
+        for unit in units {
+            if self.units[*unit].aboard.is_some() || !self.leads(*unit) {
+                continue;
+            }
+            let kind = &data.units[&self.units[*unit].kind];
+            let effect = kind
+                .armour
+                .map_or(100, |armour| pierced(MINES_PIERCE, armour.side));
+            let received = MINES_FIRE * effect / 100;
+            if received == 0 {
+                continue;
+            }
+            let threat = Threat {
+                unit: *unit,
+                chance: chance(received, u32::from(self.morale(data, *unit))),
+                worst: match kind.counted {
+                    Counted::Men => worst(received).clamp(1, self.men(*unit)),
+                    Counted::Weapons => 1,
+                },
+            };
+            impacts.extend(self.suffer(data, threat));
+        }
+        impacts
+    }
+
+    /// The chance of engineers to clear a hexagon, their own or next door, in percent. It takes
+    /// them their whole movement.
+    ///
+    /// # Errors
+    /// Why they cannot try.
+    pub fn can_clear(&self, data: &GameData, unit: usize, at: Hex) -> Result<u8, Refusal> {
+        self.can_labour(unit, at)?;
+        // Commandos need a charge, engineers have their tools.
+        if !data.units[&self.units[unit].kind].engineer && self.units[unit].charges == 0 {
+            return Err(Refusal::NotEngineer);
+        }
+        if self.enemy_seen(at) {
+            return Err(Refusal::Enemy);
+        }
+        if self.works_at(self.clock.acting, at).next().is_none() {
+            return Err(Refusal::NothingToClear);
+        }
+        Ok(CLEARING)
+    }
+
+    /// Engineers try to clear an obstacle, the mines first. What it was, and whether it is gone.
+    pub(crate) fn clear(&mut self, data: &GameData, unit: usize, at: Hex, chance: u8) -> (Obstacle, bool) {
+        let side = self.clock.acting;
+        let there: Vec<Obstacle> = self.works_at(side, at).map(|work| work.kind).collect();
+        let kind = [Obstacle::Mines, Obstacle::Wire]
+            .into_iter()
+            .find(|kind| there.contains(kind))
+            .unwrap_or(Obstacle::Shelter);
+        let success = self.dice.succeeds(chance);
+        if success {
+            self.works.retain(|work| work.hex != at || work.kind != kind);
+        }
+        self.labour(data, unit);
+        if !data.units[&self.units[unit].kind].engineer {
+            self.units[unit].charges -= 1;
+        }
+        (kind, success)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::battle::{Event, Order};
+    use crate::data::Armour;
+    use crate::fire::Dice;
+    use crate::map::parse_position;
+    use crate::turn::Phase;
+    use std::path::Path;
+
+    fn at(position: &str) -> Hex {
+        parse_position(position).expect(position)
+    }
+
+    /// The farm at the first movement: unit 0, in D3, are engineers, unit 1 an ordinary squad in
+    /// D4. The enemy has laid an obstacle in E3.
+    fn facing(kind: Obstacle) -> (GameData, Battle) {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let mut data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        while battle.clock.phase != Phase::Movement {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        let mut engineers = data.units[&battle.units[0].kind].clone();
+        engineers.engineer = true;
+        data.units.insert("engineers".into(), engineers);
+        battle.units[0].kind = "engineers".into();
+        battle.units[0].hex = at("D3");
+        battle.units[1].hex = at("D4");
+        battle.works.push(Work {
+            kind,
+            side: 1,
+            hex: at("E3"),
+            spotted: kind == Obstacle::Wire,
+        });
+        (data, battle)
+    }
+
+    fn go(unit: usize, to: &str) -> Order {
+        Order::Move {
+            units: vec![unit],
+            to: at(to),
+        }
+    }
+
+    #[test]
+    fn wire_slows_down_and_stops_a_rush() {
+        let (data, mut battle) = facing(Obstacle::Wire);
+        let cost = |battle: &Battle| battle.reach(&data, &[0]).expect("reach").cost(at("E3"));
+        assert_eq!(cost(&battle), Some(4));
+        let works = std::mem::take(&mut battle.works);
+        assert_eq!(cost(&battle), Some(1));
+        battle.works = works;
+        while battle.clock.phase != Phase::Advance {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        assert_eq!(cost(&battle), None);
+        assert_eq!(battle.apply(&data, go(0, "E3")), Err(Refusal::Wired));
+    }
+
+    #[test]
+    fn hidden_mines_go_off_and_are_known_afterwards() {
+        for seed in 0..20 {
+            let (data, mut battle) = facing(Obstacle::Mines);
+            battle.dice = Dice::new(seed);
+            assert_eq!(battle.works_at(0, at("E3")).count(), 0);
+            assert_eq!(battle.works_at(1, at("E3")).count(), 1);
+            battle.units[1].hex = at("D3");
+            let event = battle.apply(&data, go(1, "G3")).expect("into the trap");
+            let Event::Moved { path, mined, .. } = event else {
+                panic!("{event:?}")
+            };
+            assert_eq!((path.last(), mined.len()), (Some(&at("E3")), 1));
+            assert_eq!(battle.movement_left(&data, 1), 0);
+            assert!(battle.known_mines(at("E3")));
+            // Now the others go round.
+            let reach = battle.reach(&data, &[0]).expect("reach");
+            assert_eq!(reach.cost(at("E3")), Some(4));
+            assert!(!reach.path(at("G3")).contains(&at("E3")));
+        }
+    }
+
+    #[test]
+    fn the_team_that_laid_mines_knows_its_way() {
+        let (data, mut battle) = facing(Obstacle::Mines);
+        battle.works[0].side = 0;
+        battle.units[1].hex = at("D3");
+        assert_eq!(battle.reach(&data, &[1]).expect("reach").cost(at("E3")), Some(1));
+        let event = battle.apply(&data, go(1, "E3")).expect("move");
+        assert!(matches!(event, Event::Moved { mined, .. } if mined.is_empty()));
+    }
+
+    #[test]
+    fn thick_armour_does_not_fear_mines() {
+        let (mut data, mut battle) = facing(Obstacle::Mines);
+        let mut tank = data.units[&battle.units[1].kind].clone();
+        tank.armour = Some(Armour { front: 9, side: 9 });
+        data.units.insert("tank".into(), tank);
+        battle.units[1].kind = "tank".into();
+        assert!(battle.blow(&data, &[1], at("E3")).is_empty());
+    }
+
+    #[test]
+    fn engineers_find_mines_and_clear_them() {
+        let (data, mut battle) = facing(Obstacle::Mines);
+        battle.uncover(&data);
+        assert!(battle.known_mines(at("E3")));
+        let clear = |unit| Order::Clear { unit, at: at("E3") };
+        battle.units[1].hex = at("D3");
+        assert_eq!(battle.apply(&data, clear(1)), Err(Refusal::NotEngineer));
+        assert_eq!(battle.can_clear(&data, 0, at("D2")), Err(Refusal::NothingToClear));
+        assert_eq!(battle.can_clear(&data, 0, at("G3")), Err(Refusal::TooFar));
+        let mut done = 0;
+        for seed in 0..40 {
+            let mut battle = battle.clone();
+            battle.dice = Dice::new(seed);
+            let event = battle.apply(&data, clear(0)).expect("try");
+            let Event::Cleared { success, kind, .. } = event else {
+                panic!("{event:?}")
+            };
+            assert_eq!((kind, battle.works.is_empty()), (Obstacle::Mines, success));
+            if !success {
+                assert_eq!(battle.apply(&data, clear(0)), Err(Refusal::Tired));
+            }
+            done += u32::from(success);
+        }
+        assert!((18..40).contains(&done), "{done}");
+        battle.units[6].hex = at("E3");
+        assert_eq!(battle.can_clear(&data, 0, at("E3")), Err(Refusal::Enemy));
+        battle.units[0].shots = 1;
+        assert_eq!(battle.can_clear(&data, 0, at("E3")), Err(Refusal::HasFired));
+        battle.apply(&data, Order::EndPhase).expect("next phase");
+        battle.clock.acting = 0;
+        assert_eq!(battle.can_clear(&data, 0, at("E3")), Err(Refusal::NotWorking));
+    }
+}

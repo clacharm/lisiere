@@ -24,6 +24,11 @@ const TREE_SPACING: f32 = 9.5;
 /// Direction of the sun, from the upper left.
 const SUN: Vec3 = Vec3::new(-0.49, 0.57, 0.66);
 
+/// How much the slopes are exaggerated.
+const RELIEF: f32 = 32.0;
+/// Colour of the contour lines.
+const CONTOUR: Vec3 = Vec3::new(0.36, 0.22, 0.1);
+
 /// Every drawing, in the order of their declaration.
 const DRAWINGS: [Drawing; 9] = [
     Drawing::Road,
@@ -75,6 +80,8 @@ struct Cell {
     drawing: Option<Drawing>,
     /// Neighbours with the same drawing.
     alike: Vec<Vec2>,
+    /// How high it is.
+    level: f32,
     /// Pieces of road.
     road: Vec<[Vec2; 2]>,
 }
@@ -83,14 +90,22 @@ struct Painter {
     cells: HashMap<Hex, Cell>,
     crowns: HashMap<(i32, i32), Crown>,
     grass: Vec3,
+    /// Whether there are heights to draw.
+    hilly: bool,
     /// In the order of [`DRAWINGS`].
     colors: [Vec3; DRAWINGS.len()],
 }
 
 /// Paints a whole map.
 pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
+    paint_around(map, terrains, None)
+}
+
+/// Paints a map, or only a hexagon and its neighbours, exactly as the whole map would show them.
+pub fn paint_around(map: &Map, terrains: &BTreeMap<String, Terrain>, only: Option<Hex>) -> Picture {
+    let near = |hex: Hex| only.is_none_or(|only| only.distance(hex) <= 1);
     let mut place = Rect::EMPTY;
-    for (hex, _) in map.hexes() {
+    for (hex, _) in map.hexes().filter(|(hex, _)| near(*hex)) {
         place = place.union(Rect::from_center_half_size(
             centre(hex),
             Vec2::new(RADIUS, INNER_RADIUS),
@@ -102,7 +117,7 @@ pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
     let painter = Painter::new(map, terrains, place);
 
     let mut pixels = vec![0; width * height * 4];
-    let rows = height.div_ceil(THREADS * 4);
+    let rows = height.div_ceil(THREADS * 4).max(1);
     // Bands shared out in turn, so that every thread gets its part of the woods.
     let mut shares: Vec<Vec<(usize, &mut [u8])>> = (0..THREADS).map(|_| Vec::new()).collect();
     for (band, part) in pixels.chunks_mut(rows * width * 4).enumerate() {
@@ -115,7 +130,9 @@ pub fn paint(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
                     for (number, pixel) in part.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                         let at = Vec2::new((number % width) as f32, (first + number / width) as f32) + 0.5;
                         let point = Vec2::new(place.min.x + at.x / detail, place.max.y - at.y / detail);
-                        if let Some(color) = painter.color(point) {
+                        if near(hex_at(point))
+                            && let Some(color) = painter.color(point)
+                        {
                             let [red, green, blue] = (color * 255.0).to_array().map(|part| part as u8);
                             pixel.copy_from_slice(&[red, green, blue, 255]);
                         }
@@ -149,6 +166,7 @@ impl Painter {
                 let drawing_here = terrains[key].drawing;
                 let cell = Cell {
                     drawing: drawing_here,
+                    level: map.level(hex).into(),
                     alike: hex
                         .neighbours()
                         .filter(|other| {
@@ -172,9 +190,11 @@ impl Painter {
             cells,
             crowns: HashMap::new(),
             grass: color(None),
+            hilly: map.is_hilly(),
             colors: DRAWINGS.map(|drawing| color(Some(drawing))),
         };
-        painter.plant(place);
+        // Trees just outside still spread their leaves and their shadow inside.
+        painter.plant(place.inflate(20.0));
         painter
     }
 
@@ -251,7 +271,40 @@ impl Painter {
         if let Some(leaves) = self.leaves(point) {
             color = leaves;
         }
+        if self.hilly {
+            color = self.relief(point, color);
+        }
         Some(grid(point, hex, color).clamp(Vec3::ZERO, Vec3::ONE))
+    }
+
+    /// How high the ground is, in levels, without any step from one hexagon to the next.
+    fn height(&self, point: Vec2) -> f32 {
+        let (mut sum, mut weight) = (0.0, 0.0);
+        for (centre, cell) in self.around(point) {
+            // Nothing beyond the hexagons around weighs anything.
+            let near = (1.0 - point.distance_squared(centre) / (4.0 * RADIUS * RADIUS)).max(0.0);
+            sum += near.powi(3) * cell.level;
+            weight += near.powi(3);
+        }
+        if weight > 0.0 { sum / weight } else { 0.0 }
+    }
+
+    /// Slopes in the light or in the shade, higher ground lighter, and contour lines.
+    fn relief(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let step = 3.0;
+        let here = self.height(point);
+        let slope = Vec2::new(
+            here - self.height(point + Vec2::X * step),
+            here - self.height(point + Vec2::Y * step),
+        ) / step;
+        if here <= 0.0 {
+            return under;
+        }
+        let facing = (slope * RELIEF).extend(1.0).normalize().dot(SUN).max(0.0) / SUN.z;
+        let color = under * (0.25 + 0.75 * facing).clamp(0.45, 1.4) * (1.0 + 0.05 * here);
+        // Between two levels, whatever the slope, the line is as wide.
+        let far = ((here - 0.5) - (here - 0.5).round()).abs() / slope.length().max(0.001);
+        color.lerp(CONTOUR, 0.6 * fade(1.8, 0.8, far))
     }
 
     fn meadow(&self, point: Vec2) -> Vec3 {
@@ -585,6 +638,37 @@ mod tests {
     fn drawings_are_in_order() {
         for (rank, drawing) in DRAWINGS.into_iter().enumerate() {
             assert_eq!(drawing as usize, rank);
+        }
+    }
+
+    #[test]
+    fn a_changed_hexagon_blends_into_the_map() {
+        let data = data();
+        let map = &data.maps["crossing"];
+        for position in ["U9", "S4"] {
+            let hex = parse_position(position).expect(position);
+            let patch = paint_around(map, &data.terrains, Some(hex));
+            let whole = Painter::new(map, &data.terrains, Rect::new(-50.0, -1700.0, 1700.0, 50.0));
+            let detail = patch.width as f32 / patch.place.width();
+            let mut seen = 0;
+            for (number, pixel) in patch.pixels.as_chunks::<4>().0.iter().enumerate().step_by(7) {
+                let (column, row) = (number as u32 % patch.width, number as u32 / patch.width);
+                let at = (Vec2::new(column as f32, row as f32) + 0.5) / detail;
+                let point = Vec2::new(patch.place.min.x + at.x, patch.place.max.y - at.y);
+                if pixel[3] == 0 {
+                    continue;
+                }
+                assert!(hex_at(point).distance(hex) <= 1);
+                let color = whole.color(point).expect("on the map") * 255.0;
+                let far = color
+                    .to_array()
+                    .into_iter()
+                    .zip(pixel)
+                    .map(|(one, other)| (one - f32::from(*other)).abs());
+                assert!(far.fold(0.0, f32::max) < 12.0, "{position} {point}");
+                seen += 1;
+            }
+            assert!(seen > 1000);
         }
     }
 

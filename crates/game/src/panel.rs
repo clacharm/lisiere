@@ -3,10 +3,13 @@
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, State};
+use lisiere_rules::building::Task;
+use lisiere_rules::data::Obstacle;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
 
+use crate::editor::{self, Editor, Tab};
 use crate::menu::{self, Menu};
 use crate::play::{EndAsked, Selection, Tone};
 use crate::ui::{
@@ -14,7 +17,7 @@ use crate::ui::{
     side_color, spread,
 };
 use crate::view::Pointed;
-use crate::{Fonts, Game, play, texts};
+use crate::{Fonts, Game, pages, play, texts};
 
 /// Width of the panel, in logical pixels.
 pub const WIDTH: f32 = 310.0;
@@ -22,6 +25,10 @@ pub const WIDTH: f32 = 310.0;
 /// The name of the scenario.
 #[derive(Debug, Component)]
 pub struct Title;
+
+/// What is only useful in a battle.
+#[derive(Debug, Component)]
+pub struct Fighting;
 
 /// The sheet around a slot. It hides when it has nothing to say.
 #[derive(Debug, Component)]
@@ -54,6 +61,7 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 ));
                 line.spawn((
                     pen.button(texts::TROOPS_BUTTON, false),
+                    Fighting,
                     observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.troops = !opened.troops),
                 ));
                 line.spawn((
@@ -65,7 +73,7 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                     observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.turn(Page::Help)),
                 ));
             });
-            for slot in [Slot::Todo, Slot::Chosen, Slot::Place, Slot::News] {
+            for slot in [Slot::Tools, Slot::Todo, Slot::Chosen, Slot::Place, Slot::News] {
                 panel.spawn((Card(slot), sheet())).with_children(|sheet| {
                     sheet.spawn(pen.bold(texts::card(slot), 11.0, FADED));
                     sheet.spawn((slot, column(4.0)));
@@ -84,8 +92,10 @@ fn place(pointed: &Pointed, game: &Game, selection: &Selection) -> Option<Hex> {
 pub fn follow(
     mut commands: Commands,
     (game, pointed, selection, fonts): (Res<Game>, Res<Pointed>, Res<Selection>, Res<Fonts>),
+    editor: Res<Editor>,
     slots: Query<(Entity, &Slot)>,
-    mut cards: Query<(&Card, &mut Node)>,
+    mut cards: Query<(&Card, &mut Node), Without<Fighting>>,
+    mut fighting: Query<&mut Node, With<Fighting>>,
     mut titles: Query<&mut Text, With<Title>>,
 ) {
     for mut title in &mut titles {
@@ -95,20 +105,35 @@ pub fn follow(
     }
     let place = place(&pointed, &game, &selection);
     let battle = game.is_changed() || selection.is_changed();
-    if !battle && !pointed.is_changed() {
+    if !battle && !pointed.is_changed() && !editor.is_changed() {
         return;
     }
     let playing = play::player_acts(&game) && !game.battle.is_over();
     for (card, mut node) in &mut cards {
         let shown = match card.0 {
-            Slot::Chosen => playing,
-            Slot::Place => place.is_some(),
+            Slot::Tools => game.editing,
+            Slot::Todo => !game.editing,
+            Slot::Chosen => playing && !game.editing,
+            // The other tools need all the room.
+            Slot::Place => place.is_some() && !(game.editing && editor.tab != Tab::Draw),
             Slot::News => !game.news.is_empty(),
             _ => true,
         };
         node.display = if shown { Display::Flex } else { Display::None };
     }
+    for mut node in &mut fighting {
+        node.display = if game.editing {
+            Display::None
+        } else {
+            Display::Flex
+        };
+    }
     let pen = Pen(&fonts);
+    if game.editing && (editor.is_changed() || game.is_changed()) {
+        refill(&mut commands, &slots, Slot::Tools, |body| {
+            editor::tools(body, &pen, &game, &editor);
+        });
+    }
     // Buttons are only built again when they change: a click must find the same one.
     if battle {
         refill(&mut commands, &slots, Slot::Todo, |body| {
@@ -257,7 +282,7 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
         let means = if group.len() > 1 {
             texts::group_means(game, *unit, points)
         } else {
-            texts::means(kind, now, phase, points)
+            texts::means(kind, now, game.battle.is_led(&game.data, *unit), phase, points)
         };
         body.spawn((
             Button,
@@ -279,6 +304,15 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
                 pen.plain(means, 12.0, ink),
             ],
         ));
+        if taken {
+            body.spawn((
+                pen.button(&texts::rules_of(kind), false),
+                pages::read(Some(now.kind.clone())),
+            ));
+        }
+        for passenger in game.battle.passengers(*unit) {
+            body.spawn(pen.plain(texts::aboard(game, passenger), 12.0, ink));
+        }
     }
     if selection
         .pile
@@ -305,6 +339,47 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
             }
         });
     }
+    if let Some(order) = play::loading(game, selection) {
+        let off = matches!(order, Order::Alight { .. });
+        body.spawn((
+            pen.button(if off { texts::ALIGHT } else { texts::BOARD }, false),
+            observe(
+                |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                    play::load(&mut game, &mut selection);
+                },
+            ),
+        ));
+    }
+    for unit in selection.units.iter().copied() {
+        for (at, chance) in play::clearable(game, unit) {
+            let kinds = game.battle.works_at(game.viewer, at).map(|work| work.kind);
+            body.spawn((
+                pen.button(&texts::clear(kinds, at, chance), false),
+                observe(
+                    move |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                        play::clear(&mut game, &mut selection, unit, at);
+                    },
+                ),
+            ));
+        }
+    }
+    for task in Task::ALL {
+        let chosen = selection.task == Some(task);
+        if !chosen && play::workplaces(game, selection, task).is_empty() {
+            continue;
+        }
+        body.spawn((
+            pen.button(if chosen { texts::CANCEL } else { texts::task(task) }, chosen),
+            observe(
+                move |_: On<Activate>, game: Res<Game>, mut selection: ResMut<Selection>| {
+                    selection.plan(&game, task);
+                },
+            ),
+        ));
+        if chosen {
+            body.spawn(pen.bold(texts::PLACE_IT, 13.0, INK));
+        }
+    }
     if let Some(order) = play::regroup(game, selection) {
         let parts = matches!(order, Order::Split { .. });
         body.spawn((
@@ -323,13 +398,20 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
 }
 
 fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection, hex: Hex) {
-    if let (Some(name), Some(key)) = (position_name(hex), game.map().terrain(hex)) {
+    if let (Some(name), Some(key)) = (position_name(hex), game.battle.terrain(&game.data, hex)) {
         let terrain = &game.data.terrains[key];
         body.spawn(spread()).with_children(|line| {
             line.spawn(pen.bold(terrain.name.fr.clone(), 16.0, INK));
             line.spawn(pen.bold(name, 16.0, FADED));
         });
         body.spawn(pen.plain(texts::terrain(terrain), 13.0, INK));
+        let level = game.map().level(hex);
+        if level > 0 {
+            body.spawn(pen.plain(texts::height(level), 13.0, INK));
+        }
+        if game.battle.sites.contains_key(&hex) {
+            body.spawn(pen.plain(texts::BUILDING, 13.0, INK));
+        }
     }
     for objective in &game.scenario.objectives {
         if parse_position(&objective.at) == Some(hex) {
@@ -337,6 +419,12 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
             let held = game.battle.objectives.contains(&(hex, own));
             body.spawn(pen.bold(texts::objective(&objective.name.fr, held), 13.0, INK));
         }
+    }
+    for work in game.battle.works_at(game.viewer, hex) {
+        let friends = game.battle.teams[work.side] == game.battle.teams[game.viewer];
+        let harmless = friends || work.kind == Obstacle::Shelter;
+        let color = if harmless { INK } else { RED };
+        body.spawn(pen.bold(texts::obstacle(work.kind, friends), 13.0, color));
     }
     if let Some((text, possible)) = possible(game, selection, hex) {
         body.spawn(pen.bold(text, 14.0, if possible { GREEN } else { RED }));
@@ -379,8 +467,8 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
     }
     let there: Vec<&BattleUnit> = game.battle.seen_at(game.viewer, hex).collect();
     let covered = game
-        .map()
-        .terrain(hex)
+        .battle
+        .terrain(&game.data, hex)
         .is_some_and(|key| game.data.terrains[key].cover > 0);
     let plain_sight =
         |unit: &&BattleUnit| unit.side == game.viewer && game.data.units[&unit.kind].stealth.is_none();
@@ -406,7 +494,9 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
         body.spawn(column(0.0)).with_children(|body| {
             body.spawn(spread()).with_children(|line| {
                 line.spawn(pen.bold(kind.name.fr.clone(), 13.0, INK));
-                if unit.state == State::Broken {
+                if unit.aboard.is_some() {
+                    line.spawn(pen.chip(texts::ABOARD, FADED, true));
+                } else if unit.state == State::Broken {
                     line.spawn(pen.chip(texts::BROKEN, FADED, true));
                 } else if !unit.spotted {
                     line.spawn(pen.chip(texts::HIDDEN, GREEN, true));
@@ -435,6 +525,14 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
     }
     if let Some(support) = selection.support {
         let refusal = game.battle.can_call(&game.data, support, hex).err()?;
+        return Some((texts::forbidden(refusal), false));
+    }
+    if let Some(task) = selection.task {
+        if let Some((_, chance)) = play::worker(game, selection, task, hex) {
+            return Some((texts::work_here(chance), true));
+        }
+        let unit = *selection.units.first()?;
+        let refusal = game.battle.can_work(&game.data, unit, task, hex).err()?;
         return Some((texts::forbidden(refusal), false));
     }
     if let Some((units, _)) = selection.targets.get(&hex) {
@@ -496,6 +594,7 @@ mod tests {
             .init_resource::<crate::sound::Volume>()
             .init_resource::<Opened>()
             .init_resource::<Menu>()
+            .init_resource::<Editor>()
             .init_resource::<EndAsked>()
             .init_resource::<ButtonInput<KeyCode>>()
             .add_systems(Startup, (build, bar::build, troops::build, pages::build))
@@ -573,6 +672,26 @@ mod tests {
         app.world_mut().resource_mut::<Opened>().page = Some(Page::Saves);
         press(&mut app, KeyCode::ShiftLeft);
         assert_eq!(count(&mut app, texts::NO_SAVE), 1);
+    }
+
+    #[test]
+    fn the_editor_takes_the_place_of_the_battle() {
+        let mut app = app();
+        app.world_mut().resource_mut::<Game>().editing = true;
+        app.update();
+        assert_eq!(count(&mut app, texts::NOBODY), 1, "hidden, not removed");
+        assert_eq!(count(&mut app, texts::BRUSH), 1);
+        assert_eq!(count(&mut app, texts::YOU_PLAY), 0);
+        for (tab, text) in [(Tab::Make, texts::MAKE_MAP), (Tab::Again, texts::EMPTY_AREA)] {
+            app.world_mut().resource_mut::<Editor>().tab = tab;
+            app.update();
+            assert_eq!((count(&mut app, text), count(&mut app, texts::BRUSH)), (1, 0));
+        }
+        press(&mut app, KeyCode::KeyT);
+        assert_eq!(count(&mut app, texts::TROOPS), 0);
+        app.world_mut().resource_mut::<Opened>().page = Some(Page::Maps);
+        app.update();
+        assert_eq!(count(&mut app, texts::NO_OWN_MAP), 1);
     }
 
     #[test]

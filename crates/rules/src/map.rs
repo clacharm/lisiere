@@ -2,8 +2,10 @@
 //!
 //! Columns are vertical and every second one (B, D, F…) sits half a hexagon lower.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
+use crate::building::Changes;
 use crate::data::{Terrain, Text};
 use crate::fire::clear_line;
 use crate::hex::Hex;
@@ -11,6 +13,12 @@ use crate::hex::Hex;
 /// Largest map whose lines of sight are all worked out in advance, in hexagons. On larger ones,
 /// they would take too long to open the game.
 const KNOWN: usize = 1500;
+
+/// The highest level of a hexagon. Each one is about ten metres.
+pub const HIGHEST: u8 = 3;
+
+/// What climbing one level costs on foot and in a vehicle, in movement points.
+const CLIMB: [u8; 2] = [1, 2];
 
 /// Longest side of a map, in hexagons.
 const LARGEST: usize = 200;
@@ -26,6 +34,14 @@ pub(crate) struct Ground {
 }
 
 impl Ground {
+    pub(crate) fn of(terrain: &Terrain) -> Self {
+        Self {
+            foot: Some(terrain.movement).filter(|points| *points > 0),
+            vehicles: terrain.vehicles(),
+            cover: terrain.cover,
+        }
+    }
+
     /// Movement points for units that go together, with or without vehicles.
     pub(crate) fn cost(self, vehicles: bool) -> Option<u8> {
         if vehicles { self.vehicles } else { self.foot }
@@ -39,6 +55,8 @@ pub struct Map {
     pub name: Text,
     /// Terrain keys, row by row. All the rows have the same length.
     rows: Vec<Vec<String>>,
+    /// How high each hexagon is, in the order of [`Map::hexes`].
+    levels: Vec<u8>,
     /// For each pair of hexagons, whether nothing stops the view. Empty when the map is too large.
     sight: Vec<bool>,
     /// What each hexagon costs and gives.
@@ -88,6 +106,7 @@ impl Map {
         if problems.is_empty() {
             Ok(Self {
                 name,
+                levels: vec![0; width * rows.len()],
                 rows,
                 sight: Vec::new(),
                 ground: Vec::new(),
@@ -97,20 +116,84 @@ impl Map {
         }
     }
 
-    /// A map made of terrain keys, row by row.
+    /// Reads the heights: one line per row, one digit per hexagon.
+    ///
+    /// # Errors
+    /// Every mistake found in the grid.
+    pub(crate) fn raise(&mut self, grid: &str) -> Result<(), Vec<String>> {
+        let (width, height) = self.size();
+        let lines: Vec<&str> = grid.trim().lines().map(str::trim).collect();
+        if lines.len() != height {
+            return Err(vec![format!(
+                "hauteurs : {} lignes au lieu de {height}",
+                lines.len()
+            )]);
+        }
+        let mut problems = Vec::new();
+        let mut levels = Vec::new();
+        for (row, line) in lines.into_iter().enumerate() {
+            let length = line.chars().count();
+            if length != width {
+                problems.push(format!(
+                    "hauteurs, ligne {} : {length} hexagones au lieu de {width}",
+                    row + 1
+                ));
+                continue;
+            }
+            for (column, digit) in line.chars().enumerate() {
+                let level = digit.to_digit(10).and_then(|level| u8::try_from(level).ok());
+                match level.filter(|level| *level <= HIGHEST) {
+                    Some(level) => levels.push(level),
+                    None => problems.push(format!(
+                        "hauteurs, {}{} : « {digit} » au lieu d'un chiffre de 0 à {HIGHEST}",
+                        column_name(column),
+                        row + 1
+                    )),
+                }
+            }
+        }
+        if problems.is_empty() {
+            self.levels = levels;
+            Ok(())
+        } else {
+            Err(problems)
+        }
+    }
+
+    /// A map made of terrain keys, row by row, and of the height of each hexagon.
     pub(crate) fn from_rows(
         name: Text,
         rows: Vec<Vec<String>>,
+        levels: Vec<u8>,
         terrains: &BTreeMap<String, Terrain>,
     ) -> Self {
         let mut map = Self {
             name,
             rows,
+            levels,
             sight: Vec::new(),
             ground: Vec::new(),
         };
         map.survey(terrains);
         map
+    }
+
+    /// The same map with other terrains in some hexagons, only to draw it.
+    pub(crate) fn altered(&self, changes: &Changes) -> Self {
+        let mut rows = self.rows.clone();
+        for (hex, key) in changes {
+            let place = to_grid(*hex).and_then(|(column, row)| rows.get_mut(row)?.get_mut(column));
+            if let Some(place) = place {
+                place.clone_from(key);
+            }
+        }
+        Self {
+            name: self.name.clone(),
+            rows,
+            levels: self.levels.clone(),
+            sight: Vec::new(),
+            ground: Vec::new(),
+        }
     }
 
     /// Columns and rows.
@@ -130,13 +213,98 @@ impl Map {
         };
         let grid: String = self.rows.iter().map(row).collect();
         // A debug string is escaped as TOML wants it.
-        format!("name.fr = {:?}\ngrid = '''\n{grid}'''\n", self.name.fr)
+        let mut file = format!("name.fr = {:?}\ngrid = '''\n{grid}'''\n", self.name.fr);
+        if self.is_hilly() {
+            let row = |levels: &[u8]| -> String {
+                let digits = levels.iter().map(|level| char::from(b'0' + level));
+                digits.chain(['\n']).collect()
+            };
+            let heights: String = self.levels.chunks(self.size().0).map(row).collect();
+            file += &format!("heights = '''\n{heights}'''\n");
+        }
+        file
+    }
+
+    /// Whether some hexagons are higher than others.
+    #[must_use]
+    pub fn is_hilly(&self) -> bool {
+        self.levels.iter().any(|level| *level > 0)
+    }
+
+    /// How high a hexagon is, from 0 to [`HIGHEST`]. 0 outside the map.
+    #[must_use]
+    pub fn level(&self, hex: Hex) -> u8 {
+        let level = self.rank(hex).and_then(|rank| self.levels.get(rank));
+        level.copied().unwrap_or(0)
+    }
+
+    /// Puts another terrain in a hexagon. Whether it has changed anything.
+    ///
+    /// Lines of sight are no longer known in advance afterwards: only for drawing maps.
+    pub fn set_terrain(&mut self, hex: Hex, key: &str, terrains: &BTreeMap<String, Terrain>) -> bool {
+        let (Some(rank), Some(terrain)) = (self.rank(hex), terrains.get(key)) else {
+            return false;
+        };
+        let width = self.size().0;
+        let place = &mut self.rows[rank / width][rank % width];
+        if place == key {
+            return false;
+        }
+        key.clone_into(place);
+        if let Some(ground) = self.ground.get_mut(rank) {
+            *ground = Ground::of(terrain);
+        }
+        self.sight.clear();
+        true
+    }
+
+    /// Gives another height to a hexagon. Whether it has changed anything.
+    ///
+    /// Lines of sight are no longer known in advance afterwards: only for drawing maps.
+    pub fn set_level(&mut self, hex: Hex, level: u8) -> bool {
+        let Some(rank) = self.rank(hex).filter(|rank| self.levels[*rank] != level) else {
+            return false;
+        };
+        self.levels[rank] = level.min(HIGHEST);
+        self.sight.clear();
+        true
+    }
+
+    /// Movement points added by the slope from a hexagon to the next one. None: too steep, only
+    /// for vehicles, up or down.
+    pub(crate) fn climb(&self, from: Hex, to: Hex, vehicle: bool) -> Option<u8> {
+        let (from, to) = (self.level(from), self.level(to));
+        if vehicle && from.abs_diff(to) > 1 {
+            return None;
+        }
+        Some(CLIMB[usize::from(vehicle)] * to.saturating_sub(from))
+    }
+
+    /// Whether a slope is too steep for vehicles somewhere.
+    fn is_steep(&self) -> bool {
+        self.is_hilly()
+            && self.hexes().any(|(hex, _)| {
+                let mut near = hex.neighbours().filter(|other| self.rank(*other).is_some());
+                near.any(|other| self.climb(hex, other, true).is_none())
+            })
     }
 
     /// Hexagons to cross from everywhere to the nearest goal, on foot or not, by a possible way.
     /// `None` when nothing bars the way: then the range says the same.
-    pub(crate) fn marches(&self, goals: &[Hex], vehicle: bool) -> Option<Vec<u32>> {
-        if self.ground.iter().all(|ground| ground.cost(vehicle).is_some()) {
+    /// `changes` replaces the ground of some hexagons.
+    pub(crate) fn marches(
+        &self,
+        goals: &[Hex],
+        vehicle: bool,
+        changes: &[(Hex, Ground)],
+    ) -> Option<Vec<u32>> {
+        let mut grounds = Cow::Borrowed(&self.ground);
+        for (hex, ground) in changes {
+            if let Some(rank) = self.rank(*hex) {
+                grounds.to_mut()[rank] = *ground;
+            }
+        }
+        if grounds.iter().all(|ground| ground.cost(vehicle).is_some()) && !(vehicle && self.is_steep()) {
             return None;
         }
         let mut steps = vec![u32::MAX; self.ground.len()];
@@ -149,10 +317,12 @@ impl Map {
         }
         while let Some(hex) = waiting.pop_front() {
             let next = self.rank(hex).map_or(0, |rank| steps[rank]) + 1;
+            let from = hex;
             for hex in hex.neighbours() {
                 if let Some(rank) = self.rank(hex)
                     && steps[rank] == u32::MAX
-                    && self.ground[rank].cost(vehicle).is_some()
+                    && grounds[rank].cost(vehicle).is_some()
+                    && self.climb(hex, from, vehicle).is_some()
                 {
                     steps[rank] = next;
                     waiting.push_back(hex);
@@ -188,25 +358,29 @@ impl Map {
     /// Works out the ground and every line of sight in advance: the computer asks for them all the
     /// time.
     pub(crate) fn survey(&mut self, terrains: &BTreeMap<String, Terrain>) {
-        self.ground = self
-            .hexes()
-            .map(|(_, key)| Ground {
-                foot: Some(terrains[key].movement).filter(|points| *points > 0),
-                vehicles: terrains[key].vehicles(),
-                cover: terrains[key].cover,
-            })
-            .collect();
+        self.ground = self.hexes().map(|(_, key)| Ground::of(&terrains[key])).collect();
         let hexes: Vec<Hex> = self.hexes().map(|(hex, _)| hex).collect();
         if hexes.len() > KNOWN {
             return;
         }
-        let blocking: Vec<bool> = self.hexes().map(|(_, key)| terrains[key].blocks_sight).collect();
-        let clear = |hex| self.rank(hex).is_none_or(|rank| !blocking[rank]);
+        let tops: Vec<u8> = self.hexes().map(|(hex, _)| self.top(hex, terrains)).collect();
+        let top = |hex| self.rank(hex).map_or(0, |rank| tops[rank]);
         let mut sight = Vec::with_capacity(hexes.len() * hexes.len());
         for from in &hexes {
-            sight.extend(hexes.iter().map(|to| clear_line(*from, *to, clear)));
+            let level = self.level(*from);
+            sight.extend(
+                hexes
+                    .iter()
+                    .map(|to| clear_line((*from, level), (*to, self.level(*to)), top)),
+            );
         }
         self.sight = sight;
+    }
+
+    /// How high the view is stopped over a hexagon: woods, houses and rocks are one level high.
+    pub(crate) fn top(&self, hex: Hex, terrains: &BTreeMap<String, Terrain>) -> u8 {
+        let screen = self.terrain(hex).is_some_and(|key| terrains[key].blocks_sight);
+        self.level(hex) + u8::from(screen)
     }
 
     /// Whether nothing stops the view between two hexagons, when it is known in advance.
@@ -334,6 +508,52 @@ mod tests {
         );
         assert_eq!(parse_position("D1").and_then(|hex| map.terrain(hex)), None);
         assert_eq!(parse_position("A3").and_then(|hex| map.terrain(hex)), None);
+    }
+
+    #[test]
+    fn heights_are_read_and_mistakes_explained() {
+        let mut map = read("..b\nb..\n").expect("grid");
+        assert!(!map.is_hilly());
+        map.raise("012\n300\n").expect("heights");
+        assert!(map.is_hilly());
+        let level = |text| map.level(parse_position(text).expect(text));
+        assert_eq!(["A1", "B1", "C1", "A2", "B9"].map(level), [0, 1, 2, 3, 0]);
+        for (grid, message) in [
+            ("012", "1 lignes au lieu de 2"),
+            ("012\n01", "ligne 2 : 2 hexagones"),
+            ("012\n0.4", "B2 : « . »"),
+            ("012\n004", "C2 : « 4 »"),
+        ] {
+            let problems = map.raise(grid).expect_err(grid);
+            assert!(problems[0].contains(message), "{problems:?}");
+        }
+    }
+
+    #[test]
+    fn climbing_costs_and_cliffs_stop_vehicles() {
+        let mut map = read("...\n...\n").expect("grid");
+        map.raise("012\n020\n").expect("heights");
+        let climb = |from, to, vehicle| {
+            let [from, to] = [from, to].map(|text| parse_position(text).expect(text));
+            map.climb(from, to, vehicle)
+        };
+        assert_eq!(
+            (climb("A1", "B1", false), climb("A1", "B1", true)),
+            (Some(1), Some(2))
+        );
+        assert_eq!(
+            (climb("B1", "A1", false), climb("B1", "A1", true)),
+            (Some(0), Some(0))
+        );
+        assert_eq!(
+            (climb("A2", "B2", false), climb("A2", "B2", true)),
+            (Some(2), None)
+        );
+        assert_eq!(
+            (climb("B2", "A2", false), climb("B2", "A2", true)),
+            (Some(0), None)
+        );
+        assert!(map.is_steep());
     }
 
     #[test]

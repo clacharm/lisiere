@@ -6,11 +6,14 @@
 pub mod air;
 pub mod assault;
 pub mod battle;
+pub mod building;
 pub mod computer;
 pub mod data;
+pub mod engineers;
 pub mod fire;
 pub mod generator;
 pub mod hex;
 pub mod map;
 pub mod save;
+pub mod transport;
 pub mod turn;

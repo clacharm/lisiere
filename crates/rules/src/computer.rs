@@ -5,8 +5,9 @@ use std::fmt;
 use std::str::FromStr;
 use std::thread;
 
-use crate::battle::{Battle, Order, STACK_LIMIT, State};
-use crate::data::GameData;
+use crate::battle::{Battle, BattleUnit, Order, STACK_LIMIT, State};
+use crate::building::Task;
+use crate::data::{GameData, Obstacle};
 use crate::fire::{Dice, Threat};
 use crate::hex::Hex;
 use crate::turn::Phase;
@@ -83,6 +84,28 @@ const CARELESS_FIRE: u8 = 35;
 const WORTH_A_CALL: f32 = 5.0;
 /// How many times worse bombs are on friends.
 const FRIENDS: f32 = 2.0;
+/// Value of an unarmed vehicle, in firepower.
+const EMPTY_TRUCK: f32 = 2.0;
+/// How much more than others vehicles that carry men avoid the enemy's fire.
+const FRAGILE: f32 = 3.0;
+/// Units on foot further than this from their goal, beyond their range, look for a ride.
+const LONG_WALK: u32 = 6;
+/// They get off when they are this near, or under fire.
+const DROP: u32 = 5;
+/// The enemies in sight within this range count as fire.
+const CLOSE: u32 = 8;
+/// How far engineers go to clear an obstacle.
+const DETOUR: u32 = 8;
+/// Value of getting on, of getting off and of clearing the way: before most of the moves.
+const RIDE: f32 = 20.0;
+const CLEAR: f32 = 10.0;
+/// Value of blowing something up, and of building defences.
+const SABOTAGE: f32 = 12.0;
+const DIG: f32 = 6.0;
+/// Value, for a leader, of each unit that it commands.
+const COMPANY: f32 = 1.0;
+/// A bridge is blown up when the enemy is this near.
+const COMING: u32 = 6;
 /// Orders that a far-sighted computer compares, besides ending the phase.
 const IDEAS: usize = 6;
 /// Battles that it imagines for each of them.
@@ -140,7 +163,7 @@ struct Goals<'goals> {
 
 impl<'goals> Goals<'goals> {
     fn new(battle: &Battle, data: &GameData, hexes: &'goals [Hex], vehicle: bool) -> Self {
-        let marches = data.maps[&battle.map].marches(hexes, vehicle);
+        let marches = data.maps[&battle.map].marches(hexes, vehicle, &battle.new_grounds(data));
         Self { hexes, marches }
     }
 
@@ -331,6 +354,7 @@ impl Battle {
         battle
             .arrivals
             .retain(|arrival| self.teams[arrival.unit.side] == own);
+        battle.works.retain(|work| self.knows(self.clock.acting, work));
         for support in &mut battle.air {
             if self.teams[support.side] != own {
                 // Kept, so that the numbers of the others do not change.
@@ -392,10 +416,13 @@ impl Battle {
             if value <= threshold {
                 break;
             }
-            let Order::Move { units, .. } = &order else {
-                continue;
+            let first = match &order {
+                Order::Move { units, .. } | Order::Board { units, .. } => units[0],
+                Order::Alight { carrier: unit } | Order::Clear { unit, .. } | Order::Work { unit, .. } => {
+                    *unit
+                }
+                _ => continue,
             };
-            let first = units[0];
             // Someone else may have filled the hexagon: then the next idea will do.
             if !gone.contains(&first) && self.apply(data, order).is_ok() {
                 gone.push(first);
@@ -413,7 +440,7 @@ impl Battle {
             State::Good
         };
         for (number, unit) in self.units.iter().enumerate() {
-            if unit.side == self.clock.acting && unit.state == state {
+            if unit.side == self.clock.acting && unit.state == state && unit.aboard.is_none() {
                 piles.entry(unit.hex).or_default().push(number);
             }
         }
@@ -484,8 +511,13 @@ impl Battle {
     fn damage(&self, data: &GameData, threat: &Threat) -> f32 {
         let kind = &data.units[&self.units[threat.unit].kind];
         let losses = f32::from(threat.chance) / 100.0 * f32::from(threat.worst + 1) / 2.0;
-        // Men who carry more fire are worth more.
-        losses * f32::from(kind.fire) / f32::from(kind.strength)
+        // Men who carry more fire are worth more, and a full truck more than an empty one.
+        let aboard: u32 = self
+            .passengers(threat.unit)
+            .map(|unit| self.strength(data, unit))
+            .sum();
+        let fire = f32::from(kind.fire).max(EMPTY_TRUCK) + aboard as f32 / 20.0;
+        losses * fire / f32::from(kind.strength)
     }
 
     fn shots(&self, data: &GameData, style: &Style, bold: bool) -> Ideas {
@@ -495,7 +527,9 @@ impl Battle {
         } else {
             Vec::new()
         };
-        for (from, pile) in self.piles() {
+        let busy = self.busy(data, &goals, attacking);
+        for (from, mut pile) in self.piles() {
+            pile.retain(|unit| !busy.contains(unit));
             let precise = |unit: &usize| data.units[&self.units[*unit].kind].precise;
             let (alone, together): (Vec<usize>, Vec<usize>) = pile.into_iter().partition(precise);
             // Before moving, fast units keep their legs when there is an objective to take.
@@ -526,7 +560,10 @@ impl Battle {
 
     fn moves(&self, data: &GameData, style: &Style) -> Ideas {
         let (goals, attacking) = self.goals();
-        let mut ideas = Vec::new();
+        let mut ideas = self.rides(data, &goals, attacking);
+        ideas.extend(self.clearings(data, &goals, attacking));
+        ideas.extend(self.tasks(data, &goals, attacking));
+        let late = self.late(data, &goals, attacking);
         for (from, pile) in self.piles() {
             for unit in &pile {
                 // The last one on an objective stays.
@@ -544,10 +581,27 @@ impl Battle {
                 // Leaders go where units must rally.
                 let shaken = self.shaken(data, *unit);
                 let goals = if shaken.is_empty() { &goals } else { &shaken };
+                // Engineers open the way.
+                let barred = if attacking && data.units[&self.units[*unit].kind].engineer {
+                    self.barred(data, from, goals)
+                } else {
+                    Vec::new()
+                };
+                let goals = if barred.is_empty() { goals } else { &barred };
+                // Empty trucks go and fetch those who are far behind.
+                let empty = data.units[&self.units[*unit].kind].carries > 0
+                    && self.passengers(*unit).next().is_none();
+                if empty && late.is_empty() {
+                    continue;
+                }
+                let goals = if empty { &late } else { goals };
                 let vehicle = self.with_vehicle(data, &group);
                 let goals = &Goals::new(self, data, goals, vehicle);
                 let stay = self.position(data, style, *unit, from, goals, attacking);
                 for to in reach.stops() {
+                    if reach.path(*to).iter().skip(1).any(|hex| self.known_mines(*hex)) {
+                        continue;
+                    }
                     let gain = self.position(data, style, *unit, *to, goals, attacking) - stay;
                     let units = group.clone();
                     ideas.push((gain, Order::Move { units, to: *to }));
@@ -555,6 +609,180 @@ impl Battle {
             }
         }
         sorted(ideas)
+    }
+
+    /// Where units on foot have a long way to go, for the trucks.
+    fn late(&self, data: &GameData, goals: &[Hex], attacking: bool) -> Vec<Hex> {
+        if !attacking {
+            return Vec::new();
+        }
+        let own = (0..self.units.len()).filter(|unit| {
+            let there = &self.units[*unit];
+            there.side == self.clock.acting && there.state == State::Good && there.aboard.is_none()
+        });
+        let mut hexes: Vec<Hex> = own
+            .filter(|unit| self.walks_far(data, *unit, goals))
+            .map(|unit| self.units[unit].hex)
+            .collect();
+        hexes.dedup();
+        hexes
+    }
+
+    /// Whether a unit on foot is far from every goal, even for its weapon.
+    fn walks_far(&self, data: &GameData, unit: usize, goals: &[Hex]) -> bool {
+        let there = &self.units[unit];
+        let kind = &data.units[&there.kind];
+        let near = goals.iter().map(|goal| goal.distance(there.hex)).min();
+        !kind.is_vehicle() && near.is_some_and(|near| near > LONG_WALK + u32::from(kind.range))
+    }
+
+    /// Units that had better get on a vehicle, or off.
+    fn rides(&self, data: &GameData, goals: &[Hex], attacking: bool) -> Ideas {
+        let mut ideas = Vec::new();
+        for (from, pile) in self.piles() {
+            let carries = |unit: &&usize| data.units[&self.units[**unit].kind].carries > 0;
+            for carrier in pile.iter().copied().filter(|unit| carries(&unit)) {
+                let near = goals.iter().any(|goal| goal.distance(from) <= DROP);
+                let watched = self.known_enemies().any(|enemy| {
+                    let there = &self.units[enemy];
+                    // Those who fire from far away do not stop a truck.
+                    let range = u32::from(data.units[&there.kind].range).min(CLOSE);
+                    there.hex.distance(from) <= range && self.in_sight(data, there.hex, from)
+                });
+                // The same reasons to get off and not to get on: nobody wastes a turn doing both.
+                if near || watched || !attacking {
+                    if self.can_alight(carrier).is_ok() {
+                        ideas.push((RIDE, Order::Alight { carrier }));
+                    }
+                    continue;
+                }
+                // Once it has moved, it is too late to get on.
+                if self.units[carrier].moved {
+                    continue;
+                }
+                for unit in pile.iter().filter(|unit| self.leads(**unit)) {
+                    let units = self.group(*unit);
+                    let boards = self.walks_far(data, *unit, goals)
+                        && !self.units[*unit].moved
+                        && self.can_board(data, &units, carrier).is_ok();
+                    if boards {
+                        ideas.push((RIDE, Order::Board { units, carrier }));
+                    }
+                }
+            }
+        }
+        ideas
+    }
+
+    /// The known obstacles of the enemy around a hexagon, nearer to the goals than it is.
+    fn barred(&self, data: &GameData, from: Hex, goals: &[Hex]) -> Vec<Hex> {
+        let near = |hex: Hex| goals.iter().map(|goal| goal.distance(hex)).min();
+        let (side, own) = (self.clock.acting, self.teams[self.clock.acting]);
+        self.works
+            .iter()
+            .filter(|work| self.teams[work.side] != own && work.kind != Obstacle::Shelter)
+            .filter(|work| self.knows(side, work))
+            .map(|work| work.hex)
+            .chain(self.ruins(data))
+            .filter(|hex| hex.distance(from) <= DETOUR && near(*hex) < near(from))
+            .collect()
+    }
+
+    /// Units that keep their hands free before moving: whoever fires can no longer work.
+    fn busy(&self, data: &GameData, goals: &[Hex], attacking: bool) -> Vec<usize> {
+        let ready = |unit: &BattleUnit| unit.side == self.clock.acting && unit.charges > 0;
+        if self.clock.phase != Phase::PrepFire || !self.units.iter().any(ready) {
+            return Vec::new();
+        }
+        let mut soon = self.clone();
+        soon.clock.phase = Phase::Movement;
+        let ideas = soon.tasks(data, goals, attacking).into_iter();
+        ideas
+            .filter_map(|(value, order)| match order {
+                Order::Work { unit, .. } if value >= CLEAR => Some(unit),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// What engineers and commandos had better build or blow up.
+    fn tasks(&self, data: &GameData, goals: &[Hex], attacking: bool) -> Ideas {
+        let near = |hex: Hex| goals.iter().map(|goal| goal.distance(hex)).min().unwrap_or(0);
+        let ruins = self.ruins(data);
+        let enemies: Vec<Hex> = self.known_enemies().map(|unit| self.units[unit].hex).collect();
+        let gap = |hex: Hex| enemies.iter().map(|enemy| enemy.distance(hex)).min();
+        let mut ideas = Vec::new();
+        for (from, pile) in self.piles() {
+            for unit in pile {
+                if self.units[unit].charges == 0 || self.units[unit].moved {
+                    continue;
+                }
+                for at in [from].into_iter().chain(from.neighbours()) {
+                    let mut add = |task, value| {
+                        if self.can_work(data, unit, task, at).is_ok() {
+                            ideas.push((value, Order::Work { unit, task, at }));
+                        }
+                    };
+                    add(Task::Sabotage, SABOTAGE);
+                    if attacking {
+                        if ruins.contains(&at) {
+                            add(Task::Bridge, CLEAR);
+                        }
+                        continue;
+                    }
+                    // The enemy is coming over this bridge.
+                    let coming = enemies
+                        .iter()
+                        .any(|enemy| enemy.distance(at) <= COMING && near(*enemy) > near(at));
+                    if coming && near(from) <= near(at) {
+                        add(Task::Demolish, SABOTAGE);
+                    }
+                    let guards = self
+                        .alive_at(at)
+                        .any(|unit| self.units[unit].side == self.clock.acting);
+                    if guards && near(at) <= 2 {
+                        add(Task::Shelter, DIG);
+                    }
+                    // Between the enemy and what must be kept, with enough time to finish.
+                    let ahead = gap(at) < gap(from) && gap(at).is_some_and(|gap| gap > 2);
+                    if ahead && near(at) <= 4 && self.works_at(self.clock.acting, at).next().is_none() {
+                        // Wire stops the last rush, mines wait further away.
+                        let last = near(at) <= 1;
+                        add(Task::Mines, if last { DIG - 1.0 } else { DIG - 0.5 });
+                        add(Task::Wire, if last { DIG - 0.5 } else { DIG - 1.0 });
+                    }
+                }
+            }
+        }
+        ideas
+    }
+
+    /// Obstacles of the enemy that engineers had better clear: those on the way to a goal.
+    fn clearings(&self, data: &GameData, goals: &[Hex], attacking: bool) -> Ideas {
+        if !attacking || self.works.is_empty() {
+            return Vec::new();
+        }
+        let near = |hex: Hex| goals.iter().map(|goal| goal.distance(hex)).min();
+        let own = self.teams[self.clock.acting];
+        let mut ideas = Vec::new();
+        for (from, pile) in self.piles() {
+            for unit in pile {
+                let hexes = [from].into_iter().chain(from.neighbours());
+                let way = hexes.filter(|at| {
+                    let laid = self.works_at(self.clock.acting, *at);
+                    near(*at) <= near(from)
+                        && laid
+                            .into_iter()
+                            .any(|work| self.teams[work.side] != own && work.kind != Obstacle::Shelter)
+                        && self.can_clear(data, unit, *at).is_ok()
+                });
+                ideas.extend(
+                    way.min_by_key(|at| near(*at))
+                        .map(|at| (CLEAR, Order::Clear { unit, at })),
+                );
+            }
+        }
+        ideas
     }
 
     /// Turns a vehicle so that it shows its front to those who can pierce it.
@@ -653,6 +881,8 @@ impl Battle {
             1
         } else if kind.range > 5 {
             3
+        } else if self.passengers(unit).next().is_some() {
+            DROP
         } else {
             0
         };
@@ -661,6 +891,15 @@ impl Battle {
             f32::from(cover) * style.cover - far * if attacking { style.approach } else { style.hold };
         if near == 0 {
             score += style.on_goal;
+        }
+        if kind.leader {
+            let men = self.alive_at(hex).filter(|other| {
+                let other_kind = &data.units[&self.units[*other].kind];
+                self.units[*other].side == self.units[unit].side
+                    && !other_kind.leader
+                    && !other_kind.is_vehicle()
+            });
+            score += COMPANY * men.count() as f32;
         }
         let mut danger = 0.0;
         let mut target = false;
@@ -680,6 +919,9 @@ impl Battle {
                 danger += self.strength(data, enemy) as f32 / 10.0 * effect;
             }
         }
+        if kind.carries > 0 {
+            danger *= FRAGILE;
+        }
         score - danger * style.danger / (1.0 + f32::from(cover) * 0.5)
             + if target { style.target } else { 0.0 }
     }
@@ -697,7 +939,9 @@ impl Battle {
             let ready = pile.into_iter().filter(|unit| {
                 // Marksmen and machine guns are not made for this.
                 let kind = &data.units[&self.units[*unit].kind];
-                self.units[*unit].spent == 0 && (kind.range <= 6 && !kind.leader || kind.is_vehicle())
+                self.units[*unit].spent == 0
+                    && kind.carries == 0
+                    && (kind.range <= 6 && !kind.leader || kind.is_vehicle())
             });
             // Vehicles do not follow men into houses.
             let (vehicles, men): (Vec<usize>, Vec<usize>) =
@@ -755,11 +999,65 @@ fn sorted(mut ideas: Ideas) -> Ideas {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::battle::Event;
     use crate::map::parse_position;
+    use std::collections::HashMap;
     use std::path::Path;
 
     fn load(folder: &str) -> GameData {
         GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join(folder)).expect("data folder")
+    }
+
+    #[test]
+    fn the_computer_uses_its_trucks_and_its_engineers() {
+        let data = load("../../data");
+        let (mut boarded, mut alighted, mut cleared, mut mined) = (0, 0, 0, 0);
+        for seed in 0..4 {
+            let mut battle = Battle::new(&data, &data.scenarios["line"], seed);
+            while !battle.is_over() {
+                let order = battle.decide(&data, Level::Normal);
+                if let Order::Alight { carrier } = &order {
+                    let last = battle.orders.last();
+                    let wasted =
+                        matches!(last, Some(Order::Board { carrier: other, .. }) if other == carrier);
+                    assert!(!wasted, "on and off at once");
+                }
+                match battle.apply(&data, order).expect("allowed") {
+                    Event::Loaded { units, .. } if battle.units[units[0]].aboard.is_some() => boarded += 1,
+                    Event::Loaded { .. } => alighted += 1,
+                    Event::Cleared { .. } => cleared += 1,
+                    Event::Moved { mined: hurt, .. } if !hurt.is_empty() => mined += 1,
+                    _ => {}
+                }
+                // Passengers never leave their vehicle.
+                for unit in &battle.units {
+                    let vehicle = unit.aboard.map(|carrier| &battle.units[carrier]);
+                    assert!(vehicle.is_none_or(|vehicle| vehicle.hex == unit.hex));
+                }
+            }
+        }
+        assert!(boarded > 0 && alighted > 0 && cleared > 0 && mined > 0);
+    }
+
+    #[test]
+    fn the_computer_builds_and_blows_up() {
+        let data = load("../../data");
+        let mut done = HashMap::new();
+        for (key, seed) in ["crossing", "line"]
+            .into_iter()
+            .flat_map(|key| (0..6).map(move |seed| (key, seed)))
+        {
+            let mut battle = Battle::new(&data, &data.scenarios[key], seed);
+            while !battle.is_over() {
+                let order = battle.decide(&data, Level::Normal);
+                if let Event::Worked { task, .. } = battle.apply(&data, order).expect("allowed") {
+                    *done.entry(task).or_insert(0) += 1;
+                }
+            }
+        }
+        for task in Task::ALL {
+            assert!(done.contains_key(&task), "never {task:?}: {done:?}");
+        }
     }
 
     #[test]

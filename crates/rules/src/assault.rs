@@ -28,9 +28,15 @@ impl Battle {
             return reach;
         }
         let own = self.teams[self.clock.acting];
+        let load = self.with_passengers(units).len();
+        let on_foot = units.iter().any(|unit| !self.with_vehicle(data, &[*unit]));
         for next in from.neighbours() {
             let friends = self.alive_at(next).filter(|unit| self.team(*unit) == own);
-            if self.fits(data, units, next) && friends.count() + units.len() <= STACK_LIMIT {
+            if self.fits(data, units, next)
+                && !self.too_steep(data, units, next)
+                && friends.count() + load <= STACK_LIMIT
+                && !(on_foot && self.wired(next))
+            {
                 reach.add(next, 1, from, true);
             }
         }
@@ -65,6 +71,10 @@ impl Battle {
             };
             if !both(self) {
                 continue;
+            }
+            // Nobody stays in a vehicle to fight.
+            for unit in self.units.iter_mut().filter(|unit| unit.hex == hex) {
+                unit.aboard = None;
             }
             for _ in 0..ROUNDS {
                 if self.strike(data, hex, |team| team != attackers) {
@@ -135,6 +145,10 @@ impl Battle {
                 .map(|unit| self.strength(data, unit))
                 .sum()
         };
+        // A camp with a leader fights on until it has lost half of its men.
+        if units.iter().any(|unit| self.is_firm(data, *unit)) {
+            return;
+        }
         let odds = if power(true) < power(false) { 5 } else { 10 };
         if self.dice.succeeds((morale.unwrap_or(0) * odds).min(100)) {
             return;
@@ -143,7 +157,7 @@ impl Battle {
             let own = self.team(unit);
             let refuge = hex
                 .neighbours()
-                .filter(|next| self.fits(data, &[unit], *next))
+                .filter(|next| self.fits(data, &[unit], *next) && !self.too_steep(data, &[unit], *next))
                 .filter(|next| {
                     self.alive_at(*next).all(|other| self.team(other) == own)
                         && self.alive_at(*next).count() < STACK_LIMIT

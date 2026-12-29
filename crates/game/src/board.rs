@@ -5,11 +5,13 @@ use std::collections::{HashMap, VecDeque};
 use bevy::asset::RenderAssetUsages;
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
+use lisiere_rules::building::Changes;
 use lisiere_rules::data::{self, Drawing};
 use lisiere_rules::map::{parse_position, position_name};
 
 use crate::layout::{INNER_RADIUS, centre};
 use crate::play::{Counter, Preview, Ready, Within};
+use crate::works::Barrier;
 use crate::{Fonts, Game, figures, ground};
 
 const INK: Color = Color::srgb_u8(0x1e, 0x1d, 0x18);
@@ -51,9 +53,10 @@ pub fn text(text: String, font: &Handle<Font>, size: f32, color: Color, at: Vec3
 #[derive(Debug, Component)]
 pub struct Printed;
 
-/// Whether another battle has begun since the last time.
-pub fn another(game: Res<Game>, mut last: Local<Option<u32>>) -> bool {
-    last.replace(game.number) != Some(game.number)
+/// Whether another battle has begun since the last time, or the whole map has changed.
+pub fn another(game: Res<Game>, mut last: Local<Option<(u32, u32)>>) -> bool {
+    let now = (game.number, game.redrawn);
+    last.replace(now) != Some(now)
 }
 
 type Old = Or<(
@@ -62,6 +65,8 @@ type Old = Or<(
     With<Within>,
     With<Preview>,
     With<Ready>,
+    With<Barrier>,
+    With<Patch>,
 )>;
 
 /// Clears the board for another battle.
@@ -98,6 +103,41 @@ pub fn draw_map(
                 Printed,
             ));
         }
+    }
+}
+
+/// A hexagon painted again, after a bridge has been built or destroyed.
+#[derive(Debug, Component)]
+pub struct Patch;
+
+/// Paints again what has changed since the last time, over the map.
+pub fn draw_changes(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    game: Res<Game>,
+    mut last: Local<(u32, Changes)>,
+    patches: Query<Entity, With<Patch>>,
+) {
+    let changed = &game.battle.changed;
+    if last.0 == game.number && last.1 == *changed {
+        return;
+    }
+    *last = (game.number, changed.clone());
+    for patch in &patches {
+        commands.entity(patch).despawn();
+    }
+    let map = game.battle.map_now(&game.data);
+    for (rank, hex) in (0u8..).zip(changed.keys()) {
+        let picture = ground::paint_around(&map, &game.data.terrains, Some(*hex));
+        commands.spawn((
+            Sprite {
+                image: images.add(image(picture.width, picture.height, picture.pixels)),
+                custom_size: Some(picture.place.size()),
+                ..default()
+            },
+            Transform::from_translation(picture.place.center().extend(0.1 + 0.01 * f32::from(rank))),
+            Patch,
+        ));
     }
 }
 

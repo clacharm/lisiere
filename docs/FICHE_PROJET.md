@@ -4,8 +4,8 @@ resume: Jeu de plateau tactique au tour par tour sur la Seconde Guerre mondiale,
 categorie: application de bureau
 etat: en développement
 niveau: 3
-version: 0.2.0
-prochaine_etape: Transport et génie, éditeur de scénarios, puis extension sur des guerres plus récentes.
+version: 0.0.1
+prochaine_etape: Éditeur de scénarios, puis extension sur des guerres plus récentes.
 verifie_le: 2026-12-29
 ---
 
@@ -27,7 +27,7 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : appui lourd (mortier, canons, chef de section, contre-tireur) et second scénario, « Le village du carrefour », sur une carte de 26 × 20 ; sons calculés par le programme, volume dans les réglages. Entre ordinateurs de niveau normal, l'attaque gagne 64 % des parties à la ferme et 61 % au village.
 
-**Aussi fait** : blindés (blindage, orientation, perçage) et troisième scénario, « Les chars sur le plateau », sur une carte de 34 × 22 ; l'attaque y gagne 63 % des parties entre ordinateurs.
+**Aussi fait** : blindés (blindage, orientation, perçage) et troisième scénario, « Les chars sur le plateau », sur une carte de 34 × 22 ; l'attaque y gagne 64 % de 200 parties entre ordinateurs, avec les collines.
 
 **Aussi fait** : générateur de cartes en ligne de commande (sept paysages, parts au choix, partie de carte refaite avec raccords), eau, ponts, gués, rochers et sable.
 
@@ -35,11 +35,23 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : armées américaine et allemande de 1942 à 1945, et quatrième scénario, « Le pont intact », sur une carte de 30 × 20.
 
-**En cours** (à relire) : page d'accueil, choix du scénario et du camp, sauvegardes, reprise, première campagne ; appui aérien ; armées soviétique et italienne ; scénarios de la steppe, du faubourg et du désert (entre ordinateurs, l'attaque y gagne 62, 55 et 61 % de 200 parties).
+**Aussi fait** : page d'accueil, choix du scénario et du camp, sauvegardes, reprise, première campagne ; appui aérien ; armées soviétique et italienne ; scénarios de la steppe, du faubourg et du désert (entre ordinateurs, l'attaque y gagne 62, 55 et 61 % de 200 parties).
+
+**Aussi fait** : transport (camions, semi-chenillés) et génie (sapeurs, mines, barbelés), et huitième scénario, « La ligne barbelée », où l'attaque gagne 62 % de 200 parties entre ordinateurs, avec les collines.
+
+**Aussi fait** : ouvrages des sapeurs (barbelés, mines, retranchements, ponts construits, réparés ou détruits), commandos cachés sur tous les terrains, et neuvième scénario, « Le passage de la rivière », où l'attaque gagne 55 % de 400 parties entre ordinateurs.
+
+**Aussi fait** : version 0.0.1 et script d'installation, essayé sur Mac seulement.
+
+**Aussi fait** : réglage du tir des mortiers et des canons ; règles écrites (`docs/REGLES.md`) et affichées dans le jeu ; chefs qui améliorent tir, mouvement et moral ; groupes d'équipes qui tirent mieux.
+
+**Aussi fait** : hauteurs (vue, coût de la montée, tir vers le bas), dessinées sur la carte et faites par le générateur ; deux cartes en relief, le plateau et la ligne barbelée.
+
+**En cours** (à relire) : éditeur de cartes dans la fenêtre (dessiner, générer, refaire une zone), cartes enregistrées dans le dossier du joueur.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : défense antiaérienne, armée britannique, éditeur de scénarios, transport et génie, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
+**Reste à faire** : défense antiaérienne, armée britannique, éditeur de scénarios, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
 
 ## Technique
 
@@ -54,6 +66,7 @@ cargo run -p lisiere-tool -- verifier
 cargo run -p lisiere-tool -- simuler
 cargo run -p lisiere-tool -- generer ma-carte --type ville
 scripts/ci.sh
+scripts/installer.sh
 ```
 
 ## Dépôts et mise en service

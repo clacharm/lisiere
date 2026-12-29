@@ -2,6 +2,24 @@
 
 ## Non publié
 
+- Éditeur de cartes, dans le menu ou par `cargo run -- --editer nouvelle`. On dessine terrains et hauteurs à la souris, on génère une carte entière, ou on refait seulement les cases choisies, avec des raccords aux bords. Annuler : bouton ou Cmd + Z (Ctrl + Z sous Linux), 50 changements au plus. Chaque changement est enregistré aussitôt dans le dossier du joueur, à côté des parties ; les cartes du jeu ne sont jamais modifiées, on en fait une copie. Générer une carte après avoir dessiné ouvre un nouveau fichier : le dessin est gardé.
+- Hauteurs : chaque case peut avoir une hauteur de 0 à 3 (`heights` dans les fichiers de carte, facultatif). D'en haut, on voit par-dessus un bois ou une maison plus bas ; une crête cache ce qui est derrière. Monter coûte plus cher, tirer vers le bas donne 10 % de feu en plus, et un véhicule ne franchit pas 2 niveaux d'un coup. La carte montre les pentes et des courbes de niveau. Le plateau et la ligne barbelée ont maintenant des collines ; les autres cartes restent plates.
+- Générateur de cartes : collines, part au choix avec `--collines`.
+- Jonction : le groupe tire mieux, 10 % de feu en plus par équipe ajoutée.
+- Chef de section : les unités à pied et les canons de sa case ont 15 % de feu, 1 point de moral et 1 point de mouvement de plus, et ne sont pas démoralisés avant d'avoir perdu la moitié de leurs hommes. L'ordinateur garde ses chefs avec leurs hommes.
+- Règles écrites dans `docs/REGLES.md`, et affichées par le jeu : dans le menu, dans l'aide, et par un bouton sur l'unité choisie, qui ne montre que ce qui la concerne.
+- Réglage du tir : un mortier ou un canon qui ne bouge pas gagne 25 % de puissance à chaque tir sur la même case ou une case voisine, jusqu'à 75 %. Bouger ou viser ailleurs annule le réglage. Le panneau indique la case réglée. Les parties sauvegardées avec la version 0.0.1 ne peuvent pas être reprises.
+
+## 0.0.1 (2026-12-29)
+
+- Première version numérotée. `scripts/installer.sh` installe le jeu, avec son icône : Lisière.app sur Mac, une entrée dans le menu sous Linux. Le numéro de version est affiché dans le menu.
+- Ouvrages : pendant le mouvement, des sapeurs qui n'ont ni bougé ni tiré posent des barbelés ou des mines, creusent un retranchement (abri 2), construisent un pont en trois tours de travail ou en réparent un en deux. Ils peuvent aussi faire sauter un pont (70 %) : qui est dessus tombe avec lui. Chaque ouvrage, chaque tour de travail et chaque explosion prend une charge (`charges` dans `data/units.toml`). Un pont qui est un objectif ne peut pas être détruit.
+- Commandos, dans les armées allemande, américaine, soviétique et italienne : ils se cachent sur tous les terrains, moins bien à découvert (`open`), et leurs charges détruisent ponts, obstacles, véhicules et canons voisins. L'explosion les trahit. Le corps franc français a les mêmes capacités.
+- Scénario « Le passage de la rivière », automne 1943, sur une carte de 30 × 20 : `cargo run -- crossing`. L'ordinateur construit, détruit et répare lui aussi.
+- Transport : camions et semi-chenillés embarquent jusqu'à deux unités à pied ou canons de leur case (touche E ou bouton), roulent, puis les débarquent. Un seul trajet par tour et par unité. Un véhicule détruit coûte des hommes à ses passagers. Un camion n'a ni arme ni blindage : une balle suffit.
+- Génie : un scénario peut poser des barbelés et des mines (`works`). Les barbelés ralentissent et arrêtent l'avance à pied ; les mines ennemies sont cachées et sautent quand on y entre. Les sapeurs, nouveaux dans les cinq armées, repèrent les mines voisines et dégagent mines et barbelés.
+- Scénario « La ligne barbelée », automne 1944, sur une carte de 32 × 20 : `cargo run -- line`. L'ordinateur se sert des camions et des sapeurs.
+- Les parties sauvegardées avec une version précédente ne peuvent pas être reprises : les règles ont changé.
 - Appui aérien : pendant son tir, un camp demande un avion sur une case que ses hommes voient (touche V ou bouton). Il frappe après le mouvement, avant l'assaut, peut dévier d'une case et n'épargne personne. Le scénario fixe les avions disponibles et leur tour (`air`), et `data/aircraft.toml` décrit les avions. L'ordinateur s'en sert aussi.
 - Armée soviétique (T-34, KV-1, T-70, fusil antichar, canon de 76) et armée italienne (bersagliers, M14/41, chenillette L3, canon automoteur de 75).
 - Trois scénarios avec renforts et avions : « Deux villages dans la steppe » (front russe, 1943), « Le faubourg » (combat de rues, 1942) et « Le puits du désert » (1942).

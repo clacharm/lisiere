@@ -1,0 +1,1033 @@
+//! The map editor: draws terrains and heights with the mouse, makes whole maps, or makes a part of
+//! one again. Every change is written at once in the folder of the player.
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+
+use bevy::input::ButtonState;
+use bevy::input::keyboard::{Key, KeyboardInput};
+use bevy::prelude::*;
+use bevy::ui_widgets::{Activate, observe};
+use lisiere_rules::battle::Battle;
+use lisiere_rules::data::Text as Words;
+use lisiere_rules::generator::{self, Kind, Recipe};
+use lisiere_rules::hex::Hex;
+use lisiere_rules::map::{HIGHEST, Map};
+
+use crate::layout::{centre, hex_at, outline};
+use crate::menu::{Menu, Request, said, seed};
+use crate::play::{News, Tone};
+use crate::store::Store;
+use crate::ui::{FADED, INK, Opened, Pen, column, row, sheet, spread};
+use crate::view::Pointed;
+use crate::{Game, board, ground, texts};
+
+/// The place of the edited map among those of the game.
+pub const KEY: &str = "éditeur";
+/// How many changes can be taken back.
+const UNDONE: usize = 50;
+/// Hexagons painted one by one before the whole map is painted again, to free the memory.
+const PATCHES: usize = 60;
+/// Sizes offered here: columns, then rows.
+const SIZES: [(usize, usize); 2] = [(10, 60), (10, 40)];
+/// Longest name of a map.
+const NAME: usize = 40;
+/// Most roads and largest share offered here.
+const ROADS: u8 = 6;
+const SHARE: u8 = 90;
+
+/// What the panel offers.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Tab {
+    #[default]
+    Draw,
+    Make,
+    Again,
+}
+
+/// What the mouse puts down.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Brush {
+    /// The key of a terrain.
+    Terrain(String),
+    Height(u8),
+}
+
+/// A number of the recipe that the player sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dial {
+    Width,
+    Height,
+    Woods,
+    Fields,
+    Houses,
+    Rocks,
+    Sand,
+    Sea,
+    Hills,
+    Roads,
+}
+
+impl Dial {
+    const SIZE: [Self; 2] = [Self::Width, Self::Height];
+    const CONTENT: [Self; 8] = [
+        Self::Woods,
+        Self::Fields,
+        Self::Houses,
+        Self::Rocks,
+        Self::Sand,
+        Self::Sea,
+        Self::Hills,
+        Self::Roads,
+    ];
+
+    pub fn value(self, recipe: &Recipe) -> usize {
+        match self {
+            Self::Width => recipe.width,
+            Self::Height => recipe.height,
+            Self::Woods => recipe.woods.into(),
+            Self::Fields => recipe.fields.into(),
+            Self::Houses => recipe.houses.into(),
+            Self::Rocks => recipe.rocks.into(),
+            Self::Sand => recipe.sand.into(),
+            Self::Sea => recipe.sea.into(),
+            Self::Hills => recipe.hills.into(),
+            Self::Roads => recipe.roads.into(),
+        }
+    }
+
+    fn step(self, recipe: &mut Recipe, more: bool) {
+        let size = |value: &mut usize, (least, most): (usize, usize)| {
+            let next = if more { *value + 2 } else { value.saturating_sub(2) };
+            *value = next.clamp(least, most);
+        };
+        let share = |value: &mut u8, step: u8, most: u8| {
+            // On round numbers.
+            let next = if more {
+                (*value / step + 1) * step
+            } else {
+                value.div_ceil(step).saturating_sub(1) * step
+            };
+            *value = next.min(most);
+        };
+        match self {
+            Self::Width => size(&mut recipe.width, SIZES[0]),
+            Self::Height => size(&mut recipe.height, SIZES[1]),
+            Self::Woods => share(&mut recipe.woods, 5, SHARE),
+            Self::Fields => share(&mut recipe.fields, 5, SHARE),
+            Self::Houses => share(&mut recipe.houses, 5, SHARE),
+            Self::Rocks => share(&mut recipe.rocks, 5, SHARE),
+            Self::Sand => share(&mut recipe.sand, 5, SHARE),
+            Self::Sea => share(&mut recipe.sea, 5, SHARE),
+            Self::Hills => share(&mut recipe.hills, 5, SHARE),
+            Self::Roads => share(&mut recipe.roads, 1, ROADS),
+        }
+    }
+}
+
+/// The map being edited, and the tools.
+#[derive(Debug, Resource)]
+pub struct Editor {
+    pub tab: Tab,
+    pub brush: Brush,
+    /// Whether the brush also covers the hexagons around.
+    pub wide: bool,
+    pub kind: Kind,
+    pub recipe: Recipe,
+    /// The part to make again.
+    pub area: HashSet<Hex>,
+    /// The name being typed.
+    pub naming: Option<String>,
+    /// The maps before each change, the last one at the end.
+    past: Vec<Map>,
+    /// Its file, once it has been written.
+    file: Option<PathBuf>,
+    /// Whether the player has drawn on it: another whole map then goes into another file.
+    drawn: bool,
+    /// Something is not written yet.
+    unsaved: bool,
+    /// The last hexagon of the stroke under way.
+    stroke: Option<Hex>,
+    /// Whether the stroke takes hexagons out of the area.
+    erasing: bool,
+    patches: usize,
+}
+
+impl Default for Editor {
+    fn default() -> Self {
+        let kind = Kind::default();
+        Self {
+            tab: Tab::Draw,
+            brush: Brush::Height(1),
+            wide: false,
+            kind,
+            recipe: Recipe::new(kind, 30, 20, 1),
+            area: HashSet::new(),
+            naming: None,
+            past: Vec::new(),
+            file: None,
+            drawn: false,
+            unsaved: false,
+            stroke: None,
+            erasing: false,
+            patches: 0,
+        }
+    }
+}
+
+/// Where a map to edit comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Source {
+    New,
+    /// One of the player's.
+    File(PathBuf),
+    /// A copy of one of the game's.
+    Game(String),
+}
+
+impl Editor {
+    /// Opens a map in the place of the battle.
+    ///
+    /// # Errors
+    /// What to tell the player.
+    pub fn open(&mut self, game: &mut Game, store: &Store, source: &Source) -> Result<(), String> {
+        let mut fresh = Self::default();
+        let map = match source {
+            Source::New => {
+                fresh.recipe.seed = seed();
+                let name = store.new_map_name(&game.data, texts::MY_MAP);
+                let name = Words { fr: name, en: None };
+                fresh.unsaved = true;
+                fresh.tab = Tab::Make;
+                generator::generate(name, &fresh.recipe, &game.data.terrains)
+                    .map_err(|trouble| trouble.to_string())?
+            }
+            Source::File(path) => {
+                fresh.file = Some(path.clone());
+                fresh.drawn = true;
+                store.read_map(&game.data, path)?
+            }
+            Source::Game(key) => {
+                let mut map = game.data.maps.get(key).ok_or(texts::NO_MAP)?.clone();
+                map.name.fr = store.new_map_name(&game.data, &map.name.fr);
+                map.name.en = None;
+                fresh.drawn = true;
+                fresh.unsaved = true;
+                map
+            }
+        };
+        if let Some(open) = game
+            .data
+            .terrains
+            .iter()
+            .find(|(_, terrain)| terrain.drawing.is_none())
+        {
+            fresh.brush = Brush::Terrain(open.0.clone());
+        }
+        (fresh.recipe.width, fresh.recipe.height) = map.size();
+        *self = fresh;
+        show(game, map);
+        self.write(game, store);
+        Ok(())
+    }
+
+    /// Keeps the map as it is before a change.
+    fn remember(&mut self, map: &Map) {
+        if self.past.len() == UNDONE {
+            self.past.remove(0);
+        }
+        self.past.push(map.clone());
+    }
+
+    /// Whether this file is the one being edited.
+    pub fn holds(&self, path: &Path) -> bool {
+        self.file.as_deref() == Some(path)
+    }
+
+    pub const fn can_undo(&self) -> bool {
+        !self.past.is_empty()
+    }
+
+    /// Takes the last change back.
+    fn undo(&mut self, game: &mut Game) {
+        if let Some(map) = self.past.pop() {
+            self.unsaved = true;
+            put(game, map);
+        }
+    }
+
+    /// Makes a whole map. What the player has drawn stays in its own file.
+    fn make(&mut self, game: &mut Game, store: &Store) {
+        self.recipe.seed = seed();
+        let mut name = game.map().name.clone();
+        if self.drawn {
+            name.fr = store.new_map_name(&game.data, texts::MY_MAP);
+        }
+        match generator::generate(name, &self.recipe, &game.data.terrains) {
+            Ok(map) => {
+                self.remember(game.map());
+                if self.drawn {
+                    // The old one is written, and can be opened again: nothing to take back here.
+                    self.past.clear();
+                    self.file = None;
+                }
+                self.drawn = false;
+                self.unsaved = true;
+                self.area.clear();
+                put(game, map);
+                game.news.clear();
+            }
+            Err(trouble) => tell(game, trouble.to_string(), false),
+        }
+    }
+
+    /// Makes the chosen part again.
+    fn again(&mut self, game: &mut Game) {
+        self.recipe.seed = seed();
+        match generator::redraw(game.map(), &self.area, &self.recipe, &game.data.terrains) {
+            Ok(map) => {
+                self.remember(game.map());
+                self.unsaved = true;
+                put(game, map);
+                game.news.clear();
+            }
+            Err(trouble) => tell(game, trouble.to_string(), false),
+        }
+    }
+
+    /// Writes the map if it has changed.
+    fn write(&mut self, game: &mut Game, store: &Store) {
+        if !self.unsaved {
+            return;
+        }
+        self.unsaved = false;
+        if store.0.is_none() {
+            tell(game, texts::NOT_KEPT.into(), false);
+            return;
+        }
+        let text = game.map().to_file(&game.data.terrains);
+        match store.keep_map(self.file.as_deref(), &text) {
+            Ok(path) => self.file = Some(path),
+            Err(error) => tell(game, texts::failed(&error), false),
+        }
+    }
+}
+
+fn tell(game: &mut Game, effect: String, good: bool) {
+    game.news = vec![News {
+        what: texts::EDITOR.into(),
+        effect,
+        tone: if good { Tone::Good } else { Tone::Bad },
+    }];
+}
+
+/// Shows a map alone, without any battle.
+fn show(game: &mut Game, map: Map) {
+    let Some(mut scenario) = game.data.scenarios.values().next().cloned() else {
+        return;
+    };
+    scenario.name = map.name.clone();
+    scenario.map = KEY.into();
+    scenario.objectives.clear();
+    for side in &mut scenario.sides {
+        side.units.clear();
+        side.air.clear();
+        side.works.clear();
+    }
+    game.data.maps.insert(KEY.into(), map);
+    game.battle = Battle::new(&game.data, &scenario, 1);
+    game.scenario = scenario;
+    game.stage = None;
+    game.news.clear();
+    game.editing = true;
+    game.playing = true;
+    game.number += 1;
+}
+
+/// Changes the whole map under the eyes of the player.
+fn put(game: &mut Game, map: Map) {
+    // The view only moves when the size changes.
+    if game.map().size() == map.size() {
+        game.redrawn += 1;
+    } else {
+        game.number += 1;
+    }
+    game.scenario.name = map.name.clone();
+    game.data.maps.insert(KEY.into(), map);
+}
+
+/// Whether the map editor is open.
+pub fn editing(game: Res<Game>) -> bool {
+    game.editing
+}
+
+pub fn not_editing(game: Res<Game>) -> bool {
+    !game.editing
+}
+
+/// Types the name of the map. Runs first: no other key works meanwhile.
+pub fn type_name(
+    mut typed: MessageReader<KeyboardInput>,
+    mut keys: ResMut<ButtonInput<KeyCode>>,
+    mut editor: ResMut<Editor>,
+    mut game: ResMut<Game>,
+) {
+    if editor.naming.is_none() {
+        typed.clear();
+        return;
+    }
+    if !game.editing {
+        editor.naming = None;
+        return;
+    }
+    keys.reset_all();
+    for key in typed.read().filter(|key| key.state == ButtonState::Pressed) {
+        let Some(name) = &mut editor.naming else {
+            return;
+        };
+        match &key.logical_key {
+            Key::Enter => {
+                let name = name.trim().to_owned();
+                editor.naming = None;
+                if !name.is_empty() && name != game.map().name.fr {
+                    editor.unsaved = true;
+                    game.scenario.name.fr.clone_from(&name);
+                    if let Some(map) = game.data.maps.get_mut(KEY) {
+                        map.name.fr = name;
+                    }
+                }
+            }
+            Key::Escape => editor.naming = None,
+            Key::Backspace => {
+                name.pop();
+            }
+            _ => {
+                let text = key.text.as_deref().unwrap_or_default();
+                // What would be escaped cannot be read back from the file.
+                let plain = |letter: &char| !letter.escape_debug().to_string().starts_with("\\u");
+                let room = NAME.saturating_sub(name.chars().count());
+                let letters = text.chars().filter(|letter| !letter.is_control());
+                name.extend(letters.filter(plain).take(room));
+            }
+        }
+    }
+}
+
+/// The hexagons from one to another, both included.
+fn line(from: Hex, to: Hex) -> impl Iterator<Item = Hex> {
+    let steps = from.distance(to).max(1);
+    let (start, end) = (centre(from), centre(to));
+    (0..=steps).map(move |step| hex_at(start.lerp(end, step as f32 / steps as f32)))
+}
+
+/// Draws with the mouse, or chooses a part of the map.
+pub fn draw(
+    mut commands: Commands,
+    mut images: ResMut<Assets<Image>>,
+    buttons: Res<ButtonInput<MouseButton>>,
+    keys: Res<ButtonInput<KeyCode>>,
+    opened: Res<Opened>,
+    (mut editor, mut game, mut pointed): (ResMut<Editor>, ResMut<Game>, ResMut<Pointed>),
+) {
+    let command = [
+        KeyCode::SuperLeft,
+        KeyCode::SuperRight,
+        KeyCode::ControlLeft,
+        KeyCode::ControlRight,
+    ];
+    // The letter moves with the layout of the keyboard: Z is where W is on others.
+    if keys.any_pressed(command) && keys.any_just_pressed([KeyCode::KeyZ, KeyCode::KeyW]) {
+        editor.undo(&mut game);
+    }
+    if pointed.chosen.is_some() {
+        pointed.chosen = None;
+    }
+    if !buttons.pressed(MouseButton::Left) || opened.page.is_some() {
+        if editor.stroke.is_some() {
+            editor.stroke = None;
+        }
+        return;
+    }
+    let begins = buttons.just_pressed(MouseButton::Left);
+    let Some(hex) = pointed.hovered else {
+        return;
+    };
+    let from = match editor.stroke {
+        _ if begins => hex,
+        Some(last) if last != hex => last,
+        // Still there, or a stroke that began outside the map.
+        _ => return,
+    };
+    let reach = u32::from(editor.wide);
+    let covered: HashSet<Hex> = line(from, hex)
+        .flat_map(|hex| hex.neighbours().filter(move |_| reach > 0).chain([hex]))
+        .filter(|hex| game.map().terrain(*hex).is_some())
+        .collect();
+    let editor = &mut *editor;
+    editor.stroke = Some(hex);
+    match editor.tab {
+        Tab::Make => {}
+        Tab::Again => {
+            if begins {
+                editor.erasing = editor.area.contains(&hex);
+            }
+            for hex in covered {
+                if editor.erasing {
+                    editor.area.remove(&hex);
+                } else {
+                    editor.area.insert(hex);
+                }
+            }
+        }
+        Tab::Draw => {
+            if begins {
+                editor.remember(game.map());
+            }
+            let Game { data, .. } = &mut *game;
+            let Some(map) = data.maps.get_mut(KEY) else {
+                return;
+            };
+            let mut changed = Vec::new();
+            for hex in covered {
+                let new = match &editor.brush {
+                    Brush::Terrain(key) => map.set_terrain(hex, key, &data.terrains),
+                    Brush::Height(level) => map.set_level(hex, *level),
+                };
+                if new {
+                    changed.push(hex);
+                }
+            }
+            if changed.is_empty() {
+                return;
+            }
+            editor.drawn = true;
+            editor.unsaved = true;
+            editor.patches += changed.len();
+            if editor.patches > PATCHES {
+                editor.patches = 0;
+                game.redrawn += 1;
+                return;
+            }
+            for (rank, hex) in changed.iter().enumerate() {
+                let picture = ground::paint_around(&data.maps[KEY], &data.terrains, Some(*hex));
+                // The latest on top: only it shows everything.
+                let above = 0.2 + 0.001 * (editor.patches - changed.len() + rank) as f32;
+                commands.spawn((
+                    Sprite {
+                        custom_size: Some(picture.place.size()),
+                        image: images.add(board::image(picture.width, picture.height, picture.pixels)),
+                        ..default()
+                    },
+                    Transform::from_translation(picture.place.center().extend(above)),
+                    board::Patch,
+                ));
+            }
+        }
+    }
+}
+
+/// Writes the changes, once the mouse is released.
+pub fn save(mut editor: ResMut<Editor>, mut game: ResMut<Game>, store: Res<Store>) {
+    if editor.unsaved && editor.stroke.is_none() {
+        editor.write(&mut game, &store);
+    }
+}
+
+/// Outlines the part to make again.
+pub fn show_area(editor: Res<Editor>, mut gizmos: Gizmos) {
+    if editor.tab == Tab::Again {
+        for hex in &editor.area {
+            gizmos.linestrip_2d(outline(*hex), Color::srgb_u8(0xff, 0xd8, 0x3d));
+        }
+    }
+}
+
+/// A button that changes the tools.
+fn tool(change: impl Fn(&mut Editor) + Send + Sync + 'static) -> impl Bundle {
+    observe(move |_: On<Activate>, mut editor: ResMut<Editor>| change(&mut editor))
+}
+
+fn wrapped() -> Node {
+    Node {
+        flex_wrap: FlexWrap::Wrap,
+        row_gap: px(5),
+        ..row(5.0)
+    }
+}
+
+/// Fills the card of the editor.
+pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, editor: &Editor) {
+    let (width, height) = game.map().size();
+    if let Some(name) = &editor.naming {
+        body.spawn(pen.bold(format!("{name}_"), 15.0, INK));
+        body.spawn(pen.plain(texts::TYPING, 12.0, FADED));
+    }
+    body.spawn(spread()).with_children(|line| {
+        line.spawn(pen.plain(texts::map_size(width, height), 13.0, FADED));
+        line.spawn(row(5.0)).with_children(|line| {
+            line.spawn((
+                pen.button(texts::RENAME, editor.naming.is_some()),
+                observe(|_: On<Activate>, game: Res<Game>, mut editor: ResMut<Editor>| {
+                    editor.naming = match editor.naming {
+                        Some(_) => None,
+                        None => Some(game.map().name.fr.clone()),
+                    };
+                }),
+            ));
+            if editor.can_undo() {
+                line.spawn((
+                    pen.button(texts::UNDO, false),
+                    observe(
+                        |_: On<Activate>, mut game: ResMut<Game>, mut editor: ResMut<Editor>| {
+                            editor.undo(&mut game);
+                        },
+                    ),
+                ));
+            }
+        });
+    });
+    body.spawn(row(5.0)).with_children(|line| {
+        for (tab, text) in [
+            (Tab::Draw, texts::DRAW),
+            (Tab::Make, texts::MAKE),
+            (Tab::Again, texts::AGAIN),
+        ] {
+            line.spawn((
+                pen.button(text, editor.tab == tab),
+                tool(move |editor| editor.tab = tab),
+            ));
+        }
+    });
+    match editor.tab {
+        Tab::Draw => brushes(body, pen, game, editor),
+        Tab::Make => {
+            body.spawn((
+                pen.choice(texts::MAKE_MAP),
+                observe(
+                    |_: On<Activate>,
+                     mut game: ResMut<Game>,
+                     mut editor: ResMut<Editor>,
+                     store: Res<Store>| editor.make(&mut game, &store),
+                ),
+            ));
+            body.spawn(pen.plain(
+                if editor.drawn {
+                    texts::MAKES_ANOTHER
+                } else {
+                    texts::MAKES_AGAIN
+                },
+                12.0,
+                FADED,
+            ));
+            for dial in Dial::SIZE {
+                knob(body, pen, editor, dial);
+            }
+            recipe(body, pen, editor);
+        }
+        Tab::Again => {
+            body.spawn(pen.plain(texts::CHOOSE_AREA, 12.0, FADED));
+            body.spawn(spread()).with_children(|line| {
+                widths(line, pen, editor);
+                line.spawn((
+                    pen.button(texts::NO_AREA, false),
+                    tool(|editor| editor.area.clear()),
+                ));
+            });
+            if editor.area.is_empty() {
+                body.spawn(pen.plain(texts::EMPTY_AREA, 13.0, FADED));
+            } else {
+                body.spawn((
+                    pen.choice(&texts::make_again(editor.area.len())),
+                    observe(
+                        |_: On<Activate>, mut game: ResMut<Game>, mut editor: ResMut<Editor>| {
+                            editor.again(&mut game);
+                        },
+                    ),
+                ));
+            }
+            recipe(body, pen, editor);
+        }
+    }
+}
+
+fn brushes(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, editor: &Editor) {
+    body.spawn(pen.plain(texts::TERRAIN, 12.0, FADED));
+    body.spawn(wrapped()).with_children(|line| {
+        for (key, terrain) in &game.data.terrains {
+            let brush = Brush::Terrain(key.clone());
+            line.spawn((
+                pen.button(&terrain.name.fr, editor.brush == brush),
+                tool(move |editor| editor.brush = brush.clone()),
+            ));
+        }
+    });
+    body.spawn(pen.plain(texts::HEIGHT, 12.0, FADED));
+    body.spawn(wrapped()).with_children(|line| {
+        for level in 0..=HIGHEST {
+            let brush = Brush::Height(level);
+            line.spawn((
+                pen.button(&texts::metres(level), editor.brush == brush),
+                tool(move |editor| editor.brush = brush.clone()),
+            ));
+        }
+    });
+    body.spawn(pen.plain(texts::BRUSH, 12.0, FADED));
+    body.spawn(row(5.0))
+        .with_children(|line| widths(line, pen, editor));
+}
+
+fn widths(line: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor) {
+    line.spawn(row(5.0)).with_children(|line| {
+        for (wide, text) in [(false, texts::NARROW), (true, texts::WIDE)] {
+            line.spawn((
+                pen.button(text, editor.wide == wide),
+                tool(move |editor| editor.wide = wide),
+            ));
+        }
+    });
+}
+
+/// The kind of landscape, then what it holds.
+fn recipe(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor) {
+    body.spawn(wrapped()).with_children(|line| {
+        for kind in Kind::ALL {
+            line.spawn((
+                pen.button(texts::landscape(kind), editor.kind == kind),
+                tool(move |editor| {
+                    let Recipe { width, height, .. } = editor.recipe;
+                    editor.kind = kind;
+                    editor.recipe = Recipe::new(kind, width, height, 1);
+                }),
+            ));
+        }
+    });
+    for dial in Dial::CONTENT {
+        knob(body, pen, editor, dial);
+    }
+    if editor.tab == Tab::Make {
+        body.spawn(spread()).with_children(|line| {
+            line.spawn(pen.plain(texts::RIVER, 13.0, INK));
+            let text = if editor.recipe.river {
+                texts::YES
+            } else {
+                texts::NO
+            };
+            line.spawn((
+                pen.button(text, editor.recipe.river),
+                tool(|editor| editor.recipe.river = !editor.recipe.river),
+            ));
+        });
+    }
+}
+
+/// A number with a button on each side.
+fn knob(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor, dial: Dial) {
+    // Roads that enter the area go on: their number is not a choice there.
+    if dial == Dial::Roads && editor.tab == Tab::Again {
+        return;
+    }
+    body.spawn(spread()).with_children(|line| {
+        line.spawn(pen.plain(texts::dial(dial), 13.0, INK));
+        line.spawn(row(6.0)).with_children(|line| {
+            line.spawn((
+                pen.button("−", false),
+                tool(move |editor| dial.step(&mut editor.recipe, false)),
+            ));
+            line.spawn((
+                Node {
+                    width: px(38),
+                    justify_content: JustifyContent::Center,
+                    ..default()
+                },
+                children![pen.bold(texts::dialled(dial, dial.value(&editor.recipe)), 13.0, INK)],
+            ));
+            line.spawn((
+                pen.button("+", false),
+                tool(move |editor| dial.step(&mut editor.recipe, true)),
+            ));
+        });
+    });
+}
+
+/// The page of the menu: a new map, those of the player, and those of the game to copy.
+pub fn maps(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
+    let ask = |request: Request| {
+        observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.asked = Some(request.clone()))
+    };
+    said(body, pen, menu);
+    body.spawn((pen.choice(texts::NEW_MAP), ask(Request::Edit(Source::New))));
+    body.spawn(pen.bold(texts::MY_MAPS, 15.0, INK));
+    if menu.maps.is_empty() {
+        body.spawn(pen.plain(texts::NO_OWN_MAP, 14.0, FADED));
+    }
+    for (path, name) in &menu.maps {
+        body.spawn(sheet()).with_children(|card| {
+            card.spawn(spread()).with_children(|line| {
+                line.spawn(column(1.0)).with_children(|text| {
+                    text.spawn(pen.plain(name.clone().unwrap_or_else(|why| why), 14.0, INK));
+                });
+                line.spawn(row(8.0)).with_children(|end| {
+                    if name.is_ok() {
+                        end.spawn((
+                            pen.button(texts::OPEN, false),
+                            ask(Request::Edit(Source::File(path.clone()))),
+                        ));
+                    }
+                    let sure = menu.is_sure(path);
+                    let text = if sure { texts::SURE } else { texts::DELETE };
+                    end.spawn((pen.button(text, sure), ask(Request::DeleteMap(path.clone()))));
+                });
+            });
+        });
+    }
+    body.spawn(pen.bold(texts::GAME_MAPS, 15.0, INK));
+    body.spawn(wrapped()).with_children(|line| {
+        for (key, map) in game.data.maps.iter().filter(|(key, _)| *key != KEY) {
+            line.spawn((
+                pen.button(&map.name.fr, false),
+                ask(Request::Edit(Source::Game(key.clone()))),
+            ));
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::play::{Selection, Tracer};
+    use crate::store::tests::empty;
+    use crate::{menu, view};
+    use lisiere_rules::data::GameData;
+    use lisiere_rules::map::parse_position;
+
+    fn at(position: &str) -> Hex {
+        parse_position(position).expect(position)
+    }
+
+    fn app(name: &str) -> App {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["farm"].clone();
+        let battle = Battle::new(&data, &scenario, 1);
+        let mut app = App::new();
+        app.insert_resource(Game::new(data, scenario, battle))
+            .insert_resource(empty(name))
+            .init_resource::<Opened>()
+            .init_resource::<Menu>()
+            .init_resource::<Editor>()
+            .init_resource::<Selection>()
+            .init_resource::<view::Pointed>()
+            .init_resource::<Tracer>()
+            .init_resource::<Assets<Image>>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<ButtonInput<KeyCode>>()
+            .add_message::<AppExit>()
+            .add_message::<KeyboardInput>()
+            .add_systems(
+                Update,
+                (
+                    type_name,
+                    menu::serve,
+                    draw.run_if(editing),
+                    save.run_if(editing),
+                    menu::keep,
+                )
+                    .chain(),
+            );
+        app
+    }
+
+    fn asks(app: &mut App, request: Request) {
+        app.world_mut().resource_mut::<Menu>().asked = Some(request);
+        app.update();
+    }
+
+    /// Presses the button on the first hexagon, goes through the others, then lets go.
+    fn stroke(app: &mut App, positions: &[&str]) {
+        for (rank, position) in positions.iter().enumerate() {
+            app.world_mut().resource_mut::<Pointed>().hovered = Some(at(position));
+            let mut buttons = app.world_mut().resource_mut::<ButtonInput<MouseButton>>();
+            buttons.clear();
+            if rank == 0 {
+                buttons.press(MouseButton::Left);
+            }
+            app.update();
+        }
+        let mut buttons = app.world_mut().resource_mut::<ButtonInput<MouseButton>>();
+        buttons.release_all();
+        app.update();
+    }
+
+    fn change(app: &mut App, change: impl Fn(&mut Editor, &mut Game, &Store)) {
+        app.world_mut().resource_scope(|world, mut editor: Mut<Editor>| {
+            world.resource_scope(|world, mut game: Mut<Game>| {
+                change(&mut editor, &mut game, world.resource::<Store>());
+            });
+        });
+        app.update();
+    }
+
+    fn map(app: &App) -> &Map {
+        app.world().resource::<Game>().map()
+    }
+
+    /// The maps written in the folder of the player.
+    fn files(app: &App) -> Vec<(PathBuf, Map)> {
+        let (game, store) = (app.world().resource::<Game>(), app.world().resource::<Store>());
+        let list = store.maps(&game.data).into_iter();
+        list.map(|(path, _)| {
+            let map = store.read_map(&game.data, &path).expect("sound");
+            (path, map)
+        })
+        .collect()
+    }
+
+    /// Without what is only worked out for battles.
+    fn same(one: &Map, other: &Map) -> bool {
+        let content = |map: &Map| -> Vec<_> {
+            map.hexes()
+                .map(|(hex, key)| (key.to_owned(), map.level(hex)))
+                .collect()
+        };
+        one.name == other.name && one.size() == other.size() && content(one) == content(other)
+    }
+
+    #[test]
+    fn a_map_is_drawn_written_and_taken_back() {
+        let mut app = app("draw");
+        asks(&mut app, Request::Edit(Source::Game("farm".into())));
+        let before = map(&app).clone();
+        change(&mut app, |editor, _, _| {
+            editor.brush = Brush::Terrain("water".into())
+        });
+        // The mouse jumps over two hexagons.
+        stroke(&mut app, &["E2", "E5"]);
+        for position in ["E2", "E3", "E4", "E5"] {
+            assert_eq!(map(&app).terrain(at(position)), Some("water"), "{position}");
+        }
+        change(&mut app, |editor, _, _| {
+            editor.brush = Brush::Height(2);
+            editor.wide = true;
+        });
+        stroke(&mut app, &["H8"]);
+        let raised = map(&app).hexes().filter(|(hex, _)| map(&app).level(*hex) == 2);
+        assert_eq!(raised.count(), 7);
+        let written = files(&app);
+        assert_eq!(written.len(), 1, "a single file");
+        assert!(same(&written[0].1, map(&app)));
+        change(&mut app, |editor, game, _| editor.undo(game));
+        change(&mut app, |editor, game, _| editor.undo(game));
+        assert!(same(map(&app), &before) && same(&files(&app)[0].1, &before));
+        assert!(!app.world().resource::<Editor>().can_undo());
+        let game = app.world().resource::<Game>();
+        assert!(!game.data.maps["farm"].is_hilly(), "the game keeps its own");
+    }
+
+    #[test]
+    fn a_new_whole_map_never_replaces_a_drawing() {
+        let mut app = app("make");
+        asks(&mut app, Request::Edit(Source::New));
+        change(&mut app, |editor, game, store| {
+            editor.recipe.width = 14;
+            editor.make(game, store);
+        });
+        assert_eq!((map(&app).size().0, files(&app).len()), (14, 1), "same file");
+        change(&mut app, |editor, _, _| {
+            editor.tab = Tab::Draw;
+            editor.brush = Brush::Height(3);
+        });
+        stroke(&mut app, &["C3"]);
+        let drawing = map(&app).clone();
+        change(&mut app, |editor, game, store| editor.make(game, store));
+        let written = files(&app);
+        assert_eq!(written.len(), 2);
+        assert!(written.iter().any(|(_, map)| same(map, &drawing)));
+        assert_ne!(map(&app).name, drawing.name);
+    }
+
+    #[test]
+    fn only_the_chosen_part_is_made_again() {
+        let mut app = app("again");
+        asks(&mut app, Request::Edit(Source::Game("village".into())));
+        let before = map(&app).clone();
+        change(&mut app, |editor, _, _| {
+            editor.tab = Tab::Again;
+            editor.wide = true;
+            editor.recipe = Recipe::new(Kind::Forest, 10, 10, 1);
+        });
+        stroke(&mut app, &["H8", "M8"]);
+        change(&mut app, |editor, _, _| editor.wide = false);
+        stroke(&mut app, &["H8"]);
+        let area = app.world().resource::<Editor>().area.clone();
+        assert!(
+            area.contains(&at("J8")) && !area.contains(&at("H8")),
+            "a click takes out"
+        );
+        change(&mut app, |editor, game, _| editor.again(game));
+        let now = map(&app);
+        assert!(!same(now, &before));
+        for (hex, key) in before.hexes().filter(|(hex, _)| !area.contains(hex)) {
+            assert_eq!((now.terrain(hex), now.level(hex)), (Some(key), before.level(hex)));
+        }
+    }
+
+    #[test]
+    fn a_name_is_typed_without_moving_anything_else() {
+        let mut app = app("name");
+        asks(&mut app, Request::Edit(Source::New));
+        change(&mut app, |editor, _, _| editor.naming = Some("A".into()));
+        let mut press = |key: Key, text: Option<&str>| {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.press(KeyCode::KeyT);
+            app.world_mut().write_message(KeyboardInput {
+                key_code: KeyCode::KeyT,
+                logical_key: key,
+                state: ButtonState::Pressed,
+                text: text.map(Into::into),
+                repeat: false,
+                window: Entity::PLACEHOLDER,
+            });
+            app.update();
+            let keys = app.world().resource::<ButtonInput<KeyCode>>();
+            assert!(!keys.just_pressed(KeyCode::KeyT));
+        };
+        for text in ["é", "\"", "x", "\u{301}"] {
+            press(Key::Character(text.into()), Some(text));
+        }
+        press(Key::Enter, Some("\r"));
+        app.update();
+        assert_eq!(map(&app).name.fr, "Aé\"x");
+        assert_eq!(files(&app)[0].1.name.fr, "Aé\"x");
+    }
+
+    #[test]
+    fn maps_are_opened_again_and_deleted_after_two_requests() {
+        let mut app = app("files");
+        asks(&mut app, Request::Edit(Source::Game("line".into())));
+        let drawing = map(&app).clone();
+        let path = files(&app)[0].0.clone();
+        asks(&mut app, Request::DeleteMap(path.clone()));
+        asks(&mut app, Request::DeleteMap(path.clone()));
+        assert!(path.exists(), "the map under the pencil stays");
+        asks(&mut app, Request::Start("farm".into(), 0, None));
+        assert!(!app.world().resource::<Game>().editing);
+        asks(&mut app, Request::Edit(Source::File(path.clone())));
+        assert!(same(map(&app), &drawing));
+        asks(&mut app, Request::Start("farm".into(), 0, None));
+        asks(&mut app, Request::DeleteMap(path.clone()));
+        assert!(path.exists());
+        asks(&mut app, Request::DeleteMap(path.clone()));
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn dials_stay_on_round_numbers() {
+        let mut recipe = Recipe::new(Kind::Plain, 59, 20, 1);
+        Dial::Width.step(&mut recipe, true);
+        Dial::Woods.step(&mut recipe, true);
+        Dial::Fields.step(&mut recipe, false);
+        Dial::Rocks.step(&mut recipe, false);
+        assert_eq!((recipe.width, recipe.woods), (60, 15));
+        assert_eq!((recipe.fields, recipe.rocks), (20, 0));
+    }
+}

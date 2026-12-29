@@ -2,6 +2,7 @@
 
 mod bar;
 mod board;
+mod editor;
 mod figures;
 mod ground;
 mod layout;
@@ -10,6 +11,7 @@ mod noise;
 mod pages;
 mod panel;
 mod play;
+mod rulebook;
 mod scenery;
 mod sound;
 mod store;
@@ -17,8 +19,10 @@ mod texts;
 mod troops;
 mod ui;
 mod view;
+mod works;
 
-use std::path::PathBuf;
+use std::env;
+use std::path::{Path, PathBuf};
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
@@ -46,9 +50,9 @@ struct Arguments {
     /// Coupe le son
     #[arg(long)]
     muet: bool,
-    /// Dossier des fichiers du jeu
-    #[arg(long, default_value = "data")]
-    data: PathBuf,
+    /// Dossier des fichiers du jeu (par défaut, celui de l'installation, sinon « data »)
+    #[arg(long)]
+    data: Option<PathBuf>,
     /// Reprend la partie en cours sans passer par le menu
     #[arg(long, conflicts_with = "scenario")]
     reprendre: bool,
@@ -73,6 +77,9 @@ struct Arguments {
     /// Fait tirer d'avance les unités choisies, pour essayer l'affichage
     #[arg(long, hide = true, requires = "select")]
     fire: Option<String>,
+    /// Fait embarquer d'avance les unités choisies, pour essayer l'affichage
+    #[arg(long, hide = true, requires = "select")]
+    charge: bool,
     /// Finit d'avance la première phase, pour voir jouer l'ordinateur
     #[arg(long, hide = true)]
     pass: bool,
@@ -82,6 +89,12 @@ struct Arguments {
     /// Vise avec le premier avion, sans attendre son tour
     #[arg(long, hide = true)]
     avion: bool,
+    /// Ouvre l'éditeur sur une copie de cette carte, ou sur une nouvelle avec « nouvelle »
+    #[arg(long, conflicts_with_all = ["scenario", "carte", "reprendre"])]
+    editer: Option<String>,
+    /// Onglet de l'éditeur, pour essayer l'affichage : dessiner, generer ou refaire
+    #[arg(long, hide = true, requires = "editer")]
+    onglet: Option<String>,
     /// Ouvre une page du menu dès le départ : scenarios, campagnes ou parties
     #[arg(long, hide = true)]
     page: Option<String>,
@@ -107,6 +120,10 @@ pub struct Game {
     pub stage: Option<Stage>,
     /// Changes with each battle: what was drawn or thought for another one is out of date.
     pub number: u32,
+    /// Changes when the whole map must be painted again, in the same place.
+    pub redrawn: u32,
+    /// Whether the map editor is open, without any battle.
+    pub editing: bool,
     /// Orders given before the player could do anything: until then, there is nothing to keep.
     pub untouched: usize,
     /// Whether the player has begun. Otherwise the battle is only there behind the menu.
@@ -136,6 +153,8 @@ impl Game {
             seed: 0,
             stage: None,
             number: 0,
+            redrawn: 0,
+            editing: false,
             untouched: 0,
             playing: true,
             player,
@@ -187,6 +206,15 @@ impl FromWorld for Fonts {
 #[derive(Debug, Resource)]
 struct Capture(PathBuf);
 
+/// The data installed with the program: inside the Mac application, or beside `bin` on Linux.
+fn installed(program: &Path) -> Option<PathBuf> {
+    let above = program.parent()?.parent()?;
+    let mut folders = ["Resources/data", "share/lisiere-data/data"]
+        .into_iter()
+        .map(|folder| above.join(folder));
+    folders.find(|folder| folder.is_dir())
+}
+
 /// The battle waits while a window covers the map.
 fn no_page(opened: Res<ui::Opened>) -> bool {
     opened.page.is_none()
@@ -194,7 +222,8 @@ fn no_page(opened: Res<ui::Opened>) -> bool {
 
 fn main() -> AppExit {
     let arguments = Arguments::parse();
-    let data = match GameData::load(&arguments.data) {
+    let folder = arguments.data.or_else(|| installed(&env::current_exe().ok()?));
+    let data = match GameData::load(&folder.unwrap_or_else(|| "data".into())) {
         Ok(data) => data,
         Err(problems) => {
             for problem in problems {
@@ -241,7 +270,7 @@ fn main() -> AppExit {
     play::next_decision(&mut game);
     game.untouched = game.battle.orders.len();
     // To try the display of a movement.
-    while arguments.go.is_some() && game.battle.clock.phase != Phase::Movement {
+    while (arguments.go.is_some() || arguments.charge) && game.battle.clock.phase != Phase::Movement {
         if game.battle.apply(&game.data, Order::EndPhase).is_err() {
             break;
         }
@@ -251,6 +280,10 @@ fn main() -> AppExit {
         let units = (0..game.battle.units.len()).filter(|unit| game.battle.units[*unit].hex == hex);
         let units: Vec<_> = units.collect();
         selection.choose(&game, units.clone(), units);
+    }
+
+    if arguments.charge {
+        play::load(&mut game, &mut selection);
     }
 
     if let Some(to) = arguments.go.as_deref().and_then(parse_position) {
@@ -283,6 +316,24 @@ fn main() -> AppExit {
         play::next_decision(&mut game);
     }
 
+    let mut editor = editor::Editor::default();
+    if let Some(key) = arguments.editer {
+        let source = if key == "nouvelle" {
+            editor::Source::New
+        } else {
+            editor::Source::Game(key)
+        };
+        if let Err(why) = editor.open(&mut game, &store, &source) {
+            eprintln!("{why}");
+            return AppExit::error();
+        }
+        match arguments.onglet.as_deref() {
+            Some("generer") => editor.tab = editor::Tab::Make,
+            Some("refaire") => editor.tab = editor::Tab::Again,
+            _ => {}
+        }
+    }
+
     let hovered = arguments.hover.as_deref().and_then(parse_position);
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
@@ -293,12 +344,12 @@ fn main() -> AppExit {
         ..default()
     }))
     .insert_resource(ClearColor(Color::srgb_u8(0x4a, 0x45, 0x39)))
-    .insert_resource(selection)
     .insert_resource(store)
     .insert_resource(menu::Menu::asking(
         arguments.reprendre.then_some(menu::Request::Resume),
     ))
     .init_resource::<play::EndAsked>()
+    .insert_resource(editor)
     .insert_resource(ui::Opened {
         troops: arguments.troupes,
         page: arguments
@@ -307,7 +358,12 @@ fn main() -> AppExit {
             .or(arguments.reglages.then_some(ui::Page::Settings))
             .or(arguments.page.as_deref().and_then(ui::Page::named))
             .or((!game.playing).then_some(ui::Page::Home)),
+        rules: selection
+            .units
+            .first()
+            .map(|unit| game.battle.units[*unit].kind.clone()),
     })
+    .insert_resource(selection)
     .insert_resource(game)
     .init_resource::<play::Tracer>()
     .init_resource::<Fonts>()
@@ -337,6 +393,7 @@ fn main() -> AppExit {
     .add_systems(
         Update,
         (
+            editor::type_name,
             (
                 menu::serve,
                 menu::refresh,
@@ -350,15 +407,24 @@ fn main() -> AppExit {
             view::navigate,
             view::focus,
             view::point,
-            play::act.run_if(no_page),
+            play::act.run_if(no_page).run_if(editor::not_editing),
+            (editor::draw, editor::save, editor::show_area)
+                .chain()
+                .run_if(editor::editing),
             ui::keys,
-            play::play_computer.run_if(no_page),
+            play::play_computer.run_if(no_page).run_if(editor::not_editing),
             board::draw_counters.run_if(resource_changed::<Game>),
             play::show_reach.run_if(resource_changed::<play::Selection>),
             play::preview,
             play::march,
             play::show_ready.run_if(resource_changed::<Game>),
-            (board::count_men, board::show_facing).run_if(resource_changed::<Game>),
+            (
+                board::count_men,
+                board::show_facing,
+                works::show,
+                board::draw_changes,
+            )
+                .run_if(resource_changed::<Game>),
             view::highlight,
             play::outline_chosen,
             play::flash,
@@ -404,5 +470,26 @@ fn capture(
     }
     if *waited >= 6.0 {
         exit.write(AppExit::Success);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn an_installed_game_finds_its_data() {
+        let root = env::temp_dir().join(format!("lisiere-installed-{}", std::process::id()));
+        for (program, data) in [
+            ("Contents/MacOS/lisiere", "Contents/Resources/data"),
+            ("local/bin/lisiere", "local/share/lisiere-data/data"),
+        ] {
+            let program = root.join(program);
+            assert_eq!(installed(&program), None);
+            fs::create_dir_all(root.join(data)).expect("folder");
+            assert_eq!(installed(&program), Some(root.join(data)));
+        }
+        fs::remove_dir_all(root).expect("cleaned");
     }
 }

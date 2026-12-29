@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::battle::{Battle, Refusal, State};
+use crate::battle::{Battle, Ranging, Refusal, State};
 use crate::data::{Counted, GameData, Unit};
 use crate::hex::Hex;
 use crate::turn::Phase;
@@ -110,19 +110,44 @@ fn between(from: Hex, to: Hex, side: i64) -> impl Iterator<Item = Hex> {
     })
 }
 
-/// Whether a line between two hexagons only crosses clear ones. Along the edge between two
+/// Whether nothing rises above the view between two hexagons, given with their levels. `top` says
+/// how high the view is stopped over each hexagon.
+///
+/// The view goes straight from one level to the other. It is stopped by what stands more than half
+/// a level above it: heights are only known to the nearest level. Along the edge between two
 /// hexagons, one of them being clear is enough.
-pub(crate) fn clear_line(from: Hex, to: Hex, clear: impl Fn(Hex) -> bool) -> bool {
+pub(crate) fn clear_line((from, start): (Hex, u8), (to, end): (Hex, u8), top: impl Fn(Hex) -> u8) -> bool {
+    let steps = i64::from(from.distance(to));
+    let (start, end) = (i64::from(start), i64::from(end));
+    let clear = |(step, hex): (i64, Hex)| {
+        // Everything is multiplied by the number of steps, to stay with whole numbers.
+        let view = start * (steps - step) + end * step;
+        2 * (i64::from(top(hex)) * steps - view) <= steps
+    };
     [1, -1]
         .into_iter()
-        .any(|side| between(from, to, side).all(&clear))
+        .any(|side| (1..).zip(between(from, to, side)).all(clear))
 }
 
 /// What a steady comrade in the same hexagon adds to the chance to rally.
 const COMRADE: u8 = 20;
 
+/// What each shot adds to the firepower of the next one, in percent, for a mortar or a gun that
+/// stays where it is, and the most that it adds up to.
+const CORRECTION: u32 = 25;
+const RANGED: u32 = 75;
+
 /// What a leader adds, in the same hexagon or next door.
 const LEADER: u8 = 30;
+
+/// What a leader adds to the firepower of those of its hexagon, in percent.
+const LED_FIRE: u32 = 15;
+
+/// What firing at a lower hexagon adds to the firepower, in percent.
+const HIGH_FIRE: u32 = 10;
+
+/// What each team that has joined another one adds to the firepower of their group, in percent.
+const JOINED_FIRE: u32 = 10;
 
 /// The chance to be hit, in percent, by some firepower, in hundredths, for those who resist so
 /// much. Rounded to the nearest percent; never above 100.
@@ -139,15 +164,15 @@ pub(crate) fn worst(received: u32) -> u8 {
 impl Battle {
     /// Whether nothing stops the view between two hexagons. Their own terrain does not count.
     ///
-    /// Along the edge between two hexagons, one of them being clear is enough.
+    /// From above, one sees over what is lower ; a crest hides what is behind. Along the edge
+    /// between two hexagons, one of them being clear is enough.
     #[must_use]
     pub fn in_sight(&self, data: &GameData, from: Hex, to: Hex) -> bool {
         let map = &data.maps[&self.map];
-        let clear = |hex| {
-            map.terrain(hex)
-                .is_none_or(|terrain| !data.terrains[terrain].blocks_sight)
-        };
-        map.sight(from, to).unwrap_or_else(|| clear_line(from, to, clear))
+        map.sight(from, to).unwrap_or_else(|| {
+            let ends = [from, to].map(|hex| (hex, map.level(hex)));
+            clear_line(ends[0], ends[1], |hex| map.top(hex, &data.terrains))
+        })
     }
 
     /// Prepares the fire of units of the same hexagon, together, at the enemies in `at`.
@@ -174,6 +199,8 @@ impl Battle {
                     && self.sees(self.clock.acting, there)
                     // A group is a single target: it does not share what it receives.
                     && self.leads(*unit)
+                    // Passengers are behind their vehicle.
+                    && there.aboard.is_none()
             })
             .collect();
         if targets.is_empty() {
@@ -190,6 +217,12 @@ impl Battle {
             vec![*best.unwrap_or(&targets[targets.len() - 1])]
         } else {
             targets
+        };
+        let map = &data.maps[&self.map];
+        let high = if map.level(from) > map.level(at) {
+            HIGH_FIRE
+        } else {
+            0
         };
         // The fire of each unit, before any armour.
         let mut shares = Vec::new();
@@ -213,6 +246,12 @@ impl Battle {
             // The whole fire next door, down to half of it at the longest range.
             let slope = 2 * u32::from(kind.range).saturating_sub(1).max(1);
             let share = share * (slope - from.distance(at).saturating_sub(1)) / slope;
+            let share = share * (100 + self.ranged(*number, at)) / 100;
+            let led = if self.is_led(data, *number) { LED_FIRE } else { 0 };
+            let share = share * (100 + led) / 100;
+            let joined = u32::try_from(self.group(*number).len().saturating_sub(1)).unwrap_or(0);
+            let share = share * (100 + JOINED_FIRE * joined) / 100;
+            let share = share * (100 + high) / 100;
             // Units that have moved fire half as well.
             let halved = unit.moved && self.clock.phase == Phase::AdvancingFire;
             shares.push((kind, if halved { share / 2 } else { share }));
@@ -235,9 +274,7 @@ impl Battle {
         } else {
             COVER_WEIGHT
         };
-        let cover = data.maps[&self.map]
-            .terrain(at)
-            .map_or(0, |terrain| u32::from(data.terrains[terrain].cover));
+        let cover = u32::from(self.cover(data, at));
         let threats = targets.into_iter().filter_map(|target| {
             let kind = &data.units[&self.units[target].kind];
             let front = self.shows_front(target, from);
@@ -320,6 +357,33 @@ impl Battle {
         shots.collect()
     }
 
+    /// What a mortar or a gun gains by having already fired at a hexagon or next door, without
+    /// moving since, in percent of its firepower.
+    #[must_use]
+    pub fn ranged(&self, unit: usize, at: Hex) -> u32 {
+        let unit = &self.units[unit];
+        unit.ranging
+            .filter(|ranging| ranging.from == unit.hex && ranging.at.distance(at) <= 1)
+            .map_or(0, |ranging| (CORRECTION * u32::from(ranging.shots)).min(RANGED))
+    }
+
+    /// Mortars and guns correct their aim after a shot.
+    pub(crate) fn correct(&mut self, data: &GameData, units: &[usize], at: Hex) {
+        for number in units {
+            if !data.units[&self.units[*number].kind].heavy {
+                continue;
+            }
+            let known = self.ranged(*number, at) > 0;
+            let unit = &mut self.units[*number];
+            let before = unit.ranging.filter(|_| known).map_or(0, |ranging| ranging.shots);
+            unit.ranging = Some(Ranging {
+                from: unit.hex,
+                at,
+                shots: before.saturating_add(1),
+            });
+        }
+    }
+
     /// Fires a shot that [`Battle::aim`] has allowed.
     ///
     /// A unit that is hit loses men, and may break: it holds with ten percent per point of morale.
@@ -333,11 +397,14 @@ impl Battle {
                 self.units[*unit].spotted = self.dice.succeeds(stealth.firing);
             }
         }
-        threats.iter().map(|threat| self.suffer(data, *threat)).collect()
+        threats
+            .iter()
+            .flat_map(|threat| self.suffer(data, *threat))
+            .collect()
     }
 
-    /// Throws the dice for a unit under fire.
-    pub(crate) fn suffer(&mut self, data: &GameData, threat: Threat) -> Impact {
+    /// Throws the dice for a unit under fire, and for its passengers if it is destroyed.
+    pub(crate) fn suffer(&mut self, data: &GameData, threat: Threat) -> Vec<Impact> {
         let mut group = self.group(threat.unit);
         let mut losses = 0;
         let mut state = self.units[threat.unit].state;
@@ -360,26 +427,31 @@ impl Battle {
             }
             if group.is_empty() {
                 state = State::Lost;
-            } else if !self.dice.succeeds((morale * 10).min(100)) {
+            } else if !self.is_firm(data, group[0]) && !self.dice.succeeds((morale * 10).min(100)) {
                 state = State::Broken;
                 for unit in group {
                     self.units[unit].state = State::Broken;
                 }
             }
         }
-        Impact {
+        let mut impacts = vec![Impact {
             unit: threat.unit,
             losses,
             state,
+        }];
+        if state == State::Lost {
+            impacts.extend(self.spill(data, threat.unit));
         }
+        impacts
     }
 
     /// Whether a unit knows how to hide, and has something to hide behind.
     pub(crate) fn can_hide(&self, data: &GameData, unit: usize) -> bool {
         let unit = &self.units[unit];
-        let terrain = data.maps[&self.map].terrain(unit.hex);
-        data.units[&unit.kind].stealth.is_some()
-            && terrain.is_some_and(|terrain| data.terrains[terrain].cover > 0)
+        unit.aboard.is_none()
+            && data.units[&unit.kind]
+                .stealth
+                .is_some_and(|stealth| stealth.open.is_some() || self.cover(data, unit.hex) > 0)
     }
 
     /// The range of the nearest enemy with a clear view on a unit.
@@ -406,6 +478,7 @@ impl Battle {
                 self.units[unit].spotted = true;
             }
         }
+        self.probe(data);
     }
 
     /// At the beginning of a player turn, units that can hide are looked for again: those that
@@ -415,9 +488,11 @@ impl Battle {
             if self.units[unit].state == State::Lost || !self.can_hide(data, unit) {
                 continue;
             }
-            let quiet = data.units[&self.units[unit].kind]
-                .stealth
-                .map_or(100, |stealth| stealth.quiet);
+            let bare = self.cover(data, self.units[unit].hex) == 0;
+            let stealth = data.units[&self.units[unit].kind].stealth;
+            let quiet = stealth.map_or(100, |stealth| {
+                stealth.open.filter(|_| bare).unwrap_or(stealth.quiet)
+            });
             self.units[unit].spotted = self.watched(data, unit).is_some() && self.dice.succeeds(quiet);
         }
         self.uncover(data);
@@ -728,7 +803,11 @@ mod tests {
         let kind = data.units.get_mut("french_scout_squad").expect("scouts");
         (kind.strength, kind.fire, kind.range) = (2, 12, 10);
         (kind.precise, kind.worst, kind.shots) = (true, Some(3), vec![1, 3]);
-        kind.stealth = Some(Stealth { quiet: 0, firing: 0 });
+        kind.stealth = Some(Stealth {
+            quiet: 0,
+            firing: 0,
+            open: None,
+        });
         battle.units[4].left = 2;
         battle.units[4].spotted = false;
     }
@@ -779,6 +858,7 @@ mod tests {
         kind.stealth = Some(Stealth {
             quiet: 100,
             firing: 0,
+            open: None,
         });
         battle.search(&data);
         assert!(battle.units[4].spotted);
@@ -787,6 +867,7 @@ mod tests {
         kind.stealth = Some(Stealth {
             quiet: 0,
             firing: 100,
+            open: None,
         });
         battle.search(&data);
         assert!(!battle.units[4].spotted);
@@ -883,6 +964,135 @@ mod tests {
         };
         let (open, wood) = (rallied("F5"), rallied("B2"));
         assert!(open * 3 < wood * 2, "{open} in the open, {wood} in the wood");
+    }
+
+    #[test]
+    fn teams_fire_better_together() {
+        let (data, mut battle) = firing();
+        battle.units[6].hex = at("G5");
+        for unit in battle.units.iter_mut().take(3) {
+            unit.hex = at("F4");
+        }
+        let chance = |battle: &Battle| battle.aim(&data, &[0, 1, 2], at("G5")).expect("shot")[0].chance;
+        let mut chances = vec![chance(&battle)];
+        for joined in [2, 3] {
+            for unit in battle.units.iter_mut().take(joined) {
+                unit.group = Some(0);
+            }
+            chances.push(chance(&battle));
+        }
+        assert!(chances[0] < chances[1] && chances[1] < chances[2], "{chances:?}");
+    }
+
+    #[test]
+    fn a_leader_makes_its_men_better() {
+        let (mut data, battle) = firing();
+        let mut leader = data.units[&battle.units[1].kind].clone();
+        leader.leader = true;
+        data.units.insert("leader".into(), leader);
+        let mut alone = battle;
+        for unit in alone.units.iter_mut().take(9).skip(6) {
+            unit.hex = at("G5");
+        }
+        alone.units[0].hex = at("F4");
+        alone.units[1].kind = "leader".into();
+        alone.units[1].hex = at("F3");
+        let mut led = alone.clone();
+        led.units[1].hex = at("F4");
+        let chance = |battle: &Battle| battle.aim(&data, &[0], at("G5")).expect("shot")[0].chance;
+        let movement = |battle: &Battle| {
+            let mut battle = battle.clone();
+            while battle.clock.phase != Phase::Movement {
+                battle.apply(&data, Order::EndPhase).expect("next phase");
+            }
+            // The leader may go first.
+            battle.units[1].hex = at("F3");
+            battle.movement_left(&data, 0)
+        };
+        assert!(chance(&led) > chance(&alone));
+        assert_eq!(led.morale(&data, 0), alone.morale(&data, 0) + 1);
+        assert_eq!(movement(&led), movement(&alone) + 1);
+        // Not for itself, and not when it is shaken.
+        assert!(!led.is_led(&data, 1));
+        led.units[1].state = State::Broken;
+        assert_eq!((chance(&led), movement(&led)), (chance(&alone), movement(&alone)));
+    }
+
+    #[test]
+    fn men_with_a_leader_hold_until_half_of_them_are_lost() {
+        let (mut data, mut battle) = firing();
+        let mut leader = data.units[&battle.units[1].kind].clone();
+        leader.leader = true;
+        data.units.insert("leader".into(), leader);
+        battle.units[1].kind = "leader".into();
+        for number in [0, 1] {
+            battle.units[number].hex = at("F4");
+        }
+        let strength = data.units[&battle.units[0].kind].strength;
+        let broken = |battle: &Battle, left: u8| {
+            let tries = (0..300).filter(|seed| {
+                let mut battle = battle.clone();
+                battle.units[0].left = left;
+                battle.dice = Dice::new(*seed);
+                let threat = Threat {
+                    unit: 0,
+                    chance: 100,
+                    worst: 1,
+                };
+                battle.suffer(&data, threat);
+                battle.units[0].state == State::Broken
+            });
+            tries.count()
+        };
+        assert_eq!(broken(&battle, strength), 0);
+        assert!(broken(&battle, strength / 2 + 1) > 0, "half of them are lost");
+        battle.units[1].hex = at("F3");
+        assert!(broken(&battle, strength) > 0, "the leader is next door");
+    }
+
+    #[test]
+    fn heavy_weapons_correct_their_aim() {
+        let (mut data, mut battle) = firing();
+        let mut gun = data.units[&battle.units[0].kind].clone();
+        (gun.heavy, gun.range) = (true, 12);
+        data.units.insert("gun".into(), gun);
+        battle.units[0].kind = "gun".into();
+        battle.units[0].hex = at("F4");
+        for unit in battle.units.iter_mut().take(9).skip(6) {
+            unit.hex = at("G5");
+        }
+        let target = at("G5");
+        let chance = |battle: &Battle| battle.aim(&data, &[0], target).expect("shot")[0].chance;
+        let mut chances = Vec::new();
+        for gain in [0, 25, 50, 75, 75] {
+            assert_eq!(battle.ranged(0, target), gain);
+            chances.push(chance(&battle));
+            battle.correct(&data, &[0], target);
+        }
+        assert!(chances.is_sorted() && chances[0] < chances[3], "{chances:?}");
+        assert_eq!(chances[3], chances[4]);
+        // Next door it still helps, further away it does not.
+        assert_eq!(battle.ranged(0, at("G6")), 75);
+        assert_eq!(battle.ranged(0, at("G8")), 0);
+        let mut elsewhere = battle.clone();
+        elsewhere.correct(&data, &[0], at("G8"));
+        assert_eq!(
+            (elsewhere.ranged(0, at("G8")), elsewhere.ranged(0, target)),
+            (25, 0)
+        );
+        // Moving loses everything, even to come back.
+        let mut gone = battle.clone();
+        gone.units[0].hex = at("F5");
+        assert_eq!(gone.ranged(0, target), 0);
+        battle.units[0].moved = true;
+        let turn = battle.clock.active;
+        while battle.clock.active == turn {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        assert_eq!(battle.ranged(0, target), 0);
+        // The others never correct anything.
+        battle.correct(&data, &[1], target);
+        assert_eq!(battle.units[1].ranging, None);
     }
 
     #[test]
@@ -1003,15 +1213,74 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
         let data = GameData::load(&folder).expect("data folder");
         let map = &data.maps["farm"];
-        let clear = |hex| {
-            let terrain = map.terrain(hex);
-            terrain.is_none_or(|terrain| !data.terrains[terrain].blocks_sight)
-        };
+        let top = |hex| map.top(hex, &data.terrains);
         for (from, _) in map.hexes() {
             for (to, _) in map.hexes() {
-                assert_eq!(map.sight(from, to), Some(clear_line(from, to, clear)));
+                assert_eq!(map.sight(from, to), Some(clear_line((from, 0), (to, 0), top)));
             }
         }
+    }
+
+    /// Whether the view is clear along a line of hexagons, given by their levels and their tops.
+    fn profile(levels: &[u8], tops: &[u8]) -> bool {
+        let hex = |rank: usize| Hex::new(0, i16::try_from(rank).expect("short"));
+        let last = levels.len() - 1;
+        let top = |hex: Hex| tops[usize::try_from(hex.r).expect("on the line")];
+        let there = clear_line((hex(0), levels[0]), (hex(last), levels[last]), top);
+        let back = clear_line((hex(last), levels[last]), (hex(0), levels[0]), top);
+        assert_eq!(there, back, "the same both ways");
+        there
+    }
+
+    #[test]
+    fn heights_change_the_view() {
+        let bare = |levels: &[u8]| profile(levels, levels);
+        assert!(bare(&[0, 0, 0]) && bare(&[2, 1, 0]), "even slopes");
+        assert!(!bare(&[0, 1, 0]), "behind a crest");
+        assert!(bare(&[1, 1, 0, 0]), "near the edge of a plateau");
+        assert!(
+            !bare(&[1, 1, 1, 0]),
+            "at the foot of a plateau, far from its edge"
+        );
+        // A wood at the bottom, in the second hexagon or in the fourth one.
+        assert!(profile(&[1, 0, 0, 0, 0], &[1, 1, 0, 0, 0]), "over a wood below");
+        assert!(
+            !profile(&[1, 0, 0, 0, 0], &[1, 0, 0, 1, 0]),
+            "just behind the wood"
+        );
+        assert!(profile(&[2, 0, 0, 0, 0], &[2, 0, 0, 1, 0]), "from higher up");
+        assert!(profile(&[1, 0, 1], &[1, 1, 1]), "from hill to hill");
+        assert!(!profile(&[1, 1, 1], &[1, 2, 1]), "a wood on the hill");
+    }
+
+    #[test]
+    fn firing_downwards_is_better() {
+        let (mut data, mut battle) = firing();
+        put(&mut battle, &[0], "D4");
+        put(&mut battle, &[6], "E4");
+        let chance =
+            |data: &GameData, battle: &Battle| chances(&battle.aim(data, &[0], at("E4")).expect("shot"))[0];
+        let flat = chance(&data, &battle);
+        let (width, height) = data.maps["farm"].size();
+        let raised = |high: &str| -> String {
+            let hexes = data.maps["farm"].hexes().map(|(hex, _)| hex);
+            let digits: Vec<char> = hexes.map(|hex| if hex == at(high) { '1' } else { '0' }).collect();
+            assert_eq!(digits.len(), width * height);
+            digits
+                .chunks(width)
+                .map(|row| row.iter().collect::<String>() + "\n")
+                .collect()
+        };
+        let (above, below) = (raised("D4"), raised("E4"));
+        let map = data.maps.get_mut("farm").expect("farm");
+        map.raise(&above).expect("heights");
+        assert!(chance(&data, &battle) > flat);
+        data.maps
+            .get_mut("farm")
+            .expect("farm")
+            .raise(&below)
+            .expect("heights");
+        assert_eq!(chance(&data, &battle), flat, "nothing is lost upwards");
     }
 
     #[test]

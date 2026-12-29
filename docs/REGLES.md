@@ -1,0 +1,194 @@
+# Les règles de Lisière
+
+Le jeu affiche ce fichier : le menu et l'aide le montrent en entier, et le bouton « Règles » d'une unité n'en montre que les parties qui la concernent. La dernière partie, pour ceux qui règlent le jeu, liste toutes les valeurs à ajuster.
+
+## Le but
+<!-- pour : général -->
+
+L'attaquant gagne s'il tient tous les objectifs à la fin du dernier tour. Sinon, le défenseur gagne. Un camp sans aucune unité, ni sur la carte ni en renfort, a perdu.
+
+On tient un objectif dès qu'on y est seul, et on le garde en partant, jusqu'à ce que l'ennemi y passe.
+
+## L'échelle
+<!-- pour : général -->
+
+Une case fait 50 m environ. Un pion est une équipe ou une arme. Il y a 3 unités au plus par case.
+
+## Le tour
+<!-- pour : général -->
+
+Chaque camp joue à son tour, en huit phases :
+
+- **Ralliement** : les unités démoralisées essaient de se reprendre.
+- **Tir** : tirer ici empêche ensuite de bouger.
+- **Mouvement** : bouger, embarquer, débarquer, construire, détruire.
+- **Riposte** : c'est l'ennemi qui tire.
+- **Tir en marche** : ceux qui n'ont pas encore tiré le font, deux fois moins fort s'ils ont bougé.
+- **Repli** : les unités démoralisées reculent.
+- **Avance** : chaque unité peut avancer d'une case, même chez l'ennemi.
+- **Corps à corps** : là où les deux camps partagent une case.
+
+## Mortiers et canons
+<!-- pour : lourde -->
+
+Cette arme ne tire pas dans un tour où elle a bougé.
+
+Si elle reste en place, elle règle son tir : chaque tir sur la même case ou une case voisine ajoute 25 % de puissance au suivant, jusqu'à 75 %. Bouger ou viser ailleurs annule le réglage.
+
+## Tir par-dessus les obstacles
+<!-- pour : indirecte -->
+
+Le mortier tire sans voir la cible, si une unité de son camp la voit. Il ne tire pas trop près : 3 cases au moins.
+
+## Tireur de précision
+<!-- pour : précise -->
+
+Il tire seul, sur une seule unité de la pile : celle qui vient de tirer, sinon celle du dessus. L'abri ne protège plus une unité qui vient de tirer.
+
+## Se cacher
+<!-- pour : discrète -->
+
+L'ennemi ne voit pas cette unité tant qu'il ne l'a pas repérée. Elle risque d'être repérée à chaque tour où l'ennemi a vue sur elle, et à chaque tir. Une unité ennemie sur une case voisine la repère toujours.
+
+Un tireur d'élite ne se cache qu'à l'abri. Les commandos et le corps franc se cachent aussi à découvert, mais moins bien.
+
+## Chef
+<!-- pour : chef, pied -->
+
+Tant qu'il est valide, les unités à pied et les canons de sa case sont mieux dirigés :
+
+- **Tir** : 15 % de puissance en plus.
+- **Moral** : 1 point de plus.
+- **Mouvement** : 1 point de plus, s'il est avec eux au début du mouvement.
+- **Sang-froid** : une unité ne peut pas être démoralisée tant qu'elle a perdu moins de la moitié de ses hommes. Seule exception : sauter d'un véhicule détruit. Au corps à corps, le camp ne lâche pas tant qu'une de ses unités est dans ce cas.
+
+Il ajoute aussi 30 points à la chance de se rallier, sur sa case et les cases voisines. Il ne peut rien pour les véhicules ni pour un autre chef.
+
+## Véhicules
+<!-- pour : véhicule -->
+
+Un véhicule n'entre ni dans les bois, ni dans les maisons, ni dans les rochers. La route est son terrain le plus rapide.
+
+La flèche jaune montre son avant. Pivoter coûte un point de mouvement par sixième de tour.
+
+Le blindage est plus épais de face que de flanc. Une arme perce une fois sur deux un blindage égal à sa force de perçage, avec 20 points de chance en plus ou en moins par cran d'écart. Une arme qui ne perce pas ne peut rien, sauf au corps à corps.
+
+## Transport
+<!-- pour : transport -->
+
+Un camion ou un semi-chenillé emporte 2 unités à pied ou canons au plus. Pendant le mouvement, sur la même case : on embarque, il roule, on débarque. Une unité ne fait qu'un trajet par tour.
+
+Si le véhicule est détruit, ses passagers perdent des hommes, et un canon tracté est perdu une fois sur deux.
+
+## Sapeurs
+<!-- pour : sapeur -->
+
+Ils repèrent les mines des cases voisines. Pendant le mouvement, s'ils n'ont ni bougé ni tiré, ils travaillent sur leur case ou une case voisine :
+
+- **Dégager** des barbelés ou des mines : 70 % de réussite, sans dépenser de charge.
+- **Poser** des barbelés ou des mines, ou creuser un retranchement (abri 2) : une charge.
+- **Construire un pont** : 3 tours de travail ; en réparer un : 2. Une charge par tour.
+
+## Charges d'explosif
+<!-- pour : charges -->
+
+Pendant le mouvement, sans avoir bougé ni tiré, sur sa case ou une case voisine, une charge sert à :
+
+- **Faire sauter un pont** : 70 % de réussite, et ceux qui sont dessus tombent avec lui. Un pont qui est un objectif ne peut pas être détruit.
+- **Saboter** un véhicule ou un canon ennemi : 70 % de réussite, 2 pièces détruites au plus.
+- **Dégager** un obstacle, pour ceux qui ne sont pas sapeurs.
+
+L'explosion d'un pont ou d'un sabotage révèle l'unité.
+
+## Tirer
+<!-- pour : tous -->
+
+Chance de toucher = feu ÷ (feu + moral de la cible + 2 × son abri). Les feux d'une pile s'additionnent.
+
+Le feu baisse avec les hommes perdus, et avec la distance : la moitié à portée maximale. Une pile visée partage les balles entre ses unités, mais chacune reçoit tout le feu d'un obus. Contre un tir de canon antichar ou de fusil lourd, l'abri compte deux fois moins.
+
+Un coup au but coûte au plus 1 homme par tranche de 2 points de feu, au hasard.
+
+## Hauteurs
+<!-- pour : tous -->
+
+Une case a une hauteur de 0 à 3 ; un niveau fait 10 m environ. La hauteur est écrite dans le panneau quand on survole la case.
+
+- **Voir** : d'en haut, on voit par-dessus un bois ou une maison plus bas, sauf juste derrière. Une crête cache ce qui est derrière elle, et le bord d'un plateau cache ce qui est à son pied à ceux qui restent en retrait.
+- **Tirer** : 10 % de feu en plus sur une case plus basse.
+- **Monter** : 1 point de mouvement de plus par niveau à pied, 2 en véhicule. Descendre ne coûte rien.
+- **Pente raide** : un véhicule ne peut ni monter ni descendre 2 niveaux d'un coup.
+
+## Moral et ralliement
+<!-- pour : tous -->
+
+Une unité touchée tient avec 10 % de chances par point de moral. Sinon elle est démoralisée : elle ne tire plus et ne fait que se replier.
+
+Au début de son tour, elle a un essai pour se rallier : 10 % par point de moral, divisé par deux à découvert sous les yeux de l'ennemi, plus 20 points avec un camarade valide sur la case, et 30 avec un chef sur la case ou à côté. Jamais plus de 95 %.
+
+## Jonction
+<!-- pour : équipe -->
+
+Pendant le mouvement, 2 ou 3 équipes d'infanterie d'une même case peuvent former un seul pion. Son feu augmente de 10 % par équipe ajoutée : 10 % à deux, 20 % à trois. Il a un point de moral de plus et avance au pas du plus lent, mais il reçoit tout le feu d'un tir et craque en entier.
+
+## Corps à corps
+<!-- pour : tous -->
+
+Le défenseur frappe d'abord, puis l'attaquant, jusqu'à ce qu'il n'en reste qu'un. Chaque camp a 60 % de chances de toucher par assaut, et coûte au plus 1 homme par tranche de 3 points de feu.
+
+Le camp touché peut lâcher et fuir sur une case voisine, plus souvent s'il est en infériorité. Sans issue, il est capturé. Un blindé résiste à une partie des coups, selon son blindage de flanc.
+
+## Barbelés et mines
+<!-- pour : pied, véhicule -->
+
+Les barbelés coûtent 3 points de plus à pied, 1 en véhicule, et arrêtent l'avance à pied. Les mines ennemies sont cachées : elles sautent quand on entre dans la case, et restent dangereuses ensuite. Traverser des mines connues coûte 3 points de plus.
+
+## Appui aérien
+<!-- pour : général -->
+
+Certains scénarios donnent des avions. On en demande un pendant son tir, sur une case que ses hommes voient. Il frappe après le mouvement, peut dévier d'une case, et n'épargne personne, amis compris.
+
+## Renforts
+<!-- pour : général -->
+
+Des unités peuvent arriver en cours de partie, à un tour prévu. Si leur case est prise, elles arrivent à 3 cases au plus, ou attendent le tour suivant.
+
+## Valeurs à régler
+<!-- pour : réglage -->
+
+Pour changer une option, il suffit de dire laquelle. Les valeurs du code sont dans `crates/rules/src`, celles des unités dans `data/`.
+
+| Règle | Valeur actuelle | Où |
+|---|---|---|
+| Unités par case | 3 | `battle.rs`, `STACK_LIMIT` |
+| Poids de l'abri dans le tir | 2 × l'abri | `fire.rs`, `COVER_WEIGHT` |
+| Pertes par coup au but | 1 homme par 2 points de feu | `fire.rs`, `FIRE_PER_LOSS` |
+| Réglage du tir, par tir | +25 % | `fire.rs`, `CORRECTION` |
+| Réglage du tir, au plus | +75 % | `fire.rs`, `RANGED` |
+| Ralliement : camarade | +20 points | `fire.rs`, `COMRADE` |
+| Ralliement : chef | +30 points | `fire.rs`, `LEADER` |
+| Jonction : tir, par équipe ajoutée | +10 % | `fire.rs`, `JOINED_FIRE` |
+| Tir vers le bas | +10 % | `fire.rs`, `HIGH_FIRE` |
+| Montée, par niveau | +1 point à pied, +2 en véhicule | `map.rs`, `CLIMB` |
+| Hauteur la plus grande | 3 | `map.rs`, `HIGHEST` |
+| Hauteur d'un bois, d'une maison, de rochers | 1 niveau | `map.rs`, `top` |
+| Chef : tir | +15 % | `fire.rs`, `LED_FIRE` |
+| Chef : moral | +1 | `battle.rs`, `LED_MORALE` |
+| Chef : mouvement | +1 | `battle.rs`, `LED_MOVEMENT` |
+| Chef : pas de démoralisation | avant 50 % de pertes | `battle.rs`, `is_firm` |
+| Corps à corps : toucher | 60 % | `assault.rs`, `STRIKE` |
+| Canon tracté perdu avec son véhicule | 50 % | `transport.rs`, `GUN_LOST` |
+| Dégager un obstacle | 70 % | `engineers.rs`, `CLEARING` |
+| Barbelés à pied, mines connues | +3 points | `engineers.rs`, `SLOW` |
+| Barbelés en véhicule | +1 point | `engineers.rs`, `CRUSHED` |
+| Abri d'un retranchement | 2 | `engineers.rs`, `SHELTER` |
+| Puissance des mines | 8 | `engineers.rs`, `MINES_FIRE` |
+| Explosif : réussite | 70 % | `building.rs`, `CHARGE` |
+| Sabotage : pièces détruites au plus | 2 | `building.rs`, `SABOTAGE` |
+| Construire un pont | 3 tours | `building.rs`, `BRIDGE` |
+| Réparer un pont | 2 tours | `building.rs`, `REPAIR` |
+| Renforts : distance d'arrivée | 3 cases | `battle.rs`, `ENTRY` |
+| Partage du feu dans une pile | selon l'arme | `data/fire.toml` |
+| Hommes, feu, portée, moral, charges… | selon l'unité | `data/units.toml` |
+| Abri et coût des terrains | selon le terrain | `data/terrains.toml` |
+| Avions | selon l'avion | `data/aircraft.toml` |
