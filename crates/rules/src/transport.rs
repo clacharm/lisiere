@@ -3,7 +3,7 @@
 //! Passengers keep their place in the pile. They see and suffer with their vehicle: they neither
 //! move, fire nor are aimed at on their own until they get off.
 
-use crate::battle::{Battle, Refusal, State};
+use crate::battle::{Battle, LED_MOVEMENT, Refusal, State};
 use crate::data::{Counted, GameData};
 use crate::fire::Impact;
 use crate::turn::Phase;
@@ -86,7 +86,7 @@ impl Battle {
             let unit = &mut self.units[*number];
             unit.aboard = carrier;
             unit.moved = true;
-            unit.spent = unit.spent.max(data.units[&unit.kind].movement);
+            unit.spent = unit.spent.max(data.units[&unit.kind].movement + LED_MOVEMENT);
         }
     }
 
@@ -102,6 +102,7 @@ impl Battle {
                 Counted::Men => self.dice.up_to(left.div_ceil(2)),
                 Counted::Weapons => u8::from(self.dice.succeeds(GUN_LOST)),
             };
+            // Nobody commands in a burning truck.
             let holds = self.dice.succeeds((kind.morale * 10).min(100));
             let unit = &mut self.units[number];
             unit.aboard = None;

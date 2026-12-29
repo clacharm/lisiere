@@ -40,7 +40,11 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "Rallier",
-        "Au début du tour, clic sur l'unité démoralisée. Un camarade valide sur la case aide.",
+        "Au début du tour, clic sur l'unité démoralisée. Un camarade valide sur la case aide, un chef encore plus.",
+    ),
+    (
+        "Chef",
+        "Les unités à pied et les canons de sa case tirent, marchent et tiennent mieux. Elles ne craquent pas avant 50 % de pertes. Il aide aussi à rallier, jusqu'aux cases voisines.",
     ),
     (
         "Joindre",
@@ -215,7 +219,7 @@ pub fn acting(units: usize, phase: Phase, place: &str) -> String {
 }
 
 /// What a unit has for this phase.
-pub fn means(unit: &Unit, now: &BattleUnit, phase: Phase, points: u8) -> String {
+pub fn means(unit: &Unit, now: &BattleUnit, led: bool, phase: Phase, points: u8) -> String {
     let mut men = format!("{}/{}", now.left, unit.strength);
     if unit.charges > 0 {
         men = format!("{men}, charges {}", now.charges);
@@ -223,6 +227,9 @@ pub fn means(unit: &Unit, now: &BattleUnit, phase: Phase, points: u8) -> String 
     if let Some(ranging) = now.ranging.filter(|ranging| ranging.from == now.hex) {
         let place = position_name(ranging.at).unwrap_or_default();
         men = format!("{men}, tir réglé sur {place}");
+    }
+    if led {
+        men = format!("{men}, avec un chef");
     }
     if phase == Phase::Rally {
         format!("{men}, moral {}", unit.morale)

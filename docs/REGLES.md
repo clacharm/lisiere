@@ -53,9 +53,16 @@ L'ennemi ne voit pas cette unité tant qu'il ne l'a pas repérée. Elle risque d
 Un tireur d'élite ne se cache qu'à l'abri. Les commandos et le corps franc se cachent aussi à découvert, mais moins bien.
 
 ## Chef
-<!-- pour : chef -->
+<!-- pour : chef, pied -->
 
-Il ajoute 30 points à la chance de se rallier, sur sa case et les cases voisines, tant qu'il est lui-même valide.
+Tant qu'il est valide, les unités à pied et les canons de sa case sont mieux dirigés :
+
+- **Tir** : 15 % de puissance en plus.
+- **Moral** : 1 point de plus.
+- **Mouvement** : 1 point de plus, s'il est avec eux au début du mouvement.
+- **Sang-froid** : une unité ne peut pas être démoralisée tant qu'elle a perdu moins de la moitié de ses hommes. Seule exception : sauter d'un véhicule détruit. Au corps à corps, le camp ne lâche pas tant qu'une de ses unités est dans ce cas.
+
+Il ajoute aussi 30 points à la chance de se rallier, sur sa case et les cases voisines. Il ne peut rien pour les véhicules ni pour un autre chef.
 
 ## Véhicules
 <!-- pour : véhicule -->
@@ -150,6 +157,10 @@ Pour changer une option, il suffit de dire laquelle. Les valeurs du code sont da
 | Réglage du tir, au plus | +75 % | `fire.rs`, `RANGED` |
 | Ralliement : camarade | +20 points | `fire.rs`, `COMRADE` |
 | Ralliement : chef | +30 points | `fire.rs`, `LEADER` |
+| Chef : tir | +15 % | `fire.rs`, `LED_FIRE` |
+| Chef : moral | +1 | `battle.rs`, `LED_MORALE` |
+| Chef : mouvement | +1 | `battle.rs`, `LED_MOVEMENT` |
+| Chef : pas de démoralisation | avant 50 % de pertes | `battle.rs`, `is_firm` |
 | Corps à corps : toucher | 60 % | `assault.rs`, `STRIKE` |
 | Canon tracté perdu avec son véhicule | 50 % | `transport.rs`, `GUN_LOST` |
 | Dégager un obstacle | 70 % | `engineers.rs`, `CLEARING` |

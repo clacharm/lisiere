@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::battle::{Battle, Refusal, State};
+use crate::battle::{Battle, LED_MOVEMENT, Refusal, State};
 use crate::data::{Counted, Drawing, GameData, Obstacle};
 use crate::engineers::Work;
 use crate::fire::{Impact, Threat};
@@ -286,7 +286,7 @@ impl Battle {
     pub(crate) fn labour(&mut self, data: &GameData, unit: usize) {
         let unit = &mut self.units[unit];
         unit.moved = true;
-        unit.spent = data.units[&unit.kind].movement;
+        unit.spent = data.units[&unit.kind].movement + LED_MOVEMENT;
     }
 
     /// A blast tells everyone where a unit is.

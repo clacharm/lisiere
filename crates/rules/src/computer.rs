@@ -102,6 +102,8 @@ const CLEAR: f32 = 10.0;
 /// Value of blowing something up, and of building defences.
 const SABOTAGE: f32 = 12.0;
 const DIG: f32 = 6.0;
+/// Value, for a leader, of each unit that it commands.
+const COMPANY: f32 = 1.0;
 /// A bridge is blown up when the enemy is this near.
 const COMING: u32 = 6;
 /// Orders that a far-sighted computer compares, besides ending the phase.
@@ -889,6 +891,15 @@ impl Battle {
             f32::from(cover) * style.cover - far * if attacking { style.approach } else { style.hold };
         if near == 0 {
             score += style.on_goal;
+        }
+        if kind.leader {
+            let men = self.alive_at(hex).filter(|other| {
+                let other_kind = &data.units[&self.units[*other].kind];
+                self.units[*other].side == self.units[unit].side
+                    && !other_kind.leader
+                    && !other_kind.is_vehicle()
+            });
+            score += COMPANY * men.count() as f32;
         }
         let mut danger = 0.0;
         let mut target = false;

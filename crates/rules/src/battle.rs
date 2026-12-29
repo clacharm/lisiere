@@ -23,6 +23,10 @@ pub const STACK_LIMIT: usize = 3;
 /// How far from their hexagon reinforcements may arrive when it is taken.
 const ENTRY: u32 = 3;
 
+/// What a steady leader adds to the morale and to the movement of those of its hexagon.
+const LED_MORALE: u8 = 1;
+pub(crate) const LED_MOVEMENT: u8 = 1;
+
 /// How a unit holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum State {
@@ -69,6 +73,8 @@ pub struct BattleUnit {
     pub charges: u8,
     /// Where a heavy weapon has set its aim. See [`Battle::ranged`].
     pub ranging: Option<Ranging>,
+    /// Whether a leader was with it when its side began to move: it goes further.
+    pub led: bool,
 }
 
 /// The aim of a mortar or a gun, corrected shot after shot.
@@ -530,6 +536,7 @@ impl Battle {
                         aboard: None,
                         charges: data.units.get(&placement.unit)?.charges,
                         ranging: None,
+                        led: false,
                     })
                 });
                 if placement.turn > 1 {
@@ -677,7 +684,10 @@ impl Battle {
     pub fn movement_left(&self, data: &GameData, unit: usize) -> u8 {
         self.units
             .get(unit)
-            .and_then(|unit| Some(data.units.get(&unit.kind)?.movement.saturating_sub(unit.spent)))
+            .and_then(|unit| {
+                let more = if unit.led { LED_MOVEMENT } else { 0 };
+                Some((data.units.get(&unit.kind)?.movement + more).saturating_sub(unit.spent))
+            })
             .unwrap_or(0)
     }
 
@@ -1055,6 +1065,9 @@ impl Battle {
                     Vec::new()
                 };
                 self.occupy();
+                for unit in 0..self.units.len() {
+                    self.units[unit].led = self.clock.phase == Phase::Movement && self.is_led(data, unit);
+                }
                 for unit in &mut self.units {
                     unit.spent = 0;
                     if new_player {
@@ -1128,7 +1141,35 @@ impl Battle {
         self.units[unit].group.is_none() || self.group(unit).first() == Some(&unit)
     }
 
-    /// How well a unit holds, out of 10. A group holds better than its steadiest team.
+    /// Whether a steady leader is in the hexagon of a unit. Vehicles and other leaders do without.
+    #[must_use]
+    pub fn is_led(&self, data: &GameData, unit: usize) -> bool {
+        let own = &self.units[unit];
+        let kind = &data.units[&own.kind];
+        !kind.leader
+            && !kind.is_vehicle()
+            && self.units.iter().any(|other| {
+                other.hex == own.hex
+                    && other.state == State::Good
+                    && self.teams[other.side] == self.teams[own.side]
+                    && data.units[&other.kind].leader
+            })
+    }
+
+    /// Whether nothing can break a unit: a leader is there, and it has lost less than half of its
+    /// men. In a group, all the teams count together.
+    #[must_use]
+    pub fn is_firm(&self, data: &GameData, unit: usize) -> bool {
+        let group = self.group(unit);
+        let whole: u32 = group
+            .iter()
+            .map(|unit| u32::from(data.units[&self.units[*unit].kind].strength))
+            .sum();
+        self.is_led(data, unit) && 2 * u32::from(self.men(unit)) > whole
+    }
+
+    /// How well a unit holds, out of 10. A group holds better than its steadiest team, and a
+    /// leader helps.
     #[must_use]
     pub fn morale(&self, data: &GameData, unit: usize) -> u8 {
         let group = self.group(unit);
@@ -1136,7 +1177,8 @@ impl Battle {
             .iter()
             .map(|unit| data.units[&self.units[*unit].kind].morale)
             .max();
-        best.unwrap_or(0) + u8::from(group.len() > 1)
+        let led = if self.is_led(data, unit) { LED_MORALE } else { 0 };
+        best.unwrap_or(0) + u8::from(group.len() > 1) + led
     }
 
     /// Whether these units can join.
