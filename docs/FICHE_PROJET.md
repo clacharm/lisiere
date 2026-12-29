@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: Snipers et dissimulation, puis l'ordinateur adverse et la victoire, pour un premier scénario jouable.
+prochaine_etape: Appui lourd (mortier, canons, chef de section, contre-tireur) sur une carte plus grande.
 verifie_le: 2026-12-29
 ---
 
@@ -19,9 +19,11 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Fait** : nom, licence GPL ; projet créé avec Copier, découpé en trois paquets ; hexagones (voisins, distances) ; tours en huit phases, 2 à 4 camps en équipes ; Bevy 0.20.1 compilé sur Mac, la fenêtre montre la carte vue d'avion, les pions, les piles (3 unités au plus) et un panneau d'informations ; compilé aussi sous Ubuntu par la CI ; fichiers du jeu dans `data/` (une carte, un scénario) et leur vérification.
 
-**En cours** : mouvement (PR 4), tir (PR 5), équipes et pertes en hommes, faits et à relire ; rien n'a encore été essayé sous Fedora.
+**Aussi fait** : mouvement, tir, équipes et pertes en hommes, tireurs d'élite et unités cachées, ordinateur adverse, assaut, corps à corps et victoire (dans `main`). Entre ordinateurs, l'attaque gagne 63 % des parties de « La ferme à la lisière ».
 
-**Reste à faire** : ordinateur adverse, conditions de victoire, déroute, combat rapproché, éditeur de scénarios.
+**En cours** : trois niveaux pour l'ordinateur, à relire. Quand il défend, l'attaque gagne 91 % (facile), 63 % (normal) ou environ 50 % (difficile) des parties. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+
+**Reste à faire** : appui lourd (mortiers, canons), API pour une IA extérieure, blindés, déroute, générateur de cartes, éditeur de scénarios.
 
 ## Technique
 
@@ -33,6 +35,7 @@ Rust, édition 2024. `crates/rules` (règles), `crates/tool` (ligne de commande)
 cargo run -j 4
 cargo run -p lisiere-tool -- phases
 cargo run -p lisiere-tool -- verifier
+cargo run -p lisiere-tool -- simuler
 scripts/ci.sh
 ```
 

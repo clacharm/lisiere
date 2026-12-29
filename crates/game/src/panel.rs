@@ -3,6 +3,7 @@
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{Refusal, State};
+use lisiere_rules::computer::Level;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 
@@ -48,6 +49,14 @@ pub struct PileList;
 #[derive(Debug, Component)]
 pub struct EndButton;
 
+/// A button that sets the level of the computer.
+#[derive(Debug, Component)]
+pub struct LevelButton(Level);
+
+/// How to play, hidden to leave room for the news.
+#[derive(Debug, Component)]
+pub struct Help;
+
 /// Builds the panel once, when the window opens.
 pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
     let scenario = &game.scenario;
@@ -69,7 +78,7 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 padding: UiRect::all(px(22)),
                 border: UiRect::left(px(2)),
                 flex_direction: FlexDirection::Column,
-                row_gap: px(14),
+                row_gap: px(11),
                 ..default()
             },
             BackgroundColor(PAPER),
@@ -119,6 +128,31 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                     Live::Side(number),
                 ));
             }
+            panel
+                .spawn(Node {
+                    column_gap: px(6),
+                    align_items: AlignItems::Center,
+                    ..default()
+                })
+                .with_children(|row| {
+                    row.spawn(write(texts::LEVEL.into(), &fonts.medium, 14.0, INK));
+                    for level in Level::ALL {
+                        row.spawn((
+                            Button,
+                            LevelButton(level),
+                            Node {
+                                padding: UiRect::axes(px(8), px(3)),
+                                border: UiRect::all(px(1.5)),
+                                border_radius: BorderRadius::all(px(4)),
+                                ..default()
+                            },
+                            BackgroundColor(level_color(&game, level)),
+                            BorderColor::all(FADED),
+                            observe(move |_: On<Activate>, mut game: ResMut<Game>| game.level = level),
+                            children![write(level.to_string(), &fonts.bold, 13.0, INK)],
+                        ));
+                    }
+                });
             panel.spawn((
                 Node {
                     height: px(1),
@@ -142,8 +176,9 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
                 flex_grow: 1.0,
                 ..default()
             });
-            panel.spawn(write(texts::COUNTER_LEGEND.into(), &fonts.medium, 13.0, FADED));
-            panel.spawn(write(texts::HELP.into(), &fonts.medium, 13.0, FADED));
+            for text in [texts::COUNTER_LEGEND, texts::HELP] {
+                panel.spawn((write(text.into(), &fonts.medium, 13.0, FADED), Help));
+            }
         });
 }
 
@@ -222,12 +257,27 @@ pub fn describe(
     }
 }
 
+/// Hides the help when there is news.
+pub fn make_room(game: Res<Game>, mut help: Query<&mut Node, With<Help>>) {
+    for mut node in &mut help {
+        node.display = if game.news.is_empty() {
+            Display::Flex
+        } else {
+            Display::None
+        };
+    }
+}
+
 /// Keeps the turn, the sides and the news up to date, and removes the button at the end.
 pub fn follow_clock(
     game: Res<Game>,
     mut lines: Query<(&Live, &mut Text, &mut Node)>,
     mut button: Single<&mut Node, (With<EndButton>, Without<Live>)>,
+    mut levels: Query<(&LevelButton, &mut BackgroundColor)>,
 ) {
+    for (button, mut color) in &mut levels {
+        color.0 = level_color(&game, button.0);
+    }
     for (live, mut text, mut node) in &mut lines {
         text.0 = match live {
             Live::Clock => clock(&game),
@@ -246,6 +296,10 @@ pub fn follow_clock(
     } else {
         Display::Flex
     };
+}
+
+fn level_color(game: &Game, level: Level) -> Color {
+    if game.level == level { TAKEN } else { PAPER }
 }
 
 fn side_text(game: &Game, number: usize) -> String {

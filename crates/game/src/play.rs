@@ -1,6 +1,7 @@
 //! Playing: choosing units, moving them, firing and ending the phase.
 
 use std::collections::{BTreeMap, VecDeque};
+use std::thread::{self, JoinHandle};
 
 use bevy::prelude::*;
 use lisiere_rules::battle::{Event, Order, Reach, Refusal, State};
@@ -143,7 +144,7 @@ pub fn next_decision(game: &mut Game) {
                 game.viewer = game.battle.clock.acting;
                 return;
             }
-        } else if game.battle.decide(&game.data) != Order::EndPhase {
+        } else if game.battle.has_choice(&game.data) {
             return;
         }
         end_phase(game);
@@ -253,9 +254,8 @@ fn show(carried: Carried, tracer: &mut Tracer, counters: &mut Query<&mut Counter
     }
 }
 
-/// Plays one order of the computer.
-fn computer_step(game: &mut Game) -> Carried {
-    let order = game.battle.decide(&game.data);
+/// Carries out one order of the computer.
+fn computer_step(game: &mut Game, order: Order) -> Carried {
     // Without an order that works, the phase ends: the battle always goes on.
     let carried = carry_out(game, order).unwrap_or_else(|| {
         end_phase(game);
@@ -265,11 +265,21 @@ fn computer_step(game: &mut Game) -> Carried {
     carried
 }
 
+/// Where the computer is with its next order.
+#[derive(Debug, Default)]
+pub enum Plan {
+    #[default]
+    Nothing,
+    /// It thinks apart, so that the window never freezes.
+    Thinking(JoinHandle<Order>),
+    Ready(Order),
+}
+
 /// Lets the computer play, slowly enough to be followed.
 pub fn play_computer(
     mut game: ResMut<Game>,
     time: Res<Time>,
-    mut waited: Local<f32>,
+    (mut waited, mut plan): (Local<f32>, Local<Plan>),
     mut tracer: ResMut<Tracer>,
     mut counters: Query<&mut Counter>,
 ) {
@@ -277,15 +287,29 @@ pub fn play_computer(
         *waited = 0.0;
         return;
     }
-    if counters.iter().any(|counter| !counter.way.is_empty()) {
-        return;
+    if counters.iter().all(|counter| counter.way.is_empty()) {
+        *waited += time.delta_secs();
     }
-    *waited += time.delta_secs();
-    if *waited >= COMPUTER_PACE {
-        *waited = 0.0;
-        let carried = computer_step(&mut game);
-        show(carried, &mut tracer, &mut counters);
-    }
+    *plan = match std::mem::take(&mut *plan) {
+        Plan::Nothing => {
+            let (battle, data, level) = (game.battle.clone(), game.data.clone(), game.level);
+            Plan::Thinking(thread::spawn(move || battle.decide(&data, level)))
+        }
+        // Should the thought fail, the phase ends.
+        Plan::Thinking(thought) if thought.is_finished() => {
+            Plan::Ready(thought.join().unwrap_or(Order::EndPhase))
+        }
+        // Nothing to look at: no need to wait.
+        Plan::Ready(order) if order == Order::EndPhase || *waited >= COMPUTER_PACE => {
+            if order != Order::EndPhase {
+                *waited = 0.0;
+            }
+            let carried = computer_step(&mut game, order);
+            show(carried, &mut tracer, &mut counters);
+            Plan::Nothing
+        }
+        unchanged => unchanged,
+    };
 }
 
 /// Turns clicks and keys into orders.
@@ -712,11 +736,13 @@ pub fn flash(mut tracer: ResMut<Tracer>, time: Res<Time>, mut gizmos: Gizmos) {
 mod tests {
     use super::*;
     use lisiere_rules::battle::Battle;
+    use lisiere_rules::computer::Level;
     use lisiere_rules::data::GameData;
     use lisiere_rules::fire::Dice;
     use lisiere_rules::map::parse_position;
     use std::collections::BTreeSet;
     use std::path::Path;
+    use std::time::Duration;
 
     fn at(position: &str) -> Hex {
         parse_position(position).expect(position)
@@ -733,6 +759,7 @@ mod tests {
             scenario,
             battle,
             viewer: 0,
+            level: Level::Normal,
             news: Vec::new(),
         };
         while game.battle.clock.phase != Phase::Movement {
@@ -917,10 +944,36 @@ mod tests {
         end_phase(&mut game);
         next_decision(&mut game);
         assert!(!player_acts(&game), "defensive fire");
-        let carried = computer_step(&mut game);
+        let order = game.battle.decide(&game.data, game.level);
+        let carried = computer_step(&mut game, order);
         assert!(carried.shot.is_some());
         assert!(game.news[0].starts_with("L'ennemi tire"), "{:?}", game.news);
         assert!(game.news.len() >= 2);
+    }
+
+    #[test]
+    fn the_computer_thinks_apart_then_plays() {
+        let mut app = app();
+        app.init_resource::<Time>().add_systems(Update, play_computer);
+        let mut game = app.world_mut().resource_mut::<Game>();
+        game.level = Level::Easy;
+        while player_acts(&game) {
+            end_phase(&mut game);
+        }
+        let before = game.battle.orders.len();
+        for _ in 0..500 {
+            app.world_mut()
+                .resource_mut::<Time>()
+                .advance_by(Duration::from_millis(100));
+            app.update();
+            let game = app.world().resource::<Game>();
+            if player_acts(game) {
+                assert!(game.battle.orders.len() > before);
+                return;
+            }
+            thread::sleep(Duration::from_millis(5));
+        }
+        panic!("the computer never gives the turn back");
     }
 
     #[test]
@@ -930,7 +983,8 @@ mod tests {
         for _ in 0..200 {
             let mut game = app.world_mut().resource_mut::<Game>();
             while !player_acts(&game) && !game.battle.is_over() {
-                computer_step(&mut game);
+                let order = game.battle.decide(&game.data, game.level);
+                computer_step(&mut game, order);
             }
             let battle = &app.world().resource::<Game>().battle;
             if battle.is_over() {

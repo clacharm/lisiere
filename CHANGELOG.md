@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Tireurs d'élite : portée de 12 hexagones (600 m, à 50 m par hexagone).
+- Trois niveaux pour l'ordinateur : facile, normal, difficile (`--niveau`, ou les boutons du panneau). Le difficile imagine la suite avant chaque ordre.
+- `lisiere-tool simuler` oppose les niveaux (`--attaque`, `--defense`) et joue plusieurs parties à la fois (`--taches`).
 - Ordinateur adverse : il tire, se déplace, défend ou prend les objectifs, sans connaître les unités cachées.
 - Avance, assaut et corps à corps ; victoire de l'attaque si elle tient tous les objectifs à la fin.
 - `lisiere-tool simuler` : l'ordinateur joue contre lui-même pour juger l'équilibre d'un scénario.

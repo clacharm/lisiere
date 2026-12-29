@@ -4,7 +4,7 @@
 //! always give the same battle: this is what saving and replaying will rely on.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BTreeMap, BinaryHeap};
 
 use crate::assault::Fight;
 use crate::data::{GameData, Scenario};
@@ -161,7 +161,7 @@ pub enum Refusal {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Reach {
     /// Every hexagon crossed: points spent since the start, and hexagon before it.
-    steps: HashMap<Hex, (u8, Hex)>,
+    steps: BTreeMap<Hex, (u8, Hex)>,
     /// Those where there is room to stop.
     stops: Vec<Hex>,
 }
@@ -170,7 +170,7 @@ impl Reach {
     /// Only the hexagon the units come from.
     pub(crate) fn starting(from: Hex) -> Self {
         Self {
-            steps: HashMap::from([(from, (0, from))]),
+            steps: BTreeMap::from([(from, (0, from))]),
             stops: Vec::new(),
         }
     }
@@ -378,7 +378,7 @@ impl Battle {
             .unwrap_or(0);
 
         let own = self.teams[self.clock.acting];
-        let mut present: HashMap<Hex, (usize, bool)> = HashMap::new();
+        let mut present: BTreeMap<Hex, (usize, bool)> = BTreeMap::new();
         for unit in self
             .units
             .iter()

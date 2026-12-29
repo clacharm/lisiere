@@ -1,28 +1,305 @@
 //! The computer player. It gives the same orders as a player, and only knows what its side sees.
 
 use std::collections::BTreeMap;
+use std::fmt;
+use std::str::FromStr;
 
 use crate::battle::{Battle, Order, STACK_LIMIT, State};
 use crate::data::GameData;
+use crate::fire::Dice;
 use crate::hex::Hex;
 use crate::turn::Phase;
 
-/// Below this value, a shot is not worth giving up a move.
-const WORTH_STAYING: f32 = 0.35;
-/// A move must improve the position by at least this much.
-const WORTH_MOVING: f32 = 0.5;
+/// What the computer cares about.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Style {
+    /// Least value of a shot that is worth giving up a move.
+    staying: f32,
+    /// Least gain of a move.
+    moving: f32,
+    /// How many times the strength of the defenders an assault needs.
+    assaulting: f32,
+    /// Value of a point of cover.
+    cover: f32,
+    /// Cost of each hexagon away from an objective to take, or to keep.
+    approach: f32,
+    hold: f32,
+    /// Fear of the enemy's fire.
+    danger: f32,
+    /// Value of having someone to fire at.
+    target: f32,
+    /// Value of standing on an objective.
+    on_goal: f32,
+    /// How many times more a shot at an objective is worth.
+    goal_shot: f32,
+    /// Units with at most this movement fire before moving.
+    slow: f32,
+}
+
+const USUAL: Style = Style {
+    staying: 0.35,
+    moving: 0.5,
+    assaulting: 1.1,
+    cover: 0.8,
+    approach: 1.4,
+    hold: 0.5,
+    danger: 0.12,
+    target: 1.0,
+    on_goal: 2.0,
+    goal_shot: 1.5,
+    slow: 5.0,
+};
+/// Better habits for a defender, found by playing thousands of battles against the usual ones.
+const STUBBORN: Style = Style {
+    staying: 0.0,
+    moving: 0.35,
+    assaulting: 1.54,
+    cover: 0.8,
+    approach: 1.4,
+    hold: 1.0,
+    danger: 0.12,
+    target: 2.0,
+    on_goal: 0.0,
+    goal_shot: 1.5,
+    slow: 7.0,
+};
+/// How many times the strength of the defenders a careless assault needs.
+const CARELESS_ASSAULT: f32 = 0.6;
+/// Chance for a careless computer to stop firing, in percent.
+const CARELESS_FIRE: u8 = 35;
+/// Orders that a far-sighted computer compares, besides ending the phase.
+const IDEAS: usize = 6;
+/// Battles that it imagines for each of them.
+const FUTURES: usize = 12;
+/// Then it compares the most promising ones with its usual order, in this many times more battles.
+const SECOND_LOOK: usize = 4;
+/// Orders that get a second look.
+const PROMISING: usize = 2;
+/// How sure it must be to change its usual order, in standard errors: a few imagined battles can
+/// be lucky.
+const SURE: f32 = 1.0;
+
+/// How well the computer plays. It never cheats, whatever the level.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Level {
+    /// Misses chances, walks in the open and assaults without counting.
+    Easy,
+    /// Looks for cover and for the best target.
+    #[default]
+    Normal,
+    /// Imagines how the battle may go on before each order.
+    Hard,
+}
+
+impl Level {
+    /// Every level, from the weakest.
+    pub const ALL: [Self; 3] = [Self::Easy, Self::Normal, Self::Hard];
+}
+
+impl fmt::Display for Level {
+    fn fmt(&self, text: &mut fmt::Formatter<'_>) -> fmt::Result {
+        text.write_str(match self {
+            Self::Easy => "facile",
+            Self::Normal => "normal",
+            Self::Hard => "difficile",
+        })
+    }
+}
+
+impl FromStr for Level {
+    type Err = String;
+
+    fn from_str(text: &str) -> Result<Self, String> {
+        let level = Self::ALL.into_iter().find(|level| level.to_string() == text);
+        level.ok_or_else(|| "niveaux possibles : facile, normal, difficile".into())
+    }
+}
+
+/// Orders with their value, the best first.
+type Ideas = Vec<(f32, Order)>;
 
 impl Battle {
     /// What the computer does next for the side that acts. Ending the phase is always possible.
     #[must_use]
-    pub fn decide(&self, data: &GameData) -> Order {
-        let order = match self.clock.phase {
-            Phase::PrepFire | Phase::DefensiveFire | Phase::AdvancingFire => self.best_shot(data),
-            Phase::Movement => self.best_move(data),
-            Phase::Advance => self.best_assault(data),
-            Phase::Rally | Phase::Rout | Phase::CloseCombat => None,
+    pub fn decide(&self, data: &GameData, level: Level) -> Order {
+        match level {
+            Level::Easy => self.careless(data),
+            Level::Normal => self.sensible(data, &USUAL),
+            Level::Hard => self.far_sighted(data, FUTURES),
+        }
+    }
+
+    /// Whether the side that acts can do anything but end the phase.
+    #[must_use]
+    pub fn has_choice(&self, data: &GameData) -> bool {
+        !self.ideas(data, &USUAL, true).is_empty()
+    }
+
+    /// Everything worth a thought in this phase. Bold ideas also use units that had better move.
+    fn ideas(&self, data: &GameData, style: &Style, bold: bool) -> Ideas {
+        match self.clock.phase {
+            Phase::PrepFire | Phase::DefensiveFire | Phase::AdvancingFire => self.shots(data, style, bold),
+            Phase::Movement => self.moves(data, style),
+            Phase::Advance => self.assaults(data),
+            Phase::Rally | Phase::Rout | Phase::CloseCombat => Vec::new(),
+        }
+    }
+
+    /// The least value that makes an idea worth an order.
+    const fn threshold(&self, style: &Style) -> f32 {
+        match self.clock.phase {
+            Phase::PrepFire => style.staying,
+            Phase::Movement => style.moving,
+            Phase::Advance => style.assaulting,
+            _ => 0.0,
+        }
+    }
+
+    fn sensible(&self, data: &GameData, style: &Style) -> Order {
+        let best = self.ideas(data, style, false).into_iter().next();
+        best.filter(|(value, _)| *value > self.threshold(style))
+            .map_or(Order::EndPhase, |(_, order)| order)
+    }
+
+    fn careless(&self, data: &GameData) -> Order {
+        let mut dice = self.dice.aside();
+        let threshold = match self.clock.phase {
+            Phase::Movement => USUAL.moving,
+            Phase::Advance => CARELESS_ASSAULT,
+            _ if dice.succeeds(CARELESS_FIRE) => return Order::EndPhase,
+            _ => 0.0,
         };
-        order.unwrap_or(Order::EndPhase)
+        let mut ideas = self.ideas(data, &USUAL, false);
+        ideas.retain(|(value, _)| *value > threshold);
+        if ideas.is_empty() {
+            return Order::EndPhase;
+        }
+        // Any of them will do.
+        let pick = usize::from(dice.up_to(u8::try_from(ideas.len()).unwrap_or(u8::MAX)));
+        ideas.swap_remove(pick - 1).1
+    }
+
+    /// The best habits known for a side.
+    fn best_style(&self, side: usize) -> &'static Style {
+        if self.teams[side] == self.attacker {
+            &USUAL
+        } else {
+            &STUBBORN
+        }
+    }
+
+    /// Tries the best ideas in several imagined battles, and keeps the one that ends best.
+    fn far_sighted(&self, data: &GameData, futures: usize) -> Order {
+        let style = self.best_style(self.clock.acting);
+        let usual = self.sensible(data, style);
+        let mut orders = vec![usual.clone()];
+        let mut mover = BTreeMap::new();
+        for (_, order) in self.ideas(data, style, true) {
+            // Two destinations at most for each unit, to think of the others too.
+            if let Order::Move { units, .. } = &order {
+                let count = mover.entry(units.clone()).or_insert(0);
+                *count += 1;
+                if *count > 2 {
+                    continue;
+                }
+            }
+            if orders.len() <= IDEAS && !orders.contains(&order) {
+                orders.push(order);
+            }
+        }
+        if orders.len() == 1 && usual == Order::EndPhase {
+            return usual;
+        }
+        if !orders.contains(&Order::EndPhase) {
+            orders.push(Order::EndPhase);
+        }
+        let mut dice = self.dice.aside();
+        let mut imagine = |count| -> Vec<Self> { (0..count).map(|_| self.imagined(&mut dice)).collect() };
+        let first = imagine(futures);
+        // Without any known enemy, there is nothing to imagine.
+        if first.iter().any(Self::is_over) {
+            return usual;
+        }
+        let hopes = |futures: &[Self], order: &Order| -> Vec<f32> {
+            futures
+                .iter()
+                .map(|battle| self.hope(data, battle, order))
+                .collect()
+        };
+        let mut others: Ideas = orders
+            .split_off(1)
+            .into_iter()
+            .map(|order| (mean(&hopes(&first, &order)), order))
+            .collect();
+        others = sorted(others);
+        others.truncate(PROMISING);
+        let second = imagine(futures * SECOND_LOOK);
+        let known = hopes(&second, &usual);
+        let mut best = (0.0, usual);
+        for (_, order) in others {
+            // The same dice for both orders: only their consequences differ.
+            let gains: Vec<f32> = hopes(&second, &order)
+                .iter()
+                .zip(&known)
+                .map(|(other, usual)| other - usual)
+                .collect();
+            let gain = mean(&gains);
+            let spread = mean(&gains.iter().map(|one| (one - gain).powi(2)).collect::<Vec<_>>());
+            if gain > SURE * (spread / gains.len() as f32).sqrt() && gain > best.0 {
+                best = (gain, order);
+            }
+        }
+        best.1
+    }
+
+    /// The battle as the acting side knows it: without the enemies it does not see, and with
+    /// other dice than the real ones.
+    fn imagined(&self, dice: &mut Dice) -> Self {
+        let mut battle = self.clone();
+        battle.orders.clear();
+        battle.dice = dice.split();
+        let own = self.teams[self.clock.acting];
+        for (number, unit) in battle.units.iter_mut().enumerate() {
+            if self.team(number) != own && !self.sees(self.clock.acting, unit) {
+                unit.state = State::Lost;
+                unit.left = 0;
+            }
+        }
+        battle
+    }
+
+    /// How an imagined battle ends for the acting side after an order: around 1 when it wins,
+    /// around 0 when it loses, a little more with the men it keeps.
+    fn hope(&self, data: &GameData, battle: &Self, order: &Order) -> f32 {
+        let own = self.teams[self.clock.acting];
+        let mut battle = battle.clone();
+        if battle.apply(data, order.clone()).is_err() {
+            return f32::MIN;
+        }
+        while !battle.is_over() {
+            // The enemy is expected to play as usual.
+            let style = if battle.teams[battle.clock.acting] == own {
+                self.best_style(self.clock.acting)
+            } else {
+                &USUAL
+            };
+            let next = battle.sensible(data, style);
+            if battle.apply(data, next).is_err() {
+                break;
+            }
+        }
+        let strength = |battle: &Self, ours: bool| -> f32 {
+            let units = (0..battle.units.len()).filter(|unit| (battle.team(*unit) == own) == ours);
+            units.map(|unit| battle.strength(data, unit) as f32).sum()
+        };
+        let kept = |ours: bool| strength(&battle, ours) / strength(self, ours).max(1.0);
+        let held = battle
+            .objectives
+            .iter()
+            .filter(|(_, holder)| *holder == Some(own));
+        let held = held.count() as f32 / battle.objectives.len().max(1) as f32;
+        let won = battle.attackers_won() == Some(own == self.attacker);
+        f32::from(u8::from(won)) + 0.3 * held + 0.15 * (kept(true) - kept(false))
     }
 
     /// The units ready to obey, pile after pile.
@@ -62,9 +339,9 @@ impl Battle {
         }
     }
 
-    fn best_shot(&self, data: &GameData) -> Option<Order> {
+    fn shots(&self, data: &GameData, style: &Style, bold: bool) -> Ideas {
         let (goals, attacking) = self.goals();
-        let mut best: Option<(f32, Order)> = None;
+        let mut ideas = Vec::new();
         for (from, pile) in self.piles() {
             let precise = |unit: &usize| data.units[&self.units[*unit].kind].precise;
             let (alone, together): (Vec<usize>, Vec<usize>) = pile.into_iter().partition(precise);
@@ -72,7 +349,10 @@ impl Battle {
             let near = goals.iter().map(|goal| goal.distance(from)).min().unwrap_or(0);
             let staying = |unit: &usize| {
                 let kind = &data.units[&self.units[*unit].kind];
-                self.clock.phase != Phase::PrepFire || !attacking || kind.movement <= 5 || near <= 1
+                bold || self.clock.phase != Phase::PrepFire
+                    || !attacking
+                    || f32::from(kind.movement) <= style.slow
+                    || near <= 1
             };
             let together: Vec<usize> = together.into_iter().filter(staying).collect();
             let groups = alone.into_iter().map(|unit| vec![unit]).chain([together]);
@@ -88,22 +368,21 @@ impl Battle {
                             losses * f32::from(kind.fire) / f32::from(kind.strength)
                         })
                         .sum();
-                    let value = if goals.contains(&at) { value * 1.5 } else { value };
-                    if self.clock.phase == Phase::PrepFire && value < WORTH_STAYING {
-                        continue;
-                    }
-                    if best.as_ref().is_none_or(|(known, _)| value > *known) {
-                        best = Some((value, Order::Fire { units, at }));
-                    }
+                    let value = if goals.contains(&at) {
+                        value * style.goal_shot
+                    } else {
+                        value
+                    };
+                    ideas.push((value, Order::Fire { units, at }));
                 }
             }
         }
-        best.map(|(_, order)| order)
+        sorted(ideas)
     }
 
-    fn best_move(&self, data: &GameData) -> Option<Order> {
+    fn moves(&self, data: &GameData, style: &Style) -> Ideas {
         let (goals, attacking) = self.goals();
-        let mut best: Option<(f32, Order)> = None;
+        let mut ideas = Vec::new();
         for (from, pile) in self.piles() {
             for unit in &pile {
                 // The last one on an objective stays.
@@ -113,17 +392,15 @@ impl Battle {
                 let Ok(reach) = self.reach(data, &[*unit]) else {
                     continue;
                 };
-                let stay = self.position(data, *unit, from, &goals, attacking);
+                let stay = self.position(data, style, *unit, from, &goals, attacking);
                 for to in reach.stops() {
-                    let gain = self.position(data, *unit, *to, &goals, attacking) - stay;
-                    if gain > WORTH_MOVING && best.as_ref().is_none_or(|(known, _)| gain > *known) {
-                        let units = vec![*unit];
-                        best = Some((gain, Order::Move { units, to: *to }));
-                    }
+                    let gain = self.position(data, style, *unit, *to, &goals, attacking) - stay;
+                    let units = vec![*unit];
+                    ideas.push((gain, Order::Move { units, to: *to }));
                 }
             }
         }
-        best.map(|(_, order)| order)
+        sorted(ideas)
     }
 
     fn is_objective(&self, hex: Hex) -> bool {
@@ -131,7 +408,15 @@ impl Battle {
     }
 
     /// How good a hexagon is for a unit: near the objectives, covered, and with someone to fire at.
-    fn position(&self, data: &GameData, unit: usize, hex: Hex, goals: &[Hex], attacking: bool) -> f32 {
+    fn position(
+        &self,
+        data: &GameData,
+        style: &Style,
+        unit: usize,
+        hex: Hex,
+        goals: &[Hex],
+        attacking: bool,
+    ) -> f32 {
         let kind = &data.units[&self.units[unit].kind];
         let cover = data.maps[&self.map]
             .terrain(hex)
@@ -140,9 +425,10 @@ impl Battle {
         // Those with a long range support from behind.
         let place = if kind.range > 5 { 3 } else { 0 };
         let far = near.saturating_sub(place) as f32;
-        let mut score = f32::from(cover) * 0.8 - far * if attacking { 1.4 } else { 0.5 };
+        let mut score =
+            f32::from(cover) * style.cover - far * if attacking { style.approach } else { style.hold };
         if near == 0 {
-            score += 2.0;
+            score += style.on_goal;
         }
         let mut danger = 0.0;
         let mut target = false;
@@ -158,12 +444,15 @@ impl Battle {
                 danger += self.strength(data, enemy) as f32 / 10.0;
             }
         }
-        score - danger * 0.12 / (1.0 + f32::from(cover) * 0.5) + if target { 1.0 } else { 0.0 }
+        score - danger * style.danger / (1.0 + f32::from(cover) * 0.5)
+            + if target { style.target } else { 0.0 }
     }
 
-    /// Enters a hexagon next door: a free objective, or enemies weaker than the assailants.
-    fn best_assault(&self, data: &GameData) -> Option<Order> {
+    /// Enters a hexagon next door: a free objective, or enemies. The value is how many times
+    /// stronger the assailants are.
+    fn assaults(&self, data: &GameData) -> Ideas {
         let (goals, attacking) = self.goals();
+        let mut ideas = Vec::new();
         for (from, pile) in self.piles() {
             if self.is_objective(from) {
                 continue;
@@ -189,18 +478,30 @@ impl Battle {
                     .filter(|unit| self.units[**unit].state == State::Good)
                     .map(|unit| self.strength(data, *unit))
                     .sum();
-                let free = enemies.is_empty() && attacking && goals.contains(to);
-                if free || !enemies.is_empty() && power * 10 > resistance * 11 {
-                    debug_assert!(assailants.len() <= STACK_LIMIT);
-                    return Some(Order::Move {
-                        units: assailants,
-                        to: *to,
-                    });
-                }
+                let value = if !enemies.is_empty() {
+                    power as f32 / resistance.max(1) as f32
+                } else if attacking && goals.contains(to) {
+                    f32::INFINITY
+                } else {
+                    continue;
+                };
+                debug_assert!(assailants.len() <= STACK_LIMIT);
+                let units = assailants.clone();
+                ideas.push((value, Order::Move { units, to: *to }));
             }
         }
-        None
+        sorted(ideas)
     }
+}
+
+fn mean(values: &[f32]) -> f32 {
+    values.iter().sum::<f32>() / values.len().max(1) as f32
+}
+
+/// The best first. Equal ones stay in order.
+fn sorted(mut ideas: Ideas) -> Ideas {
+    ideas.sort_by(|one, other| other.0.total_cmp(&one.0));
+    ideas
 }
 
 #[cfg(test)]
@@ -224,7 +525,8 @@ mod tests {
                         if battle.is_over() {
                             break;
                         }
-                        let order = battle.decide(&data);
+                        let level = Level::ALL[seed as usize % 2];
+                        let order = battle.decide(&data, level);
                         assert!(battle.apply(&data, order.clone()).is_ok(), "{key}: {order:?}");
                     }
                     assert!(battle.attackers_won().is_some(), "{key} never ends");
@@ -258,9 +560,47 @@ mod tests {
             .position(|unit| unit.side == 0 && data.units[&unit.kind].precise)
             .expect("a marksman");
         battle.units[hidden].spotted = false;
-        let before = battle.decide(&data);
+        let before = Level::ALL.map(|level| battle.decide(&data, level));
         battle.units[hidden].hex = parse_position("H9").expect("H9");
-        assert_eq!(battle.decide(&data), before);
+        assert_eq!(Level::ALL.map(|level| battle.decide(&data, level)), before);
         assert!(battle.known_enemies().all(|unit| unit != hidden));
+    }
+
+    #[test]
+    fn a_far_sighted_computer_plays_by_the_rules() {
+        let data = load("tests/data");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 3);
+        let mut own_ideas = 0;
+        while !battle.is_over() {
+            let order = battle.far_sighted(&data, 2);
+            own_ideas += usize::from(order != battle.sensible(&data, battle.best_style(battle.clock.acting)));
+            assert!(battle.apply(&data, order.clone()).is_ok(), "{order:?}");
+        }
+        assert!(own_ideas > 0, "it only does the usual");
+    }
+
+    #[test]
+    fn imagination_uses_other_dice_and_leaves_the_battle_alone() {
+        let data = load("../../data");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        assert!(!battle.has_choice(&data), "nothing to decide while rallying");
+        battle.apply(&data, Order::EndPhase).expect("next phase");
+        let before = battle.clone();
+        assert!(battle.has_choice(&data));
+        let order = battle.decide(&data, Level::Hard);
+        assert_eq!(battle, before);
+        assert!(battle.clone().apply(&data, order).is_ok());
+        let mut dice = battle.dice.aside();
+        let futures = [battle.imagined(&mut dice), battle.imagined(&mut dice)];
+        assert_ne!(futures[0].dice, battle.dice);
+        assert_ne!(futures[0].dice, futures[1].dice);
+    }
+
+    #[test]
+    fn levels_have_names() {
+        for level in Level::ALL {
+            assert_eq!(level.to_string().parse(), Ok(level));
+        }
+        assert!("impossible".parse::<Level>().is_err());
     }
 }

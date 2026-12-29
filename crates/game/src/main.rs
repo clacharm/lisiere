@@ -17,6 +17,7 @@ use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use clap::Parser;
 use lisiere_rules::battle::{Battle, Order, choose};
+use lisiere_rules::computer::Level;
 use lisiere_rules::data::{Control, GameData, Scenario};
 use lisiere_rules::map::{Map, parse_position};
 use lisiere_rules::turn::Phase;
@@ -27,6 +28,9 @@ use lisiere_rules::turn::Phase;
 struct Arguments {
     /// Scénario à ouvrir : nom de son fichier, sans « .toml »
     scenario: Option<String>,
+    /// Niveau de l'ordinateur : facile, normal ou difficile
+    #[arg(long, default_value_t)]
+    niveau: Level,
     /// Dossier des fichiers du jeu
     #[arg(long, default_value = "data")]
     data: PathBuf,
@@ -58,6 +62,8 @@ pub struct Game {
     pub battle: Battle,
     /// The side whose eyes the window shows.
     pub viewer: usize,
+    /// How well the computer plays.
+    pub level: Level,
     /// What the last order or phase caused, line by line.
     pub news: Vec<String>,
 }
@@ -125,6 +131,7 @@ fn main() -> AppExit {
         scenario,
         battle,
         viewer,
+        level: arguments.niveau,
         news: Vec::new(),
     };
     play::next_decision(&mut game);
@@ -212,6 +219,7 @@ fn main() -> AppExit {
             play::flash,
             panel::describe,
             panel::list_pile.run_if(resource_changed::<play::Selection>),
+            panel::make_room.run_if(resource_changed::<Game>),
             panel::follow_clock.run_if(resource_changed::<Game>),
         )
             .chain(),
