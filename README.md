@@ -52,7 +52,7 @@ Elles sont dans [docs/REGLES.md](docs/REGLES.md), avec la liste des valeurs à r
 
 ## Fabriquer des cartes
 
-Dans le jeu : menu, « Éditeur de cartes ». On y dessine à la souris, on génère une carte, ou on en refait une partie. Les cartes sont enregistrées dans le dossier du joueur ; elles ne servent pas encore à jouer, il faudra l'éditeur de scénarios.
+Dans le jeu : menu, « Éditeur de cartes ». On y dessine à la souris, on génère une carte, ou on en refait une partie. Les cartes sont enregistrées dans le dossier du joueur, et servent à faire des scénarios.
 
 En ligne de commande :
 
@@ -76,7 +76,13 @@ Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à po
 | Zoomer | pincer (Mac), Ctrl + deux doigts (Linux) | molette | |
 | Revoir toute la carte | | | Espace |
 
-## Créer une carte ou un scénario
+## Créer un scénario dans le jeu
+
+Menu, « Éditeur de scénarios » : on part d'une carte, la sienne ou celle du jeu, ou d'une copie d'un scénario du jeu (`cargo run -- --composer village`). Des onglets règlent la bataille (nom, présentation, nombre de tours), les camps (2 à 4, nation, équipe, qui attaque), les unités et leur tour d'arrivée, les obstacles, les avions et les objectifs. Unités, obstacles et objectifs se posent d'un clic sur la carte ; ce qui est impossible est refusé avec la raison. Cmd + Z (Ctrl + Z sous Linux) annule. L'onglet « Bataille » dit ce qui manque encore, puis propose d'essayer.
+
+Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistrés à chaque changement. Ils apparaissent en tête de « Nouvelle partie ». Une partie commencée avant une modification de son scénario peut être refusée.
+
+## Créer une carte ou un scénario à la main
 
 Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Une seconde grille, `heights`, donne si on veut la hauteur de chaque case, de 0 à 3. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `air` lui donne des avions à appeler, `works` des barbelés (`wire`) et des mines (`mines`) : voir `data/scenarios/line.toml`. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
 

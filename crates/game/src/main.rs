@@ -2,6 +2,7 @@
 
 mod bar;
 mod board;
+mod draft;
 mod editor;
 mod figures;
 mod ground;
@@ -92,8 +93,12 @@ struct Arguments {
     /// Ouvre l'éditeur sur une copie de cette carte, ou sur une nouvelle avec « nouvelle »
     #[arg(long, conflicts_with_all = ["scenario", "carte", "reprendre"])]
     editer: Option<String>,
-    /// Onglet de l'éditeur, pour essayer l'affichage : dessiner, generer ou refaire
-    #[arg(long, hide = true, requires = "editer")]
+    /// Ouvre l'éditeur de scénarios sur une copie de ce scénario
+    #[arg(long, conflicts_with_all = ["scenario", "carte", "reprendre", "editer"])]
+    composer: Option<String>,
+    /// Onglet de l'éditeur, pour essayer l'affichage : dessiner, generer ou refaire pour une carte,
+    /// bataille, camps, unites, obstacles, avions ou objectifs pour un scénario
+    #[arg(long, hide = true)]
     onglet: Option<String>,
     /// Ouvre une page du menu dès le départ : scenarios, campagnes ou parties
     #[arg(long, hide = true)]
@@ -104,6 +109,13 @@ struct Arguments {
     /// Ouvre la liste des troupes dès le départ
     #[arg(long, hide = true)]
     troupes: bool,
+}
+
+/// What the player makes instead of playing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Editing {
+    Map,
+    Scenario,
 }
 
 /// The battle shown and everything it refers to.
@@ -122,8 +134,10 @@ pub struct Game {
     pub number: u32,
     /// Changes when the whole map must be painted again, in the same place.
     pub redrawn: u32,
-    /// Whether the map editor is open, without any battle.
-    pub editing: bool,
+    /// Changes when the units or the objectives are no longer the same, in the scenario editor.
+    pub relaid: u32,
+    /// The editor that is open, without any battle.
+    pub editing: Option<Editing>,
     /// Orders given before the player could do anything: until then, there is nothing to keep.
     pub untouched: usize,
     /// Whether the player has begun. Otherwise the battle is only there behind the menu.
@@ -154,7 +168,8 @@ impl Game {
             stage: None,
             number: 0,
             redrawn: 0,
-            editing: false,
+            relaid: 0,
+            editing: None,
             untouched: 0,
             playing: true,
             player,
@@ -334,6 +349,17 @@ fn main() -> AppExit {
         }
     }
 
+    let mut draft = draft::Draft::default();
+    if let Some(key) = arguments.composer {
+        if let Err(why) = draft.open(&mut game, &store, &draft::Source::Game(key)) {
+            eprintln!("{why}");
+            return AppExit::error();
+        }
+        if let Some(tab) = arguments.onglet.as_deref().and_then(draft::Tab::named) {
+            draft.tab = tab;
+        }
+    }
+
     let hovered = arguments.hover.as_deref().and_then(parse_position);
     let mut app = App::new();
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
@@ -350,6 +376,7 @@ fn main() -> AppExit {
     ))
     .init_resource::<play::EndAsked>()
     .insert_resource(editor)
+    .insert_resource(draft)
     .insert_resource(ui::Opened {
         troops: arguments.troupes,
         page: arguments
@@ -393,13 +420,19 @@ fn main() -> AppExit {
     .add_systems(
         Update,
         (
-            editor::type_name,
+            (
+                editor::type_name,
+                draft::type_text,
+                // Before anything that counts on the counters: the units change here.
+                (draft::draw, draft::save).chain().run_if(draft::drafting),
+            )
+                .chain(),
             (
                 menu::serve,
                 menu::refresh,
                 board::clear.run_if(board::another),
                 board::draw_map.run_if(board::another),
-                board::draw_objectives.run_if(board::another),
+                (board::draw_objectives, board::lift_counters).run_if(board::laid_again),
                 board::draw_counters.run_if(resource_changed::<Game>),
             )
                 .chain(),
@@ -435,7 +468,7 @@ fn main() -> AppExit {
                 panel::follow,
                 bar::follow.run_if(resource_changed::<Game>),
                 troops::follow,
-                troops::scroll,
+                (troops::scroll, panel::fit, panel::scroll),
                 sound::keys,
                 sound::play,
                 pages::follow,

@@ -1,5 +1,6 @@
 //! The panel on the right: what to do, who is chosen, and the hexagon pointed at.
 
+use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, State};
@@ -9,6 +10,7 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
 
+use crate::draft::{self, Draft};
 use crate::editor::{self, Editor, Tab};
 use crate::menu::{self, Menu};
 use crate::play::{EndAsked, Selection, Tone};
@@ -17,7 +19,7 @@ use crate::ui::{
     side_color, spread,
 };
 use crate::view::Pointed;
-use crate::{Fonts, Game, pages, play, texts};
+use crate::{Editing, Fonts, Game, pages, play, texts};
 
 /// Width of the panel, in logical pixels.
 pub const WIDTH: f32 = 310.0;
@@ -76,7 +78,12 @@ pub fn build(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>) {
             for slot in [Slot::Tools, Slot::Todo, Slot::Chosen, Slot::Place, Slot::News] {
                 panel.spawn((Card(slot), sheet())).with_children(|sheet| {
                     sheet.spawn(pen.bold(texts::card(slot), 11.0, FADED));
-                    sheet.spawn((slot, column(4.0)));
+                    // Only the tools can be longer than the window.
+                    let mut node = column(4.0);
+                    if slot == Slot::Tools {
+                        node.overflow = Overflow::scroll_y();
+                    }
+                    sheet.spawn((slot, node));
                 });
             }
         });
@@ -92,7 +99,7 @@ fn place(pointed: &Pointed, game: &Game, selection: &Selection) -> Option<Hex> {
 pub fn follow(
     mut commands: Commands,
     (game, pointed, selection, fonts): (Res<Game>, Res<Pointed>, Res<Selection>, Res<Fonts>),
-    editor: Res<Editor>,
+    (editor, draft): (Res<Editor>, Res<Draft>),
     slots: Query<(Entity, &Slot)>,
     mut cards: Query<(&Card, &mut Node), Without<Fighting>>,
     mut fighting: Query<&mut Node, With<Fighting>>,
@@ -105,34 +112,42 @@ pub fn follow(
     }
     let place = place(&pointed, &game, &selection);
     let battle = game.is_changed() || selection.is_changed();
-    if !battle && !pointed.is_changed() && !editor.is_changed() {
+    if !battle && !pointed.is_changed() && !editor.is_changed() && !draft.is_changed() {
         return;
     }
     let playing = play::player_acts(&game) && !game.battle.is_over();
+    let described = place.is_some() && !is_tall(&game, &editor, &draft);
     for (card, mut node) in &mut cards {
         let shown = match card.0 {
-            Slot::Tools => game.editing,
-            Slot::Todo => !game.editing,
-            Slot::Chosen => playing && !game.editing,
-            // The other tools need all the room.
-            Slot::Place => place.is_some() && !(game.editing && editor.tab != Tab::Draw),
+            Slot::Tools => game.editing.is_some(),
+            Slot::Todo => game.editing.is_none(),
+            Slot::Chosen => playing && game.editing.is_none(),
+            Slot::Place => described,
             Slot::News => !game.news.is_empty(),
             _ => true,
         };
         node.display = if shown { Display::Flex } else { Display::None };
     }
     for mut node in &mut fighting {
-        node.display = if game.editing {
+        node.display = if game.editing.is_some() {
             Display::None
         } else {
             Display::Flex
         };
     }
     let pen = Pen(&fonts);
-    if game.editing && (editor.is_changed() || game.is_changed()) {
-        refill(&mut commands, &slots, Slot::Tools, |body| {
-            editor::tools(body, &pen, &game, &editor);
-        });
+    match game.editing {
+        Some(Editing::Map) if editor.is_changed() || game.is_changed() => {
+            refill(&mut commands, &slots, Slot::Tools, |body| {
+                editor::tools(body, &pen, &game, &editor);
+            });
+        }
+        Some(Editing::Scenario) if draft.is_changed() || game.is_changed() => {
+            refill(&mut commands, &slots, Slot::Tools, |body| {
+                draft::tools(body, &pen, &game, &draft);
+            });
+        }
+        _ => {}
     }
     // Buttons are only built again when they change: a click must find the same one.
     if battle {
@@ -161,6 +176,57 @@ pub fn follow(
             describe(body, &pen, &game, &selection, hex);
         }
     });
+}
+
+/// Whether the tools need all the room, instead of leaving some to the hexagon pointed at.
+fn is_tall(game: &Game, editor: &Editor, draft: &Draft) -> bool {
+    match game.editing {
+        Some(Editing::Map) => editor.tab != Tab::Draw,
+        Some(Editing::Scenario) => !draft.tab.is_on_the_map(),
+        None => false,
+    }
+}
+
+/// Keeps the tools inside the window: what is longer scrolls.
+pub fn fit(
+    (game, editor, draft): (Res<Game>, Res<Editor>, Res<Draft>),
+    mut tools: Query<(&Slot, &mut Node)>,
+) {
+    let most = vh(if is_tall(&game, &editor, &draft) { 76 } else { 58 });
+    for (slot, mut node) in &mut tools {
+        if *slot == Slot::Tools && node.max_height != most {
+            node.max_height = most;
+        }
+    }
+}
+
+/// Scrolls the tools when they are longer than the window.
+pub fn scroll(
+    window: Single<&Window>,
+    wheel: Res<AccumulatedMouseScroll>,
+    (opened, draft): (Res<Opened>, Res<Draft>),
+    mut last: Local<draft::Tab>,
+    mut tools: Query<(&Slot, &ComputedNode, &mut ScrollPosition)>,
+) {
+    // Another tab begins at the top.
+    let another = std::mem::replace(&mut *last, draft.tab) != draft.tab;
+    let cursor = window.cursor_position();
+    let over = cursor.is_some_and(|cursor| cursor.x >= window.width() - WIDTH) && opened.page.is_none();
+    if !another && (!over || wheel.delta.y == 0.0) {
+        return;
+    }
+    let step = match wheel.unit {
+        MouseScrollUnit::Line => wheel.delta.y * 30.0,
+        MouseScrollUnit::Pixel => wheel.delta.y / window.scale_factor(),
+    };
+    for (_, node, mut place) in tools.iter_mut().filter(|(slot, ..)| **slot == Slot::Tools) {
+        let hidden = (node.content_size().y - node.size().y) * node.inverse_scale_factor();
+        place.y = if another {
+            0.0
+        } else {
+            (place.y - step).clamp(0.0, hidden.max(0.0))
+        };
+    }
 }
 
 /// The aircraft that the player can call, or will be able to.
@@ -595,6 +661,7 @@ mod tests {
             .init_resource::<Opened>()
             .init_resource::<Menu>()
             .init_resource::<Editor>()
+            .init_resource::<Draft>()
             .init_resource::<EndAsked>()
             .init_resource::<ButtonInput<KeyCode>>()
             .add_systems(Startup, (build, bar::build, troops::build, pages::build))
@@ -677,7 +744,7 @@ mod tests {
     #[test]
     fn the_editor_takes_the_place_of_the_battle() {
         let mut app = app();
-        app.world_mut().resource_mut::<Game>().editing = true;
+        app.world_mut().resource_mut::<Game>().editing = Some(Editing::Map);
         app.update();
         assert_eq!(count(&mut app, texts::NOBODY), 1, "hidden, not removed");
         assert_eq!(count(&mut app, texts::BRUSH), 1);
@@ -692,6 +759,27 @@ mod tests {
         app.world_mut().resource_mut::<Opened>().page = Some(Page::Maps);
         app.update();
         assert_eq!(count(&mut app, texts::NO_OWN_MAP), 1);
+    }
+
+    #[test]
+    fn the_scenario_editor_shows_every_tab() {
+        let mut app = app();
+        app.world_mut().resource_mut::<Game>().editing = Some(Editing::Scenario);
+        for (tab, text) in [
+            (draft::Tab::Battle, texts::BRIEFING),
+            (draft::Tab::Sides, texts::ADD_SIDE),
+            (draft::Tab::Units, texts::REMOVE),
+            (draft::Tab::Works, texts::obstacle_name(Obstacle::Wire)),
+            (draft::Tab::Goals, texts::PUT_GOALS),
+        ] {
+            app.world_mut().resource_mut::<Draft>().tab = tab;
+            app.update();
+            assert_eq!(count(&mut app, text), 1, "{text}");
+        }
+        assert_eq!(count(&mut app, texts::DRAFTS), 1, "in the bar");
+        app.world_mut().resource_mut::<Opened>().page = Some(Page::Drafts);
+        app.update();
+        assert_eq!(count(&mut app, texts::NO_OWN_SCENARIO), 1);
     }
 
     #[test]

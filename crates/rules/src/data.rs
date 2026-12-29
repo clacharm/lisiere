@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::{fmt, fs, io};
 
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 
 use crate::battle::STACK_LIMIT;
 use crate::map::{Map, parse_position};
@@ -26,7 +26,7 @@ pub struct Problem {
 }
 
 /// A text shown to the player, in each language. French is required.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Text {
     /// French.
@@ -322,7 +322,7 @@ pub struct Aircraft {
 }
 
 /// Who gives the orders.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Control {
     /// A player.
@@ -332,7 +332,7 @@ pub enum Control {
 }
 
 /// Units of one type and where they start.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Placement {
     /// Key of the unit type.
@@ -350,7 +350,7 @@ const fn first_turn() -> u32 {
 }
 
 /// Aircraft that a side can call, once each.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AirSupport {
     /// Key of the aircraft type.
@@ -368,7 +368,7 @@ const fn one() -> u8 {
 }
 
 /// What slows the enemy down.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Obstacle {
     /// Barbed wire, seen by everyone.
@@ -380,7 +380,7 @@ pub enum Obstacle {
 }
 
 /// Obstacles laid before the battle.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Laid {
     /// What they are.
@@ -390,7 +390,7 @@ pub struct Laid {
 }
 
 /// A side of a scenario.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScenarioSide {
     /// Shown to the player.
@@ -412,7 +412,7 @@ pub struct ScenarioSide {
 }
 
 /// A hexagon to hold.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Objective {
     /// Shown to the player.
@@ -422,7 +422,7 @@ pub struct Objective {
 }
 
 /// A battle: a map, sides in playing order, objectives and a length.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Scenario {
     /// Shown to the player.
@@ -675,7 +675,9 @@ impl GameData {
         file.into_map(&symbols, &self.terrains)
     }
 
-    fn scenario_problems(&self, scenario: &Scenario) -> Vec<String> {
+    /// Every mistake in a scenario, for its author.
+    #[must_use]
+    pub fn scenario_problems(&self, scenario: &Scenario) -> Vec<String> {
         let mut messages = Vec::new();
         if scenario.turns == 0 {
             messages.push("turns : il faut au moins un tour".into());
@@ -787,8 +789,13 @@ impl GameData {
             }
         }
         for objective in &scenario.objectives {
-            if let Err(message) = position_on(map, &objective.at) {
-                messages.push(format!("objectif « {} » : {message}", objective.name.fr));
+            let name = &objective.name.fr;
+            match position_on(map, &objective.at) {
+                Err(message) => messages.push(format!("objectif « {name} » : {message}")),
+                Ok(hex) if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) => {
+                    messages.push(format!("objectif « {name} » : {} est dans l'eau", objective.at));
+                }
+                Ok(_) => {}
             }
         }
         messages

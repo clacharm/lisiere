@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.0.1
-prochaine_etape: Éditeur de scénarios, puis extension sur des guerres plus récentes.
+prochaine_etape: Défense antiaérienne et armée britannique, puis extension sur des guerres plus récentes.
 verifie_le: 2026-12-29
 ---
 
@@ -47,11 +47,13 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : hauteurs (vue, coût de la montée, tir vers le bas), dessinées sur la carte et faites par le générateur ; deux cartes en relief, le plateau et la ligne barbelée.
 
-**En cours** (à relire) : éditeur de cartes dans la fenêtre (dessiner, générer, refaire une zone), cartes enregistrées dans le dossier du joueur.
+**Aussi fait** : éditeur de cartes dans la fenêtre (dessiner, générer, refaire une zone), cartes enregistrées dans le dossier du joueur.
+
+**En cours** (à relire) : éditeur de scénarios dans la fenêtre (camps, unités, renforts, obstacles, avions, objectifs), sur une carte du jeu ou du joueur ; souris et clavier essayés seulement par les tests.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : défense antiaérienne, armée britannique, éditeur de scénarios, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
+**Reste à faire** : défense antiaérienne, armée britannique, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
 
 ## Technique
 
