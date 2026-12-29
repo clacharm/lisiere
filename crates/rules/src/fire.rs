@@ -943,8 +943,8 @@ mod tests {
         data.units.insert("gun".into(), gun);
         battle.units[0].kind = "gun".into();
         battle.units[0].hex = at("F4");
-        for number in 6..9 {
-            battle.units[number].hex = at("G5");
+        for unit in battle.units.iter_mut().take(9).skip(6) {
+            unit.hex = at("G5");
         }
         let target = at("G5");
         let chance = |battle: &Battle| battle.aim(&data, &[0], target).expect("shot")[0].chance;
