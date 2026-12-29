@@ -5,6 +5,7 @@ use std::thread::{self, JoinHandle};
 
 use bevy::prelude::*;
 use lisiere_rules::battle::{Event, Order, Reach, Refusal, State};
+use lisiere_rules::building::Task;
 use lisiere_rules::data::Control;
 use lisiere_rules::fire::{Impact, Threat};
 use lisiere_rules::hex::Hex;
@@ -49,7 +50,9 @@ pub struct Selection {
     pub targets: BTreeMap<Hex, (Vec<usize>, Vec<Threat>)>,
     /// The aircraft about to be sent somewhere, instead of units.
     pub support: Option<usize>,
-    /// The enemies that it can be sent to.
+    /// What the chosen units are about to build or to blow up.
+    pub task: Option<Task>,
+    /// Where the aircraft or this work can go.
     pub marks: Vec<Hex>,
 }
 
@@ -91,9 +94,22 @@ impl Selection {
         };
     }
 
+    /// Gets some work ready: the next click says where. Asked again, gives up.
+    pub fn plan(&mut self, game: &Game, task: Task) {
+        let again = self.task == Some(task);
+        self.choose(game, self.pile.clone(), self.units.clone());
+        if !again {
+            self.marks = workplaces(game, self, task);
+            self.task = Some(task);
+            self.reach = Reach::default();
+            self.targets.clear();
+        }
+    }
+
     /// Gets some units of a pile ready to move.
     pub fn choose(&mut self, game: &Game, pile: Vec<usize>, units: Vec<usize>) {
         self.support = None;
+        self.task = None;
         self.marks.clear();
         self.reach = game.battle.reach(&game.data, &units).unwrap_or_default();
         self.targets = game.battle.targets(&game.data, &units);
@@ -140,6 +156,23 @@ pub fn clearable(game: &Game, unit: usize) -> Vec<(Hex, u8)> {
     let hexes = [from].into_iter().chain(from.neighbours());
     hexes
         .filter_map(|at| Some((at, game.battle.can_clear(&game.data, unit, at).ok()?)))
+        .collect()
+}
+
+/// The chosen unit that can carry out a task somewhere, and its chance.
+pub fn worker(game: &Game, selection: &Selection, task: Task, at: Hex) -> Option<(usize, u8)> {
+    let mut units = selection.units.iter();
+    units.find_map(|unit| Some((*unit, game.battle.can_work(&game.data, *unit, task, at).ok()?)))
+}
+
+/// Where the chosen units can carry out a task.
+pub fn workplaces(game: &Game, selection: &Selection, task: Task) -> Vec<Hex> {
+    let Some(from) = selection.units.first().map(|unit| game.battle.units[*unit].hex) else {
+        return Vec::new();
+    };
+    let hexes = [from].into_iter().chain(from.neighbours());
+    hexes
+        .filter(|at| worker(game, selection, task, *at).is_some())
         .collect()
 }
 
@@ -360,6 +393,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         | Order::Split { unit }
         | Order::Turn { unit, .. }
         | Order::Clear { unit, .. }
+        | Order::Work { unit, .. }
         | Order::Alight { carrier: unit } => game.battle.units.get(*unit)?.hex,
         Order::Strike { at, .. } => *at,
         Order::EndPhase => return None,
@@ -445,6 +479,26 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
                 .any(|unit| game.battle.sees(game.viewer, &game.battle.units[*unit]))
             {
                 game.sounds.play(Sound::Steps);
+            }
+        }
+        Event::Worked { unit, task, at, done } => {
+            let blast = matches!(task, Task::Demolish | Task::Sabotage);
+            let seen = game.battle.sees(game.viewer, &game.battle.units[unit]);
+            if blast {
+                game.sounds.play(Sound::Blast);
+            } else if seen {
+                game.sounds.play(Sound::Steps);
+            }
+            // Mines laid in secret stay a secret.
+            if own || blast || seen && task != Task::Mines {
+                tell(game, texts::worked(task, at, &done, own));
+            }
+            for impact in done.impacts {
+                let hurt = &game.battle.units[impact.unit];
+                if impact.losses > 0 && game.battle.sees(game.viewer, hurt) {
+                    let kind = &game.data.units[&hurt.kind];
+                    tell(game, texts::blasted(kind, impact, own));
+                }
             }
         }
         Event::Cleared {
@@ -674,6 +728,14 @@ pub fn act(
         }
         return;
     }
+    if let Some(task) = selection.task {
+        if let Some((unit, _)) = worker(&game, &selection, task, hex) {
+            game.news.clear();
+            carry_out(&mut game, Order::Work { unit, task, at: hex });
+            *selection = Selection::default();
+        }
+        return;
+    }
     if selection.targets.contains_key(&hex) {
         let units = selection.targets[&hex].0.clone();
         game.news.clear();
@@ -842,7 +904,10 @@ pub fn preview(
         let best = threats.iter().map(|threat| threat.chance).max();
         allowed.then(|| best.map_or_else(|| "?".into(), |best| format!("{best}%")))
     });
-    let label = bombs.unwrap_or_else(|| {
+    let work = selection
+        .task
+        .map(|task| worker(&game, &selection, task, hex).map(|(_, chance)| format!("{chance}%")));
+    let label = bombs.or(work).unwrap_or_else(|| {
         target.map_or_else(
             || {
                 let enemies = game.battle.seen_at(game.viewer, hex);
@@ -895,7 +960,7 @@ pub fn preview(
         }
     }
     // Chances need more room than costs.
-    let size = if target.is_some() || selection.support.is_some() {
+    let size = if target.is_some() || selection.support.is_some() || selection.task.is_some() {
         1.35
     } else {
         1.0
@@ -1303,6 +1368,37 @@ mod tests {
         clear(&mut game, &mut selection, 1, at("D3"));
         assert_eq!(game.news.len(), 1);
         assert!(clearable(&game, 1).is_empty(), "one attempt per turn");
+    }
+
+    #[test]
+    fn a_task_is_chosen_then_placed_with_a_click() {
+        let mut app = app();
+        {
+            let mut game = app.world_mut().resource_mut::<Game>();
+            let mut engineers = game.data.units[&game.battle.units[1].kind].clone();
+            engineers.engineer = true;
+            game.data.units.insert("engineers".into(), engineers);
+            game.battle.units[1].kind = "engineers".into();
+            game.battle.units[1].charges = 1;
+        }
+        click(&mut app, "C3");
+        app.world_mut()
+            .resource_scope(|world, mut selection: Mut<Selection>| {
+                let game = world.resource::<Game>();
+                selection.plan(game, Task::Wire);
+                assert_eq!(selection.marks.len(), 7);
+                selection.plan(game, Task::Wire);
+                assert_eq!((selection.task, selection.marks.len()), (None, 0), "given up");
+                selection.plan(game, Task::Wire);
+            });
+        assert_eq!(click(&mut app, "J3"), [1], "too far: nothing happens");
+        assert!(click(&mut app, "D3").is_empty());
+        let game = app.world().resource::<Game>();
+        assert_eq!(
+            (game.battle.works[0].hex, game.battle.units[1].charges),
+            (at("D3"), 0)
+        );
+        assert_eq!(game.news.len(), 1);
     }
 
     #[test]

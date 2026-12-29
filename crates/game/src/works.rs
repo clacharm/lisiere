@@ -26,7 +26,7 @@ pub struct Barrier;
 
 /// The picture of each obstacle, painted once.
 #[derive(Debug, Default)]
-pub struct Pictures(Option<[Handle<Image>; 2]>);
+pub struct Pictures(Option<[Handle<Image>; 3]>);
 
 /// Puts the known obstacles on the board, and takes away those that are gone.
 pub fn show(
@@ -39,8 +39,8 @@ pub fn show(
     for entity in &shown {
         commands.entity(entity).despawn();
     }
-    let [wire, mines] = pictures.0.get_or_insert_with(|| {
-        [Obstacle::Wire, Obstacle::Mines].map(|kind| {
+    let [wire, mines, shelter] = pictures.0.get_or_insert_with(|| {
+        [Obstacle::Wire, Obstacle::Mines, Obstacle::Shelter].map(|kind| {
             let (side, pixels) = picture(kind);
             images.add(board::image(side, side, pixels))
         })
@@ -52,6 +52,7 @@ pub fn show(
         let (image, z) = match work.kind {
             Obstacle::Wire => (wire.clone(), 3.0),
             Obstacle::Mines => (mines.clone(), 3.1),
+            Obstacle::Shelter => (shelter.clone(), 2.9),
         };
         commands.spawn((
             Sprite {
@@ -75,6 +76,7 @@ fn picture(kind: Obstacle) -> (u32, Vec<u8>) {
             let (shade, opacity) = match kind {
                 Obstacle::Wire => wire(point),
                 Obstacle::Mines => mines(point),
+                Obstacle::Shelter => shelter(point),
             };
             pixels.extend((shade * 255.0).to_array().map(|part| part as u8));
             pixels.push((opacity * 255.0) as u8);
@@ -105,6 +107,37 @@ fn wire(point: Vec2) -> (Vec3, f32) {
         };
     let far = far(point);
     (EDGE.lerp(IRON, fade(0.2, -0.2, far)), fade(1.25, 0.75, far))
+}
+
+/// Sandbags all around, with a gap below.
+fn shelter(point: Vec2) -> (Vec3, f32) {
+    let far = point.length();
+    let bags = 22.0;
+    let turn = point.x.atan2(point.y) / std::f32::consts::TAU;
+    let mut best = (Vec3::ZERO, 0.0);
+    // Two rows, the second one between the bags of the first.
+    for (ring, shift) in [(36.5, 0.0), (32.5, 0.5)] {
+        let bag = ((turn * bags + shift).round() - shift) / bags;
+        if bag.abs() > 0.43 {
+            continue;
+        }
+        let middle = Vec2::from_angle(std::f32::consts::FRAC_PI_2 - bag * std::f32::consts::TAU) * ring;
+        let across = middle.perp().normalize_or_zero() * 2.6;
+        let edge = to_segment(point, middle - across, middle + across) - 2.4;
+        let light = 0.8 + 0.3 * fade(-2.0, 2.0, (point - middle).dot(Vec2::new(-0.6, 0.8)));
+        let shade = Vec3::new(0.76, 0.68, 0.5) * light;
+        let solid = fade(0.4, -0.2, edge);
+        if solid > best.1 {
+            best = (EDGE.lerp(shade, fade(0.1, -0.7, edge)), solid);
+        }
+    }
+    // The earth dug out, under the bags.
+    let earth = 0.4 * fade(41.0, 38.0, far) * fade(27.0, 31.0, far);
+    if best.1 > earth {
+        best
+    } else {
+        (Vec3::new(0.36, 0.29, 0.2), earth)
+    }
 }
 
 /// Discs in the ground, and a red sign.
@@ -139,7 +172,7 @@ mod tests {
 
     #[test]
     fn obstacles_leave_the_counters_readable() {
-        for paint in [wire, mines] {
+        for paint in [wire, mines, shelter] {
             assert!(paint(Vec2::ZERO).1 < 0.01, "clear in the middle");
             let row = |y: f32| (-300..300).map(move |x: i16| Vec2::new(f32::from(x) / 10.0, y));
             let drawn = (-39..39).flat_map(|y: i16| row(f32::from(y)));

@@ -10,8 +10,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::air::{Raid, Support};
 use crate::assault::Fight;
+use crate::building::{Changes, Done, Task};
 use crate::data::{Counted, GameData, Obstacle, Scenario};
-use crate::engineers::Work;
+use crate::engineers::{SHELTER, Work};
 use crate::fire::{Dice, Impact};
 use crate::hex::Hex;
 use crate::map::parse_position;
@@ -64,6 +65,8 @@ pub struct BattleUnit {
     pub group: Option<usize>,
     /// The vehicle that carries it.
     pub aboard: Option<usize>,
+    /// Charges left, to build and to blow up.
+    pub charges: u8,
 }
 
 /// A unit that is not on the map yet.
@@ -140,6 +143,15 @@ pub enum Order {
         /// The hexagon to clear.
         at: Hex,
     },
+    /// Builds or destroys something, in the hexagon of the unit or next door.
+    Work {
+        /// The engineers, or the commando.
+        unit: usize,
+        /// What to do.
+        task: Task,
+        /// Where.
+        at: Hex,
+    },
     /// Leaves the current phase. In the rally phase, those who have not tried to recover do.
     EndPhase,
 }
@@ -208,6 +220,17 @@ pub enum Event {
     Regrouped {
         /// The teams.
         units: Vec<usize>,
+    },
+    /// Engineers or a commando have built or destroyed something, or tried to.
+    Worked {
+        /// Who.
+        unit: usize,
+        /// What.
+        task: Task,
+        /// Where.
+        at: Hex,
+        /// How it went.
+        done: Done,
     },
     /// Another phase begins.
     PhaseBegan {
@@ -328,9 +351,24 @@ pub enum Refusal {
     /// No movement point left.
     #[error("cette unité a déjà bougé")]
     Tired,
-    /// Obstacles are cleared in the movement phase.
-    #[error("on dégage un obstacle pendant le mouvement")]
-    NotClearing,
+    /// Engineers and commandos work in the movement phase.
+    #[error("on construit et on détruit pendant le mouvement")]
+    NotWorking,
+    /// No charge left.
+    #[error("cette unité n'a plus de charges")]
+    NoCharge,
+    /// This cannot be built or destroyed there.
+    #[error("impossible à cet endroit")]
+    NotHere,
+    /// A bridge to take or to keep must not be blown up.
+    #[error("ce pont est un objectif : il doit rester intact")]
+    Ordered,
+    /// Nobody blows up a bridge under friends.
+    #[error("des amis sont sur ce pont")]
+    FriendsThere,
+    /// No vehicle or gun of the enemy there.
+    #[error("ni véhicule ni canon ennemi ici")]
+    NoPrey,
     /// Only engineers clear obstacles.
     #[error("il faut des sapeurs")]
     NotEngineer,
@@ -436,6 +474,10 @@ pub struct Battle {
     pub air: Vec<Support>,
     /// Wire and mines.
     pub works: Vec<Work>,
+    /// Bridges built, and those destroyed: the terrains that the map no longer tells.
+    pub changed: Changes,
+    /// Turns of work already done on the bridges being built.
+    pub sites: BTreeMap<Hex, u8>,
     /// Turn, side and phase.
     pub clock: Clock,
     /// The team that must take the objectives.
@@ -473,6 +515,7 @@ impl Battle {
                         facing: 0,
                         group: None,
                         aboard: None,
+                        charges: data.units.get(&placement.unit)?.charges,
                     })
                 });
                 if placement.turn > 1 {
@@ -521,6 +564,8 @@ impl Battle {
                     })
                 })
                 .collect(),
+            changed: Changes::new(),
+            sites: BTreeMap::new(),
             clock: Clock::start(),
             attacker: scenario.attacker,
             objectives: scenario
@@ -585,7 +630,7 @@ impl Battle {
             .map(|(hex, _)| hex)
             .filter(|hex| hex.distance(unit.hex) <= ENTRY)
             .filter(|hex| {
-                map.ground(*hex)
+                self.ground(data, *hex)
                     .is_some_and(|ground| ground.cost(vehicle).is_some())
             })
             .filter(|hex| room(*hex))
@@ -635,7 +680,16 @@ impl Battle {
 
     /// The cover of a hexagon, 0 in the open.
     pub(crate) fn cover(&self, data: &GameData, hex: Hex) -> u8 {
-        data.maps[&self.map].ground(hex).map_or(0, |ground| ground.cover)
+        let dug = || {
+            let mut works = self.works.iter();
+            works.any(|work| work.hex == hex && work.kind == Obstacle::Shelter)
+        };
+        let natural = self.ground(data, hex).map_or(0, |ground| ground.cover);
+        if natural < SHELTER && dug() {
+            SHELTER
+        } else {
+            natural
+        }
     }
 
     /// Whether there is a vehicle among these units.
@@ -647,7 +701,7 @@ impl Battle {
 
     /// Whether these units can be in a hexagon, together, whatever it costs.
     pub(crate) fn fits(&self, data: &GameData, units: &[usize], hex: Hex) -> bool {
-        let ground = data.maps[&self.map].ground(hex);
+        let ground = self.ground(data, hex);
         ground.is_some_and(|ground| ground.cost(self.with_vehicle(data, units)).is_some())
     }
 
@@ -724,7 +778,6 @@ impl Battle {
             *count += 1;
             *enemy |= self.teams[unit.side] != own;
         }
-        let map = &data.maps[&self.map];
         let vehicles = self.with_vehicle(data, units);
         let on_foot = units
             .iter()
@@ -737,7 +790,7 @@ impl Battle {
                 continue;
             }
             for next in hex.neighbours() {
-                let Some(ground) = map.ground(next) else {
+                let Some(ground) = self.ground(data, next) else {
                     continue;
                 };
                 let Some(points) = ground.cost(vehicles) else {
@@ -948,6 +1001,16 @@ impl Battle {
                     at: *at,
                     kind,
                     success,
+                }
+            }
+            Order::Work { unit, task, at } => {
+                let chance = self.can_work(data, *unit, *task, *at)?;
+                let done = self.work(data, *unit, *task, *at, chance);
+                Event::Worked {
+                    unit: *unit,
+                    task: *task,
+                    at: *at,
+                    done,
                 }
             }
             Order::EndPhase if self.is_over() => return Err(Refusal::Over),

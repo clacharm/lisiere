@@ -2,6 +2,7 @@
 
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
+use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{Aircraft, Armour, Obstacle, Terrain, Unit};
 use lisiere_rules::fire::Impact;
@@ -43,7 +44,7 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "Caché",
-        "Tireurs d'élite et corps franc, à l'abri, tant que l'ennemi ne les repère pas.",
+        "Tireurs d'élite à l'abri, commandos et corps franc partout, tant que l'ennemi ne les repère pas.",
     ),
     (
         "À l'abri",
@@ -59,7 +60,11 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "Sapeurs",
-        "À côté de barbelés ou de mines, sans avoir bougé : bouton Dégager. Ils repèrent les mines voisines.",
+        "Sans avoir bougé, sur leur case ou à côté : dégager, poser barbelés et mines, retrancher, construire ou faire sauter un pont. Chaque ouvrage prend une charge. Ils repèrent les mines voisines.",
+    ),
+    (
+        "Commandos",
+        "Se cachent partout, même à découvert, mais mieux à l'abri. Leurs charges détruisent ponts, obstacles, véhicules et canons voisins. L'explosion les trahit.",
     ),
     (
         "Barbelés, mines",
@@ -179,7 +184,10 @@ pub fn acting(units: usize, phase: Phase, place: &str) -> String {
 
 /// What a unit has for this phase.
 pub fn means(unit: &Unit, now: &BattleUnit, phase: Phase, points: u8) -> String {
-    let men = format!("{}/{}", now.left, unit.strength);
+    let mut men = format!("{}/{}", now.left, unit.strength);
+    if unit.charges > 0 {
+        men = format!("{men}, charges {}", now.charges);
+    }
     if phase == Phase::Rally {
         format!("{men}, moral {}", unit.morale)
     } else if on_foot(phase) {
@@ -361,10 +369,13 @@ pub fn aboard(game: &Game, unit: usize) -> String {
 
 /// What the button of the engineers does.
 pub fn clear(kinds: impl IntoIterator<Item = Obstacle>, at: Hex, chance: u8) -> String {
-    let what = if kinds.into_iter().any(|kind| kind == Obstacle::Mines) {
+    let seen: Vec<Obstacle> = kinds.into_iter().collect();
+    let what = if seen.contains(&Obstacle::Mines) {
         "les mines"
-    } else {
+    } else if seen.contains(&Obstacle::Wire) {
         "les barbelés"
+    } else {
+        "le retranchement"
     };
     let place = position_name(at).unwrap_or_default();
     format!("Dégager {what} en {place} ({chance} %)")
@@ -373,8 +384,68 @@ pub fn clear(kinds: impl IntoIterator<Item = Obstacle>, at: Hex, chance: u8) -> 
 pub const fn obstacle(kind: Obstacle, friends: bool) -> &'static str {
     match (kind, friends) {
         (Obstacle::Wire, _) => "Barbelés : 3 points de plus à pied, 1 en véhicule",
+        (Obstacle::Shelter, _) => "Retranchement : abri 2 pour qui s'y trouve",
         (Obstacle::Mines, true) => "Vos mines : vous connaissez le passage",
         (Obstacle::Mines, false) => "Mines ennemies : danger en entrant",
+    }
+}
+
+pub const PLACE_IT: &str = "Cliquez sur une case entourée.";
+pub const BUILDING: &str = "Pont en construction";
+
+/// The button of a task.
+pub const fn task(task: Task) -> &'static str {
+    match task {
+        Task::Wire => "Poser des barbelés",
+        Task::Mines => "Poser des mines",
+        Task::Shelter => "Creuser un retranchement",
+        Task::Bridge => "Construire ou réparer un pont",
+        Task::Demolish => "Faire sauter le pont",
+        Task::Sabotage => "Saboter véhicule ou canon",
+    }
+}
+
+pub fn work_here(chance: u8) -> String {
+    format!("Clic : ici ({chance} %)")
+}
+
+/// What a unit has built or destroyed.
+pub fn worked(task: Task, at: Hex, done: &Done, own: bool) -> News {
+    let place = position_name(at).unwrap_or_default();
+    let what = match task {
+        Task::Wire => "Barbelés",
+        Task::Mines => "Mines",
+        Task::Shelter => "Retranchement",
+        Task::Bridge => "Pont",
+        Task::Demolish => "Charges sur le pont",
+        Task::Sabotage => "Sabotage",
+    };
+    let effect = match (task, done.success, done.left) {
+        (Task::Demolish, true, _) => "Le pont est détruit".into(),
+        (Task::Demolish, false, _) => "Le pont tient encore".into(),
+        (Task::Sabotage, true, _) => "Au but".into(),
+        (Task::Sabotage, false, _) => "Manqué".into(),
+        (Task::Bridge, _, 0) => "On peut passer".into(),
+        (Task::Bridge, _, 1) => "Encore un tour de travail".into(),
+        (Task::Bridge, _, left) => format!("Encore {left} tours de travail"),
+        _ => "En place".into(),
+    };
+    News {
+        what: format!("{what} en {place}"),
+        effect,
+        tone: match (done.success, own) {
+            (true, true) => Tone::Good,
+            (true, false) => Tone::Bad,
+            (false, _) => Tone::Neutral,
+        },
+    }
+}
+
+/// Who has suffered from a charge.
+pub fn blasted(unit: &Unit, impact: Impact, own: bool) -> News {
+    News {
+        what: "Explosion".into(),
+        ..self::impact(unit, impact, own, None)
     }
 }
 
@@ -384,6 +455,7 @@ pub fn cleared(kind: Obstacle, at: Hex, success: bool, own: bool) -> News {
     let what = match kind {
         Obstacle::Wire => "Barbelés",
         Obstacle::Mines => "Mines",
+        Obstacle::Shelter => "Retranchement",
     };
     let (effect, tone) = match (success, own) {
         (true, true) => ("Passage dégagé", Tone::Good),

@@ -4,7 +4,6 @@ use crate::battle::{Battle, Refusal, State};
 use crate::data::{Counted, GameData, Obstacle, pierced};
 use crate::fire::{Impact, Threat, chance, worst};
 use crate::hex::Hex;
-use crate::turn::Phase;
 
 /// Chance to clear a hexagon, in percent.
 const CLEARING: u8 = 70;
@@ -12,6 +11,8 @@ const CLEARING: u8 = 70;
 const SLOW: u8 = 3;
 /// The same for vehicles in wire, which they crush.
 const CRUSHED: u8 = 1;
+/// The cover of a shelter, where the ground gives less.
+pub(crate) const SHELTER: u8 = 2;
 /// Firepower of the mines, in hundredths, on each unit that enters.
 const MINES_FIRE: u32 = 800;
 /// The armour that mines go through half of the time, from below.
@@ -71,6 +72,7 @@ impl Battle {
             .map(|work| match work.kind {
                 Obstacle::Wire if on_foot => SLOW,
                 Obstacle::Wire => CRUSHED,
+                Obstacle::Shelter => 0,
                 Obstacle::Mines if self.teams[work.side] == self.teams[side] => 0,
                 Obstacle::Mines => SLOW,
             })
@@ -138,28 +140,12 @@ impl Battle {
     /// # Errors
     /// Why they cannot try.
     pub fn can_clear(&self, data: &GameData, unit: usize, at: Hex) -> Result<u8, Refusal> {
-        let from = self.check(&[unit])?;
-        if self.clock.phase != Phase::Movement {
-            return Err(Refusal::NotClearing);
-        }
-        if !data.units[&self.units[unit].kind].engineer {
+        self.can_labour(unit, at)?;
+        // Commandos need a charge, engineers have their tools.
+        if !data.units[&self.units[unit].kind].engineer && self.units[unit].charges == 0 {
             return Err(Refusal::NotEngineer);
         }
-        self.whole(&[unit])?;
-        if self.units[unit].shots > 0 {
-            return Err(Refusal::HasFired);
-        }
-        if self.units[unit].moved {
-            return Err(Refusal::Tired);
-        }
-        if from.distance(at) > 1 {
-            return Err(Refusal::TooFar);
-        }
-        let own = self.teams[self.clock.acting];
-        if self
-            .seen_at(self.clock.acting, at)
-            .any(|unit| self.teams[unit.side] != own)
-        {
+        if self.enemy_seen(at) {
             return Err(Refusal::Enemy);
         }
         if self.works_at(self.clock.acting, at).next().is_none() {
@@ -171,19 +157,19 @@ impl Battle {
     /// Engineers try to clear an obstacle, the mines first. What it was, and whether it is gone.
     pub(crate) fn clear(&mut self, data: &GameData, unit: usize, at: Hex, chance: u8) -> (Obstacle, bool) {
         let side = self.clock.acting;
-        let mines = |battle: &Self| battle.works_at(side, at).any(|work| work.kind == Obstacle::Mines);
-        let kind = if mines(self) {
-            Obstacle::Mines
-        } else {
-            Obstacle::Wire
-        };
+        let there: Vec<Obstacle> = self.works_at(side, at).map(|work| work.kind).collect();
+        let kind = [Obstacle::Mines, Obstacle::Wire]
+            .into_iter()
+            .find(|kind| there.contains(kind))
+            .unwrap_or(Obstacle::Shelter);
         let success = self.dice.succeeds(chance);
         if success {
             self.works.retain(|work| work.hex != at || work.kind != kind);
         }
-        let engineers = &mut self.units[unit];
-        engineers.moved = true;
-        engineers.spent = data.units[&engineers.kind].movement;
+        self.labour(data, unit);
+        if !data.units[&self.units[unit].kind].engineer {
+            self.units[unit].charges -= 1;
+        }
         (kind, success)
     }
 }
@@ -195,6 +181,7 @@ mod tests {
     use crate::data::Armour;
     use crate::fire::Dice;
     use crate::map::parse_position;
+    use crate::turn::Phase;
     use std::path::Path;
 
     fn at(position: &str) -> Hex {
@@ -295,6 +282,7 @@ mod tests {
         battle.uncover(&data);
         assert!(battle.known_mines(at("E3")));
         let clear = |unit| Order::Clear { unit, at: at("E3") };
+        battle.units[1].hex = at("D3");
         assert_eq!(battle.apply(&data, clear(1)), Err(Refusal::NotEngineer));
         assert_eq!(battle.can_clear(&data, 0, at("D2")), Err(Refusal::NothingToClear));
         assert_eq!(battle.can_clear(&data, 0, at("G3")), Err(Refusal::TooFar));
@@ -319,6 +307,6 @@ mod tests {
         assert_eq!(battle.can_clear(&data, 0, at("E3")), Err(Refusal::HasFired));
         battle.apply(&data, Order::EndPhase).expect("next phase");
         battle.clock.acting = 0;
-        assert_eq!(battle.can_clear(&data, 0, at("E3")), Err(Refusal::NotClearing));
+        assert_eq!(battle.can_clear(&data, 0, at("E3")), Err(Refusal::NotWorking));
     }
 }

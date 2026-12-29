@@ -16,6 +16,8 @@
 #     Un blindage de 0 (camion) arrête aussi mal une balle qu'un obus.
 #   carries : pour les véhicules, unités à pied ou canons transportés, 2 au plus.
 #   engineer : repère les mines voisines, dégage mines et barbelés.
+#   charges : chaque ouvrage construit ou détruit en prend une. Sans engineer, elles ne servent qu'à détruire.
+#     open, dans stealth : se cache aussi à découvert, avec cette chance d'être repérée à chaque tour.
 #   leader : aide à se rallier sur sa case et les cases voisines.
 #   precise : vise une seule unité, que l'abri ne protège plus si elle vient de tirer.
 # morale : de 1 à 10. movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
@@ -78,7 +80,8 @@ fire = 8
 range = 4
 morale = 8
 movement = 7
-stealth = { quiet = 50, firing = 90 }
+stealth = { quiet = 50, firing = 90, open = 75 }
+charges = 2
 
 # Armes silencieuses : tirer la trahit moins.
 [french_raider_flankers]
@@ -92,7 +95,8 @@ range = 4
 morale = 8
 movement = 9
 reconnaissance = true
-stealth = { quiet = 40, firing = 40 }
+stealth = { quiet = 40, firing = 40, open = 65 }
+charges = 1
 
 [french_raider_support]
 name.fr = "Corps franc, appui"
@@ -104,7 +108,8 @@ fire = 10
 range = 6
 morale = 8
 movement = 5
-stealth = { quiet = 60, firing = 100 }
+stealth = { quiet = 60, firing = 100, open = 80 }
+charges = 1
 
 [french_sniper]
 name.fr = "Tireur d'élite"
@@ -1119,6 +1124,7 @@ morale = 7
 movement = 6
 piercing = true
 engineer = true
+charges = 3
 
 [german_engineers]
 name.fr = "Sapeurs"
@@ -1133,6 +1139,7 @@ morale = 7
 movement = 6
 piercing = true
 engineer = true
+charges = 3
 
 [us_engineers]
 name.fr = "Sapeurs"
@@ -1147,6 +1154,7 @@ morale = 7
 movement = 6
 piercing = true
 engineer = true
+charges = 3
 
 [soviet_engineers]
 name.fr = "Sapeurs"
@@ -1161,6 +1169,7 @@ morale = 7
 movement = 6
 piercing = true
 engineer = true
+charges = 3
 
 [italian_engineers]
 name.fr = "Sapeurs"
@@ -1175,6 +1184,7 @@ morale = 7
 movement = 6
 piercing = true
 engineer = true
+charges = 3
 
 # Transport : le camion n'a ni arme ni blindage. strength : nombre de véhicules.
 [french_truck]
@@ -1275,3 +1285,56 @@ morale = 6
 movement = 13
 armour = { front = 1, side = 1 }
 carries = 2
+
+# Commandos : peu nombreux, cachés partout, avec des explosifs.
+[german_commando]
+name.fr = "Commando"
+nation = "germany"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2
+
+[us_commando]
+name.fr = "Commando"
+nation = "usa"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2
+
+[soviet_commando]
+name.fr = "Commando"
+nation = "soviet"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2
+
+[italian_commando]
+name.fr = "Commando"
+nation = "italy"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2

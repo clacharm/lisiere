@@ -5,8 +5,9 @@ use std::fmt;
 use std::str::FromStr;
 use std::thread;
 
-use crate::battle::{Battle, Order, STACK_LIMIT, State};
-use crate::data::GameData;
+use crate::battle::{Battle, BattleUnit, Order, STACK_LIMIT, State};
+use crate::building::Task;
+use crate::data::{GameData, Obstacle};
 use crate::fire::{Dice, Threat};
 use crate::hex::Hex;
 use crate::turn::Phase;
@@ -98,6 +99,11 @@ const DETOUR: u32 = 8;
 /// Value of getting on, of getting off and of clearing the way: before most of the moves.
 const RIDE: f32 = 20.0;
 const CLEAR: f32 = 10.0;
+/// Value of blowing something up, and of building defences.
+const SABOTAGE: f32 = 12.0;
+const DIG: f32 = 6.0;
+/// A bridge is blown up when the enemy is this near.
+const COMING: u32 = 6;
 /// Orders that a far-sighted computer compares, besides ending the phase.
 const IDEAS: usize = 6;
 /// Battles that it imagines for each of them.
@@ -155,7 +161,7 @@ struct Goals<'goals> {
 
 impl<'goals> Goals<'goals> {
     fn new(battle: &Battle, data: &GameData, hexes: &'goals [Hex], vehicle: bool) -> Self {
-        let marches = data.maps[&battle.map].marches(hexes, vehicle);
+        let marches = data.maps[&battle.map].marches(hexes, vehicle, &battle.new_grounds(data));
         Self { hexes, marches }
     }
 
@@ -410,7 +416,9 @@ impl Battle {
             }
             let first = match &order {
                 Order::Move { units, .. } | Order::Board { units, .. } => units[0],
-                Order::Alight { carrier: unit } | Order::Clear { unit, .. } => *unit,
+                Order::Alight { carrier: unit } | Order::Clear { unit, .. } | Order::Work { unit, .. } => {
+                    *unit
+                }
                 _ => continue,
             };
             // Someone else may have filled the hexagon: then the next idea will do.
@@ -517,7 +525,9 @@ impl Battle {
         } else {
             Vec::new()
         };
-        for (from, pile) in self.piles() {
+        let busy = self.busy(data, &goals, attacking);
+        for (from, mut pile) in self.piles() {
+            pile.retain(|unit| !busy.contains(unit));
             let precise = |unit: &usize| data.units[&self.units[*unit].kind].precise;
             let (alone, together): (Vec<usize>, Vec<usize>) = pile.into_iter().partition(precise);
             // Before moving, fast units keep their legs when there is an objective to take.
@@ -550,6 +560,7 @@ impl Battle {
         let (goals, attacking) = self.goals();
         let mut ideas = self.rides(data, &goals, attacking);
         ideas.extend(self.clearings(data, &goals, attacking));
+        ideas.extend(self.tasks(data, &goals, attacking));
         let late = self.late(data, &goals, attacking);
         for (from, pile) in self.piles() {
             for unit in &pile {
@@ -570,7 +581,7 @@ impl Battle {
                 let goals = if shaken.is_empty() { &goals } else { &shaken };
                 // Engineers open the way.
                 let barred = if attacking && data.units[&self.units[*unit].kind].engineer {
-                    self.barred(from, goals)
+                    self.barred(data, from, goals)
                 } else {
                     Vec::new()
                 };
@@ -662,15 +673,86 @@ impl Battle {
     }
 
     /// The known obstacles of the enemy around a hexagon, nearer to the goals than it is.
-    fn barred(&self, from: Hex, goals: &[Hex]) -> Vec<Hex> {
+    fn barred(&self, data: &GameData, from: Hex, goals: &[Hex]) -> Vec<Hex> {
         let near = |hex: Hex| goals.iter().map(|goal| goal.distance(hex)).min();
         let (side, own) = (self.clock.acting, self.teams[self.clock.acting]);
         self.works
             .iter()
-            .filter(|work| self.teams[work.side] != own && self.knows(side, work))
+            .filter(|work| self.teams[work.side] != own && work.kind != Obstacle::Shelter)
+            .filter(|work| self.knows(side, work))
             .map(|work| work.hex)
+            .chain(self.ruins(data))
             .filter(|hex| hex.distance(from) <= DETOUR && near(*hex) < near(from))
             .collect()
+    }
+
+    /// Units that keep their hands free before moving: whoever fires can no longer work.
+    fn busy(&self, data: &GameData, goals: &[Hex], attacking: bool) -> Vec<usize> {
+        let ready = |unit: &BattleUnit| unit.side == self.clock.acting && unit.charges > 0;
+        if self.clock.phase != Phase::PrepFire || !self.units.iter().any(ready) {
+            return Vec::new();
+        }
+        let mut soon = self.clone();
+        soon.clock.phase = Phase::Movement;
+        let ideas = soon.tasks(data, goals, attacking).into_iter();
+        ideas
+            .filter_map(|(value, order)| match order {
+                Order::Work { unit, .. } if value >= CLEAR => Some(unit),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// What engineers and commandos had better build or blow up.
+    fn tasks(&self, data: &GameData, goals: &[Hex], attacking: bool) -> Ideas {
+        let near = |hex: Hex| goals.iter().map(|goal| goal.distance(hex)).min().unwrap_or(0);
+        let ruins = self.ruins(data);
+        let enemies: Vec<Hex> = self.known_enemies().map(|unit| self.units[unit].hex).collect();
+        let gap = |hex: Hex| enemies.iter().map(|enemy| enemy.distance(hex)).min();
+        let mut ideas = Vec::new();
+        for (from, pile) in self.piles() {
+            for unit in pile {
+                if self.units[unit].charges == 0 || self.units[unit].moved {
+                    continue;
+                }
+                for at in [from].into_iter().chain(from.neighbours()) {
+                    let mut add = |task, value| {
+                        if self.can_work(data, unit, task, at).is_ok() {
+                            ideas.push((value, Order::Work { unit, task, at }));
+                        }
+                    };
+                    add(Task::Sabotage, SABOTAGE);
+                    if attacking {
+                        if ruins.contains(&at) {
+                            add(Task::Bridge, CLEAR);
+                        }
+                        continue;
+                    }
+                    // The enemy is coming over this bridge.
+                    let coming = enemies
+                        .iter()
+                        .any(|enemy| enemy.distance(at) <= COMING && near(*enemy) > near(at));
+                    if coming && near(from) <= near(at) {
+                        add(Task::Demolish, SABOTAGE);
+                    }
+                    let guards = self
+                        .alive_at(at)
+                        .any(|unit| self.units[unit].side == self.clock.acting);
+                    if guards && near(at) <= 2 {
+                        add(Task::Shelter, DIG);
+                    }
+                    // Between the enemy and what must be kept, with enough time to finish.
+                    let ahead = gap(at) < gap(from) && gap(at).is_some_and(|gap| gap > 2);
+                    if ahead && near(at) <= 4 && self.works_at(self.clock.acting, at).next().is_none() {
+                        // Wire stops the last rush, mines wait further away.
+                        let last = near(at) <= 1;
+                        add(Task::Mines, if last { DIG - 1.0 } else { DIG - 0.5 });
+                        add(Task::Wire, if last { DIG - 0.5 } else { DIG - 1.0 });
+                    }
+                }
+            }
+        }
+        ideas
     }
 
     /// Obstacles of the enemy that engineers had better clear: those on the way to a goal.
@@ -687,7 +769,9 @@ impl Battle {
                 let way = hexes.filter(|at| {
                     let laid = self.works_at(self.clock.acting, *at);
                     near(*at) <= near(from)
-                        && laid.into_iter().any(|work| self.teams[work.side] != own)
+                        && laid
+                            .into_iter()
+                            .any(|work| self.teams[work.side] != own && work.kind != Obstacle::Shelter)
                         && self.can_clear(data, unit, *at).is_ok()
                 });
                 ideas.extend(
@@ -906,6 +990,7 @@ mod tests {
     use super::*;
     use crate::battle::Event;
     use crate::map::parse_position;
+    use std::collections::HashMap;
     use std::path::Path;
 
     fn load(folder: &str) -> GameData {
@@ -941,6 +1026,24 @@ mod tests {
             }
         }
         assert!(boarded > 0 && alighted > 0 && cleared > 0 && mined > 0);
+    }
+
+    #[test]
+    fn the_computer_builds_and_blows_up() {
+        let data = load("../../data");
+        let mut done = HashMap::new();
+        for seed in 0..6 {
+            let mut battle = Battle::new(&data, &data.scenarios["crossing"], seed);
+            while !battle.is_over() {
+                let order = battle.decide(&data, Level::Normal);
+                if let Event::Worked { task, .. } = battle.apply(&data, order).expect("allowed") {
+                    *done.entry(task).or_insert(0) += 1;
+                }
+            }
+        }
+        for task in Task::ALL {
+            assert!(done.contains_key(&task), "never {task:?}: {done:?}");
+        }
     }
 
     #[test]
