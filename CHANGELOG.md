@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Appui aérien : pendant son tir, un camp demande un avion sur une case que ses hommes voient (touche V ou bouton). Il frappe après le mouvement, avant l'assaut, peut dévier d'une case et n'épargne personne. Le scénario fixe les avions disponibles et leur tour (`air`), et `data/aircraft.toml` décrit les avions. L'ordinateur s'en sert aussi.
+- Armée soviétique (T-34, KV-1, T-70, fusil antichar, canon de 76) et armée italienne (bersagliers, M14/41, chenillette L3, canon automoteur de 75).
+- Trois scénarios avec renforts et avions : « Deux villages dans la steppe » (front russe, 1943), « Le faubourg » (combat de rues, 1942) et « Le puits du désert » (1942).
 - Page d'accueil, avec un tableau peint par le programme : nouvelle partie (scénario et camp au choix), campagnes, parties sauvegardées, réglages, aide. `cargo run` ouvre maintenant ce menu ; `cargo run -- farm` ouvre directement « La ferme à la lisière ».
 - Sauvegardes : F5 ou le menu (F10) pendant la bataille. La partie en cours est gardée toute seule après chaque ordre et se reprend au lancement, ou avec `--reprendre`. Les trois dernières parties remplacées par une autre restent dans la liste.
 - Première campagne, « Mai 1940 » : trois batailles, chaque victoire ouvre la suivante. Les pertes ne passent pas de l'une à l'autre.

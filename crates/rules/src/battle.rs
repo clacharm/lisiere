@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BinaryHeap};
 
 use serde::{Deserialize, Serialize};
 
+use crate::air::{Raid, Support};
 use crate::assault::Fight;
 use crate::data::{Counted, GameData, Scenario};
 use crate::fire::{Dice, Impact};
@@ -95,6 +96,13 @@ pub enum Order {
         /// The hexagon aimed at.
         at: Hex,
     },
+    /// Calls an aircraft, which strikes at the beginning of the advancing fire.
+    Strike {
+        /// Its number in [`Battle::air`].
+        support: usize,
+        /// The hexagon aimed at.
+        at: Hex,
+    },
     /// A broken unit tries to recover.
     Rally {
         /// The broken unit.
@@ -140,6 +148,13 @@ pub enum Event {
         /// What happened to each target.
         impacts: Vec<Impact>,
     },
+    /// An aircraft is on its way.
+    Called {
+        /// Its number in [`Battle::air`].
+        support: usize,
+        /// The hexagon aimed at.
+        at: Hex,
+    },
     /// A broken unit has tried to recover.
     Rallied {
         /// The unit.
@@ -162,6 +177,8 @@ pub enum Event {
         fights: Vec<Fight>,
         /// The reinforcements that have just arrived.
         arrived: Vec<usize>,
+        /// The aircraft that have just struck.
+        raids: Vec<Raid>,
     },
     /// The last turn has been played.
     Over,
@@ -230,6 +247,12 @@ pub enum Refusal {
     /// Nobody sees the target for those who fire over obstacles.
     #[error("aucune de vos unités ne voit la cible")]
     NoObserver,
+    /// Aircraft are called before moving.
+    #[error("l'appui aérien se demande pendant le tir, avant le mouvement")]
+    NotCalling,
+    /// None is left, or not yet.
+    #[error("aucun avion n'est disponible")]
+    NoAircraft,
     /// Something stops the view.
     #[error("la vue est cachée")]
     Hidden,
@@ -334,6 +357,8 @@ pub struct Battle {
     pub units: Vec<BattleUnit>,
     /// The reinforcements still expected. They get the next numbers once they arrive.
     pub arrivals: Vec<Arrival>,
+    /// The aircraft of every side.
+    pub air: Vec<Support>,
     /// Turn, side and phase.
     pub clock: Clock,
     /// The team that must take the objectives.
@@ -386,6 +411,22 @@ impl Battle {
             teams: scenario.sides.iter().map(|side| side.team).collect(),
             units,
             arrivals,
+            air: scenario
+                .sides
+                .iter()
+                .enumerate()
+                .flat_map(|(side, camp)| camp.air.iter().map(move |air| (side, air)))
+                .flat_map(|(side, air)| {
+                    let support = Support {
+                        aircraft: air.aircraft.clone(),
+                        side,
+                        turn: air.turn,
+                        sent: None,
+                        gone: false,
+                    };
+                    std::iter::repeat_n(support, usize::from(air.count))
+                })
+                .collect(),
             clock: Clock::start(),
             attacker: scenario.attacker,
             objectives: scenario
@@ -739,6 +780,14 @@ impl Battle {
                     impacts: self.fire(data, units, &shot),
                 }
             }
+            Order::Strike { support, at } => {
+                self.can_call(data, *support, *at)?;
+                self.air[*support].sent = Some(*at);
+                Event::Called {
+                    support: *support,
+                    at: *at,
+                }
+            }
             Order::Rally { unit } => {
                 let chance = self.rally_chance(data, *unit)?;
                 Event::Rallied {
@@ -780,6 +829,11 @@ impl Battle {
                 } else {
                     Vec::new()
                 };
+                let raids = if self.clock.phase == Phase::AdvancingFire {
+                    self.raids(data)
+                } else {
+                    Vec::new()
+                };
                 let arrived = if new_player && !self.is_over() {
                     self.arrive(data)
                 } else {
@@ -806,6 +860,7 @@ impl Battle {
                         rallied,
                         fights,
                         arrived,
+                        raids,
                     }
                 }
             }

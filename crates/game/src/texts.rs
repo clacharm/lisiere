@@ -1,9 +1,12 @@
 //! The texts of the window, apart from the code that shows them.
 
+use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Armour, Terrain, Unit};
+use lisiere_rules::data::{Aircraft, Armour, Terrain, Unit};
 use lisiere_rules::fire::Impact;
+use lisiere_rules::hex::Hex;
+use lisiere_rules::map::position_name;
 use lisiere_rules::turn::Phase;
 
 use crate::Game;
@@ -26,6 +29,10 @@ pub const HELP: &[(&str, &str)] = &[
     ("Zoomer", "Pincer ou molette. Espace : recentrer"),
     ("Lire un pion", "En haut : hommes. En bas : feu, portée, moral."),
     ("Pastille verte", "Nombre d'unités qui peuvent encore agir."),
+    (
+        "Appui aérien",
+        "Pendant le tir : V ou le bouton, puis une case que vos hommes voient. L'avion frappe après votre mouvement. Il peut dévier d'une case, et n'épargne pas vos troupes.",
+    ),
     (
         "Rallier",
         "Au début du tour, clic sur l'unité démoralisée. Un camarade valide sur la case aide.",
@@ -241,6 +248,53 @@ fn losses_so_far(count: u8) -> String {
     }
 }
 
+/// An aircraft has been called.
+pub fn called(aircraft: &Aircraft, at: Hex) -> News {
+    let place = position_name(at).unwrap_or_default();
+    News {
+        what: format!("Appui aérien : {}", aircraft.name.fr),
+        effect: format!("En route vers {place}, avant votre tir en marche"),
+        tone: Tone::Neutral,
+    }
+}
+
+/// What an aircraft did, in short: men and vehicles lost on each side.
+pub fn raid(game: &Game, raid: &Raid) -> News {
+    let support = &game.battle.air[raid.support];
+    let team = game.battle.teams[game.viewer];
+    let own = game.battle.teams[support.side] == team;
+    let name = &game.data.aircraft[&support.aircraft].name.fr;
+    let place = position_name(raid.fell).unwrap_or_default();
+    let what = match (own, raid.fell == raid.aimed) {
+        (true, true) => format!("{name} sur {place}"),
+        (true, false) => format!("{name}, tombé à côté, sur {place}"),
+        (false, _) => format!("Avion ennemi, {name}, sur {place}"),
+    };
+    let lost = |friends: bool| -> u8 {
+        let hit = raid.impacts.iter().filter(|impact| {
+            let there = game.battle.teams[game.battle.units[impact.unit].side] == team;
+            // The player only learns what it can see.
+            there == friends && game.battle.sees(game.viewer, &game.battle.units[impact.unit])
+        });
+        hit.map(|impact| impact.losses).sum()
+    };
+    let (friends, enemies) = (lost(true), lost(false));
+    let (effect, tone) = match (friends, enemies) {
+        (0, 0) => ("aucun effet visible".into(), Tone::Neutral),
+        (0, enemies) => (format!("ennemi : {}", losses_so_far(enemies)), Tone::Good),
+        (friends, 0) => (format!("chez vous : {}", losses_so_far(friends)), Tone::Bad),
+        (friends, enemies) => (
+            format!(
+                "chez vous : {}, ennemi : {}",
+                losses_so_far(friends),
+                losses_so_far(enemies)
+            ),
+            Tone::Bad,
+        ),
+    };
+    News { what, effect, tone }
+}
+
 pub fn ambush(own: bool) -> News {
     let (effect, tone) = if own {
         ("Un ennemi était caché là : arrêt.", Tone::Bad)
@@ -381,6 +435,27 @@ pub fn reinforcements(units: usize, place: &str, friends: bool) -> News {
         },
         tone,
     }
+}
+
+pub const CANCEL: &str = "Annuler (Échap)";
+pub const AIMING: &str = "Cliquez sur la case à bombarder.";
+pub const FRIENDS_THERE: &str = "Vos troupes sont là !";
+
+pub fn call(aircraft: &Aircraft, count: usize) -> String {
+    let more = if count > 1 {
+        format!(" × {count}")
+    } else {
+        String::new()
+    };
+    format!("Appeler : {}{more} (V)", aircraft.name.fr)
+}
+
+pub fn expected_aircraft(aircraft: &Aircraft, turn: u32) -> String {
+    format!("{} : à partir du tour {turn}", aircraft.name.fr)
+}
+
+pub fn drift(aircraft: &Aircraft) -> String {
+    format!("{} % de risque de tomber sur une case voisine", aircraft.drift)
 }
 
 pub const GAME: &str = "Lisière";

@@ -35,6 +35,8 @@ pub enum Sound {
     Steps,
     /// Vehicles on the move.
     Engine,
+    /// An aircraft that dives.
+    Dive,
     /// A unit rallies.
     Rally,
     /// A unit of the player is lost.
@@ -46,7 +48,7 @@ pub enum Sound {
 }
 
 impl Sound {
-    const ALL: [Self; 13] = [
+    const ALL: [Self; 14] = [
         Self::Rifles,
         Self::Burst,
         Self::Marksman,
@@ -55,6 +57,7 @@ impl Sound {
         Self::Blast,
         Self::Steps,
         Self::Engine,
+        Self::Dive,
         Self::Rally,
         Self::Lost,
         Self::Turn,
@@ -117,6 +120,7 @@ impl Sound {
                 }
             }
             Self::Engine => wave.engine(1.5),
+            Self::Dive => wave.dive(1.5),
             Self::Rally => wave.tune(&[(0.0, 392.0), (0.13, 523.3)], 0.3),
             Self::Lost => wave.tune(&[(0.0, 233.1), (0.2, 174.6)], 0.45),
             Self::Turn => wave.tune(&[(0.0, 587.3)], 0.25),
@@ -171,6 +175,26 @@ impl Wave {
             let stroke = (turn * TAU).sin() + 0.6 * (turn * 2.0 * TAU).sin() + 0.4 * (turn * 3.5 * TAU).sin();
             let clatter = heard * (1.0 + (turn * 0.5 * TAU).sin());
             (share * std::f32::consts::PI).sin() * (0.28 * stroke + 0.9 * clatter)
+        });
+    }
+
+    /// An aircraft that dives, louder and louder, then pulls out, in `long` seconds.
+    fn dive(&mut self, long: f32) {
+        let (mut step, mut heard, mut turn) = (0, 0.0, 0.0);
+        self.add(0.0, long, |time| {
+            step += 1;
+            let share = time / long;
+            heard += (hash(step, 2, 5) * 2.0 - 1.0 - heard) * 0.3;
+            // The pitch rises as it comes, and drops once it has passed.
+            let pitch = if share < 0.75 { 1.0 + 0.7 * share } else { 1.2 };
+            turn += 150.0 * pitch / RATE;
+            let drone = (turn * TAU).sin() + 0.5 * (turn * 2.0 * TAU).sin() + 0.3 * (turn * 0.5 * TAU).sin();
+            let near = if share < 0.75 {
+                (share / 0.75).powi(2)
+            } else {
+                (1.0 - share) / 0.25
+            };
+            near * (0.35 * drone + 0.3 * heard)
         });
     }
 

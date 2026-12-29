@@ -7,7 +7,7 @@ use std::thread;
 
 use crate::battle::{Battle, Order, STACK_LIMIT, State};
 use crate::data::GameData;
-use crate::fire::Dice;
+use crate::fire::{Dice, Threat};
 use crate::hex::Hex;
 use crate::turn::Phase;
 
@@ -79,6 +79,10 @@ const LAST_CHANCE: f32 = 4.0;
 const CARELESS_ASSAULT: f32 = 0.6;
 /// Chance for a careless computer to stop firing, in percent.
 const CARELESS_FIRE: u8 = 35;
+/// Least value of a target for an aircraft, in firepower lost by the enemy.
+const WORTH_A_CALL: f32 = 5.0;
+/// How many times worse bombs are on friends.
+const FRIENDS: f32 = 2.0;
 /// Orders that a far-sighted computer compares, besides ending the phase.
 const IDEAS: usize = 6;
 /// Battles that it imagines for each of them.
@@ -327,6 +331,12 @@ impl Battle {
         battle
             .arrivals
             .retain(|arrival| self.teams[arrival.unit.side] == own);
+        for support in &mut battle.air {
+            if self.teams[support.side] != own {
+                // Kept, so that the numbers of the others do not change.
+                support.gone = true;
+            }
+        }
         for (number, unit) in battle.units.iter_mut().enumerate() {
             if self.team(number) != own && !self.sees(self.clock.acting, unit) {
                 unit.state = State::Lost;
@@ -436,9 +446,55 @@ impl Battle {
         }
     }
 
+    /// Where to send the first aircraft ready, and what it is worth.
+    fn calls(&self, data: &GameData, bold: bool) -> Ideas {
+        let side = self.clock.acting;
+        let own = self.teams[side];
+        let Some(support) = self.ready_support(side).next() else {
+            return Vec::new();
+        };
+        let drift = f32::from(data.aircraft[&self.air[support].aircraft].drift) / 100.0;
+        let worth = |hex: Hex| -> f32 {
+            let threats = self.under_bombs(data, support, hex, side);
+            let value = |threat: &Threat| {
+                let value = self.damage(data, threat);
+                if self.team(threat.unit) == own {
+                    -FRIENDS * value
+                } else {
+                    value
+                }
+            };
+            threats.iter().map(value).sum()
+        };
+        let mut hexes: Vec<Hex> = self.known_enemies().map(|unit| self.units[unit].hex).collect();
+        hexes.sort_unstable();
+        hexes.dedup();
+        let late = self.clock.turn + 2 >= self.turns;
+        let calls = hexes.into_iter().filter_map(|at| {
+            self.can_call(data, support, at).ok()?;
+            let around: f32 = at.neighbours().map(worth).sum();
+            let value = worth(at) * (1.0 - drift) + around * drift / 6.0;
+            // An aircraft only comes once: better wait for a good target.
+            (bold || late || value > WORTH_A_CALL).then_some((value, Order::Strike { support, at }))
+        });
+        calls.collect()
+    }
+
+    /// The firepower that a shot should cost to a unit.
+    fn damage(&self, data: &GameData, threat: &Threat) -> f32 {
+        let kind = &data.units[&self.units[threat.unit].kind];
+        let losses = f32::from(threat.chance) / 100.0 * f32::from(threat.worst + 1) / 2.0;
+        // Men who carry more fire are worth more.
+        losses * f32::from(kind.fire) / f32::from(kind.strength)
+    }
+
     fn shots(&self, data: &GameData, style: &Style, bold: bool) -> Ideas {
         let (goals, attacking) = self.goals();
-        let mut ideas = Vec::new();
+        let mut ideas = if self.clock.phase == Phase::PrepFire {
+            self.calls(data, bold)
+        } else {
+            Vec::new()
+        };
         for (from, pile) in self.piles() {
             let precise = |unit: &usize| data.units[&self.units[*unit].kind].precise;
             let (alone, together): (Vec<usize>, Vec<usize>) = pile.into_iter().partition(precise);
@@ -455,16 +511,7 @@ impl Battle {
             let groups = alone.into_iter().map(|unit| vec![unit]).chain([together]);
             for group in groups {
                 for (at, (units, threats)) in self.targets(data, &group) {
-                    let value: f32 = threats
-                        .iter()
-                        .map(|threat| {
-                            let target = &self.units[threat.unit];
-                            let kind = &data.units[&target.kind];
-                            let losses = f32::from(threat.chance) / 100.0 * f32::from(threat.worst + 1) / 2.0;
-                            // Men who carry more fire are worth more.
-                            losses * f32::from(kind.fire) / f32::from(kind.strength)
-                        })
-                        .sum();
+                    let value: f32 = threats.iter().map(|threat| self.damage(data, threat)).sum();
                     let value = if goals.contains(&at) {
                         value * style.goal_shot
                     } else {

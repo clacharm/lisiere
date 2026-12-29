@@ -3,6 +3,7 @@
 //! The rules live here, without any display: any interface (terminal, window, web)
 //! can be built on top of them.
 
+pub mod air;
 pub mod assault;
 pub mod battle;
 pub mod computer;

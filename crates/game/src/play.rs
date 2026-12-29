@@ -47,6 +47,10 @@ pub struct Selection {
     pub reach: Reach,
     /// In a fire phase: the hexagons they can fire at, with those in range among them.
     pub targets: BTreeMap<Hex, (Vec<usize>, Vec<Threat>)>,
+    /// The aircraft about to be sent somewhere, instead of units.
+    pub support: Option<usize>,
+    /// The enemies that it can be sent to.
+    pub marks: Vec<Hex>,
 }
 
 /// The last shot, drawn for a short time.
@@ -77,8 +81,20 @@ pub struct Ready;
 pub struct Preview;
 
 impl Selection {
+    /// Gets an aircraft ready to be sent, or gives up.
+    pub fn call(&mut self, game: &Game) {
+        let support = next_support(game).filter(|_| self.support.is_none());
+        *self = Self {
+            support,
+            marks: support.map_or_else(Vec::new, |support| marks(game, support)),
+            ..default()
+        };
+    }
+
     /// Gets some units of a pile ready to move.
     pub fn choose(&mut self, game: &Game, pile: Vec<usize>, units: Vec<usize>) {
+        self.support = None;
+        self.marks.clear();
         self.reach = game.battle.reach(&game.data, &units).unwrap_or_default();
         self.targets = game.battle.targets(&game.data, &units);
         self.pile = pile;
@@ -146,12 +162,37 @@ pub fn player_acts(game: &Game) -> bool {
     game.scenario.sides[game.battle.clock.acting].control == Control::Human
 }
 
+/// The next aircraft that the player can call now.
+pub fn next_support(game: &Game) -> Option<usize> {
+    let calling = player_acts(game) && game.battle.clock.phase == Phase::PrepFire && !game.battle.is_over();
+    let acting = game.battle.clock.acting;
+    calling
+        .then(|| game.battle.ready_support(acting).next())
+        .flatten()
+}
+
+/// The hexagons with known enemies where an aircraft can be sent.
+fn marks(game: &Game, support: usize) -> Vec<Hex> {
+    let own = game.battle.teams[game.battle.clock.acting];
+    let units = game.battle.units.iter().filter(|unit| {
+        unit.state != State::Lost
+            && game.battle.teams[unit.side] != own
+            && game.battle.sees(game.battle.clock.acting, unit)
+    });
+    let mut hexes: Vec<Hex> = units.map(|unit| unit.hex).collect();
+    hexes.sort_unstable();
+    hexes.dedup();
+    hexes.retain(|hex| game.battle.can_call(&game.data, support, *hex).is_ok());
+    hexes
+}
+
 /// Skips the phases without any order to give, up to the next decision of a player or of the
 /// computer.
 pub fn next_decision(game: &mut Game) {
     while !game.battle.is_over() {
         if player_acts(game) {
-            if game.battle.clock.phase == Phase::Movement || !ready(game).is_empty() {
+            let aircraft = next_support(game).is_some_and(|support| !marks(game, support).is_empty());
+            if game.battle.clock.phase == Phase::Movement || aircraft || !ready(game).is_empty() {
                 game.viewer = game.battle.clock.acting;
                 return;
             }
@@ -168,11 +209,19 @@ fn end_phase(game: &mut Game) {
         rallied,
         fights,
         arrived,
+        raids,
         ..
     }) = game.battle.apply(&game.data, Order::EndPhase)
     else {
         return;
     };
+    for raid in raids {
+        game.sounds.play(Sound::Dive);
+        game.sounds.play_after(1.1, Sound::Blast);
+        game.bombed = Some(raid.fell);
+        let news = texts::raid(game, &raid);
+        tell(game, news);
+    }
     for unit in rallied {
         let unit = &game.battle.units[unit];
         if game.battle.sees(game.viewer, unit) {
@@ -249,6 +298,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         Order::Rally { unit } | Order::Split { unit } | Order::Turn { unit, .. } => {
             game.battle.units.get(*unit)?.hex
         }
+        Order::Strike { at, .. } => *at,
         Order::EndPhase => return None,
     };
     let mut carried = Carried::default();
@@ -327,6 +377,14 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             };
             tell(game, news);
         }
+        // The enemy keeps its calls to itself.
+        Event::Called { support, at } => {
+            if own {
+                let aircraft = &game.battle.air[support].aircraft;
+                let news = texts::called(&game.data.aircraft[aircraft], at);
+                tell(game, news);
+            }
+        }
         Event::Turned { .. } | Event::Regrouped { .. } | Event::PhaseBegan { .. } | Event::Over => {}
     }
     Some(carried)
@@ -343,6 +401,13 @@ fn show(carried: Carried, tracer: &mut Tracer, counters: &mut Query<&mut Counter
                 counter.way.extend(path.iter().skip(1));
             }
         }
+    }
+}
+
+/// Shows where bombs have just fallen.
+fn show_bombs(game: &mut Game, tracer: &mut Tracer) {
+    if let Some(hex) = game.bombed.take() {
+        tracer.0 = Some((hex, hex, FLASH));
     }
 }
 
@@ -403,6 +468,7 @@ pub fn play_computer(
             }
             let carried = computer_step(&mut game, order);
             show(carried, &mut tracer, &mut counters);
+            show_bombs(&mut game, &mut tracer);
             Plan::Nothing
         }
         unchanged => unchanged,
@@ -466,7 +532,12 @@ pub fn act(
         game.news.clear();
         end_phase(game);
         next_decision(game);
+        show_bombs(game, &mut tracer);
         *selection = Selection::default();
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyV) {
+        selection.call(&game);
         return;
     }
     if keys.just_pressed(KeyCode::Escape) {
@@ -496,6 +567,14 @@ pub fn act(
     else {
         return;
     };
+    if let Some(support) = selection.support {
+        if game.battle.can_call(&game.data, support, hex).is_ok() {
+            game.news.clear();
+            carry_out(&mut game, Order::Strike { support, at: hex });
+            *selection = Selection::default();
+        }
+        return;
+    }
     if selection.targets.contains_key(&hex) {
         let units = selection.targets[&hex].0.clone();
         game.news.clear();
@@ -574,7 +653,8 @@ pub fn show_reach(
     if selection.reach.stops().is_empty() {
         sides.clear();
     }
-    sides.extend(border(selection.targets.keys().copied(), |_| false));
+    let targets = selection.targets.keys().chain(&selection.marks);
+    sides.extend(border(targets.copied(), |_| false));
     let shape = meshes.add(RegularPolygon::new(RADIUS - 0.5, 6));
     let light = materials.add(Color::srgba(1.0, 0.95, 0.6, 0.05));
     for hex in selection.reach.stops() {
@@ -634,12 +714,17 @@ pub fn preview(
     };
     let reach = &selection.reach;
     // The hexagon of the pile itself is neither possible nor forbidden.
-    let Some(own) = selection.units.first().map(|unit| game.battle.units[*unit].hex) else {
+    let own = selection.units.first().map(|unit| game.battle.units[*unit].hex);
+    // An aircraft comes from outside the map.
+    let Some(own) = own.or(selection.support.map(|_| hex)) else {
         return;
     };
     let firing = !texts::on_foot(game.battle.clock.phase);
     // When firing, only the hexagons with enemies matter.
-    if hex == own || firing && game.battle.aim(&game.data, &selection.units, hex) == Err(Refusal::NoTarget) {
+    if selection.support.is_none()
+        && (hex == own
+            || firing && game.battle.aim(&game.data, &selection.units, hex) == Err(Refusal::NoTarget))
+    {
         return;
     }
     let target = selection.targets.get(&hex);
@@ -652,21 +737,29 @@ pub fn preview(
         ));
     };
     let end = centre(hex);
-    let label = target.map_or_else(
-        || {
-            let enemies = game.battle.seen_at(game.viewer, hex);
-            let assault = enemies.into_iter().any(|unit| unit.side != game.viewer);
-            reach
-                .cost(hex)
-                .map(|cost| if assault { "!".into() } else { cost.to_string() })
-        },
-        |(_, shot)| {
-            shot.iter()
-                .map(|threat| threat.chance)
-                .max()
-                .map(|best| format!("{best}%"))
-        },
-    );
+    let bombs = selection.support.map(|support| {
+        let allowed = game.battle.can_call(&game.data, support, hex).is_ok();
+        let threats = game.battle.under_bombs(&game.data, support, hex, game.viewer);
+        let best = threats.iter().map(|threat| threat.chance).max();
+        allowed.then(|| best.map_or_else(|| "?".into(), |best| format!("{best}%")))
+    });
+    let label = bombs.unwrap_or_else(|| {
+        target.map_or_else(
+            || {
+                let enemies = game.battle.seen_at(game.viewer, hex);
+                let assault = enemies.into_iter().any(|unit| unit.side != game.viewer);
+                reach
+                    .cost(hex)
+                    .map(|cost| if assault { "!".into() } else { cost.to_string() })
+            },
+            |(_, shot)| {
+                shot.iter()
+                    .map(|threat| threat.chance)
+                    .max()
+                    .map(|best| format!("{best}%"))
+            },
+        )
+    });
     let Some(label) = label else {
         let flat = Quat::from_rotation_z(std::f32::consts::FRAC_PI_6);
         draw(
@@ -684,7 +777,7 @@ pub fn preview(
         }
         return;
     };
-    let way = if target.is_some() {
+    let way = if target.is_some() || selection.support.is_some() {
         vec![own, hex]
     } else {
         reach.path(hex)
@@ -703,7 +796,11 @@ pub fn preview(
         }
     }
     // Chances need more room than costs.
-    let size = if target.is_some() { 1.35 } else { 1.0 };
+    let size = if target.is_some() || selection.support.is_some() {
+        1.35
+    } else {
+        1.0
+    };
     draw(
         Circle::new(14.0 * size).into(),
         Color::WHITE,
@@ -839,6 +936,33 @@ pub fn show_ready(
             board::text(label, &fonts.bold, 9.5, Color::WHITE, at.extend(20.1)),
             Ready,
         ));
+    }
+    // Where the player has sent an aircraft: a red ring and a cross.
+    let sent = game
+        .battle
+        .air
+        .iter()
+        .filter(|support| support.side == game.viewer && !support.gone);
+    let ring = meshes.add(Annulus::new(25.0, 29.0));
+    let bar = meshes.add(Rectangle::new(14.0, 4.0));
+    let red = materials.add(FORBIDDEN);
+    for at in sent.filter_map(|support| support.sent).map(centre) {
+        commands.spawn((
+            Mesh2d(ring.clone()),
+            MeshMaterial2d(red.clone()),
+            Transform::from_translation(at.extend(23.0)),
+            Ready,
+        ));
+        for quarter in 0..4u8 {
+            let turn = std::f32::consts::FRAC_PI_2 * f32::from(quarter);
+            commands.spawn((
+                Mesh2d(bar.clone()),
+                MeshMaterial2d(red.clone()),
+                Transform::from_translation((at + Vec2::from_angle(turn) * 27.0).extend(23.0))
+                    .with_rotation(Quat::from_rotation_z(turn)),
+                Ready,
+            ));
+        }
     }
     let edge = meshes.add(Circle::new(8.5));
     let disc = meshes.add(Circle::new(7.0));
@@ -1212,5 +1336,37 @@ mod tests {
         assert!(!turns.is_empty());
         assert!(app.world().resource::<Game>().battle.is_over());
         press(&mut app, KeyCode::Enter);
+    }
+
+    #[test]
+    fn an_aircraft_is_called_then_strikes() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["farm"].clone();
+        let battle = Battle::new(&data, &scenario, 1);
+        let mut game = Game::new(data.clone(), scenario, battle);
+        game.battle.air = vec![lisiere_rules::air::Support {
+            aircraft: "stuka".into(),
+            side: game.viewer,
+            turn: 1,
+            sent: None,
+            gone: false,
+        }];
+        while game.battle.clock.phase != Phase::PrepFire {
+            game.battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        let mut selection = Selection::default();
+        selection.call(&game);
+        let at = *selection.marks.first().expect("an enemy in sight");
+        selection.call(&game);
+        assert_eq!(selection.support, None, "called again: given up");
+        carry_out(&mut game, Order::Strike { support: 0, at }).expect("allowed");
+        assert_eq!(game.news.len(), 1);
+        assert_eq!(next_support(&game), None);
+        while game.bombed.is_none() {
+            end_phase(&mut game);
+        }
+        assert_eq!(game.battle.clock.phase, Phase::AdvancingFire);
+        assert!(game.news.iter().any(|news| news.what.contains("Stuka")));
     }
 }

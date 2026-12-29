@@ -1,0 +1,21 @@
+name.fr = "Le faubourg"
+grid = '''
+bbb..ccc.M=MM=MM=M.=..=.
+b...c....M==============
+b........M=MM=MM=MM=MM=.
+b.......MM=MM=MM=MM=MM=.
+=c.c...MMM==============
+=ccc....MM=MM=MM=MM==M=M
+=b..c...MM=MM=MM=MM=MM=M
+==b....bMM==============
+cc==MMMMMM=MM=MM=MM=MM=.
+cbcc==MMMM=MM=MM=MM=MM=.
+bbbcMM==MMMM============
+bbb..MMM==MMM=MM=MM=MM=.
+b.b...M.MM===M===MM=M==M
+.........MMMMMMM=====M==
+...........bMbM.MM=Mc...
+...c.c.c...cb.....=.....
+....c.c.....c.c...=.c...
+..................=....b
+'''

@@ -1,0 +1,23 @@
+name.fr = "Le puits du désert"
+grid = '''
+ssssssssssssssssssssssssssssssss
+ssssssssssssssssssssssssssssssss
+sssssssssssssssssssssrssssssssss
+sssssssssssssssssssssrrssssssrss
+sssssssssss.ssssssssssrsssssssss
+ssssssssssssssssssssssssssssssss
+srrssrssssssssssssssssssssssssss
+ssssssssssssssssssssssssssss..ss
+sssssssssssrsssssssssssssssss..s
+sssssssssrrrr..sssssssssssssss.s
+ssssssssssrs...ssMsssssssrsrrs.s
+sMsMsssssssssssMM=MMsssssrrsrsss
+M===sssssssss=s==M==sssssrrsssss
+=MMM==sssss==s=sssMr==s=ssrss===
+ssssss==s==ssssssssrrs=s==r==sss
+ssssssss=sssssrssrrsssssss=sssss
+sssssssssssssssssrrrssssssssssss
+sssssssssssssssssrrsssssssssssss
+sssssssssssssssrrssssssssrsrrrss
+sssssssssssssssrsssssssssrssrrss
+'''

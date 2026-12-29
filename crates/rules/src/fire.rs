@@ -124,6 +124,18 @@ const COMRADE: u8 = 20;
 /// What a leader adds, in the same hexagon or next door.
 const LEADER: u8 = 30;
 
+/// The chance to be hit, in percent, by some firepower, in hundredths, for those who resist so
+/// much. Rounded to the nearest percent; never above 100.
+pub(crate) fn chance(received: u32, resistance: u32) -> u8 {
+    let all = received + 100 * resistance;
+    u8::try_from((200 * received + all) / (2 * all).max(1)).unwrap_or(100)
+}
+
+/// The most men that some firepower, in hundredths, can cost.
+pub(crate) fn worst(received: u32) -> u8 {
+    u8::try_from(received.div_ceil(FIRE_PER_LOSS)).unwrap_or(u8::MAX)
+}
+
 impl Battle {
     /// Whether nothing stops the view between two hexagons. Their own terrain does not count.
     ///
@@ -238,20 +250,17 @@ impl Battle {
             }
             let morale = u32::from(self.morale(data, target));
             let cover = if alone && self.exposed(target) { 0 } else { cover };
-            let all = received + 100 * (morale + cover_weight * cover);
-            // Rounded to the nearest percent; never above 100.
-            let chance = (200 * received + all) / (2 * all);
             let worst = match kind.counted {
                 Counted::Men => data.units[&self.units[units[0]].kind]
                     .worst
-                    .map_or_else(|| received.div_ceil(FIRE_PER_LOSS), u32::from),
+                    .unwrap_or_else(|| worst(received)),
                 // Weapons are lost one at a time.
                 Counted::Weapons => 1,
             };
             Some(Threat {
                 unit: target,
-                chance: u8::try_from(chance).unwrap_or(100),
-                worst: u8::try_from(worst).unwrap_or(u8::MAX).clamp(1, self.men(target)),
+                chance: chance(received, morale + cover_weight * cover),
+                worst: worst.clamp(1, self.men(target)),
             })
         });
         let threats: Vec<Threat> = threats.collect();
@@ -269,7 +278,7 @@ impl Battle {
     }
 
     /// Whether a steady unit of the acting team sees a hexagon.
-    fn observed(&self, data: &GameData, at: Hex) -> bool {
+    pub(crate) fn observed(&self, data: &GameData, at: Hex) -> bool {
         let own = self.teams[self.clock.acting];
         self.units.iter().any(|unit| {
             unit.state == State::Good && self.teams[unit.side] == own && self.in_sight(data, unit.hex, at)
@@ -324,44 +333,45 @@ impl Battle {
                 self.units[*unit].spotted = self.dice.succeeds(stealth.firing);
             }
         }
-        let mut impacts = Vec::new();
-        for threat in threats {
-            let mut group = self.group(threat.unit);
-            let mut losses = 0;
-            let mut state = self.units[threat.unit].state;
-            if self.dice.succeeds(threat.chance) {
-                losses = self.dice.up_to(threat.worst).min(self.men(threat.unit));
-                let morale = self.morale(data, threat.unit);
-                for _ in 0..losses {
-                    // In a group, anyone can be hit.
-                    let rank = if group.len() > 1 {
-                        self.dice.up_to(u8::try_from(group.len()).unwrap_or(1)) - 1
-                    } else {
-                        0
-                    };
-                    let hit = group[usize::from(rank)];
-                    self.units[hit].left -= 1;
-                    if self.units[hit].left == 0 {
-                        self.units[hit].state = State::Lost;
-                        group.retain(|unit| *unit != hit);
-                    }
-                }
-                if group.is_empty() {
-                    state = State::Lost;
-                } else if !self.dice.succeeds((morale * 10).min(100)) {
-                    state = State::Broken;
-                    for unit in group {
-                        self.units[unit].state = State::Broken;
-                    }
+        threats.iter().map(|threat| self.suffer(data, *threat)).collect()
+    }
+
+    /// Throws the dice for a unit under fire.
+    pub(crate) fn suffer(&mut self, data: &GameData, threat: Threat) -> Impact {
+        let mut group = self.group(threat.unit);
+        let mut losses = 0;
+        let mut state = self.units[threat.unit].state;
+        if self.dice.succeeds(threat.chance) {
+            losses = self.dice.up_to(threat.worst).min(self.men(threat.unit));
+            let morale = self.morale(data, threat.unit);
+            for _ in 0..losses {
+                // In a group, anyone can be hit.
+                let rank = if group.len() > 1 {
+                    self.dice.up_to(u8::try_from(group.len()).unwrap_or(1)) - 1
+                } else {
+                    0
+                };
+                let hit = group[usize::from(rank)];
+                self.units[hit].left -= 1;
+                if self.units[hit].left == 0 {
+                    self.units[hit].state = State::Lost;
+                    group.retain(|unit| *unit != hit);
                 }
             }
-            impacts.push(Impact {
-                unit: threat.unit,
-                losses,
-                state,
-            });
+            if group.is_empty() {
+                state = State::Lost;
+            } else if !self.dice.succeeds((morale * 10).min(100)) {
+                state = State::Broken;
+                for unit in group {
+                    self.units[unit].state = State::Broken;
+                }
+            }
         }
-        impacts
+        Impact {
+            unit: threat.unit,
+            losses,
+            state,
+        }
     }
 
     /// Whether a unit knows how to hide, and has something to hide behind.
