@@ -5,6 +5,7 @@ use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
+use lisiere_rules::turn::Phase;
 
 use crate::play::{EndAsked, Selection, Tone};
 use crate::ui::{
@@ -239,6 +240,12 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
         return;
     }
     let there: Vec<&BattleUnit> = game.battle.seen_at(game.viewer, hex).collect();
+    let covered = game
+        .map()
+        .terrain(hex)
+        .is_some_and(|key| game.data.terrains[key].cover > 0);
+    let plain_sight =
+        |unit: &&BattleUnit| unit.side == game.viewer && game.data.units[&unit.kind].stealth.is_none();
     if let Some(first) = there.first() {
         let side = &game.scenario.sides[first.side].name.fr;
         body.spawn((
@@ -249,6 +256,9 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
             BackgroundColor(LINE),
         ));
         body.spawn(pen.bold(side.clone(), 13.0, side_color(game, first.side)));
+        if covered && there.iter().any(plain_sight) {
+            body.spawn(pen.plain(texts::COVERED, 12.0, FADED));
+        }
     }
     for unit in there {
         let kind = &game.data.units[&unit.kind];
@@ -258,7 +268,9 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
                 if unit.state == State::Broken {
                     line.spawn(pen.chip(texts::BROKEN, FADED, true));
                 } else if !unit.spotted {
-                    line.spawn(pen.chip(texts::HIDDEN, GREEN, false));
+                    line.spawn(pen.chip(texts::HIDDEN, GREEN, true));
+                } else if unit.side == game.viewer && kind.stealth.is_some() {
+                    line.spawn(pen.chip(texts::SPOTTED, RED, false));
                 }
             });
             body.spawn(pen.plain(texts::values(kind, unit), 12.0, FADED));
@@ -268,6 +280,12 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
 
 /// What a click on the hexagon would do with the chosen units, or why it is impossible.
 fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, bool)> {
+    if game.battle.clock.phase == Phase::Rally {
+        let pile = play::ready(game).remove(&hex)?;
+        let unit = play::rallying(selection, &pile)?;
+        let chance = game.battle.rally_chance(&game.data, unit).ok()?;
+        return Some((texts::rally(chance), true));
+    }
     if let Some((units, _)) = selection.targets.get(&hex) {
         return Some((texts::shot(units.len()), true));
     }

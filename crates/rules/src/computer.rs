@@ -49,6 +49,15 @@ const USUAL: Style = Style {
     goal_shot: 1.5,
     slow: 5.0,
 };
+/// What broken units look for: cover, and nobody to fire at them.
+const SHAKEN: Style = Style {
+    hold: 0.1,
+    danger: 0.4,
+    target: 0.0,
+    on_goal: 0.0,
+    ..USUAL
+};
+
 /// Better habits for a defender, found by playing thousands of battles against the usual ones.
 const STUBBORN: Style = Style {
     staying: 0.0,
@@ -141,7 +150,8 @@ impl Battle {
             Phase::PrepFire | Phase::DefensiveFire | Phase::AdvancingFire => self.shots(data, style, bold),
             Phase::Movement => self.moves(data, style),
             Phase::Advance => self.assaults(data),
-            Phase::Rally | Phase::Rout | Phase::CloseCombat => Vec::new(),
+            Phase::Rout => self.retreats(data),
+            Phase::Rally | Phase::CloseCombat => Vec::new(),
         }
     }
 
@@ -150,6 +160,7 @@ impl Battle {
         match self.clock.phase {
             Phase::PrepFire => style.staying,
             Phase::Movement => style.moving,
+            Phase::Rout => USUAL.moving,
             Phase::Advance => style.assaulting,
             _ => 0.0,
         }
@@ -164,7 +175,7 @@ impl Battle {
     fn careless(&self, data: &GameData) -> Order {
         let mut dice = self.dice.aside();
         let threshold = match self.clock.phase {
-            Phase::Movement => USUAL.moving,
+            Phase::Movement | Phase::Rout => USUAL.moving,
             Phase::Advance => CARELESS_ASSAULT,
             _ if dice.succeeds(CARELESS_FIRE) => return Order::EndPhase,
             _ => 0.0,
@@ -302,11 +313,16 @@ impl Battle {
         f32::from(u8::from(won)) + 0.3 * held + 0.15 * (kept(true) - kept(false))
     }
 
-    /// The units ready to obey, pile after pile.
+    /// The units ready to obey, pile after pile. In the rout phase, the broken ones.
     fn piles(&self) -> BTreeMap<Hex, Vec<usize>> {
         let mut piles: BTreeMap<Hex, Vec<usize>> = BTreeMap::new();
+        let state = if self.clock.phase == Phase::Rout {
+            State::Broken
+        } else {
+            State::Good
+        };
         for (number, unit) in self.units.iter().enumerate() {
-            if unit.side == self.clock.acting && unit.state == State::Good {
+            if unit.side == self.clock.acting && unit.state == state {
                 piles.entry(unit.hex).or_default().push(number);
             }
         }
@@ -396,6 +412,26 @@ impl Battle {
                 for to in reach.stops() {
                     let gain = self.position(data, style, *unit, *to, &goals, attacking) - stay;
                     let units = vec![*unit];
+                    ideas.push((gain, Order::Move { units, to: *to }));
+                }
+            }
+        }
+        sorted(ideas)
+    }
+
+    /// Where broken units had better recover, one by one.
+    fn retreats(&self, data: &GameData) -> Ideas {
+        let goals: Vec<Hex> = self.objectives.iter().map(|(hex, _)| *hex).collect();
+        let mut ideas = Vec::new();
+        for (from, pile) in self.piles() {
+            for unit in pile {
+                let Ok(reach) = self.reach(data, &[unit]) else {
+                    continue;
+                };
+                let stay = self.position(data, &SHAKEN, unit, from, &goals, false);
+                for to in reach.stops() {
+                    let gain = self.position(data, &SHAKEN, unit, *to, &goals, false) - stay;
+                    let units = vec![unit];
                     ideas.push((gain, Order::Move { units, to: *to }));
                 }
             }

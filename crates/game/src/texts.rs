@@ -25,6 +25,18 @@ pub const HELP: &[(&str, &str)] = &[
     ("Zoomer", "Pincer ou molette. Espace : recentrer"),
     ("Lire un pion", "En haut : hommes. En bas : feu, portée, moral."),
     ("Pastille verte", "Nombre d'unités qui peuvent encore agir."),
+    (
+        "Rallier",
+        "Au début du tour, clic sur l'unité démoralisée. Un camarade valide sur la case aide.",
+    ),
+    (
+        "Caché",
+        "Tireurs d'élite et corps franc, à l'abri, tant que l'ennemi ne les repère pas.",
+    ),
+    (
+        "À l'abri",
+        "Les autres équipes sont protégées, mais l'ennemi les voit.",
+    ),
     ("Aide, réglages", "F1, F2"),
 ];
 pub const HELP_TITLE: &str = "Aide";
@@ -36,6 +48,8 @@ pub const CHIPS: &str = "Vert : possible maintenant. Gris : plus tard dans le to
 pub const LEVEL: &str = "Niveau de l'ordinateur";
 pub const BROKEN: &str = "à rallier";
 pub const HIDDEN: &str = "caché";
+pub const SPOTTED: &str = "repéré";
+pub const COVERED: &str = "Équipes ordinaires : protégées, mais visibles.";
 pub const GONE: &str = "hors de combat";
 pub const DONE: &str = "a fini";
 pub const WON: &str = "Victoire !";
@@ -74,7 +88,7 @@ pub const fn phase(phase: Phase) -> &'static str {
         Phase::Movement => "Mouvement",
         Phase::DefensiveFire => "Riposte",
         Phase::AdvancingFire => "Tir en marche",
-        Phase::Rout => "Déroute",
+        Phase::Rout => "Repli",
         Phase::Advance => "Avance",
         Phase::CloseCombat => "Corps à corps",
     }
@@ -89,7 +103,9 @@ pub const fn todo(phase: Phase) -> &'static str {
             "Faites tirer ceux qui ont encore un tir. Feu divisé par deux après un mouvement."
         }
         Phase::Advance => "Avancez d'une case, ou donnez l'assaut.",
-        Phase::Rally | Phase::Rout | Phase::CloseCombat => "Continuez.",
+        Phase::Rout => "Repliez les unités démoralisées vers un abri.",
+        Phase::Rally => "Ralliez les unités démoralisées.",
+        Phase::CloseCombat => "Continuez.",
     }
 }
 
@@ -98,12 +114,16 @@ pub const fn choice(choice: Choice) -> &'static str {
         Choice::Fire => "Tir",
         Choice::Move => "Mouvement",
         Choice::Advance => "Avance",
+        Choice::Rally => "Rallier",
+        Choice::Retreat => "Repli",
     }
 }
 
 /// How many units are about to act, and from where.
 pub fn acting(units: usize, phase: Phase, place: &str) -> String {
-    let act = if on_foot(phase) {
+    let act = if phase == Phase::Rally {
+        "rallier"
+    } else if on_foot(phase) {
         "déplacer"
     } else {
         "faire tirer"
@@ -117,7 +137,9 @@ pub fn acting(units: usize, phase: Phase, place: &str) -> String {
 /// What a unit has for this phase.
 pub fn means(unit: &Unit, now: &BattleUnit, phase: Phase, points: u8) -> String {
     let men = format!("{}/{}", now.left, unit.strength);
-    if on_foot(phase) {
+    if phase == Phase::Rally {
+        format!("{men}, moral {}", unit.morale)
+    } else if on_foot(phase) {
         format!("{men}, {points} points de mouvement")
     } else {
         format!("{men}, feu {}, portée {}", fire(unit, now), unit.range)
@@ -131,12 +153,16 @@ fn fire(unit: &Unit, now: &BattleUnit) -> u32 {
 
 /// Whether units move in this phase. They fire in the others.
 pub fn on_foot(phase: Phase) -> bool {
-    matches!(phase, Phase::Movement | Phase::Advance)
+    matches!(phase, Phase::Movement | Phase::Rout | Phase::Advance)
 }
 
 pub fn end_phase(phase: Phase) -> String {
     if phase == Phase::Advance {
         "Finir l'avance (Entrée)".into()
+    } else if phase == Phase::Rally {
+        "Finir le ralliement (Entrée)".into()
+    } else if phase == Phase::Rout {
+        "Finir le repli (Entrée)".into()
     } else if on_foot(phase) {
         "Finir le mouvement (Entrée)".into()
     } else {
@@ -212,6 +238,27 @@ pub fn spotted(unit: &Unit) -> News {
     }
 }
 
+/// How many units of a pile the enemy has not found.
+pub fn hidden(count: usize, all: usize) -> String {
+    if count == all {
+        HIDDEN.into()
+    } else {
+        format!("{HIDDEN} {count}/{all}")
+    }
+}
+
+pub fn rally(chance: u8) -> String {
+    format!("Clic : rallier ({chance} %)")
+}
+
+pub fn still_broken(unit: &Unit) -> News {
+    News {
+        what: unit.name.fr.clone(),
+        effect: "Reste démoralisée".into(),
+        tone: Tone::Bad,
+    }
+}
+
 pub fn rallied(unit: &Unit, own: bool) -> News {
     let whose = if own { "" } else { " (ennemi)" };
     News {
@@ -249,6 +296,12 @@ pub fn turn(turn: u32, turns: u32, side: &str) -> String {
 
 pub fn ready(units: usize, phase: Phase) -> String {
     let act = if on_foot(phase) { "bouger" } else { "tirer" };
+    if phase == Phase::Rally {
+        return match units {
+            1 => "1 unité peut essayer".into(),
+            _ => format!("{units} unités peuvent essayer"),
+        };
+    }
     match units {
         0 => format!("Plus aucune unité à faire {act}"),
         1 => format!("1 unité peut encore {act}"),

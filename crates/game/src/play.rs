@@ -107,6 +107,7 @@ pub fn can_act(game: &Game, unit: usize) -> bool {
         .reach(&game.data, &[unit])
         .is_ok_and(|reach| !reach.stops().is_empty())
         || !game.battle.targets(&game.data, &[unit]).is_empty()
+        || game.battle.rally_chance(&game.data, unit).is_ok()
 }
 
 /// The units that can still act in this phase, pile after pile.
@@ -116,6 +117,12 @@ pub fn ready(game: &Game) -> BTreeMap<Hex, Vec<usize>> {
         piles.entry(game.battle.units[unit].hex).or_default().push(unit);
     }
     piles
+}
+
+/// The unit of a pile that a click rallies: the chosen one, or the one on top.
+pub fn rallying(selection: &Selection, pile: &[usize]) -> Option<usize> {
+    let chosen = pile.iter().find(|unit| selection.units.contains(unit));
+    chosen.or(pile.last()).copied()
 }
 
 /// The pile after the chosen one, among those that can still act.
@@ -216,6 +223,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         .collect();
     let from = match &order {
         Order::Fire { units, .. } | Order::Move { units, .. } => game.battle.units.get(*units.first()?)?.hex,
+        Order::Rally { unit } => game.battle.units.get(*unit)?.hex,
         Order::EndPhase => return None,
     };
     let mut carried = Carried::default();
@@ -248,6 +256,15 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
                 tell(game, texts::ambush(own));
             }
             carried.walk = Some((units, path));
+        }
+        Event::Rallied { unit, success } => {
+            let kind = &game.data.units[&game.battle.units[unit].kind];
+            let news = if success {
+                texts::rallied(kind, own)
+            } else {
+                texts::still_broken(kind)
+            };
+            tell(game, news);
         }
         Event::PhaseBegan { .. } | Event::Over => {}
     }
@@ -410,6 +427,16 @@ pub fn act(
         return;
     }
     let pile = ready(&game).remove(&hex).unwrap_or_default();
+    if game.battle.clock.phase == Phase::Rally {
+        if let Some(unit) = rallying(&selection, &pile) {
+            let game = &mut *game;
+            game.news.clear();
+            carry_out(game, Order::Rally { unit });
+            next_decision(game);
+            *selection = Selection::default();
+        }
+        return;
+    }
     // Another click on the same pile takes one unit less, down to none.
     let count = if pile == selection.pile {
         selection.units.len().saturating_sub(1)
@@ -646,6 +673,7 @@ pub fn show_ready(
     let playing = player_acts(&game) && !game.battle.is_over();
     let piles = if playing { ready(&game) } else { BTreeMap::new() };
     let mut broken: BTreeMap<Hex, usize> = BTreeMap::new();
+    let mut hidden: BTreeMap<Hex, (usize, usize)> = BTreeMap::new();
     for (entity, counter, mut sprite, mut visibility) in &mut counters {
         let unit = &game.battle.units[counter.unit];
         *visibility = if game.battle.sees(game.viewer, unit) {
@@ -653,6 +681,11 @@ pub fn show_ready(
         } else {
             Visibility::Hidden
         };
+        if unit.side == game.viewer && unit.state != State::Lost {
+            let (count, all) = hidden.entry(unit.hex).or_default();
+            *count += usize::from(!unit.spotted);
+            *all += 1;
+        }
         match unit.state {
             State::Good => {}
             State::Broken if !game.battle.sees(game.viewer, unit) => continue,
@@ -674,6 +707,22 @@ pub fn show_ready(
         // Units that the enemy has not found are pale.
         let alpha = if unit.spotted { 1.0 } else { 0.62 };
         sprite.color = if done { DONE } else { Color::WHITE }.with_alpha(alpha);
+    }
+    let band = meshes.add(Rectangle::new(44.0, 12.0));
+    let dark = materials.add(Color::srgb_u8(0x26, 0x33, 0x22));
+    for (hex, (count, all)) in hidden.into_iter().filter(|(_, (count, _))| *count > 0) {
+        let at = centre(hex) + Vec2::new(0.0, -31.0);
+        commands.spawn((
+            Mesh2d(band.clone()),
+            MeshMaterial2d(dark.clone()),
+            Transform::from_translation(at.extend(20.0)),
+            Ready,
+        ));
+        let label = texts::hidden(count, all);
+        commands.spawn((
+            board::text(label, &fonts.bold, 9.5, Color::WHITE, at.extend(20.1)),
+            Ready,
+        ));
     }
     let edge = meshes.add(Circle::new(8.5));
     let disc = meshes.add(Circle::new(7.0));

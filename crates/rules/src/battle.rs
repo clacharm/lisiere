@@ -44,6 +44,8 @@ pub struct BattleUnit {
     pub state: State,
     /// Whether it has moved in this player turn.
     pub moved: bool,
+    /// Whether it has tried to rally in this player turn.
+    pub tried: bool,
     /// Shots fired in this player turn.
     pub shots: u8,
     /// Whether it has fired in this player turn or in the one before.
@@ -69,7 +71,12 @@ pub enum Order {
         /// The hexagon aimed at.
         at: Hex,
     },
-    /// Leaves the current phase.
+    /// A broken unit tries to recover.
+    Rally {
+        /// The broken unit.
+        unit: usize,
+    },
+    /// Leaves the current phase. In the rally phase, those who have not tried to recover do.
     EndPhase,
 }
 
@@ -94,6 +101,13 @@ pub enum Event {
         /// What happened to each target.
         impacts: Vec<Impact>,
     },
+    /// A broken unit has tried to recover.
+    Rallied {
+        /// The unit.
+        unit: usize,
+        /// Whether it is ready to fight again.
+        success: bool,
+    },
     /// Another phase begins.
     PhaseBegan {
         /// The turn, the side and the phase.
@@ -113,8 +127,8 @@ pub enum Refusal {
     /// The last turn has been played.
     #[error("la bataille est finie")]
     Over,
-    /// Units only move in the movement and advance phases.
-    #[error("on ne se déplace que pendant le mouvement et l'avance")]
+    /// Units only move in the movement, rout and advance phases.
+    #[error("on ne se déplace que pendant le mouvement, le repli et l'avance")]
     WrongPhase,
     /// No unit, an unknown one, or the same one twice.
     #[error("unités mal choisies")]
@@ -125,6 +139,18 @@ pub enum Refusal {
     /// The unit must rally first.
     #[error("cette unité est démoralisée")]
     Broken,
+    /// Only broken units retreat or rally.
+    #[error("cette unité n'est pas démoralisée")]
+    Steady,
+    /// Units only rally at the beginning of their turn.
+    #[error("on ne se rallie qu'au début de son tour")]
+    NotRallying,
+    /// One attempt per turn.
+    #[error("cette unité a déjà essayé de se rallier")]
+    Tried,
+    /// Broken units only retreat to where they can recover.
+    #[error("il faut un abri ou un endroit que l'ennemi ne voit pas, et pas à son contact")]
+    Unsafe,
     /// A unit fires once per player turn, and does not move afterwards.
     #[error("cette unité a déjà tiré")]
     HasFired,
@@ -263,6 +289,7 @@ impl Battle {
                         left: data.units.get(&placement.unit)?.strength,
                         state: State::Good,
                         moved: false,
+                        tried: false,
                         shots: 0,
                         exposed: false,
                         spotted: true,
@@ -323,6 +350,23 @@ impl Battle {
             .unwrap_or(0)
     }
 
+    /// Whether broken units can retreat to a hexagon: away from the known enemies, and either
+    /// covered or out of their sight.
+    fn shelters(&self, data: &GameData, hex: Hex) -> bool {
+        let own = self.teams[self.clock.acting];
+        let mut enemies = self.units.iter().filter(|unit| {
+            unit.state != State::Lost && self.teams[unit.side] != own && self.sees(self.clock.acting, unit)
+        });
+        let covered = self.cover(data, hex) > 0;
+        enemies.all(|enemy| enemy.hex.distance(hex) > 1 && (covered || !self.in_sight(data, enemy.hex, hex)))
+    }
+
+    /// The cover of a hexagon, 0 in the open.
+    pub(crate) fn cover(&self, data: &GameData, hex: Hex) -> u8 {
+        let terrain = data.maps[&self.map].terrain(hex);
+        terrain.map_or(0, |terrain| data.terrains[terrain].cover)
+    }
+
     /// Checks that units can obey an order together, and gives their hexagon.
     pub(crate) fn check(&self, units: &[usize]) -> Result<Hex, Refusal> {
         if self.is_over() {
@@ -343,8 +387,11 @@ impl Battle {
             if unit.hex != first.hex {
                 return Err(Refusal::Apart);
             }
-            if unit.state == State::Broken {
-                return Err(Refusal::Broken);
+            let retreat = self.clock.phase == Phase::Rout;
+            match unit.state {
+                State::Broken if !retreat => return Err(Refusal::Broken),
+                State::Good if retreat => return Err(Refusal::Steady),
+                _ => {}
             }
         }
         Ok(first.hex)
@@ -361,14 +408,15 @@ impl Battle {
         if self.is_over() {
             return Err(Refusal::Over);
         }
-        if !matches!(self.clock.phase, Phase::Movement | Phase::Advance) {
+        if !matches!(self.clock.phase, Phase::Movement | Phase::Rout | Phase::Advance) {
             return Err(Refusal::WrongPhase);
         }
         let from = self.check(units)?;
         if self.clock.phase == Phase::Advance {
             return Ok(self.next_door(data, units, from));
         }
-        if units.iter().any(|unit| self.units[*unit].shots > 0) {
+        let retreat = self.clock.phase == Phase::Rout;
+        if !retreat && units.iter().any(|unit| self.units[*unit].shots > 0) {
             return Err(Refusal::HasFired);
         }
         let budget = units
@@ -409,6 +457,9 @@ impl Battle {
                 reach.add(next, cost, hex, count + units.len() <= STACK_LIMIT);
                 waiting.push(Reverse((cost, next)));
             }
+        }
+        if retreat {
+            reach.stops.retain(|hex| self.shelters(data, *hex));
         }
         Ok(reach)
     }
@@ -464,6 +515,8 @@ impl Battle {
             Refusal::Enemy
         } else if hex != own.hex && there.len() + units.len() > STACK_LIMIT {
             Refusal::Full
+        } else if self.clock.phase == Phase::Rout {
+            Refusal::Unsafe
         } else {
             Refusal::TooFar
         }
@@ -507,6 +560,13 @@ impl Battle {
                     impacts: self.fire(data, units, &shot),
                 }
             }
+            Order::Rally { unit } => {
+                let chance = self.rally_chance(data, *unit)?;
+                Event::Rallied {
+                    unit: *unit,
+                    success: self.try_rally(*unit, chance),
+                }
+            }
             Order::EndPhase if self.is_over() => return Err(Refusal::Over),
             Order::EndPhase => {
                 let rallied = if self.clock.phase == Phase::Rally {
@@ -527,6 +587,7 @@ impl Battle {
                     unit.spent = 0;
                     if new_player {
                         unit.moved = false;
+                        unit.tried = false;
                         unit.exposed = unit.shots > 0;
                         unit.shots = 0;
                     }

@@ -2,12 +2,17 @@
 
 ## Non publié
 
+- Repli : les unités démoralisées reculent vers un abri ou hors de vue. À découvert devant l'ennemi, elles se rallient deux fois moins bien.
+- Ralliement joué : au début du tour, un clic tente de rallier une unité démoralisée, avec la chance affichée. Un camarade valide sur la même case ajoute 20 points. Finir la phase le tente pour les autres.
+- Les unités cachées portent la mention « caché » sur la carte, dans la liste des troupes et dans le panneau.
+- Corps à corps : le camp touché peut lâcher et fuir sur une case voisine, démoralisé, plus souvent s'il est en infériorité. Sans issue, il est capturé.
+- « La ferme à la lisière » : une équipe de voltige française de plus, pour garder l'équilibre.
 - Bandeau au-dessus de la carte : qui joue, le tour et toutes les phases, celle en cours allumée.
 - Panneau de droite réorganisé en cartes : à faire, sélection, case survolée, ce qui vient de se passer.
 - Liste des troupes, à ouvrir à gauche (bouton ou touche T) : effectif, position et ce que chaque unité peut encore faire. Un clic la choisit.
 - Réglages (F2) et aide (F1) dans une fenêtre à part. Le niveau de l'ordinateur s'y règle.
 - Tireurs d'élite : portée de 12 hexagones (600 m, à 50 m par hexagone).
-- Trois niveaux pour l'ordinateur : facile, normal, difficile (`--niveau`, ou les boutons du panneau). Le difficile imagine la suite avant chaque ordre.
+- Trois niveaux pour l'ordinateur : facile, normal, difficile (`--niveau`, ou les réglages). Le difficile imagine la suite avant chaque ordre.
 - `lisiere-tool simuler` oppose les niveaux (`--attaque`, `--defense`) et joue plusieurs parties à la fois (`--taches`).
 - Ordinateur adverse : il tire, se déplace, défend ou prend les objectifs, sans connaître les unités cachées.
 - Avance, assaut et corps à corps ; victoire de l'attaque si elle tient tous les objectifs à la fin.

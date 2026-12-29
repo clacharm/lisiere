@@ -49,7 +49,8 @@ impl Battle {
 
     /// Fights wherever enemies share a hexagon.
     ///
-    /// Each round, those who were there strike first. Broken units do not strike back.
+    /// Each round, those who were there strike first. Broken units do not strike back. Those who
+    /// lose men may give up and flee: see [`Battle::break_off`].
     pub(crate) fn close_combat(&mut self, data: &GameData) -> Vec<Fight> {
         let attackers = self.teams[self.clock.active];
         let mut hexes: Vec<Hex> = self.units.iter().map(|unit| unit.hex).collect();
@@ -65,8 +66,12 @@ impl Battle {
                 continue;
             }
             for _ in 0..ROUNDS {
-                self.strike(data, hex, |team| team != attackers);
-                self.strike(data, hex, |team| team == attackers);
+                if self.strike(data, hex, |team| team != attackers) {
+                    self.break_off(data, hex, |team| team == attackers);
+                }
+                if both(self) && self.strike(data, hex, |team| team == attackers) {
+                    self.break_off(data, hex, |team| team != attackers);
+                }
                 if !both(self) {
                     break;
                 }
@@ -77,15 +82,15 @@ impl Battle {
         fights
     }
 
-    /// The units of some teams strike the others in the same hexagon.
-    fn strike(&mut self, data: &GameData, hex: Hex, strikers: impl Fn(u8) -> bool) {
+    /// The units of some teams strike the others in the same hexagon. Whether they hurt them.
+    fn strike(&mut self, data: &GameData, hex: Hex, strikers: impl Fn(u8) -> bool) -> bool {
         let power: u32 = self
             .alive_at(hex)
             .filter(|unit| strikers(self.team(*unit)) && self.units[*unit].state == State::Good)
             .map(|unit| self.strength(data, unit))
             .sum();
         if power == 0 || !self.dice.succeeds(STRIKE) {
-            return;
+            return false;
         }
         let worst = u8::try_from(power.div_ceil(FIRE_PER_LOSS)).unwrap_or(u8::MAX);
         for _ in 0..self.dice.up_to(worst) {
@@ -94,13 +99,59 @@ impl Battle {
                 .filter(|unit| !strikers(self.team(*unit)))
                 .collect();
             let Some(count) = u8::try_from(victims.len()).ok().filter(|count| *count > 0) else {
-                return;
+                return true;
             };
             let victim = victims[usize::from(self.dice.up_to(count)) - 1];
             let unit = &mut self.units[victim];
             unit.left -= 1;
             if unit.left == 0 {
                 unit.state = State::Lost;
+            }
+        }
+        true
+    }
+
+    /// Those who have just lost men in close combat hold if their steadiest unit does, twice as
+    /// hard to do against a stronger enemy. Otherwise
+    /// they flee next door, broken. Those with nowhere to go are captured.
+    fn break_off(&mut self, data: &GameData, hex: Hex, losers: impl Fn(u8) -> bool) {
+        let units: Vec<usize> = self
+            .alive_at(hex)
+            .filter(|unit| losers(self.team(*unit)))
+            .collect();
+        let steady = units
+            .iter()
+            .filter(|unit| self.units[**unit].state == State::Good);
+        let morale = steady
+            .map(|unit| data.units[&self.units[*unit].kind].morale)
+            .max();
+        let power = |own: bool| -> u32 {
+            self.alive_at(hex)
+                .filter(|unit| losers(self.team(*unit)) == own && self.units[*unit].state == State::Good)
+                .map(|unit| self.strength(data, unit))
+                .sum()
+        };
+        let odds = if power(true) < power(false) { 5 } else { 10 };
+        if self.dice.succeeds(morale.unwrap_or(0) * odds) {
+            return;
+        }
+        for unit in units {
+            let own = self.team(unit);
+            let refuge = hex
+                .neighbours()
+                .filter(|next| data.maps[&self.map].terrain(*next).is_some())
+                .filter(|next| {
+                    self.alive_at(*next).all(|other| self.team(other) == own)
+                        && self.alive_at(*next).count() < STACK_LIMIT
+                })
+                .max_by_key(|next| (self.cover(data, *next), *next));
+            let unit = &mut self.units[unit];
+            unit.state = State::Broken;
+            if let Some(refuge) = refuge {
+                unit.hex = refuge;
+            } else {
+                unit.state = State::Lost;
+                unit.left = 0;
             }
         }
     }
@@ -236,5 +287,31 @@ mod tests {
             assert!(battle.is_over());
             assert_eq!(battle.attackers_won(), Some(attackers_won));
         }
+    }
+
+    #[test]
+    fn the_beaten_flee_or_are_captured() {
+        let (mut fled, mut captured) = (0, 0);
+        for seed in 0..200 {
+            let (data, mut battle) = advancing(seed);
+            battle.apply(&data, go(&[0, 1], "G5")).expect("assault");
+            battle.apply(&data, Order::EndPhase).expect("close combat");
+            for unit in battle.units.iter().filter(|unit| unit.hex != at("G5")) {
+                fled += u32::from(unit.state == State::Broken && unit.hex.distance(at("G5")) == 1);
+            }
+            // The same with every way out closed.
+            let (data, mut battle) = advancing(seed);
+            for (unit, next) in (2..6).zip(at("G5").neighbours().filter(|next| *next != at("F4"))) {
+                battle.units[unit].hex = next;
+            }
+            let defenders: Vec<usize> = battle.alive_at(at("G5")).collect();
+            battle.break_off(&data, at("G5"), |team| team == 2);
+            captured += defenders
+                .iter()
+                .filter(|unit| battle.units[**unit].state == State::Lost)
+                .count();
+        }
+        assert!(fled > 50, "{fled} units fled");
+        assert!(captured <= 400, "{captured} captured");
     }
 }

@@ -104,6 +104,9 @@ fn between(from: Hex, to: Hex, side: i64) -> impl Iterator<Item = Hex> {
     })
 }
 
+/// What a steady comrade in the same hexagon adds to the chance to rally.
+const COMRADE: u8 = 20;
+
 impl Battle {
     /// Whether nothing stops the view between two hexagons. Their own terrain does not count.
     ///
@@ -319,19 +322,57 @@ impl Battle {
         self.uncover(data);
     }
 
-    /// The broken units of the acting side try to recover: ten percent per point of morale.
-    pub(crate) fn rally(&mut self, data: &GameData) -> Vec<usize> {
-        let mut rallied = Vec::new();
-        for (number, unit) in self.units.iter_mut().enumerate() {
-            if unit.side == self.clock.acting
-                && unit.state == State::Broken
-                && self.dice.succeeds(data.units[&unit.kind].morale * 10)
-            {
-                unit.state = State::Good;
-                rallied.push(number);
-            }
+    /// The chance of a broken unit to recover, out of 100: ten per point of morale, half of it
+    /// in the open under the eyes of the enemy, and more with a steady comrade beside it.
+    ///
+    /// # Errors
+    ///
+    /// Tells why the unit cannot try now.
+    pub fn rally_chance(&self, data: &GameData, unit: usize) -> Result<u8, Refusal> {
+        if self.is_over() {
+            return Err(Refusal::Over);
         }
-        rallied
+        if self.clock.phase != Phase::Rally {
+            return Err(Refusal::NotRallying);
+        }
+        let own = self.units.get(unit).ok_or(Refusal::BadUnits)?;
+        match own.state {
+            State::Lost => return Err(Refusal::BadUnits),
+            _ if own.side != self.clock.acting => return Err(Refusal::NotYours),
+            State::Good => return Err(Refusal::Steady),
+            State::Broken if own.tried => return Err(Refusal::Tried),
+            State::Broken => {}
+        }
+        let morale = data.units[&own.kind].morale * 10;
+        let bare = self.cover(data, own.hex) == 0 && self.watched(data, unit).is_some();
+        let helped = self.units.iter().any(|other| {
+            other.hex == own.hex
+                && other.state == State::Good
+                && self.teams[other.side] == self.teams[own.side]
+        });
+        let chance = if bare { morale / 2 } else { morale } + if helped { COMRADE } else { 0 };
+        Ok(chance.min(95))
+    }
+
+    /// Rolls the dice for a broken unit. Whether it recovers.
+    pub(crate) fn try_rally(&mut self, unit: usize, chance: u8) -> bool {
+        let success = self.dice.succeeds(chance);
+        let unit = &mut self.units[unit];
+        unit.tried = true;
+        if success {
+            unit.state = State::Good;
+        }
+        success
+    }
+
+    /// Those of the acting side who have not tried to recover do.
+    pub(crate) fn rally(&mut self, data: &GameData) -> Vec<usize> {
+        (0..self.units.len())
+            .filter(|unit| {
+                self.rally_chance(data, *unit)
+                    .is_ok_and(|chance| self.try_rally(*unit, chance))
+            })
+            .collect()
     }
 }
 
@@ -679,5 +720,79 @@ mod tests {
         let hits = (0..10_000).filter(|_| dice.succeeds(30)).count();
         assert!((2_800..3_200).contains(&hits), "{hits}");
         assert!((0..100).all(|_| dice.succeeds(100) && !dice.succeeds(0)));
+    }
+
+    #[test]
+    fn broken_units_retreat_to_shelter() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        battle.units[0].hex = at("E4");
+        battle.units[0].state = State::Broken;
+        while battle.clock.phase != Phase::Rout {
+            battle.units[0].state = State::Broken;
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        assert_eq!(battle.reach(&data, &[1]), Err(Refusal::Steady));
+        let reach = battle.reach(&data, &[0]).expect("retreat");
+        assert!(!reach.stops().is_empty());
+        for hex in reach.stops() {
+            let near = battle
+                .units
+                .iter()
+                .any(|unit| unit.side == 1 && unit.hex.distance(*hex) <= 1);
+            assert!(!near, "next to an enemy");
+        }
+        assert!(
+            reach.cost(at("E5")).is_none(),
+            "in the open, in front of the house"
+        );
+        assert_eq!(battle.obstacle(&[0], at("E5")), Refusal::Unsafe);
+        let to = reach.stops()[0];
+        battle
+            .apply(&data, Order::Move { units: vec![0], to })
+            .expect("retreat");
+        assert_eq!(battle.units[0].hex, to);
+    }
+
+    #[test]
+    fn rallying_is_harder_in_front_of_the_enemy() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let rallied = |place: &str| -> usize {
+            (0..400)
+                .filter(|seed| {
+                    let mut battle = Battle::new(&data, &data.scenarios["farm"], *seed);
+                    battle.units[0].hex = at(place);
+                    battle.units[0].state = State::Broken;
+                    battle.rally(&data) == [0]
+                })
+                .count()
+        };
+        let (open, wood) = (rallied("F5"), rallied("B2"));
+        assert!(open * 3 < wood * 2, "{open} in the open, {wood} in the wood");
+    }
+
+    #[test]
+    fn a_unit_tries_to_rally_once_a_turn() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        assert_eq!(battle.rally_chance(&data, 0), Err(Refusal::Steady));
+        battle.units[0].state = State::Broken;
+        battle.units[0].hex = at("B2");
+        let alone = battle.rally_chance(&data, 0).expect("chance");
+        battle.units[1].hex = at("B2");
+        assert_eq!(battle.rally_chance(&data, 0), Ok((alone + COMRADE).min(95)));
+        let event = battle.apply(&data, Order::Rally { unit: 0 }).expect("attempt");
+        let Event::Rallied { success, .. } = event else {
+            panic!("not an attempt");
+        };
+        assert_eq!(success, battle.units[0].state == State::Good);
+        battle.units[0].state = State::Broken;
+        assert_eq!(battle.apply(&data, Order::Rally { unit: 0 }), Err(Refusal::Tried));
+        battle.apply(&data, Order::EndPhase).expect("next phase");
+        assert_eq!(battle.units[0].state, State::Broken, "a second attempt");
+        assert_eq!(battle.rally_chance(&data, 0), Err(Refusal::NotRallying));
     }
 }
