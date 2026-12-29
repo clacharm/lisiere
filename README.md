@@ -30,9 +30,17 @@ Puis, sur Mac comme sur Linux :
 git clone https://github.com/clacharm/lisiere.git
 cd lisiere
 cargo run -j 4                 # le menu
-cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert ou line
+cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert, line ou crossing
 cargo run -j 4 -- --reprendre  # directement la partie en cours
 ```
+
+Pour l'installer et le lancer ensuite comme n'importe quelle application :
+
+```bash
+scripts/installer.sh
+```
+
+Sur Mac, il crée `/Applications/Lisière.app` ; sous Linux, `~/.local/bin/lisiere` et une entrée dans le menu (pas encore essayé). Le relancer met le jeu à jour, sans toucher aux parties sauvegardées. La première compilation prend plusieurs minutes.
 
 Le menu propose une nouvelle partie (scénario et camp au choix), une campagne, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. En campagne, une victoire ouvre la bataille suivante ; les pertes ne passent pas d'une bataille à l'autre.
 

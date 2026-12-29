@@ -19,7 +19,8 @@ mod ui;
 mod view;
 mod works;
 
-use std::path::PathBuf;
+use std::env;
+use std::path::{Path, PathBuf};
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
@@ -47,9 +48,9 @@ struct Arguments {
     /// Coupe le son
     #[arg(long)]
     muet: bool,
-    /// Dossier des fichiers du jeu
-    #[arg(long, default_value = "data")]
-    data: PathBuf,
+    /// Dossier des fichiers du jeu (par défaut, celui de l'installation, sinon « data »)
+    #[arg(long)]
+    data: Option<PathBuf>,
     /// Reprend la partie en cours sans passer par le menu
     #[arg(long, conflicts_with = "scenario")]
     reprendre: bool,
@@ -191,6 +192,15 @@ impl FromWorld for Fonts {
 #[derive(Debug, Resource)]
 struct Capture(PathBuf);
 
+/// The data installed with the program: inside the Mac application, or beside `bin` on Linux.
+fn installed(program: &Path) -> Option<PathBuf> {
+    let above = program.parent()?.parent()?;
+    let mut folders = ["Resources/data", "share/lisiere-data/data"]
+        .into_iter()
+        .map(|folder| above.join(folder));
+    folders.find(|folder| folder.is_dir())
+}
+
 /// The battle waits while a window covers the map.
 fn no_page(opened: Res<ui::Opened>) -> bool {
     opened.page.is_none()
@@ -198,7 +208,8 @@ fn no_page(opened: Res<ui::Opened>) -> bool {
 
 fn main() -> AppExit {
     let arguments = Arguments::parse();
-    let data = match GameData::load(&arguments.data) {
+    let folder = arguments.data.or_else(|| installed(&env::current_exe().ok()?));
+    let data = match GameData::load(&folder.unwrap_or_else(|| "data".into())) {
         Ok(data) => data,
         Err(problems) => {
             for problem in problems {
@@ -418,5 +429,26 @@ fn capture(
     }
     if *waited >= 6.0 {
         exit.write(AppExit::Success);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn an_installed_game_finds_its_data() {
+        let root = env::temp_dir().join(format!("lisiere-installed-{}", std::process::id()));
+        for (program, data) in [
+            ("Contents/MacOS/lisiere", "Contents/Resources/data"),
+            ("local/bin/lisiere", "local/share/lisiere-data/data"),
+        ] {
+            let program = root.join(program);
+            assert_eq!(installed(&program), None);
+            fs::create_dir_all(root.join(data)).expect("folder");
+            assert_eq!(installed(&program), Some(root.join(data)));
+        }
+        fs::remove_dir_all(root).expect("cleaned");
     }
 }

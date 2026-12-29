@@ -269,6 +269,7 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     body.spawn((pen.choice(texts::SETTINGS), open(Page::Settings)));
     body.spawn((pen.choice(texts::HELP_TITLE), open(Page::Help)));
     body.spawn((pen.choice(texts::QUIT), ask(Request::Quit)));
+    body.spawn(pen.plain(texts::VERSION, 12.0, FADED));
 }
 
 /// Every scenario, with a button for each side.
