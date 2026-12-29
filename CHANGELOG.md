@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Générateur de cartes, en ligne de commande : plaine, forêt, rivière, côte, montagne, désert ou ville, taille et parts au choix. Il refait aussi une partie seulement d'une carte, en prolongeant les routes et les rivières.
+- Nouveaux terrains : eau profonde, pont, gué, rochers et sable. L'ordinateur contourne ce qui barre la route.
+- `--carte` montre une carte seule.
 - Blindés, dans les deux camps : chars et automitrailleuses. Blindage de face et de flanc, force de perçage des armes, orientation du véhicule (touche R ou boutons), bois et maisons interdits, routes plus rapides. L'infanterie ne peut les détruire qu'au corps à corps.
 - Troisième scénario, « Les chars sur le plateau », sur une carte de 34 × 22 : le joueur défend.
 - Sons, tous calculés par le programme : tirs selon l'arme, explosions, pas, ralliement, pertes, début de tour, victoire et défaite. Volume dans les réglages, touche M ou `--muet` pour couper.

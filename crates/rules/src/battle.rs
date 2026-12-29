@@ -222,7 +222,7 @@ pub enum Refusal {
     #[error("ces armes ne percent pas ce blindage")]
     Armoured,
     /// Vehicles do not cross woods and houses.
-    #[error("les véhicules ne passent pas ici")]
+    #[error("on ne passe pas ici")]
     Impassable,
     /// Men look all around.
     #[error("seuls les véhicules pivotent")]
@@ -534,7 +534,11 @@ impl Battle {
                     continue;
                 };
                 // Together, at the pace of the slowest.
-                let points = if on_foot { points.max(ground.foot) } else { points };
+                let points = if on_foot {
+                    points.max(ground.foot.unwrap_or(u8::MAX))
+                } else {
+                    points
+                };
                 let (count, enemy) = present.get(&next).copied().unwrap_or_default();
                 let Some(cost) = spent.checked_add(points) else {
                     continue;

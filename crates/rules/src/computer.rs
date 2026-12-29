@@ -125,6 +125,40 @@ impl FromStr for Level {
     }
 }
 
+/// Where units want to go, and how far it is from everywhere.
+struct Goals<'goals> {
+    hexes: &'goals [Hex],
+    /// Only when something bars the way.
+    marches: Option<Vec<u32>>,
+}
+
+impl<'goals> Goals<'goals> {
+    fn new(battle: &Battle, data: &GameData, hexes: &'goals [Hex], vehicle: bool) -> Self {
+        let marches = data.maps[&battle.map].marches(hexes, vehicle);
+        Self { hexes, marches }
+    }
+
+    /// Hexagons to the nearest goal.
+    fn away(&self, battle: &Battle, data: &GameData, hex: Hex) -> u32 {
+        let straight = self
+            .hexes
+            .iter()
+            .map(|goal| goal.distance(hex))
+            .min()
+            .unwrap_or(0);
+        let rank = || data.maps[&battle.map].rank(hex);
+        let march = self
+            .marches
+            .as_ref()
+            .and_then(|marches| marches.get(rank()?).copied());
+        // No way at all: as close as possible.
+        march.map_or(
+            straight,
+            |march| if march == u32::MAX { straight + 100 } else { march },
+        )
+    }
+}
+
 /// Orders with their value, the best first.
 type Ideas = Vec<(f32, Order)>;
 
@@ -458,6 +492,8 @@ impl Battle {
                 // Leaders go where units must rally.
                 let shaken = self.shaken(data, *unit);
                 let goals = if shaken.is_empty() { &goals } else { &shaken };
+                let vehicle = self.with_vehicle(data, &group);
+                let goals = &Goals::new(self, data, goals, vehicle);
                 let stay = self.position(data, style, *unit, from, goals, attacking);
                 for to in reach.stops() {
                     let gain = self.position(data, style, *unit, *to, goals, attacking) - stay;
@@ -531,6 +567,7 @@ impl Battle {
                 let Ok(reach) = self.reach(data, &group) else {
                     continue;
                 };
+                let goals = Goals::new(self, data, &goals, self.with_vehicle(data, &group));
                 let stay = self.position(data, &SHAKEN, unit, from, &goals, false);
                 for to in reach.stops() {
                     let gain = self.position(data, &SHAKEN, unit, *to, &goals, false) - stay;
@@ -553,12 +590,12 @@ impl Battle {
         style: &Style,
         unit: usize,
         hex: Hex,
-        goals: &[Hex],
+        goals: &Goals,
         attacking: bool,
     ) -> f32 {
         let kind = &data.units[&self.units[unit].kind];
         let cover = self.cover(data, hex);
-        let near = goals.iter().map(|goal| goal.distance(hex)).min().unwrap_or(0);
+        let near = goals.away(self, data, hex);
         // Those with a long range support from behind.
         let place = if kind.leader && attacking {
             1

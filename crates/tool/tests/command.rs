@@ -58,3 +58,36 @@ fn simuler_counts_the_victories() {
     assert!(!run(&["simuler", "inconnu", "--data", data]).status.success());
     assert!(!run(&["simuler", "--data", "/nowhere"]).status.success());
 }
+
+#[test]
+fn generer_makes_maps_that_the_game_reads() {
+    use std::path::Path;
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("generer-{}", std::process::id()));
+    for part in ["maps", "scenarios"] {
+        std::fs::create_dir_all(folder.join(part)).unwrap();
+    }
+    for file in ["nations", "terrains", "units", "fire"] {
+        let name = format!("{file}.toml");
+        std::fs::copy(source.join(&name), folder.join(&name)).unwrap();
+    }
+    let data = folder.to_str().unwrap();
+    let make = |more: &[&str]| run(&[&["generer", "essai", "--data", data], more].concat());
+    let size = ["--type", "riviere", "--largeur", "20", "--hauteur", "16"];
+    assert!(make(&size).status.success());
+    let path = folder.join("maps/essai.toml");
+    let before = std::fs::read_to_string(&path).unwrap();
+    assert!(
+        !make(&size).status.success(),
+        "never replaces a map without being told to"
+    );
+    assert!(make(&["--type", "foret", "--refaire", "D4:K10"]).status.success());
+    let after = std::fs::read_to_string(&path).unwrap();
+    assert_ne!(before, after);
+    // The first line of the grid is outside the part made again.
+    assert_eq!(before.lines().nth(2), after.lines().nth(2));
+    assert!(!make(&["--refaire", "D4"]).status.success());
+    assert!(!make(&["--largeur", "3", "--remplacer"]).status.success());
+    assert!(run(&["verifier", data]).status.success());
+    assert!(!run(&["generer", "../ailleurs", "--data", data]).status.success());
+}

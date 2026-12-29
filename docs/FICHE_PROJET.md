@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: Générateur de cartes, puis éditeur de scénarios.
+prochaine_etape: Renforts en cours de partie, puis nouvelles armées et scénarios.
 verifie_le: 2026-12-29
 ---
 
@@ -27,9 +27,11 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : appui lourd (mortier, canons, chef de section, contre-tireur) et second scénario, « Le village du carrefour », sur une carte de 26 × 20 ; sons calculés par le programme, volume dans les réglages. Entre ordinateurs de niveau normal, l'attaque gagne 64 % des parties à la ferme et 61 % au village.
 
-**En cours** (à relire) : blindés (blindage, orientation, perçage) et troisième scénario, « Les chars sur le plateau », sur une carte de 34 × 22 ; l'attaque y gagne 62 % des parties entre ordinateurs. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+**Aussi fait** : blindés (blindage, orientation, perçage) et troisième scénario, « Les chars sur le plateau », sur une carte de 34 × 22 ; l'attaque y gagne 63 % des parties entre ordinateurs.
 
-**Reste à faire** : générateur de cartes, éditeur de scénarios, transport et génie, API pour une IA extérieure.
+**En cours** (à relire) : générateur de cartes en ligne de commande (sept paysages, parts au choix, partie de carte refaite avec raccords), eau, ponts, gués, rochers et sable. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+
+**Reste à faire** : renforts à certains tours, armées américaine, italienne et soviétique, scénarios de désert, de ville et du front russe, éditeur de scénarios, transport et génie, API pour une IA extérieure.
 
 ## Technique
 
@@ -42,6 +44,7 @@ cargo run -j 4
 cargo run -p lisiere-tool -- phases
 cargo run -p lisiere-tool -- verifier
 cargo run -p lisiere-tool -- simuler
+cargo run -p lisiere-tool -- generer ma-carte --type ville
 scripts/ci.sh
 ```
 
