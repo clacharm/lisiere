@@ -274,6 +274,8 @@ pub struct Scenario {
     pub map: String,
     /// Number of turns.
     pub turns: u32,
+    /// The team that must hold every objective at the end. Otherwise its enemies win.
+    pub attacker: u8,
     /// Sides, in playing order.
     pub sides: Vec<ScenarioSide>,
     /// Hexagons to hold.
@@ -423,6 +425,12 @@ impl GameData {
             .all(|side| side.team == scenario.sides[0].team)
         {
             messages.push("tous les camps sont dans la même équipe : il faut des adversaires".into());
+        }
+        if scenario.sides.iter().all(|side| side.team != scenario.attacker) {
+            messages.push(format!(
+                "attacker : aucun camp dans l'équipe {}",
+                scenario.attacker
+            ));
         }
         if scenario.objectives.is_empty() {
             messages.push("il faut au moins un objectif".into());
@@ -715,6 +723,12 @@ mod tests {
                 "carte « ferme » inconnue",
             ),
             ("scenarios/farm.toml", "team = 2", "team = 1", "la même équipe"),
+            (
+                "scenarios/farm.toml",
+                "attacker = 1",
+                "attacker = 3",
+                "aucun camp dans l'équipe 3",
+            ),
             (
                 "scenarios/farm.toml",
                 "nation = \"france\"",

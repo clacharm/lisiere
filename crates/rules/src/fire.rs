@@ -1,5 +1,7 @@
 //! Fire: who sees what, the chances to hit and what happens to the targets.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use crate::battle::{Battle, Refusal, State};
 use crate::data::{Counted, GameData};
 use crate::hex::Hex;
@@ -199,6 +201,27 @@ impl Battle {
             }
         });
         Ok(threats.collect())
+    }
+
+    /// What units of the same hexagon can fire at: the units able to, and what they threaten.
+    ///
+    /// Marksmen only take part when nobody else is chosen, one at a time.
+    #[must_use]
+    pub fn targets(&self, data: &GameData, units: &[usize]) -> BTreeMap<Hex, (Vec<usize>, Vec<Threat>)> {
+        let hexes: BTreeSet<Hex> = self.units.iter().map(|unit| unit.hex).collect();
+        let shots = hexes.into_iter().filter_map(|hex| {
+            let able = |unit: &usize| self.aim(data, &[*unit], hex).is_ok();
+            let precise = |unit: &usize| data.units[&self.units[*unit].kind].precise;
+            let mut units: Vec<usize> = units.iter().copied().filter(able).collect();
+            if units.iter().all(precise) {
+                units.truncate(1);
+            } else {
+                units.retain(|unit| !precise(unit));
+            }
+            let threats = self.aim(data, &units, hex).ok()?;
+            Some((hex, (units, threats)))
+        });
+        shots.collect()
     }
 
     /// Fires a shot that [`Battle::aim`] has allowed.

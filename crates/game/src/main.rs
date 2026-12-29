@@ -45,6 +45,9 @@ struct Arguments {
     /// Fait tirer d'avance les unités choisies, pour essayer l'affichage
     #[arg(long, hide = true, requires = "select")]
     fire: Option<String>,
+    /// Finit d'avance la première phase, pour voir jouer l'ordinateur
+    #[arg(long, hide = true)]
+    pass: bool,
 }
 
 /// The battle shown and everything it refers to.
@@ -146,7 +149,19 @@ fn main() -> AppExit {
     }
 
     if let Some(at) = arguments.fire.as_deref().and_then(parse_position) {
-        play::fire(&mut game, &std::mem::take(&mut selection), at);
+        let targets = std::mem::take(&mut selection).targets;
+        if let Some((units, _)) = targets.get(&at).cloned() {
+            play::carry_out(&mut game, Order::Fire { units, at });
+        }
+    }
+
+    if arguments.pass {
+        while play::player_acts(&game) && !game.battle.is_over() {
+            if game.battle.apply(&game.data, Order::EndPhase).is_err() {
+                break;
+            }
+        }
+        play::next_decision(&mut game);
     }
 
     let hovered = arguments.hover.as_deref().and_then(parse_position);
@@ -186,6 +201,7 @@ fn main() -> AppExit {
             view::navigate,
             view::point,
             play::act,
+            play::play_computer,
             play::show_reach.run_if(resource_changed::<play::Selection>),
             play::preview,
             play::march,

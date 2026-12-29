@@ -45,3 +45,16 @@ fn it_reports_a_missing_data_folder() {
             .contains("units.toml : fichier illisible")
     );
 }
+
+#[test]
+fn simuler_counts_the_victories() {
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data");
+    let output = run(&["simuler", "farm", "--parties", "3", "--data", data]);
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        output.status.success() && text.contains("parties sur 3"),
+        "{text}"
+    );
+    assert!(!run(&["simuler", "inconnu", "--data", data]).status.success());
+    assert!(!run(&["simuler", "--data", "/nowhere"]).status.success());
+}
