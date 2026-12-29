@@ -132,11 +132,23 @@ impl Battle {
         if targets.is_empty() {
             return Err(Refusal::NoTarget);
         }
+        let precise = |unit: &usize| data.units[&self.units[*unit].kind].precise;
+        let alone = precise(&units[0]);
+        if units.len() > 1 && units.iter().any(precise) {
+            return Err(Refusal::Alone);
+        }
+        let targets = if alone {
+            // A marksman takes the unit that has just fired, or else the one on top.
+            let best = targets.iter().rev().find(|unit| self.units[**unit].exposed);
+            vec![*best.unwrap_or(&targets[targets.len() - 1])]
+        } else {
+            targets
+        };
         let mut received = 0;
         for number in units {
             let unit = &self.units[*number];
             let kind = &data.units[&unit.kind];
-            if unit.fired {
+            if unit.shots >= kind.shots(unit.left) {
                 return Err(Refusal::HasFired);
             }
             if from.distance(at) > u32::from(kind.range) {
@@ -163,11 +175,18 @@ impl Battle {
         let threats = targets.into_iter().map(|target| {
             let kind = &data.units[&self.units[target].kind];
             let morale = u32::from(kind.morale);
+            let cover = if alone && self.units[target].exposed {
+                0
+            } else {
+                cover
+            };
             let all = received + 100 * (morale + COVER_WEIGHT * cover);
             // Rounded to the nearest percent; never above 100.
             let chance = (200 * received + all) / (2 * all);
             let worst = match kind.counted {
-                Counted::Men => received.div_ceil(FIRE_PER_LOSS),
+                Counted::Men => data.units[&self.units[units[0]].kind]
+                    .worst
+                    .map_or_else(|| received.div_ceil(FIRE_PER_LOSS), u32::from),
                 // Weapons are lost one at a time.
                 Counted::Weapons => 1,
             };
@@ -187,7 +206,13 @@ impl Battle {
     /// A unit that is hit loses men, and may break: it holds with ten percent per point of morale.
     pub(crate) fn fire(&mut self, data: &GameData, units: &[usize], threats: &[Threat]) -> Vec<Impact> {
         for unit in units {
-            self.units[*unit].fired = true;
+            self.units[*unit].shots += 1;
+            self.units[*unit].exposed = true;
+            if let Some(stealth) = data.units[&self.units[*unit].kind].stealth
+                && !self.units[*unit].spotted
+            {
+                self.units[*unit].spotted = self.dice.succeeds(stealth.firing);
+            }
         }
         let mut impacts = Vec::new();
         for threat in threats {
@@ -211,6 +236,55 @@ impl Battle {
         impacts
     }
 
+    /// Whether a unit knows how to hide, and has something to hide behind.
+    pub(crate) fn can_hide(&self, data: &GameData, unit: usize) -> bool {
+        let unit = &self.units[unit];
+        let terrain = data.maps[&self.map].terrain(unit.hex);
+        data.units[&unit.kind].stealth.is_some()
+            && terrain.is_some_and(|terrain| data.terrains[terrain].cover > 0)
+    }
+
+    /// The range of the nearest enemy with a clear view on a unit.
+    fn watched(&self, data: &GameData, unit: usize) -> Option<u32> {
+        let unit = &self.units[unit];
+        let enemies = self
+            .units
+            .iter()
+            .filter(|other| other.state != State::Lost && self.teams[other.side] != self.teams[unit.side]);
+        enemies
+            .filter(|enemy| self.in_sight(data, enemy.hex, unit.hex))
+            .map(|enemy| enemy.hex.distance(unit.hex))
+            .min()
+    }
+
+    /// Spots the hidden units that enemies see in the open, or meet.
+    pub(crate) fn uncover(&mut self, data: &GameData) {
+        for unit in 0..self.units.len() {
+            if self.units[unit].spotted || self.units[unit].state == State::Lost {
+                continue;
+            }
+            let near = self.watched(data, unit);
+            if near == Some(1) || near.is_some() && !self.can_hide(data, unit) {
+                self.units[unit].spotted = true;
+            }
+        }
+    }
+
+    /// At the beginning of a player turn, units that can hide are looked for again: those that
+    /// were spotted may disappear.
+    pub(crate) fn search(&mut self, data: &GameData) {
+        for unit in 0..self.units.len() {
+            if self.units[unit].state == State::Lost || !self.can_hide(data, unit) {
+                continue;
+            }
+            let quiet = data.units[&self.units[unit].kind]
+                .stealth
+                .map_or(100, |stealth| stealth.quiet);
+            self.units[unit].spotted = self.watched(data, unit).is_some() && self.dice.succeeds(quiet);
+        }
+        self.uncover(data);
+    }
+
     /// The broken units of the acting side try to recover: ten percent per point of morale.
     pub(crate) fn rally(&mut self, data: &GameData) -> Vec<usize> {
         let mut rallied = Vec::new();
@@ -231,6 +305,7 @@ impl Battle {
 mod tests {
     use super::*;
     use crate::battle::{Event, Order};
+    use crate::data::Stealth;
     use crate::map::parse_position;
     use std::path::Path;
 
@@ -459,6 +534,109 @@ mod tests {
         }
         assert_eq!(news, [6], "only the side whose turn begins");
         assert_eq!(battle.units[0].state, State::Broken);
+    }
+
+    /// Turns the French scouts, unit 4, into two hidden marksmen.
+    fn marksmen(data: &mut GameData, battle: &mut Battle) {
+        let kind = data.units.get_mut("french_scout_squad").expect("scouts");
+        (kind.strength, kind.fire, kind.range) = (2, 12, 10);
+        (kind.precise, kind.worst, kind.shots) = (true, Some(3), vec![1, 3]);
+        kind.stealth = Some(Stealth { quiet: 0, firing: 0 });
+        battle.units[4].left = 2;
+        battle.units[4].spotted = false;
+    }
+
+    #[test]
+    fn marksmen_fire_three_times_at_one_unit() {
+        let (mut data, mut battle) = firing();
+        marksmen(&mut data, &mut battle);
+        put(&mut battle, &[4], "D2");
+        put(&mut battle, &[0], "D2");
+        put(&mut battle, &[6, 7], "G4");
+        let quiet = battle.aim(&data, &[4], at("G4")).expect("aim");
+        assert_eq!((quiet.len(), quiet[0].unit, quiet[0].worst), (1, 7, 3));
+        battle.units[6].exposed = true;
+        let exposed = battle.aim(&data, &[4], at("G4")).expect("aim");
+        assert_eq!(exposed[0].unit, 6, "the one that has just fired");
+        assert!(exposed[0].chance > quiet[0].chance + 15, "no cover any more");
+        assert_eq!(battle.aim(&data, &[0, 4], at("G4")), Err(Refusal::Alone));
+        for unit in [6, 7] {
+            battle.units[unit].left = 100;
+        }
+        let shot = Order::Fire {
+            units: vec![4],
+            at: at("G4"),
+        };
+        for _ in 0..3 {
+            battle.apply(&data, shot.clone()).expect("three shots");
+        }
+        assert_eq!(battle.apply(&data, shot.clone()), Err(Refusal::HasFired));
+        // A man alone fires once.
+        battle.units[4].left = 1;
+        battle.units[4].shots = 0;
+        battle.apply(&data, shot.clone()).expect("one shot");
+        assert_eq!(battle.apply(&data, shot), Err(Refusal::HasFired));
+    }
+
+    #[test]
+    fn hidden_units_are_found_by_chance_or_up_close() {
+        let (mut data, mut battle) = firing();
+        marksmen(&mut data, &mut battle);
+        put(&mut battle, &[4], "D2");
+        put(&mut battle, &[6], "G2");
+        battle.search(&data);
+        assert!(!battle.sees(1, &battle.units[4]) && battle.sees(0, &battle.units[4]));
+        assert_eq!(battle.seen_at(1, at("D2")).count(), 0);
+        // Certain to be found when looked for.
+        let kind = data.units.get_mut("french_scout_squad").expect("scouts");
+        kind.stealth = Some(Stealth {
+            quiet: 100,
+            firing: 0,
+        });
+        battle.search(&data);
+        assert!(battle.units[4].spotted);
+        // It disappears again, unless an enemy comes close or it leaves its cover.
+        let kind = data.units.get_mut("french_scout_squad").expect("scouts");
+        kind.stealth = Some(Stealth {
+            quiet: 0,
+            firing: 100,
+        });
+        battle.search(&data);
+        assert!(!battle.units[4].spotted);
+        for (unit, position) in [(6, "E2"), (4, "E4")] {
+            let mut other = battle.clone();
+            put(&mut other, &[unit], position);
+            other.uncover(&data);
+            assert!(other.units[4].spotted, "{position}");
+        }
+        // Firing gives it away.
+        let threats = battle.aim(&data, &[4], at("G2")).expect("aim");
+        battle.fire(&data, &[4], &threats);
+        assert!(battle.units[4].spotted);
+    }
+
+    #[test]
+    fn a_hidden_enemy_stops_those_who_walk_into_it() {
+        let (mut data, mut battle) = firing();
+        marksmen(&mut data, &mut battle);
+        // The same soldiers, on the other side.
+        battle.units[4].side = 1;
+        put(&mut battle, &[4], "E2");
+        put(&mut battle, &[1], "E5");
+        battle.apply(&data, Order::EndPhase).expect("movement");
+        let reach = battle.reach(&data, &[1]).expect("reach");
+        assert!(reach.cost(at("E2")).is_some(), "nothing shows that it is there");
+        assert_eq!(battle.obstacle(&[1], at("E2")), Refusal::TooFar);
+        let order = Order::Move {
+            units: vec![1],
+            to: at("E1"),
+        };
+        let Ok(Event::Moved { path, ambushed, .. }) = battle.apply(&data, order) else {
+            panic!("the move was refused");
+        };
+        assert!(ambushed && battle.units[4].spotted);
+        assert_eq!((path.last(), battle.units[1].hex), (Some(&at("E3")), at("E3")));
+        assert_eq!(battle.movement_left(&data, 1), 0);
     }
 
     #[test]

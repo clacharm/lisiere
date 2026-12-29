@@ -126,6 +126,8 @@ pub enum Figures {
     Scouts,
     /// A machine gun and its crew.
     Gunners,
+    /// A man lying, rifle aimed.
+    Sniper,
 }
 
 /// What the strength of a unit counts.
@@ -137,6 +139,16 @@ pub enum Counted {
     Men,
     /// Guns or vehicles, lost one at a time.
     Weapons,
+}
+
+/// How hard a unit is to find: its chance to be spotted, in percent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stealth {
+    /// At the beginning of each player turn, when an enemy could see it.
+    pub quiet: u8,
+    /// Each time it fires.
+    pub firing: u8,
 }
 
 /// How a weapon spreads its fire: what its firepower is divided by, against one, two or three units.
@@ -189,6 +201,16 @@ pub struct Unit {
     /// Whether it is trained to find the enemy.
     #[serde(default)]
     pub reconnaissance: bool,
+    /// Shots per player turn with one man left, two, and so on. One by default.
+    #[serde(default)]
+    pub shots: Vec<u8>,
+    /// Whether it aims at a single unit, that no cover protects once it has fired.
+    #[serde(default)]
+    pub precise: bool,
+    /// The most men a hit can cost, instead of following the fire received.
+    pub worst: Option<u8>,
+    /// Whether it can hide, where the terrain gives cover.
+    pub stealth: Option<Stealth>,
     /// The soldiers on its counter.
     #[serde(default)]
     pub figures: Figures,
@@ -281,6 +303,15 @@ pub struct GameData {
     pub maps: BTreeMap<String, Map>,
     /// Scenarios.
     pub scenarios: BTreeMap<String, Scenario>,
+}
+
+impl Unit {
+    /// Shots per player turn with `left` men.
+    #[must_use]
+    pub fn shots(&self, left: u8) -> u8 {
+        let rank = usize::from(left).clamp(1, self.shots.len().max(1)) - 1;
+        self.shots.get(rank).copied().unwrap_or(1)
+    }
 }
 
 impl GameData {

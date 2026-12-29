@@ -46,6 +46,12 @@ pub fn impact(unit: &Unit, impact: Impact) -> String {
     }
 }
 
+pub const AMBUSH: &str = "Embuscade ! Un ennemi était caché là.";
+
+pub fn spotted(unit: &Unit) -> String {
+    format!("{} : l'ennemi vous a repéré", unit.name.fr)
+}
+
 pub fn rallied(unit: &Unit) -> String {
     format!("{} : se rallie", unit.name.fr)
 }
@@ -84,10 +90,10 @@ pub fn pile_row(number: usize, unit: &Unit, phase: Phase, left: u8, taken: bool)
 
 pub fn side(name: &str, control: Control, units: usize) -> String {
     let control = match control {
-        Control::Human => "joueur",
-        Control::Computer => "ordinateur",
+        Control::Human => format!("joueur, {units} unités"),
+        Control::Computer => format!("ordinateur, {units} unités en vue"),
     };
-    format!("{name}\n{control}, {units} unités")
+    format!("{name}\n{control}")
 }
 
 pub fn clock(clock: Clock, turns: u32, side: &str) -> String {
@@ -133,8 +139,9 @@ pub fn unit(unit: &Unit, now: &BattleUnit, points: u8) -> String {
     } else {
         ""
     };
+    let hidden = if now.spotted { "" } else { "\nCaché" };
     format!(
-        "{}\n{} {counted} sur {}, {points} points\nFeu {}, portée {}, moral {}{broken}",
+        "{}\n{} {counted} sur {}, {points} points\nFeu {}, portée {}, moral {}{hidden}{broken}",
         unit.name.fr,
         now.left,
         unit.strength,
