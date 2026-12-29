@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::str::FromStr;
+use std::thread;
 
 use crate::battle::{Battle, Order, STACK_LIMIT, State};
 use crate::data::GameData;
@@ -131,10 +132,16 @@ impl Battle {
     /// What the computer does next for the side that acts. Ending the phase is always possible.
     #[must_use]
     pub fn decide(&self, data: &GameData, level: Level) -> Order {
+        self.decide_with(data, level, 1)
+    }
+
+    /// The same decision, sooner: imagined battles are shared between several threads.
+    #[must_use]
+    pub fn decide_with(&self, data: &GameData, level: Level, threads: usize) -> Order {
         match level {
             Level::Easy => self.careless(data),
             Level::Normal => self.sensible(data, &USUAL),
-            Level::Hard => self.far_sighted(data, FUTURES),
+            Level::Hard => self.far_sighted(data, FUTURES, threads),
         }
     }
 
@@ -200,7 +207,7 @@ impl Battle {
     }
 
     /// Tries the best ideas in several imagined battles, and keeps the one that ends best.
-    fn far_sighted(&self, data: &GameData, futures: usize) -> Order {
+    fn far_sighted(&self, data: &GameData, futures: usize, threads: usize) -> Order {
         let style = self.best_style(self.clock.acting);
         let usual = self.sensible(data, style);
         let mut orders = vec![usual.clone()];
@@ -232,10 +239,21 @@ impl Battle {
             return usual;
         }
         let hopes = |futures: &[Self], order: &Order| -> Vec<f32> {
-            futures
-                .iter()
-                .map(|battle| self.hope(data, battle, order))
-                .collect()
+            let share = futures.len().div_ceil(threads.max(1)).max(1);
+            thread::scope(|scope| {
+                let hopes = |battles: &[Self]| -> Vec<f32> {
+                    battles
+                        .iter()
+                        .map(|battle| self.hope(data, battle, order))
+                        .collect()
+                };
+                let parts: Vec<_> = futures
+                    .chunks(share)
+                    .map(|part| scope.spawn(move || hopes(part)))
+                    .collect();
+                let done = parts.into_iter().map(|part| part.join().unwrap_or_default());
+                done.flatten().collect()
+            })
         };
         let mut others: Ideas = orders
             .split_off(1)
@@ -294,8 +312,7 @@ impl Battle {
             } else {
                 &USUAL
             };
-            let next = battle.sensible(data, style);
-            if battle.apply(data, next).is_err() {
+            if !battle.hurry(data, style) {
                 break;
             }
         }
@@ -311,6 +328,31 @@ impl Battle {
         let held = held.count() as f32 / battle.objectives.len().max(1) as f32;
         let won = battle.attackers_won() == Some(own == self.attacker);
         f32::from(u8::from(won)) + 0.3 * held + 0.15 * (kept(true) - kept(false))
+    }
+
+    /// Plays on in an imagined battle: a single order, or all the moves of a phase, thought out
+    /// at once. Whether the battle goes on.
+    fn hurry(&mut self, data: &GameData, style: &Style) -> bool {
+        if !matches!(self.clock.phase, Phase::Movement | Phase::Rout) {
+            let next = self.sensible(data, style);
+            return self.apply(data, next).is_ok();
+        }
+        let threshold = self.threshold(style);
+        let mut gone = Vec::new();
+        for (value, order) in self.ideas(data, style, false) {
+            if value <= threshold {
+                break;
+            }
+            let Order::Move { units, .. } = &order else {
+                continue;
+            };
+            let first = units[0];
+            // Someone else may have filled the hexagon: then the next idea will do.
+            if !gone.contains(&first) && self.apply(data, order).is_ok() {
+                gone.push(first);
+            }
+        }
+        self.apply(data, Order::EndPhase).is_ok()
     }
 
     /// The units ready to obey, pile after pile. In the rout phase, the broken ones.
@@ -412,15 +454,31 @@ impl Battle {
                 let Ok(reach) = self.reach(data, &group) else {
                     continue;
                 };
-                let stay = self.position(data, style, *unit, from, &goals, attacking);
+                // Leaders go where units must rally.
+                let shaken = self.shaken(data, *unit);
+                let goals = if shaken.is_empty() { &goals } else { &shaken };
+                let stay = self.position(data, style, *unit, from, goals, attacking);
                 for to in reach.stops() {
-                    let gain = self.position(data, style, *unit, *to, &goals, attacking) - stay;
+                    let gain = self.position(data, style, *unit, *to, goals, attacking) - stay;
                     let units = group.clone();
                     ideas.push((gain, Order::Move { units, to: *to }));
                 }
             }
         }
         sorted(ideas)
+    }
+
+    /// Where the broken units of the side are, for a leader. Nowhere for the others.
+    fn shaken(&self, data: &GameData, unit: usize) -> Vec<Hex> {
+        let own = &self.units[unit];
+        if !data.units[&own.kind].leader {
+            return Vec::new();
+        }
+        let broken = self
+            .units
+            .iter()
+            .filter(|unit| unit.side == own.side && unit.state == State::Broken);
+        broken.map(|unit| unit.hex).collect()
     }
 
     /// Where broken units had better recover, one by one.
@@ -459,12 +517,16 @@ impl Battle {
         attacking: bool,
     ) -> f32 {
         let kind = &data.units[&self.units[unit].kind];
-        let cover = data.maps[&self.map]
-            .terrain(hex)
-            .map_or(0, |terrain| data.terrains[terrain].cover);
+        let cover = self.cover(data, hex);
         let near = goals.iter().map(|goal| goal.distance(hex)).min().unwrap_or(0);
         // Those with a long range support from behind.
-        let place = if kind.range > 5 { 3 } else { 0 };
+        let place = if kind.leader && attacking {
+            1
+        } else if kind.range > 5 {
+            3
+        } else {
+            0
+        };
         let far = near.saturating_sub(place) as f32;
         let mut score =
             f32::from(cover) * style.cover - far * if attacking { style.approach } else { style.hold };
@@ -502,7 +564,8 @@ impl Battle {
                 .into_iter()
                 .filter(|unit| {
                     // Marksmen and machine guns are not made for this.
-                    self.units[*unit].spent == 0 && data.units[&self.units[*unit].kind].range <= 6
+                    let kind = &data.units[&self.units[*unit].kind];
+                    self.units[*unit].spent == 0 && kind.range <= 6 && !kind.leader
                 })
                 .collect();
             let Ok(reach) = self.reach(data, &assailants) else {
@@ -613,7 +676,8 @@ mod tests {
         let mut battle = Battle::new(&data, &data.scenarios["farm"], 3);
         let mut own_ideas = 0;
         while !battle.is_over() {
-            let order = battle.far_sighted(&data, 2);
+            let order = battle.far_sighted(&data, 2, 1);
+            assert_eq!(order, battle.far_sighted(&data, 2, 3), "threads change nothing");
             own_ideas += usize::from(order != battle.sensible(&data, battle.best_style(battle.clock.acting)));
             assert!(battle.apply(&data, order.clone()).is_ok(), "{order:?}");
         }

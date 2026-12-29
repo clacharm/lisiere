@@ -1,5 +1,6 @@
 //! The panel on the left, on demand: every unit of the player and what it can still do.
 
+use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::State;
@@ -85,7 +86,7 @@ pub fn build(mut commands: Commands) {
             width: px(WIDTH),
             padding: UiRect::all(px(10)),
             border: UiRect::right(px(2)),
-            overflow: Overflow::clip(),
+            overflow: Overflow::scroll_y(),
             display: Display::None,
             ..column(5.0)
         },
@@ -93,6 +94,29 @@ pub fn build(mut commands: Commands) {
         BorderColor::all(FADED),
         Slot::Troops,
     ));
+}
+
+/// Scrolls the list when it is longer than the window.
+pub fn scroll(
+    opened: Res<Opened>,
+    window: Single<&Window>,
+    wheel: Res<AccumulatedMouseScroll>,
+    mut lists: Query<(&Slot, &ComputedNode, &mut ScrollPosition)>,
+) {
+    let over = window
+        .cursor_position()
+        .is_some_and(|cursor| opened.troops && cursor.x < WIDTH && cursor.y >= bar::HEIGHT);
+    if !over || wheel.delta.y == 0.0 {
+        return;
+    }
+    let step = match wheel.unit {
+        MouseScrollUnit::Line => wheel.delta.y * 30.0,
+        MouseScrollUnit::Pixel => wheel.delta.y / window.scale_factor(),
+    };
+    for (_, node, mut place) in lists.iter_mut().filter(|(slot, ..)| **slot == Slot::Troops) {
+        let hidden = (node.content_size().y - node.size().y) * node.inverse_scale_factor();
+        place.y = (place.y - step).clamp(0.0, hidden.max(0.0));
+    }
 }
 
 pub fn follow(

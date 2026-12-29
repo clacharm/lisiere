@@ -1,0 +1,24 @@
+# Une lettre par hexagone (voir terrains.toml et farm.toml).
+name.fr = "Le village du carrefour"
+grid = '''
+bbbbb..bbbbb....=......bbb
+bbbbb..bbbbb....=.....bbbb
+bbbbbb.bbbbb....=.....bbbb
+bbbbb...........=.....bbbb
+bbbbb.......ccc.=..ccc.bbb
+bbbb.......ccccc=..ccc.bb.
+.bb....bbM..cccc=M.ccc....
+.....c.bbb......=.........
+....cccbbb....MM=MM..M....
+==========================
+.....cc......M.M=MM.......
+....ccccc.......=.........
+....ccccc.bbb..M=M.ccc....
+.....ccc..bbb...=.ccccc...
+.bbb..cc..bbb...=..ccc..b.
+bbbbbb..........=....bbbbb
+bbbbbbb.........=....bbbbb
+bbbbbbb..bbb....=...bbbbbb
+bbbbbbb.bbbbb...=....bbbbb
+bbbbbb..bbbb....=....bbbbb
+'''

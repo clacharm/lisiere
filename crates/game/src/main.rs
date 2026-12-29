@@ -250,6 +250,7 @@ fn main() -> AppExit {
                 panel::follow,
                 bar::follow.run_if(resource_changed::<Game>),
                 troops::follow,
+                troops::scroll,
                 pages::follow,
             ),
         )

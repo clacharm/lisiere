@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.2.0
-prochaine_etape: Appui lourd (mortier, canons, chef de section, contre-tireur) sur une carte plus grande.
+prochaine_etape: API pour brancher une IA extérieure (Ollama, Caducé).
 verifie_le: 2026-12-29
 ---
 
@@ -23,9 +23,11 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : trois niveaux pour l'ordinateur, bandeau des phases, liste des troupes, fenêtre de réglages.
 
-**En cours** : jonction d'équipes en un seul pion, repli des unités démoralisées, ralliement joué, fuite au corps à corps (à relire). Avec ces règles, l'attaque gagne 63 % des parties entre ordinateurs de niveau normal. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+**Aussi fait** : repli, ralliement joué, fuite au corps à corps, jonction d'équipes en un seul pion.
 
-**Reste à faire** : appui lourd (mortiers, canons), API pour une IA extérieure, blindés, générateur de cartes, éditeur de scénarios.
+**En cours** (à relire) : appui lourd (mortier, canons, chef de section, contre-tireur) et second scénario, « Le village du carrefour », sur une carte de 26 × 20. Entre ordinateurs de niveau normal, l'attaque gagne 64 % des parties à la ferme et 61 % au village. Rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
+
+**Reste à faire** : API pour une IA extérieure, blindés, générateur de cartes, éditeur de scénarios.
 
 ## Technique
 

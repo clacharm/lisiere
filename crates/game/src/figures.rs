@@ -80,6 +80,24 @@ const LYING: [Limb; 9] = [
     (9.6, 4.4, 10.8, 0.5, 0.35),
 ];
 
+/// A mortar: its tube, its legs and its plate.
+const MORTAR: [Limb; 4] = [
+    (-3.0, 1.6, 4.6, 13.0, 1.35),
+    (3.0, 9.6, 6.4, 0.6, 0.5),
+    (3.0, 9.6, 3.4, 0.6, 0.5),
+    (-5.4, 0.7, -1.2, 0.7, 0.8),
+];
+
+/// A light gun: barrel, shield, wheel and trail.
+const GUN: [Limb; 6] = [
+    (-2.0, 6.4, 13.6, 7.6, 0.75),
+    (12.6, 7.5, 13.6, 7.6, 1.1),
+    (0.6, 3.4, 1.8, 11.4, 0.8),
+    (-3.0, 6.0, 1.0, 6.4, 1.5),
+    (-0.6, 3.4, -0.6, 3.4, 3.3),
+    (-1.0, 4.6, -11.0, 0.9, 0.85),
+];
+
 /// Binoculars, lighter work than a rifle.
 const BINOCULARS: Limb = (3.0, 13.0, 5.0, 13.1, 0.85);
 
@@ -150,6 +168,11 @@ fn soldiers(point: Vec2, figures: Figures) -> f32 {
             .min(figure(&[BINOCULARS], -9.0, -3.5, 1.15))
             .min(figure(&LYING, 8.0, -9.0, 1.2)),
         Figures::Sniper => figure(&LYING, 0.0, -7.0, 1.6),
+        Figures::Mortar => figure(&WATCHING, -11.0, -7.0, 1.15)
+            .min(figure(&[BINOCULARS], -11.0, -7.0, 1.15))
+            .min(figure(&MORTAR, 9.0, -7.0, 1.4)),
+        Figures::Gun => figure(&GUN, -2.0, -7.0, 1.55),
+        Figures::Leader => figure(&WATCHING, -1.0, -8.0, 1.75).min(figure(&[BINOCULARS], -1.0, -8.0, 1.75)),
     }
 }
 
@@ -190,7 +213,15 @@ mod tests {
 
     #[test]
     fn soldiers_stay_on_their_card() {
-        for figures in [Figures::Squad, Figures::Scouts, Figures::Gunners, Figures::Sniper] {
+        for figures in [
+            Figures::Squad,
+            Figures::Scouts,
+            Figures::Gunners,
+            Figures::Sniper,
+            Figures::Mortar,
+            Figures::Gun,
+            Figures::Leader,
+        ] {
             for step in -320..=320i16 {
                 let along = f32::from(step) / 10.0;
                 for point in [Vec2::new(along, CARD / 2.0), Vec2::new(CARD / 2.0, along)] {

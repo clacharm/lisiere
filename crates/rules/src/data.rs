@@ -128,6 +128,12 @@ pub enum Figures {
     Gunners,
     /// A man lying, rifle aimed.
     Sniper,
+    /// A mortar and its crew.
+    Mortar,
+    /// A gun behind its shield.
+    Gun,
+    /// A man standing, binoculars in hand.
+    Leader,
 }
 
 /// What the strength of a unit counts.
@@ -209,6 +215,21 @@ pub struct Unit {
     pub precise: bool,
     /// The most men a hit can cost, instead of following the fire received.
     pub worst: Option<u8>,
+    /// Whether it fires over obstacles, at what a comrade sees.
+    #[serde(default)]
+    pub indirect: bool,
+    /// Nearest range it can fire at, in hexagons.
+    #[serde(default)]
+    pub nearest: u8,
+    /// Whether it needs time to be set up: it does not fire in a turn when it has moved.
+    #[serde(default)]
+    pub heavy: bool,
+    /// Whether cover only protects half as well from it.
+    #[serde(default)]
+    pub piercing: bool,
+    /// Whether it helps the units around to rally.
+    #[serde(default)]
+    pub leader: bool,
     /// Whether it can hide, where the terrain gives cover.
     pub stealth: Option<Stealth>,
     /// The soldiers on its counter.
@@ -376,7 +397,8 @@ impl GameData {
         let mut maps = BTreeMap::new();
         for (key, file) in map_files {
             match Map::parse(file.name, &file.grid, &symbols) {
-                Ok(map) => {
+                Ok(mut map) => {
+                    map.survey(&terrains);
                     maps.insert(key, map);
                 }
                 Err(messages) => {
@@ -537,6 +559,12 @@ fn check_units(
         }
         if unit.strength == 0 {
             problems.add("units.toml", format!("{key} : strength doit valoir au moins 1"));
+        }
+        if unit.nearest > unit.range {
+            problems.add(
+                "units.toml",
+                format!("{key} : nearest dépasse range, elle ne tirerait jamais"),
+            );
         }
         if !(1..=10).contains(&unit.morale) {
             problems.add(
