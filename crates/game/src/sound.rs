@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 
 use bevy::audio::Volume as Loudness;
 use bevy::prelude::*;
-use lisiere_rules::data::Unit;
+use lisiere_rules::data::{Figures, Unit};
 
 use crate::noise::hash;
 use crate::play::player_acts;
@@ -68,7 +68,7 @@ impl Sound {
             Self::Marksman
         } else if unit.indirect {
             Self::Mortar
-        } else if unit.heavy || unit.is_vehicle() {
+        } else if unit.heavy || unit.is_vehicle() || unit.figures == Figures::Rocket {
             Self::Gun
         } else if unit.weapon == "machinegun" {
             Self::Burst

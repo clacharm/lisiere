@@ -73,6 +73,8 @@ const STUBBORN: Style = Style {
     goal_shot: 1.5,
     slow: 7.0,
 };
+/// How many times bolder the assaults on a missing objective are in the last two turns.
+const LAST_CHANCE: f32 = 4.0;
 /// How many times the strength of the defenders a careless assault needs.
 const CARELESS_ASSAULT: f32 = 0.6;
 /// Chance for a careless computer to stop firing, in percent.
@@ -623,7 +625,9 @@ impl Battle {
             if range > theirs.max(u32::from(kind.range)) || !self.in_sight(data, there.hex, hex) {
                 continue;
             }
-            target |= range <= u32::from(kind.range) && kind.effect(enemy_kind, true) > 0;
+            // Going round a tank is worth it for those who only pierce its sides.
+            let front = self.shows_front(enemy, hex);
+            target |= range <= u32::from(kind.range) && kind.effect(enemy_kind, front) > 0;
             if there.state == State::Good && range <= theirs {
                 let effect = enemy_kind.effect(kind, true) as f32 / 100.0;
                 danger += self.strength(data, enemy) as f32 / 10.0 * effect;
@@ -637,6 +641,7 @@ impl Battle {
     /// stronger the assailants are.
     fn assaults(&self, data: &GameData) -> Ideas {
         let (goals, attacking) = self.goals();
+        let last_chance = self.clock.turn + 1 >= self.turns;
         let mut ideas = Vec::new();
         for (from, pile) in self.piles() {
             if self.is_objective(from) {
@@ -668,7 +673,13 @@ impl Battle {
                         })
                         .sum();
                     let value = if !enemies.is_empty() {
-                        power as f32 / resistance.max(1) as f32
+                        let odds = power as f32 / resistance.max(1) as f32;
+                        // Too late to be careful.
+                        if last_chance && attacking && goals.contains(to) {
+                            odds * LAST_CHANCE
+                        } else {
+                            odds
+                        }
                     } else if attacking && goals.contains(to) {
                         f32::INFINITY
                     } else {
@@ -771,6 +782,41 @@ mod tests {
             .map(|arrival| arrival.unit.side)
             .collect();
         assert_eq!((battle.arrivals.len(), sides), (2, vec![battle.clock.acting]));
+    }
+
+    #[test]
+    fn the_computer_goes_round_what_it_only_pierces_from_the_side() {
+        let data = load("../../data");
+        let mut battle = Battle::new(&data, &data.scenarios["bridge"], 1);
+        let find = |battle: &Battle, kind: &str| {
+            let unit = battle.units.iter().position(|unit| unit.kind == kind);
+            unit.expect("in this scenario")
+        };
+        let launcher = find(&battle, "us_bazooka");
+        let tank = find(&battle, "german_leader");
+        for unit in &mut battle.units {
+            unit.state = State::Lost;
+        }
+        let [here, before, behind] = ["J2", "J1", "J3"].map(|name| parse_position(name).expect("on the map"));
+        battle.units[tank].state = State::Good;
+        battle.units[tank].kind = "german_panther".into();
+        battle.units[tank].hex = here;
+        battle.units[tank].facing = here.direction(before);
+        let goals = Goals::new(&battle, &data, &[], false);
+        let value = |hex| battle.position(&data, &USUAL, launcher, hex, &goals, true);
+        assert!((value(behind) - value(before) - USUAL.target).abs() < 0.001);
+    }
+
+    #[test]
+    fn assaults_on_a_missing_objective_get_bolder_at_the_end() {
+        let data = load("tests/data");
+        let mut battle = Battle::new(&data, &data.scenarios["farm"], 1);
+        battle.units[0].hex = parse_position("F5").expect("F5");
+        battle.clock.phase = Phase::Advance;
+        let odds = |battle: &Battle| battle.assaults(&data)[0].0;
+        let careful = odds(&battle);
+        battle.clock.turn = battle.turns;
+        assert!((odds(&battle) - LAST_CHANCE * careful).abs() < 0.001);
     }
 
     #[test]

@@ -40,6 +40,8 @@ pub enum Emblem {
     Roundel,
     /// A straight black cross with a white edge.
     Cross,
+    /// A white star.
+    Star,
 }
 
 /// A country taking part in the war.
@@ -164,6 +166,8 @@ pub enum Figures {
     Gun,
     /// A man standing, binoculars in hand.
     Leader,
+    /// A man kneeling, a rocket launcher on his shoulder, and his loader.
+    Rocket,
     /// A tank with a small turret.
     LightTank,
     /// A larger tank.

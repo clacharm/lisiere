@@ -130,6 +130,13 @@ const ARMOURED_CAR: [Limb; 7] = [
     (-4.0, 9.6, -5.4, 16.0, 0.25),
 ];
 
+/// A tube on the shoulder, and the arm that holds it. Goes with a kneeling man.
+const LAUNCHER: [Limb; 3] = [
+    (-6.5, 10.6, 11.5, 12.2, 0.95),
+    (0.5, 9.2, 4.6, 8.6, 0.95),
+    (4.6, 8.6, 5.2, 11.4, 0.7),
+];
+
 /// Binoculars, lighter work than a rifle.
 const BINOCULARS: Limb = (3.0, 13.0, 5.0, 13.1, 0.85);
 
@@ -203,6 +210,8 @@ fn soldiers(point: Vec2, figures: Figures) -> f32 {
         Figures::Mortar => figure(&WATCHING, -11.0, -7.0, 1.15)
             .min(figure(&[BINOCULARS], -11.0, -7.0, 1.15))
             .min(figure(&MORTAR, 9.0, -7.0, 1.4)),
+        Figures::Rocket => figure(&WATCHING, -13.0, -8.0, 1.05)
+            .min(figure(&WATCHING, 4.0, -8.0, 1.35).min(figure(&LAUNCHER, 4.0, -8.0, 1.35))),
         Figures::Gun => figure(&GUN, -2.0, -7.0, 1.55),
         Figures::Tank => figure(&TANK, -1.5, -8.0, 1.4),
         Figures::LightTank => figure(&LIGHT_TANK, 0.0, -8.0, 1.5),
@@ -219,6 +228,20 @@ fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
             let red = disc(4.6, Vec3::new(0.72, 0.16, 0.15), under);
             let white = disc(3.1, Vec3::splat(0.95), red);
             disc(1.6, Vec3::new(0.13, 0.24, 0.5), white)
+        }
+        Emblem::Star => {
+            let far = point.length();
+            // Folded onto half of one of the five points.
+            let turn = std::f32::consts::TAU / 5.0;
+            let angle = (point.x.atan2(point.y) + 5.5 * turn).rem_euclid(turn) - turn / 2.0;
+            let folded = Vec2::new(far * angle.sin().abs(), far * angle.cos());
+            let (tip, hollow) = (
+                Vec2::new(0.0, 5.2),
+                Vec2::from_angle(turn.mul_add(-0.5, 1.570_796_4)) * 2.0,
+            );
+            let side = hollow - tip;
+            let gap = side.perp_dot(folded - tip) / side.length();
+            under.lerp(Vec3::splat(0.97), fade(0.15, -0.15, gap))
         }
         Emblem::Cross => {
             let arms = |half: f32, long: f32| {
@@ -247,6 +270,15 @@ mod tests {
     }
 
     #[test]
+    fn a_star_has_five_points() {
+        let white = |x: f32, y: f32| mark(Vec2::new(x, y), Emblem::Star, Vec3::ZERO).x > 0.5;
+        assert!(white(0.0, 0.0) && white(0.0, 4.5), "one point upwards");
+        assert!(!white(0.0, -4.0) && !white(0.0, 6.0));
+        assert!(white(4.1, 1.3) && white(-4.1, 1.3) && white(2.5, -3.5) && white(-2.5, -3.5));
+        assert!(!white(2.4, 3.4) && !white(-2.4, 3.4));
+    }
+
+    #[test]
     fn soldiers_stay_on_their_card() {
         for figures in [
             Figures::Squad,
@@ -256,6 +288,7 @@ mod tests {
             Figures::Mortar,
             Figures::Gun,
             Figures::Leader,
+            Figures::Rocket,
             Figures::Tank,
             Figures::LightTank,
             Figures::ArmouredCar,

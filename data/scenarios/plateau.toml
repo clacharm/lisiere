@@ -46,9 +46,9 @@ units = [
   { unit = "french_machine_gun", at = ["N11", "W14"] },
   { unit = "french_sniper", at = ["L5"] },
   # Les secours, par la route de l'est.
-  { unit = "french_hotchkiss", at = ["AH12"], turn = 3 },
-  { unit = "french_assault", at = ["AH12"], turn = 4 },
-  { unit = "french_support", at = ["AH12"], turn = 4 },
+  { unit = "french_hotchkiss", at = ["AH12", "AH12"], turn = 3 },
+  { unit = "french_assault", at = ["AH12", "AH11"], turn = 4 },
+  { unit = "french_support", at = ["AH12", "AH11"], turn = 4 },
 ]
 
 [[objectives]]
