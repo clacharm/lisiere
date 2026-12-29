@@ -57,6 +57,17 @@ impl Dice {
         u8::try_from(number).unwrap_or(most)
     }
 
+    /// Other dice, which tell nothing about the next throws of these.
+    pub(crate) const fn aside(&self) -> Self {
+        let mut copy = Self(self.0 ^ 0x5851_f42d_4c95_7f2d);
+        copy.split()
+    }
+
+    /// New dice, taken from a throw of these.
+    pub(crate) const fn split(&mut self) -> Self {
+        Self(self.throw())
+    }
+
     const fn throw(&mut self) -> u64 {
         // SplitMix64: short, and good enough for a game.
         self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);

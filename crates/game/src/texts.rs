@@ -6,6 +6,7 @@ use lisiere_rules::fire::{Impact, Threat};
 use lisiere_rules::turn::{Clock, Phase};
 
 pub const HELP: &str = "Clic sur une unité, puis destination ou cible\nRecliquer : en prendre moins, puis aucune\nTab : unité suivante   Échap : désélectionner\nDeux doigts, clic droit ou flèches : déplacer\nPincer ou molette : zoom\nEspace : recentrer";
+pub const LEVEL: &str = "Niveau :";
 pub const NOTHING_CHOSEN: &str = "Survolez la carte, ou cliquez sur un hexagone.";
 pub const COUNTER_LEGEND: &str = "Pion : hommes ; feu, portée, moral.";
 
@@ -143,8 +144,8 @@ pub fn terrain(position: &str, terrain: &Terrain) -> String {
 }
 
 pub fn objective(name: &str, held: bool) -> String {
-    let holder = if held { "à vous" } else { "à prendre" };
-    format!("Objectif : {name} ({holder})")
+    let state = if held { "tenu" } else { "à prendre" };
+    format!("Objectif {state} : {name}")
 }
 
 pub fn unit(unit: &Unit, now: &BattleUnit, points: u8) -> String {

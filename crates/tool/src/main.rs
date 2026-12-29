@@ -2,8 +2,9 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use lisiere_rules::battle::{Battle, choose};
-use lisiere_rules::data::GameData;
+use lisiere_rules::battle::{Battle, Refusal, choose};
+use lisiere_rules::computer::Level;
+use lisiere_rules::data::{GameData, Scenario};
 use lisiere_rules::turn::Phase;
 
 /// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
@@ -25,6 +26,15 @@ enum Command {
         /// Nombre de parties
         #[arg(long, default_value_t = 200)]
         parties: u32,
+        /// Nombre de parties jouées en même temps
+        #[arg(long, default_value_t = 4)]
+        taches: u32,
+        /// Niveau de l'ordinateur qui attaque : facile, normal ou difficile
+        #[arg(long, default_value_t)]
+        attaque: Level,
+        /// Niveau de l'ordinateur qui défend
+        #[arg(long, default_value_t)]
+        defense: Level,
         /// Dossier des fichiers du jeu
         #[arg(long, default_value = "data")]
         data: PathBuf,
@@ -47,9 +57,12 @@ fn main() -> ExitCode {
         Command::Simuler {
             scenario,
             parties,
+            taches,
+            attaque,
+            defense,
             data,
         } => match GameData::load(&data) {
-            Ok(data) => return simulate(&data, scenario.as_deref(), parties),
+            Ok(data) => return simulate(&data, scenario.as_deref(), parties, taches, [attaque, defense]),
             Err(problems) => {
                 for problem in &problems {
                     eprintln!("{problem}");
@@ -78,42 +91,80 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// Plays battles between computers and counts the victories and the losses.
-fn simulate(data: &GameData, scenario: Option<&str>, battles: u32) -> ExitCode {
+/// What several battles add up to.
+struct Tally {
+    victories: u32,
+    /// Men of each side at the start and at the end.
+    start: Vec<u32>,
+    left: Vec<u32>,
+}
+
+/// Plays battles between computers, several at a time, and counts the victories and the losses.
+fn simulate(
+    data: &GameData,
+    scenario: Option<&str>,
+    battles: u32,
+    tasks: u32,
+    levels: [Level; 2],
+) -> ExitCode {
     let Some((key, scenario)) = choose(data, scenario) else {
         eprintln!("Scénario introuvable.");
         return ExitCode::FAILURE;
     };
-    let mut victories = 0;
-    let mut left = vec![0; scenario.sides.len()];
-    let mut start = left.clone();
-    for seed in 0..battles {
-        let mut battle = Battle::new(data, scenario, u64::from(seed));
-        for unit in &battle.units {
-            start[unit.side] += u32::from(unit.left);
-        }
-        while !battle.is_over() {
-            let order = battle.decide(data);
-            if let Err(refusal) = battle.apply(data, order) {
-                eprintln!("Ordre refusé à l'ordinateur : {refusal}");
-                return ExitCode::FAILURE;
-            }
-        }
-        victories += u32::from(battle.attackers_won() == Some(true));
-        for unit in &battle.units {
-            left[unit.side] += u32::from(unit.left);
-        }
-    }
+    let tasks = tasks.max(1);
+    let tallies: Option<Vec<Tally>> = std::thread::scope(|scope| {
+        let start =
+            |task| scope.spawn(move || play(data, scenario, (task..battles).step_by(tasks as usize), levels));
+        let running: Vec<_> = (0..tasks).map(start).collect();
+        running.into_iter().map(|task| task.join().ok()?.ok()).collect()
+    });
+    let Some(tallies) = tallies else {
+        eprintln!("L'ordinateur a donné un ordre interdit.");
+        return ExitCode::FAILURE;
+    };
+    let victories: u32 = tallies.iter().map(|tally| tally.victories).sum();
     println!(
-        "{key} : l'attaque gagne {victories} parties sur {battles} ({} %).",
+        "{key}, attaque {} contre défense {} : l'attaque gagne {victories} parties sur {battles} ({} %).",
+        levels[0],
+        levels[1],
         100 * victories / battles.max(1)
     );
     for (side, camp) in scenario.sides.iter().enumerate() {
-        println!(
-            "{} : {} % des effectifs perdus.",
-            camp.name.fr,
-            100 - 100 * left[side] / start[side].max(1)
-        );
+        let start: u32 = tallies.iter().map(|tally| tally.start[side]).sum();
+        let left: u32 = tallies.iter().map(|tally| tally.left[side]).sum();
+        let lost = 100 - 100 * left / start.max(1);
+        println!("{} : {lost} % des effectifs perdus.", camp.name.fr);
     }
     ExitCode::SUCCESS
+}
+
+/// Plays one battle for each seed.
+fn play(
+    data: &GameData,
+    scenario: &Scenario,
+    seeds: impl Iterator<Item = u32>,
+    levels: [Level; 2],
+) -> Result<Tally, Refusal> {
+    let sides = scenario.sides.len();
+    let mut tally = Tally {
+        victories: 0,
+        start: vec![0; sides],
+        left: vec![0; sides],
+    };
+    for seed in seeds {
+        let mut battle = Battle::new(data, scenario, u64::from(seed));
+        for unit in &battle.units {
+            tally.start[unit.side] += u32::from(unit.left);
+        }
+        while !battle.is_over() {
+            let attacks = battle.teams[battle.clock.acting] == battle.attacker;
+            let order = battle.decide(data, levels[usize::from(!attacks)]);
+            battle.apply(data, order)?;
+        }
+        tally.victories += u32::from(battle.attackers_won() == Some(true));
+        for unit in &battle.units {
+            tally.left[unit.side] += u32::from(unit.left);
+        }
+    }
+    Ok(tally)
 }
