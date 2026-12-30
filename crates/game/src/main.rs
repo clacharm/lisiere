@@ -14,6 +14,7 @@ mod noise;
 mod pages;
 mod panel;
 mod play;
+mod rival;
 mod rulebook;
 mod scenery;
 mod sky;
@@ -27,19 +28,21 @@ mod ui;
 mod view;
 mod works;
 
+use std::collections::VecDeque;
 use std::env;
 use std::path::{Path, PathBuf};
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use clap::Parser;
+use lisiere_outside::ask::Player;
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{Battle, Order, choose};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{GameData, Scenario};
 use lisiere_rules::map::{Map, parse_position};
 use lisiere_rules::save::{Save, Stage};
-use lisiere_rules::turn::Phase;
+use lisiere_rules::turn::{Clock, Phase};
 
 /// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
 #[derive(Debug, Parser)]
@@ -50,6 +53,12 @@ struct Arguments {
     /// Niveau de l'ordinateur : facile, normal ou difficile
     #[arg(long, default_value_t)]
     niveau: Level,
+    /// Fait jouer l'adversaire par une IA extérieure, à cette adresse : voir docs/API.md
+    #[arg(long, value_name = "ADRESSE")]
+    ia: Option<String>,
+    /// Modèle d'Ollama qui joue l'adversaire. Sans --ia, sur ce poste
+    #[arg(long, value_name = "NOM")]
+    modele: Option<String>,
     /// Montre une carte seule, sans bataille : nom de son fichier, sans « .toml »
     #[arg(long, conflicts_with = "scenario")]
     carte: Option<String>,
@@ -156,6 +165,10 @@ pub struct Game {
     pub viewer: usize,
     /// How well the computer plays.
     pub level: Level,
+    /// Who plays from outside instead of the computer.
+    pub outside: Option<Player>,
+    /// The orders that this player has given at once, and when: those left to carry out.
+    pub promised: Option<(Clock, VecDeque<Order>)>,
     /// What is about to be heard.
     pub sounds: sound::Queue,
     /// What the last order or phase caused, line by line.
@@ -185,6 +198,8 @@ impl Game {
             player,
             viewer: player,
             level: Level::default(),
+            outside: None,
+            promised: None,
             sounds: sound::Queue::default(),
             news: Vec::new(),
             advice: None,
@@ -285,6 +300,9 @@ fn main() -> AppExit {
     game.key = key;
     game.seed = seed;
     game.level = arguments.niveau;
+    if arguments.ia.is_some() || arguments.modele.is_some() {
+        game.outside = Some(Player::at(arguments.ia, arguments.modele));
+    }
     // Without anything to open, the menu comes first.
     game.playing = arguments.scenario.is_some() || map_alone;
     // Images and maps alone are not games.
@@ -407,6 +425,8 @@ fn main() -> AppExit {
     .insert_resource(advice::Adviser::asking(arguments.conseil))
     .insert_resource(game)
     .init_resource::<play::Tracer>()
+    .init_resource::<rival::Rivals>()
+    .add_systems(Update, rival::look)
     .add_observer(ui::flash)
     .add_systems(Update, (ui::hover, ui::fade))
     .init_resource::<Fonts>()

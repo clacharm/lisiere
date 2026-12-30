@@ -1,6 +1,7 @@
 //! The texts of the window, apart from the code that shows them.
 
 use bevy::color::Color;
+use lisiere_outside::ask::{Player, Silence};
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, State};
 use lisiere_rules::building::{Done, Task};
@@ -158,6 +159,13 @@ pub const QUIETER: &str = "Moins fort";
 pub const MUTE: &str = "Muet";
 pub const MUTED: &str = "coupé";
 pub const LEVEL: &str = "Niveau de l'ordinateur";
+pub const RIVAL: &str = "Adversaire";
+pub const COMPUTER: &str = "Ordinateur du jeu";
+pub const LOOK_FOR_MODELS: &str = "Chercher une IA sur ce poste";
+pub const LOOKING: &str = "Recherche d'Ollama…";
+pub const NO_MODEL: &str = "Aucun modèle trouvé : Ollama n'est pas lancé, ou n'en a pas encore.";
+pub const RIVAL_NOTE: &str = "Une IA extérieure ne reçoit que ce que voit son camp. Elle peut mettre plusieurs \
+    secondes par ordre. Si elle ne répond plus, l'ordinateur reprend.";
 pub const BROKEN: &str = "à rallier";
 pub const HIDDEN: &str = "caché";
 pub const SPOTTED: &str = "repéré";
@@ -1279,8 +1287,29 @@ pub fn failed(why: &dyn std::fmt::Display) -> String {
     format!("Impossible : {why}")
 }
 
-pub fn level_now(level: Level) -> String {
-    format!("Ordinateur : niveau {level}. Il se change dans les réglages.")
+pub fn level_now(level: Level, outside: Option<&Player>) -> String {
+    outside.map_or_else(
+        || format!("Ordinateur : niveau {level}. Il se change dans les réglages."),
+        |player| {
+            format!(
+                "Adversaire : {}, une IA extérieure. Il se change dans les réglages.",
+                player.name()
+            )
+        },
+    )
+}
+
+/// The player from outside has not decided: the computer has, in its place.
+pub fn silence(why: &Silence, gone: bool) -> News {
+    News {
+        what: if gone {
+            "L'IA extérieure ne répond plus : l'ordinateur reprend.".into()
+        } else {
+            "Réponse de l'IA incomprise : l'ordinateur a joué cet ordre.".into()
+        },
+        effect: why.to_string(),
+        tone: Tone::Neutral,
+    }
 }
 
 pub fn size((width, height): (usize, usize), turns: u32) -> String {

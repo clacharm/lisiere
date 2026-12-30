@@ -4,7 +4,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use lisiere_rules::battle::{Battle, BattleUnit, Refusal, choose};
+use lisiere_outside::ask::{Player, Silence};
+use lisiere_outside::report::{MOST_OPTIONS, report};
+use lisiere_rules::battle::{Battle, BattleUnit, Order as BattleOrder, Refusal, choose};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{GameData, Scenario, Text};
 use lisiere_rules::generator::{self, Kind, Recipe};
@@ -44,6 +46,16 @@ enum Command {
         #[arg(long, default_value = "data")]
         data: PathBuf,
     },
+    /// Fait jouer une IA extérieure contre l'ordinateur : voir docs/API.md
+    Affronter(Duel),
+    /// Écrit ce que reçoit une IA extérieure à son premier choix, en JSON
+    Situation {
+        /// Scénario : nom de son fichier, sans « .toml »
+        scenario: Option<String>,
+        /// Dossier des fichiers du jeu
+        #[arg(long, default_value = "data")]
+        data: PathBuf,
+    },
     /// Fabrique une carte, ou refait une partie d'une carte
     Generer(Order),
     /// Vérifie les cartes, les unités et les scénarios
@@ -52,6 +64,115 @@ enum Command {
         #[arg(default_value = "data")]
         dossier: PathBuf,
     },
+}
+
+/// A battle between a player from outside and the computer.
+#[derive(Debug, clap::Args)]
+struct Duel {
+    /// Scénario : nom de son fichier, sans « .toml »
+    scenario: Option<String>,
+    /// Adresse de l'IA. Sans elle, Ollama sur ce poste
+    #[arg(long, value_name = "ADRESSE", required_unless_present = "modele")]
+    ia: Option<String>,
+    /// Modèle d'Ollama
+    #[arg(long, value_name = "NOM")]
+    modele: Option<String>,
+    /// L'IA défend au lieu d'attaquer
+    #[arg(long)]
+    defend: bool,
+    /// Niveau de l'ordinateur en face
+    #[arg(long, default_value_t)]
+    niveau: Level,
+    /// Une autre graine donne d'autres dés
+    #[arg(long, default_value_t = 1)]
+    graine: u64,
+    /// Dossier des fichiers du jeu
+    #[arg(long, default_value = "data")]
+    data: PathBuf,
+}
+
+/// Plays one battle against a player from outside. What to tell the user, or what went wrong.
+fn duel(data: &GameData, order: Duel) -> Result<String, String> {
+    let (key, scenario) = choose(data, order.scenario.as_deref()).ok_or("Scénario introuvable.")?;
+    let player = Player::at(order.ia, order.modele);
+    let mut battle = Battle::new(data, scenario, order.graine);
+    let (mut asked, mut unclear, mut turn) = (0, 0, 0);
+    while !battle.is_over() {
+        if battle.clock.turn != turn {
+            turn = battle.clock.turn;
+            eprintln!("Tour {turn} sur {}", battle.turns);
+        }
+        let attacks = battle.teams[battle.clock.acting] == battle.attacker;
+        let orders = if attacks == order.defend {
+            vec![battle.decide(data, order.niveau)]
+        } else {
+            match player.orders(data, scenario, &battle) {
+                Ok(orders) => {
+                    asked += 1;
+                    orders
+                }
+                Err(Silence::Unclear(_)) => {
+                    unclear += 1;
+                    vec![battle.decide(data, order.niveau)]
+                }
+                Err(silence) => return Err(silence.to_string()),
+            }
+        };
+        let clock = battle.clock;
+        for (rank, order) in orders.into_iter().enumerate() {
+            // The first orders may have made the others impossible.
+            if battle.clock != clock || battle.is_over() {
+                break;
+            }
+            if let Err(refusal) = battle.apply(data, order)
+                && rank == 0
+            {
+                return Err(refusal.to_string());
+            }
+        }
+    }
+    let won = battle.attackers_won() == Some(!order.defend);
+    Ok(format!(
+        "{key} : {} {}. {asked} décisions, {unclear} réponses incomprises.",
+        player.name(),
+        if won { "gagne" } else { "perd" }
+    ))
+}
+
+/// The first report where there is something to choose.
+fn situation(data: &GameData, scenario: Option<&str>) -> Result<String, String> {
+    let (_, scenario) = choose(data, scenario).ok_or("Scénario introuvable.")?;
+    let mut battle = Battle::new(data, scenario, 1);
+    let mut options = battle.options(data, MOST_OPTIONS);
+    while options.len() == 1 && !battle.is_over() {
+        battle
+            .apply(data, BattleOrder::EndPhase)
+            .map_err(|refusal| refusal.to_string())?;
+        options = battle.options(data, MOST_OPTIONS);
+    }
+    let report = report(data, scenario, &battle, &options);
+    serde_json::to_string_pretty(&report).map_err(|error| error.to_string())
+}
+
+/// Says how a command went.
+fn tell(done: Result<String, String>) -> ExitCode {
+    match done {
+        Ok(done) => {
+            println!("{done}");
+            ExitCode::SUCCESS
+        }
+        Err(problem) => {
+            eprintln!("{problem}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn load(folder: &Path) -> Result<GameData, String> {
+    GameData::load(folder).map_err(|problems| {
+        let problems: Vec<_> = problems.iter().map(ToString::to_string).collect();
+        problems.join("\n")
+    })
 }
 
 /// What to make, and how.
@@ -196,17 +317,12 @@ fn main() -> ExitCode {
                 return ExitCode::FAILURE;
             }
         },
+        Command::Affronter(order) => return tell(load(&order.data).and_then(|data| duel(&data, order))),
+        Command::Situation { scenario, data } => {
+            return tell(load(&data).and_then(|data| situation(&data, scenario.as_deref())));
+        }
         Command::Generer(order) => {
-            let made = GameData::load(&order.data)
-                .map_err(|problems| problems.iter().map(|problem| format!("{problem}\n")).collect())
-                .and_then(|data| make(&data, &order));
-            match made {
-                Ok(done) => println!("{done}"),
-                Err(problem) => {
-                    eprintln!("{problem}");
-                    return ExitCode::FAILURE;
-                }
-            }
+            return tell(load(&order.data).and_then(|data| make(&data, &order)));
         }
         Command::Verifier { dossier } => match GameData::load(&dossier) {
             Ok(data) => println!(
