@@ -7,6 +7,7 @@ use lisiere_rules::computer::Level;
 use lisiere_rules::map::parse_position;
 
 use crate::menu::{self, Menu};
+use crate::relief::Relief;
 use crate::rulebook::{self, Line};
 use crate::sound::{Sound, Volume};
 use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
@@ -85,11 +86,11 @@ pub fn cover(
 pub fn follow(
     mut commands: Commands,
     (game, opened, fonts): (Res<Game>, Res<Opened>, Res<Fonts>),
-    (volume, menu): (Res<Volume>, Res<Menu>),
+    (volume, menu, relief): (Res<Volume>, Res<Menu>, Res<Relief>),
     slots: Query<(Entity, &Slot)>,
     mut nodes: Query<(&Slot, &mut Node, &mut BackgroundColor)>,
 ) {
-    let changed = game.is_changed() || volume.is_changed() || menu.is_changed();
+    let changed = game.is_changed() || volume.is_changed() || menu.is_changed() || relief.is_changed();
     if !opened.is_changed() && !(opened.page.is_some() && changed) {
         return;
     }
@@ -176,7 +177,7 @@ pub fn follow(
                         Page::Saves => menu::saves(body, &pen, &game, &menu),
                         Page::Maps => editor::maps(body, &pen, &game, &menu),
                         Page::Drafts => draft::list(body, &pen, &game, &menu),
-                        Page::Settings => settings(body, &pen, &game, &volume),
+                        Page::Settings => settings(body, &pen, &game, &volume, &relief),
                         Page::Help => help(body, &pen),
                         Page::Mission => mission(body, &pen, &game),
                         Page::Tips => tips::page(body, &pen, &game),
@@ -210,7 +211,7 @@ pub fn scroll(
     }
 }
 
-fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Volume) {
+fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Volume, relief: &Relief) {
     body.spawn(pen.bold(texts::LEVEL, 15.0, INK));
     body.spawn(row(8.0)).with_children(|line| {
         for level in Level::ALL {
@@ -221,6 +222,15 @@ fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Vo
         }
     });
     body.spawn(pen.plain(texts::level(game.level), 14.0, FADED));
+    body.spawn(pen.bold(texts::VIEW, 15.0, INK));
+    body.spawn(row(8.0)).with_children(|line| {
+        for (text, wanted) in [(texts::FLAT, false), (texts::RELIEF, true)] {
+            line.spawn((
+                pen.button(text, relief.wanted == wanted),
+                observe(move |_: On<Activate>, mut relief: ResMut<Relief>| relief.wanted = wanted),
+            ));
+        }
+    });
     body.spawn(pen.bold(texts::SOUND, 15.0, INK));
     body.spawn(row(8.0)).with_children(|line| {
         for (text, louder) in [(texts::QUIETER, false), (texts::LOUDER, true)] {

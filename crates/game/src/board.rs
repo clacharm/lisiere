@@ -86,6 +86,10 @@ pub fn clear(mut commands: Commands, old: Query<Entity, Old>) {
     }
 }
 
+/// The picture of the whole map.
+#[derive(Debug, Component)]
+pub struct Sheet;
+
 /// The fine picture of the map, painted while the coarse one is shown. Without it, the painting
 /// stops: another map has taken its place.
 #[derive(Debug, Component)]
@@ -148,6 +152,7 @@ pub fn draw_map(
         },
         Transform::from_translation(picture.place.center().extend(0.0)),
         Printed,
+        Sheet,
     ));
     // On the largest maps, they come with the details.
     if !ground::is_large(game.map()) {
@@ -289,13 +294,8 @@ pub fn count_men(
     mut values: Query<(&Values, &mut Text2d), Without<Men>>,
 ) {
     for (men, mut text, mut color) in &mut numbers {
-        let group = game.battle.group(men.0);
-        let left = game.battle.men(men.0);
+        let (left, full) = strength(&game, men.0);
         text.0 = left.to_string();
-        let full: u8 = group
-            .iter()
-            .map(|unit| game.data.units[&game.battle.units[*unit].kind].strength)
-            .sum();
         color.0 = if left < full { FLAG } else { INK };
     }
     for (values, mut text) in &mut values {
@@ -303,8 +303,15 @@ pub fn count_men(
     }
 }
 
+/// How many men a counter has left, and how many it began with.
+pub fn strength(game: &Game, unit: usize) -> (u8, u8) {
+    let group = game.battle.group(unit).into_iter();
+    let full = group.map(|unit| game.data.units[&game.battle.units[unit].kind].strength);
+    (game.battle.men(unit), full.sum())
+}
+
 /// What a counter says of its fire, its range and its morale.
-fn printed(game: &Game, unit: usize) -> String {
+pub fn printed(game: &Game, unit: usize) -> String {
     let group = game.battle.group(unit);
     let kinds = || {
         group

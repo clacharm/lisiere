@@ -17,6 +17,7 @@ use lisiere_rules::turn::Phase;
 
 use crate::board::PILE_STEP;
 use crate::figures::CARD;
+use crate::landscape::height;
 use crate::layout::{RADIUS, centre};
 use crate::sound::Sound;
 use crate::ui::Opened;
@@ -1301,18 +1302,24 @@ pub fn outline_chosen(
 }
 
 /// Draws the last shot, fading away.
-pub fn flash(mut tracer: ResMut<Tracer>, time: Res<Time>, mut gizmos: Gizmos) {
+pub fn flash(game: Res<Game>, mut tracer: ResMut<Tracer>, time: Res<Time>, mut gizmos: Gizmos) {
     let Some((from, to, left)) = tracer.0 else {
         return;
     };
     let (from, to) = (centre(from), centre(to));
+    // At the height of the barrels, for the view in relief.
+    let above = |at: Vec2| at.extend(height(game.map(), at) + 16.0);
     let across = (to - from).perp().normalize_or_zero();
     for shift in [-5.0, 0.0, 5.0] {
         let shift = across * shift;
-        gizmos.line_2d(from + shift, to + shift, CHOSEN.with_alpha(left / FLASH));
+        gizmos.line(
+            above(from) + shift.extend(0.0),
+            above(to) + shift.extend(0.0),
+            CHOSEN.with_alpha(left / FLASH),
+        );
     }
-    gizmos.circle_2d(
-        to,
+    gizmos.circle(
+        Isometry3d::from_translation(above(to)),
         RADIUS * (1.0 - left / FLASH),
         FORBIDDEN.with_alpha(left / FLASH),
     );

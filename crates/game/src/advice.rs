@@ -11,6 +11,7 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::parse_position;
 use lisiere_rules::turn::Phase;
 
+use crate::landscape::height;
 use crate::layout::centre;
 use crate::play::{Selection, THINKING, player_acts};
 use crate::ui::Opened;
@@ -149,8 +150,9 @@ pub fn draw(game: Res<Game>, mut gizmos: Gizmos) {
         return;
     };
     let color = Color::srgb_u8(0x3a, 0x8f, 0xe0);
+    let above = |at: Vec2| at.extend(height(game.map(), at) + 5.0);
     for size in [30.0, 32.0, 34.0] {
-        gizmos.circle_2d(centre(to), size, color);
+        gizmos.circle(Isometry3d::from_translation(above(centre(to))), size, color);
     }
     let from = current(&game).and_then(|advice| advice.from);
     if let Some(from) = from.filter(|from| *from != to) {
@@ -159,7 +161,7 @@ pub fn draw(game: Res<Game>, mut gizmos: Gizmos) {
         for shift in [-1.0, 0.0, 1.0] {
             let shift = (end - start).perp().normalize_or_zero() * shift;
             gizmos
-                .arrow_2d(start + shift, end + shift, color)
+                .arrow(above(start + shift), above(end + shift), color)
                 .with_tip_length(16.0);
         }
     }

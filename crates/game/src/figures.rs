@@ -3,6 +3,7 @@
 mod machines;
 mod men;
 mod shapes;
+pub mod statues;
 
 use bevy::math::{Vec2, Vec3};
 use lisiere_rules::data::{Color, Emblem, Figures, Headgear, Model, Nation, Unit};
@@ -122,59 +123,42 @@ fn box_far(point: Vec2, half: Vec2, corner: f32) -> f32 {
     far.max(Vec2::ZERO).length() + far.max_element().min(0.0) - corner
 }
 
-/// The figures of a counter.
-fn scene(look: &Look) -> Scene {
+/// A man of a counter: where he stands, how large, his pose and what he holds.
+type Man = (f32, f32, &'static Pose, &'static Held);
+
+/// The men of a counter, the last ones in front.
+fn crew(look: &Look) -> Vec<Man> {
     use lisiere_rules::data::Model as M;
-    let palette = Palette::new(look.uniform, look.headgear, look.beret);
-    let mut scene = Scene::default();
-    let man = |scene: &mut Scene, (x, scale): (f32, f32), pose: &Pose, held: &Held| {
-        scene.stand(x, GROUND, scale);
-        scene.man(pose, &palette, held);
-    };
-    let machine = Machine::of(look.figures, look.model);
     match (look.figures, look.model) {
-        (Figures::Squad, _) => {
-            man(&mut scene, (-15.0, 1.22), &men::RUNNING, men::RIFLE_RUNNING);
-            man(&mut scene, (-0.5, 1.32), &men::FIRING, men::RIFLE_FIRING);
-            man(&mut scene, (11.5, 1.25), &men::AIMING, men::RIFLE_AIMING);
-        }
-        (Figures::Scouts, _) => {
-            man(&mut scene, (-9.0, 1.45), &men::RUNNING, men::RIFLE_RUNNING);
-            man(&mut scene, (11.0, 1.45), &men::WATCHING, men::BINOCULARS);
-        }
-        (Figures::Gunners, Some(M::Grenadiers)) => {
-            man(&mut scene, (-9.0, 1.32), &men::FIRING, men::LAUNCHER_FIRING);
-            man(&mut scene, (9.0, 1.3), &men::AIMING, men::LAUNCHER_AIMING);
-        }
-        (Figures::Gunners, Some(M::HeavyRifle)) => {
-            man(&mut scene, (4.0, 1.25), &men::LYING, men::HEAVY_RIFLE);
-            man(&mut scene, (-15.0, 1.2), &men::WATCHING, men::BINOCULARS);
-        }
-        (Figures::Gunners, Some(M::Tripod)) => man(&mut scene, (-10.0, 1.4), &men::TENDING, &[]),
-        (Figures::Gunners, _) => {
-            man(&mut scene, (7.0, 1.3), &men::LYING, men::LIGHT_MACHINE_GUN);
-            man(&mut scene, (-14.0, 1.3), &men::WATCHING, men::BINOCULARS);
-        }
-        (Figures::Sniper, model) => {
-            // He hides in front of a bush.
-            scene.stand(-12.0, GROUND, 1.0);
-            let bush = [
-                (-6.0, 2.6, 2.8, -1.0, 4.4, 3.6),
-                (-1.0, 4.4, 3.6, 4.0, 3.0, 2.6),
-                (-9.0, 1.6, 1.8, 7.0, 1.6, 1.8),
-            ];
-            scene.limbs(Vec3::new(0.36, 0.45, 0.26), Style::Solid, &bush);
-            if model == Some(M::HeavyRifle) {
-                man(&mut scene, (-4.5, 1.45), &men::LYING, men::HEAVY_RIFLE);
-            } else {
-                man(&mut scene, (-2.0, 1.7), &men::LYING, men::SCOPED_RIFLE);
-            }
-        }
-        (Figures::Rocket, Some(M::Missile)) => man(&mut scene, (-9.0, 1.35), &men::TENDING, &[]),
-        (Figures::Rocket, Some(M::Stinger)) => {
-            man(&mut scene, (13.5, 1.1), &men::WATCHING, men::BINOCULARS);
-            man(&mut scene, (-3.0, 1.4), &men::SKYWARD, men::STINGER);
-        }
+        (Figures::Squad, _) => vec![
+            (-15.0, 1.22, &men::RUNNING, men::RIFLE_RUNNING),
+            (-0.5, 1.32, &men::FIRING, men::RIFLE_FIRING),
+            (11.5, 1.25, &men::AIMING, men::RIFLE_AIMING),
+        ],
+        (Figures::Scouts, _) => vec![
+            (-9.0, 1.45, &men::RUNNING, men::RIFLE_RUNNING),
+            (11.0, 1.45, &men::WATCHING, men::BINOCULARS),
+        ],
+        (Figures::Gunners, Some(M::Grenadiers)) => vec![
+            (-9.0, 1.32, &men::FIRING, men::LAUNCHER_FIRING),
+            (9.0, 1.3, &men::AIMING, men::LAUNCHER_AIMING),
+        ],
+        (Figures::Gunners, Some(M::HeavyRifle)) => vec![
+            (4.0, 1.25, &men::LYING, men::HEAVY_RIFLE),
+            (-15.0, 1.2, &men::WATCHING, men::BINOCULARS),
+        ],
+        (Figures::Gunners, Some(M::Tripod)) => vec![(-10.0, 1.4, &men::TENDING, &[])],
+        (Figures::Gunners, _) => vec![
+            (7.0, 1.3, &men::LYING, men::LIGHT_MACHINE_GUN),
+            (-14.0, 1.3, &men::WATCHING, men::BINOCULARS),
+        ],
+        (Figures::Sniper, Some(M::HeavyRifle)) => vec![(-4.5, 1.45, &men::LYING, men::HEAVY_RIFLE)],
+        (Figures::Sniper, _) => vec![(-2.0, 1.7, &men::LYING, men::SCOPED_RIFLE)],
+        (Figures::Rocket, Some(M::Missile)) => vec![(-9.0, 1.35, &men::TENDING, &[])],
+        (Figures::Rocket, Some(M::Stinger)) => vec![
+            (13.5, 1.1, &men::WATCHING, men::BINOCULARS),
+            (-3.0, 1.4, &men::SKYWARD, men::STINGER),
+        ],
         (Figures::Rocket, model) => {
             let tube = match model {
                 Some(M::Panzerfaust) => men::PANZERFAUST,
@@ -182,32 +166,59 @@ fn scene(look: &Look) -> Scene {
                 Some(M::Javelin) => men::JAVELIN,
                 _ => men::BAZOOKA,
             };
-            man(&mut scene, (-15.0, 1.15), &men::TENDING, &[]);
-            man(&mut scene, (4.0, 1.5), &men::SHOULDERING, tube);
+            vec![
+                (-15.0, 1.15, &men::TENDING, &[]),
+                (4.0, 1.5, &men::SHOULDERING, tube),
+            ]
         }
-        (Figures::Engineers, _) => {
-            man(&mut scene, (-14.0, 1.25), &men::RUNNING, men::RIFLE_RUNNING);
-            man(&mut scene, (2.0, 1.38), &men::SWEEPING, men::DETECTOR);
-        }
-        (Figures::Leader, _) => {
-            man(&mut scene, (14.0, 1.1), &men::WATCHING, men::BINOCULARS);
-            // The aerial of his radio.
+        (Figures::Engineers, _) => vec![
+            (-14.0, 1.25, &men::RUNNING, men::RIFLE_RUNNING),
+            (2.0, 1.38, &men::SWEEPING, men::DETECTOR),
+        ],
+        (Figures::Leader, _) => vec![
+            (14.0, 1.1, &men::WATCHING, men::BINOCULARS),
+            (-4.0, 1.6, &men::LEADING, men::FIELD_GLASSES),
+        ],
+        (Figures::Mortar, _) => vec![(-8.0, 1.35, &men::LOADING, &[])],
+        (Figures::Gun, _) => vec![(-14.0, 1.2, &men::TENDING, &[])],
+        (Figures::Flak, Some(M::Dshk)) => vec![(-6.0, 1.3, &men::SERVING, &[])],
+        (Figures::Flak, Some(M::Shilka)) => Vec::new(),
+        (Figures::Flak, _) => vec![(-11.0, 1.3, &men::TENDING, &[])],
+        _ => Vec::new(),
+    }
+}
+
+/// The figures of a counter.
+fn scene(look: &Look) -> Scene {
+    let palette = Palette::new(look.uniform, look.headgear, look.beret);
+    let mut scene = Scene::default();
+    let machine = Machine::of(look.figures, look.model);
+    if look.figures == Figures::Sniper {
+        // He hides in front of a bush.
+        scene.stand(-12.0, GROUND, 1.0);
+        let bush = [
+            (-6.0, 2.6, 2.8, -1.0, 4.4, 3.6),
+            (-1.0, 4.4, 3.6, 4.0, 3.0, 2.6),
+            (-9.0, 1.6, 1.8, 7.0, 1.6, 1.8),
+        ];
+        scene.limbs(Vec3::new(0.36, 0.45, 0.26), Style::Solid, &bush);
+    }
+    for (rank, (x, scale, pose, held)) in crew(look).into_iter().enumerate() {
+        if look.figures == Figures::Leader && rank == 1 {
+            // The aerial of the radio, behind the leader.
             scene.limbs(men::STEEL, Style::Solid, &[(-1.8, 10.6, 0.2, -3.0, 17.6, 0.14)]);
-            man(&mut scene, (-4.0, 1.6), &men::LEADING, men::FIELD_GLASSES);
         }
-        (Figures::Mortar, _) => man(&mut scene, (-8.0, 1.35), &men::LOADING, &[]),
-        (Figures::Gun, _) => man(&mut scene, (-14.0, 1.2), &men::TENDING, &[]),
-        (Figures::Flak, Some(M::Dshk)) => man(&mut scene, (-6.0, 1.3), &men::SERVING, &[]),
-        (Figures::Flak, Some(M::Shilka)) => {}
-        (Figures::Flak, _) => man(&mut scene, (-11.0, 1.3), &men::TENDING, &[]),
-        _ => {}
+        scene.stand(x, GROUND, scale);
+        scene.man(pose, &palette, held);
     }
     // Those who serve a weapon are behind it. A vehicle is drawn taller than it is, to fill its card.
-    if let Some(machine) = machine.filter(|_| !matches!(look.model, Some(M::HeavyRifle | M::Grenadiers))) {
+    if let Some(machine) =
+        machine.filter(|_| !matches!(look.model, Some(Model::HeavyRifle | Model::Grenadiers)))
+    {
         let (lift, tall) = match look.figures {
             Figures::Helicopter => (0.8, 1.12),
             Figures::Gun | Figures::Mortar | Figures::Gunners | Figures::Rocket => (0.0, 1.0),
-            Figures::Flak if look.model != Some(M::Shilka) => (0.0, 1.0),
+            Figures::Flak if look.model != Some(Model::Shilka) => (0.0, 1.0),
             _ => (0.0, 1.25),
         };
         if look.figures == Figures::Helicopter {
@@ -217,6 +228,22 @@ fn scene(look: &Look) -> Scene {
         scene.machine(machine, GROUND + lift, tall, &palette);
     }
     scene
+}
+
+/// The mark of a nation on its colour, for the base of a statue: its side in pixels, then its pixels.
+pub fn badge(look: &Look) -> (u32, Vec<u8>) {
+    const PIXELS: u32 = 64;
+    let mut pixels = Vec::with_capacity((PIXELS * PIXELS * 4) as usize);
+    for row in 0..PIXELS {
+        for column in 0..PIXELS {
+            let point =
+                Vec2::new(column as f32 + 0.5, PIXELS as f32 - row as f32 - 0.5) / PIXELS as f32 - 0.5;
+            let shade = mark(point * 13.0, look.emblem, look.color).clamp(Vec3::ZERO, Vec3::ONE) * 255.0;
+            let [red, green, blue] = shade.to_array().map(|part| part as u8);
+            pixels.extend([red, green, blue, 255]);
+        }
+    }
+    (PIXELS, pixels)
 }
 
 fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {

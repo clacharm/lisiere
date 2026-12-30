@@ -7,6 +7,7 @@ mod draft;
 mod editor;
 mod figures;
 mod ground;
+mod landscape;
 mod layout;
 mod menu;
 mod night;
@@ -14,9 +15,11 @@ mod noise;
 mod pages;
 mod panel;
 mod play;
+mod relief;
 mod rulebook;
 mod scenery;
 mod sky;
+mod solid;
 mod sound;
 mod store;
 mod texts;
@@ -53,6 +56,9 @@ struct Arguments {
     /// Montre une carte seule, sans bataille : nom de son fichier, sans « .toml »
     #[arg(long, conflicts_with = "scenario")]
     carte: Option<String>,
+    /// Montre la bataille en relief ; la touche B passe d'une vue à l'autre
+    #[arg(long)]
+    relief: bool,
     /// Coupe le son
     #[arg(long)]
     muet: bool,
@@ -406,6 +412,7 @@ fn main() -> AppExit {
     .insert_resource(selection)
     .insert_resource(advice::Adviser::asking(arguments.conseil))
     .insert_resource(game)
+    .insert_resource(relief::Relief::new(arguments.relief))
     .init_resource::<play::Tracer>()
     .add_observer(ui::flash)
     .add_systems(Update, (ui::hover, ui::fade))
@@ -430,6 +437,7 @@ fn main() -> AppExit {
         Startup,
         (
             open_eyes,
+            relief::open_eye,
             sound::prepare,
             panel::build,
             bar::build,
@@ -458,8 +466,15 @@ fn main() -> AppExit {
             )
                 .chain(),
             (board::finish_map, view::fit).chain(),
-            view::navigate,
-            (view::focus, view::come_back, tiles::lay).chain(),
+            (relief::turn.run_if(relief::shown), view::navigate).chain(),
+            (
+                view::focus,
+                view::come_back,
+                tiles::lay,
+                relief::switch,
+                relief::look.run_if(relief::shown),
+            )
+                .chain(),
             view::point,
             (
                 play::act.run_if(no_page).run_if(editor::not_editing),
@@ -490,9 +505,30 @@ fn main() -> AppExit {
                 board::draw_changes,
             )
                 .run_if(resource_changed::<Game>),
-            view::highlight,
-            (play::outline_chosen, advice::draw),
+            (
+                view::highlight,
+                play::outline_chosen.run_if(not(relief::shown)),
+                advice::draw,
+            ),
             (play::flash, sky::take_off, sky::fly, sky::drift).chain(),
+            (
+                (
+                    relief::lay,
+                    relief::repaint,
+                    relief::lay_pictures,
+                    relief::lay_marks,
+                    relief::fly,
+                    relief::darken,
+                    relief::carve,
+                    relief::follow,
+                    relief::ring,
+                    relief::tell,
+                    relief::caption,
+                )
+                    .chain()
+                    .run_if(relief::shown),
+                relief::hush.run_if(not(relief::shown)),
+            ),
             (
                 menu::keep.run_if(resource_changed::<Game>),
                 pages::scroll,

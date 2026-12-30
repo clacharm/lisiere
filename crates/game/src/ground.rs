@@ -33,13 +33,13 @@ const THREADS: usize = 4;
 /// Side of the squares that hold one tree each.
 const TREE_SPACING: f32 = 9.5;
 /// Direction of the sun, from the upper left.
-const SUN: Vec3 = Vec3::new(-0.49, 0.57, 0.66);
+pub const SUN: Vec3 = Vec3::new(-0.49, 0.57, 0.66);
 
 /// How much the slopes are exaggerated.
 const RELIEF: f32 = 32.0;
 /// The ground of dry countries, and the walls built with it.
 const DUST: Vec3 = Vec3::new(0.77, 0.67, 0.49);
-const MUD: Vec3 = Vec3::new(0.74, 0.59, 0.42);
+pub const MUD: Vec3 = Vec3::new(0.74, 0.59, 0.42);
 const TARMAC: Vec3 = Vec3::new(0.47, 0.44, 0.4);
 /// Colour of the contour lines.
 const CONTOUR: Vec3 = Vec3::new(0.36, 0.22, 0.1);
@@ -97,6 +97,106 @@ struct Crown {
     tint: f32,
     /// Woods or jungle.
     wood: Drawing,
+}
+
+/// A tree as the map shows it, for the view in relief.
+#[derive(Debug, Clone, Copy)]
+pub struct Tree {
+    pub at: Vec2,
+    pub radius: f32,
+    /// From 0 to 1: its own shade among the others.
+    pub tint: f32,
+    pub color: Vec3,
+    pub jungle: bool,
+    pub palm: bool,
+}
+
+/// Where all the trees of a map are painted.
+pub fn trees(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Vec<Tree> {
+    let painter = Painter::new(map, terrains, whole(map));
+    let seen = painter.crowns.iter().flatten();
+    seen.filter(|crown| map.terrain(hex_at(crown.centre)).is_some())
+        .map(|crown| Tree {
+            at: crown.centre,
+            radius: crown.radius,
+            tint: crown.tint,
+            color: painter.tint(crown.wood),
+            jungle: crown.wood == Drawing::Jungle,
+            palm: crown.is_palm(),
+        })
+        .collect()
+}
+
+/// A house with two roofs that meet: how it is turned, and half of the size of its parts.
+#[derive(Debug, Clone, Copy)]
+pub struct House {
+    pub turn: Vec2,
+    pub main: Vec2,
+    pub wing: Vec2,
+    /// The middle of the wing, from that of the main part.
+    pub wing_at: Vec2,
+    pub winged: bool,
+}
+
+impl House {
+    pub fn of(hex: Hex) -> Self {
+        let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
+        let main = Vec2::new(21.0 + 4.0 * chance(72), 12.0 + 1.5 * chance(73));
+        let wing = Vec2::new(9.0, 11.0);
+        let side = if chance(74) < 0.5 { 1.0 } else { -1.0 };
+        Self {
+            turn: Vec2::from_angle((chance(71) - 0.5) * 1.1),
+            main,
+            wing,
+            wing_at: Vec2::new((main.x - wing.x) * side, -11.0),
+            winged: chance(75) < 0.75,
+        }
+    }
+}
+
+/// A hut of straw: its middle, how it lies, and half of its size.
+#[derive(Debug, Clone, Copy)]
+pub struct Hut {
+    pub at: Vec2,
+    pub lie: Vec2,
+    pub half: Vec2,
+}
+
+/// The three huts of a hexagon, each one turned its own way.
+pub fn huts(hex: Hex) -> [Hut; 3] {
+    let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
+    let around = Vec2::from_angle(chance(101) * 6.0);
+    [(0.0, 102), (2.2, 103), (4.1, 104)].map(|(turn, seed)| {
+        let own = chance(seed);
+        Hut {
+            at: centre(hex) + around.rotate(Vec2::from_angle(turn)) * (20.0 + 3.0 * own),
+            lie: Vec2::from_angle((own - 0.5) * 2.4),
+            half: Vec2::new(12.5 + 2.0 * own, 8.0),
+        }
+    })
+}
+
+/// A house of earth: rooms on two sides of a yard.
+#[derive(Debug, Clone, Copy)]
+pub struct Rooms {
+    pub turn: Vec2,
+    pub flipped: bool,
+    pub half: Vec2,
+    /// Where the rooms begin, upwards and to the right.
+    pub inner: Vec2,
+}
+
+impl Rooms {
+    pub fn of(hex: Hex) -> Self {
+        let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
+        let half = Vec2::new(23.0 + 3.0 * chance(113), 17.0 + 3.0 * chance(114));
+        Self {
+            turn: Vec2::from_angle((chance(111) - 0.5) * 0.8),
+            flipped: chance(112) < 0.5,
+            half,
+            inner: Vec2::new(half.x - 13.0, 3.0 - 4.0 * chance(116)),
+        }
+    }
 }
 
 /// What a hexagon holds, ready to paint.
@@ -725,15 +825,10 @@ impl Painter {
 
     /// Three huts with roofs of straw, each one turned its own way.
     fn thatch(&self, point: Vec2, hex: Hex) -> Option<Vec3> {
-        let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
-        let around = Vec2::from_angle(chance(101) * 6.0);
-        for (rank, turn) in [0.0, 2.2, 4.1].into_iter().enumerate() {
-            let own = chance(102 + rank as u32);
-            let at = centre(hex) + around.rotate(Vec2::from_angle(turn)) * (20.0 + 3.0 * own);
-            let lie = Vec2::from_angle((own - 0.5) * 2.4);
+        for Hut { at, lie, half } in huts(hex) {
             let local = Vec2::new(lie.x, -lie.y).rotate(point - at);
             let ragged = 0.9 * (smooth(point * 1.8, 106) - 0.5);
-            let half = Vec2::new(12.5 + 2.0 * own, 8.0) + ragged;
+            let half = half + ragged;
             let Some((height, down)) = slope(local, half, false) else {
                 continue;
             };
@@ -757,18 +852,17 @@ impl Painter {
             Some(Drawing::Hut) => return self.thatch(point, hex),
             _ => return None,
         }
-        let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
-        let turn = Vec2::from_angle((chance(71) - 0.5) * 1.1);
+        let House {
+            turn,
+            main,
+            wing,
+            wing_at,
+            winged,
+        } = House::of(hex);
         let local = Vec2::new(turn.x, -turn.y).rotate(point - centre(hex));
-        let main = Vec2::new(21.0 + 4.0 * chance(72), 12.0 + 1.5 * chance(73));
-        let wing = Vec2::new(9.0, 11.0);
-        let wing_at = Vec2::new(
-            (main.x - wing.x) * if chance(74) < 0.5 { 1.0 } else { -1.0 },
-            -11.0,
-        );
         let (height, down) = slope(local, main, false)
             .into_iter()
-            .chain(slope(local - wing_at, wing, true).filter(|_| chance(75) < 0.75))
+            .chain(slope(local - wing_at, wing, true).filter(|_| winged))
             .max_by(|a, b| a.0.total_cmp(&b.0))?;
 
         let along = local.dot(down.perp());
@@ -807,19 +901,22 @@ impl Crown {
 
 /// Rooms with flat roofs on two sides of a yard, and a wall around.
 fn mud_house(point: Vec2, hex: Hex) -> Option<Vec3> {
-    let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
-    let turn = Vec2::from_angle((chance(111) - 0.5) * 0.8);
+    let Rooms {
+        turn,
+        flipped,
+        half,
+        inner,
+    } = Rooms::of(hex);
     let mut local = Vec2::new(turn.x, -turn.y).rotate(point - centre(hex));
-    if chance(112) < 0.5 {
+    if flipped {
         local.x = -local.x;
     }
-    let half = Vec2::new(23.0 + 3.0 * chance(113), 17.0 + 3.0 * chance(114));
     let wall = (half - local.abs()).min_element() + 0.8 * (smooth(point / 3.0, 115) - 0.5);
     if wall < 0.0 {
         return None;
     }
     // How far inside the rooms, along the top and one side.
-    let rooms = (local.y - (3.0 - 4.0 * chance(116))).max(local.x - (half.x - 13.0));
+    let rooms = (local.y - inner.y).max(local.x - inner.x);
     if rooms < 0.0 && wall > 2.6 {
         return None;
     }
@@ -888,7 +985,7 @@ fn joined_roads(hex: Hex, map: &Map, terrains: &BTreeMap<String, Terrain>) -> Ve
 }
 
 /// The pieces of road of a hexagon.
-fn road(hex: Hex, map: &Map, terrains: &BTreeMap<String, Terrain>) -> Vec<[Vec2; 2]> {
+pub fn road(hex: Hex, map: &Map, terrains: &BTreeMap<String, Terrain>) -> Vec<[Vec2; 2]> {
     let at = centre(hex);
     // From the centre to the sides crossed.
     let mut sides: Vec<Vec2> = joined_roads(hex, map, terrains)

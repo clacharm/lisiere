@@ -44,6 +44,10 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     ("Déplacer la carte", "Deux doigts, clic droit ou flèches"),
     ("Zoomer", "Pincer ou molette. Espace : recentrer"),
+    (
+        "Vue en relief",
+        "B, ou les réglages. Alt et deux doigts, Alt et les flèches ou le bouton du milieu : tourner autour.",
+    ),
     ("Lire un pion", "En haut : hommes. En bas : feu, portée, moral."),
     ("Pastille verte", "Nombre d'unités qui peuvent encore agir."),
     (
@@ -152,6 +156,9 @@ pub const PARTS: [&str; 4] = [
 ];
 pub const TROOPS_BUTTON: &str = "Troupes";
 pub const CHIPS: &str = "Vert : possible maintenant. Gris : plus tard dans le tour, ou sans cible.";
+pub const VIEW: &str = "Vue";
+pub const FLAT: &str = "À plat";
+pub const RELIEF: &str = "En relief";
 pub const SOUND: &str = "Son";
 pub const LOUDER: &str = "Plus fort";
 pub const QUIETER: &str = "Moins fort";
