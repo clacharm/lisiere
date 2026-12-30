@@ -76,6 +76,13 @@ impl Menu {
         game.data.era(scenario) == self.era.as_deref()
     }
 
+    /// Whether a battle of a campaign has been won, in any order.
+    fn has_won(&self, campaign: &str, battle: usize) -> bool {
+        let known = self.veterans.get(campaign);
+        self.won.get(campaign).is_some_and(|won| battle < *won)
+            || known.is_some_and(|known| known.contains_key(&battle))
+    }
+
     /// Whether the player has already asked to delete this file.
     pub fn is_sure(&self, path: &Path) -> bool {
         self.sure.as_deref() == Some(path)
@@ -460,15 +467,66 @@ pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
     }
 }
 
-/// The campaigns: battles won, the one to play, and those to come.
+/// The name of a war: the key of an extension, or none for the Second World War.
+pub fn war<'a>(game: &'a Game, era: Option<&str>) -> &'a str {
+    let era = era.and_then(|era| game.data.eras.get(era));
+    era.map_or(texts::FIRST_ERA, |era| &era.name.fr)
+}
+
+/// The key of the extension of a war, if it has one, and its campaigns with their keys.
+type War<'a> = (Option<String>, Vec<(&'a String, &'a Campaign)>);
+
+/// The wars that have campaigns, in the order of history, with those campaigns.
+fn wars_with_campaigns(game: &Game) -> Vec<War<'_>> {
+    let mut wars: BTreeMap<Option<String>, Vec<_>> = BTreeMap::new();
+    for (key, campaign) in &game.data.campaigns {
+        let first = campaign.battles.first();
+        if let Some(scenario) = first.and_then(|first| game.data.scenarios.get(first)) {
+            let era = game.data.era(scenario).map(str::to_owned);
+            wars.entry(era).or_default().push((key, campaign));
+        }
+    }
+    let mut wars: Vec<_> = wars.into_iter().collect();
+    for (_, campaigns) in &mut wars {
+        campaigns.sort_by_key(|(_, campaign)| campaign.year.unwrap_or(u16::MAX));
+    }
+    wars.sort_by_key(|(_, campaigns)| campaigns[0].1.year.unwrap_or(u16::MAX));
+    wars
+}
+
+/// First the war.
+pub fn conflicts(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
+    body.spawn(pen.plain(texts::CHOOSE_WAR, 13.0, FADED));
+    for (era, campaigns) in wars_with_campaigns(game) {
+        let battles = campaigns.iter().map(|(_, campaign)| campaign.battles.len());
+        let won = campaigns.iter().map(|(key, campaign)| {
+            let ranks = 0..campaign.battles.len();
+            ranks.filter(|rank| menu.has_won(key, *rank)).count()
+        });
+        let about = texts::campaigns(campaigns.len(), battles.sum(), won.sum());
+        body.spawn(column(3.0)).with_children(|line| {
+            line.spawn((
+                pen.choice(war(game, era.as_deref())),
+                observe(
+                    move |_: On<Activate>, mut menu: ResMut<Menu>, mut opened: ResMut<Opened>| {
+                        menu.era.clone_from(&era);
+                        opened.page = Some(Page::Battles);
+                    },
+                ),
+            ));
+            line.spawn(pen.plain(about, 12.0, FADED));
+        });
+    }
+}
+
+/// Then the battle: all those of the campaigns of this war can be played.
 pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
     body.spawn(pen.plain(texts::VETERANS, 13.0, FADED));
-    // Every war, in the order of history.
-    let mut all: Vec<_> = game.data.campaigns.iter().collect();
-    all.sort_by_key(|(_, campaign)| campaign.year.unwrap_or(u16::MAX));
-    for (key, campaign) in all {
-        let won = menu.won.get(key).copied().unwrap_or(0);
+    let wars = wars_with_campaigns(game).into_iter();
+    let shown = wars.filter(|(era, _)| *era == menu.era);
+    for (key, campaign) in shown.flat_map(|(_, campaigns)| campaigns) {
+        let next = (0..campaign.battles.len()).find(|rank| !menu.has_won(key, *rank));
         body.spawn(sheet()).with_children(|card| {
             card.spawn(spread()).with_children(|line| {
                 line.spawn(pen.bold(campaign.name.fr.clone(), 17.0, INK));
@@ -481,23 +539,18 @@ pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
                 let before = rank.checked_sub(1);
                 let roster = before.and_then(|before| menu.veterans.get(key)?.get(&before));
                 let roster = roster.cloned().unwrap_or_default();
-                let known = texts::veterans(&roster).filter(|_| rank == won);
+                let known = texts::veterans(&roster);
+                let won = menu.has_won(key, rank);
                 card.spawn(spread()).with_children(|line| {
                     let name = &game.data.scenarios[battle].name.fr;
-                    let ink = if rank > won { FADED } else { INK };
-                    line.spawn(pen.plain(format!("{}. {name}", rank + 1), 14.0, ink));
+                    line.spawn(pen.plain(format!("{}. {name}", rank + 1), 14.0, INK));
                     line.spawn(row(8.0)).with_children(|end| {
-                        if rank < won {
+                        if won {
                             end.spawn(pen.chip(texts::BATTLE_WON, GREEN, true));
                         }
-                        match battle_of(game, key, campaign, (rank, roster)).filter(|_| rank <= won) {
-                            Some(start) => {
-                                let text = if rank < won { texts::REPLAY } else { texts::PLAY };
-                                end.spawn((pen.button(text, rank == won), ask(start)));
-                            }
-                            None => {
-                                end.spawn(pen.chip(texts::LOCKED, FADED, false));
-                            }
+                        if let Some(start) = battle_of(game, key, campaign, (rank, roster)) {
+                            let text = if won { texts::REPLAY } else { texts::PLAY };
+                            end.spawn((pen.button(text, next == Some(rank)), ask(start)));
                         }
                     });
                 });
@@ -675,6 +728,28 @@ mod tests {
         assert!(path.exists());
         asks(&mut app, Request::Delete(path.clone()));
         assert!(!path.exists() && app.world().resource::<Menu>().saves.is_empty());
+    }
+
+    #[test]
+    fn campaigns_are_sorted_by_war_and_every_battle_can_be_played() {
+        let app = app("conflicts");
+        let game = game(&app);
+        let wars = wars_with_campaigns(game);
+        let names: Vec<_> = wars.iter().map(|(era, _)| war(game, era.as_deref())).collect();
+        assert_eq!(names[..2], [texts::FIRST_ERA, "Indochine 1946-1954"]);
+        let all = wars.iter().map(|(_, campaigns)| campaigns.len()).sum::<usize>();
+        assert_eq!(all, game.data.campaigns.len());
+        for (key, campaign) in wars.iter().flat_map(|(_, campaigns)| campaigns) {
+            for rank in 0..campaign.battles.len() {
+                assert!(battle_of(game, key, campaign, (rank, Roster::new())).is_some());
+            }
+        }
+        let mut menu = Menu::default();
+        menu.won.insert("may1940".into(), 1);
+        let last = BTreeMap::from([(2, Roster::new())]);
+        menu.veterans.insert("may1940".into(), last);
+        let won = [0, 1, 2].map(|rank| menu.has_won("may1940", rank));
+        assert_eq!(won, [true, false, true]);
     }
 
     #[test]

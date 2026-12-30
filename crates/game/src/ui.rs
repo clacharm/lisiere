@@ -49,7 +49,10 @@ pub enum Page {
     /// The menu.
     Home,
     Scenarios,
+    /// The wars that have campaigns.
     Campaigns,
+    /// The campaigns of the war chosen, with their battles.
+    Battles,
     /// The saved games.
     Saves,
     /// The maps to edit.
@@ -68,6 +71,7 @@ impl Page {
         match name {
             "scenarios" => Some(Self::Scenarios),
             "campagnes" => Some(Self::Campaigns),
+            "batailles" => Some(Self::Battles),
             "parties" => Some(Self::Saves),
             "cartes" => Some(Self::Maps),
             "composer" => Some(Self::Drafts),
@@ -104,7 +108,11 @@ impl Opened {
             self.page,
             Some(Page::Scenarios | Page::Campaigns | Page::Saves | Page::Maps | Page::Drafts)
         );
-        self.page = (inner || !playing).then_some(Page::Home);
+        self.page = if self.page == Some(Page::Battles) {
+            Some(Page::Campaigns)
+        } else {
+            (inner || !playing).then_some(Page::Home)
+        };
     }
 }
 

@@ -133,6 +133,7 @@ pub fn follow(
                                 Page::Home => texts::MENU,
                                 Page::Scenarios => texts::NEW_GAME,
                                 Page::Campaigns => texts::CAMPAIGNS,
+                                Page::Battles => menu::war(&game, menu.era.as_deref()),
                                 Page::Saves => texts::SAVES,
                                 Page::Maps => texts::EDITOR,
                                 Page::Drafts => texts::DRAFTS,
@@ -143,7 +144,12 @@ pub fn follow(
                             line.spawn(pen.title(title, 24.0));
                             let inner = matches!(
                                 page,
-                                Page::Scenarios | Page::Campaigns | Page::Saves | Page::Maps | Page::Drafts
+                                Page::Scenarios
+                                    | Page::Campaigns
+                                    | Page::Battles
+                                    | Page::Saves
+                                    | Page::Maps
+                                    | Page::Drafts
                             );
                             line.spawn((
                                 pen.button(if inner { texts::BACK } else { texts::CLOSE }, false),
@@ -161,7 +167,8 @@ pub fn follow(
                     body.spawn((long, Long)).with_children(|body| match page {
                         Page::Home => menu::home(body, &pen, &game, &menu),
                         Page::Scenarios => menu::scenarios(body, &pen, &game, &menu),
-                        Page::Campaigns => menu::campaigns(body, &pen, &game, &menu),
+                        Page::Campaigns => menu::conflicts(body, &pen, &game, &menu),
+                        Page::Battles => menu::campaigns(body, &pen, &game, &menu),
                         Page::Saves => menu::saves(body, &pen, &game, &menu),
                         Page::Maps => editor::maps(body, &pen, &game, &menu),
                         Page::Drafts => draft::list(body, &pen, &game, &menu),

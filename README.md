@@ -42,7 +42,7 @@ scripts/installer.sh
 
 Sur Mac, il crée `/Applications/Lisière.app` ; sous Linux, `~/.local/bin/lisiere` et une entrée dans le menu (pas encore essayé). Le relancer met le jeu à jour, sans toucher aux parties sauvegardées. La première compilation prend plusieurs minutes.
 
-Le menu propose une nouvelle partie (scénario et camp au choix), des campagnes, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. En campagne, une victoire ouvre la bataille suivante ; les pertes ne passent pas d'une bataille à l'autre.
+Le menu propose une nouvelle partie (scénario et camp au choix), des campagnes, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. Pour une campagne, on choisit d'abord le conflit, puis la bataille : toutes sont ouvertes. Une victoire propose la suivante, où reviennent les équipes devenues vétéranes.
 
 Les parties sont dans `~/Library/Application Support/lisiere` sur Mac et `~/.local/share/lisiere` sous Linux ; `--parties` choisit un autre dossier. Une partie sauvegardée avec d'autres règles ou un scénario modifié depuis est refusée avec un message, et son fichier reste en place.
 
