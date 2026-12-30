@@ -1,0 +1,10 @@
+# Voir data/nations.toml. Marque de plus : "darkbars" (bandes noire, rouge et verte).
+[soviet_afghan]
+name.fr = "Union soviétique (années 1980)"
+color = "#b9ad84"
+emblem = "redstar"
+
+[mujahideen]
+name.fr = "Moudjahidines"
+color = "#a59a86"
+emblem = "darkbars"

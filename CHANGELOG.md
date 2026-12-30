@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Extension « Afghanistan 1979-1989 » : armée soviétique (AK-74, AGS-17, BMP-2, T-62, Mi-8, Mi-24, Su-25, Spetsnaz) contre moudjahidines, avec leurs missiles Stinger contre les hélicoptères et les avions. Seizième scénario, « Le col de la piste ».
+- L'extension « Années 2000 » a son bouton dans le menu, une armée d'insurgés afghans et sa bataille, « Raid avant l'aube » : le dix-septième scénario commence la nuit et finit au jour.
 - Combat de nuit : `night` dans un scénario donne le nombre de tours de nuit. On ne voit qu'à 3 cases, un tir trahit celui qui tire, et la carte s'assombrit là où personne ne voit. Des fusées éclairantes (`flares`, touche F ou bouton) éclairent une zone. L'éditeur de scénarios règle les deux.
 - Armée américaine des années 2000, pour les batailles entre époques : fusil d'assaut à lunette, Minimi, lance-grenades à barillet M32, fusil McMillan de 12,7 mm qui porte à 1 200 m, missile Javelin, Humvee, char Abrams, Black Hawk et Apache. Leurs lunettes de vision nocturne voient à 14 cases dans le noir. Quinzième scénario, « La porte, la nuit ».
 - Armes des années 1960 nettement plus puissantes que celles de 1944 : fusils d'assaut (feu 12 contre 7), lance-grenades, chars, hélicoptères armés, avions. « La porte » oppose donc peu d'Américains bien armés à une garnison plus nombreuse.

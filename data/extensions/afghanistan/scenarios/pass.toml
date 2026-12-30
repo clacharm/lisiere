@@ -1,0 +1,64 @@
+# Combat imaginaire des années 1980 : une colonne blindée doit rouvrir une piste tenue depuis les hauteurs.
+name.fr = "Le col de la piste"
+briefing.fr = "1985, une vallée imaginaire. La piste est coupée : des moudjahidines tiennent le hameau, et une mitrailleuse lourde balaie la vallée depuis la crête du nord. Votre colonne avance au fond, vos hélicoptères peuvent déposer des hommes sur les hauteurs. Méfiez-vous des mines sur la piste, des lance-roquettes cachés dans les rochers, et surtout du missile Stinger : tant qu'il est là, chaque passage dans le ciel est un pari."
+map = "pass"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Colonne soviétique"
+nation = "soviet_afghan"
+team = 1
+control = "human"
+air = [{ aircraft = "su25", count = 2, turn = 3 }]
+units = [
+  { unit = "sov80_t62", at = ["G15"] },
+  { unit = "sov80_bmp", at = ["E15", "D15"] },
+  { unit = "sov80_leader", at = ["E16", "C14"] },
+  { unit = "sov80_rifles", at = ["F16", "E16", "G14", "D16"] },
+  { unit = "sov80_machine_gun", at = ["F16", "G14"] },
+  { unit = "sov80_grenadiers", at = ["E14"] },
+  { unit = "sov80_engineers", at = ["H16"] },
+  { unit = "sov80_sniper", at = ["H14"] },
+  { unit = "sov80_mortar", at = ["B15", "C15"] },
+  # Les hélicoptères, avec les Spetsnaz à bord.
+  { unit = "sov80_mi8", at = ["A15"] },
+  { unit = "sov80_spetsnaz", at = ["A15", "A15"], aboard = true },
+  { unit = "sov80_mi24", at = ["A16"], turn = 3 },
+  # La queue de la colonne.
+  { unit = "sov80_rifles", at = ["A13"], turn = 4 },
+  { unit = "sov80_bmp", at = ["B14"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Moudjahidines"
+nation = "mujahideen"
+team = 2
+control = "computer"
+units = [
+  { unit = "muj_leader", at = ["W12", "Q8"] },
+  { unit = "muj_fighters", at = ["W12", "V9", "X9", "Q8", "M8", "T17", "R17", "Y9"] },
+  { unit = "muj_heavy_machine_gun", at = ["Q8"] },
+  { unit = "muj_machine_gun", at = ["Y12", "W10"] },
+  { unit = "muj_rpg", at = ["N10", "S16", "V11"] },
+  { unit = "muj_stinger", at = ["V8"] },
+  { unit = "muj_sniper", at = ["L9"] },
+  { unit = "muj_mortar", at = ["Z9"] },
+  { unit = "muj_sappers", at = ["R13"] },
+  # Les renforts descendent du col, à l'est.
+  { unit = "muj_fighters", at = ["AH12", "AH12"], turn = 4 },
+  { unit = "muj_rpg", at = ["AH12"], turn = 4 },
+]
+works = [
+  { kind = "mines", at = ["L15", "Q13", "T12"] },
+  { kind = "shelter", at = ["Q8", "V8"] },
+  { kind = "tunnel", at = ["M8", "V8"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "W12"
+
+[[objectives]]
+name.fr = "La crête de la mitrailleuse"
+at = "Q8"

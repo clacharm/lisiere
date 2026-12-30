@@ -1,0 +1,54 @@
+# Une piste au fond d'une vallée étroite, entre deux pentes de pierre, et un hameau en travers.
+name.fr = "Le col de la piste"
+grid = '''
+rssssrrssrsssssrsssssrsssrssssssss
+sssrrrsssssssssssssssrsssssrsssrss
+rssrsssrsrsssssssrsrrssrrsssssssss
+ssssssrssssrssrssrssssssrrssssssss
+sssssrsssrsrrssrsssssssssssrssssss
+ssssrssssssssrrssssssssssssssrsssr
+ssssssrsrssssssssssssssssssssrssrs
+sssssrrrrrssrsssssssss..b......sss
+ssrsssssssssrssssssccMbMb..cc...b.
+cssrsssssssssssssb....M.M.........
+c...sssssssssss.c...============..
+..c.....sss.......===.M.M......===
+==....cb..c.....===....c.M........
+.===......c..====.......csrs...c..
+...===========...b...ssssrsrrsss..
+...............c...ssssssssrssssss
+sr....c.c...c...ssssssrrrsssssssss
+ssss...b....c.srrsssrssrssrssssrrs
+ssssssssssrsssrrrsrrssrsssssrsssrs
+srssssssssssssssssssssssrsrsssrrss
+sssssssrssrsrrssrrssrrsrssssssrrrs
+rrsrsrssssssssssrsssrsssrssrsssssr
+ssssrrrssssssssssssssssssrrssssrss
+sssssrssrrssssssrsssssssssssssrrss
+'''
+heights = '''
+3333333333333333333333333333333333
+3333333333333333333333333333333333
+3333333333333333333333333222333333
+3333333333333333333332222222222233
+3333333333333333333222222222222222
+2233333333333333222222111111111222
+2222333333333322222111111111111111
+1222222222222222211111000000000111
+1111222222222221111000000000000000
+0111111122211111100000000000000000
+0000111111111110000000000000000000
+0000000011100000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000111000000
+0000000000000000000001111111111100
+0000000000000000000111111222111111
+1100000000000000111112222222222211
+1111000000000011111222222222222222
+2211111111111111222222333333333222
+2222111111111122222333333333333333
+3222222222222222233333333333333333
+3333222222222223333333333333333333
+3333333322233333333333333333333333
+3333333333333333333333333333333333
+'''
