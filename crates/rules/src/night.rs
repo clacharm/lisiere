@@ -7,6 +7,8 @@ use crate::turn::Phase;
 
 /// How far one sees at night, in hexagons.
 pub const NIGHT_SIGHT: u32 = 3;
+/// The same with goggles.
+pub const NIGHT_VISION: u32 = 14;
 /// How far a flare lights up, around the hexagon where it burns.
 pub const FLARE_LIGHT: u32 = 2;
 /// How far from a steady unit it can burst.
@@ -32,6 +34,15 @@ impl Battle {
                 .units
                 .iter()
                 .any(|unit| unit.exposed && unit.hex == hex && unit.state != State::Lost)
+    }
+
+    /// How far one sees from a hexagon at night: farther if someone there has goggles.
+    pub(crate) fn night_range(&self, data: &GameData, from: Hex) -> u32 {
+        let goggles = self
+            .units
+            .iter()
+            .any(|unit| unit.hex == from && unit.state != State::Lost && data.units[&unit.kind].night_vision);
+        if goggles { NIGHT_VISION } else { NIGHT_SIGHT }
     }
 
     /// Whether a unit may be out of sight of the enemy: it hides, or walks in the dark. Engines are
@@ -148,6 +159,18 @@ mod tests {
             assert_eq!(battle.burning.first().map(|(_, left)| *left), left);
         }
         assert!(!battle.sees(0, &battle.units[enemy]), "lost again");
+    }
+
+    #[test]
+    fn goggles_see_far_in_the_dark() {
+        let (mut data, mut battle, enemy) = dark();
+        let (own, there) = (battle.units[0].hex, battle.units[enemy].hex);
+        let mut modern = data.units[&battle.units[0].kind].clone();
+        modern.night_vision = true;
+        data.units.insert("modern".into(), modern);
+        battle.units[0].kind = "modern".into();
+        assert!(battle.in_sight(&data, own, there));
+        assert!(!battle.in_sight(&data, there, own), "the others see nothing");
     }
 
     #[test]

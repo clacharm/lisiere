@@ -169,7 +169,11 @@ impl Battle {
     /// between two hexagons, one of them being clear is enough.
     #[must_use]
     pub fn in_sight(&self, data: &GameData, from: Hex, to: Hex) -> bool {
-        if self.is_dark() && from.distance(to) > NIGHT_SIGHT && !self.is_lit(to) {
+        if self.is_dark()
+            && from.distance(to) > NIGHT_SIGHT
+            && !self.is_lit(to)
+            && from.distance(to) > self.night_range(data, from)
+        {
             return false;
         }
         self.clear_view(data, from, to)

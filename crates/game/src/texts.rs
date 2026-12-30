@@ -934,6 +934,7 @@ pub fn flares_left(left: u8) -> String {
     format!("Fusées éclairantes : {left}")
 }
 
+pub const NIGHT_VISION: &str = "Lunettes de nuit : voit à 14 cases";
 pub const LIGHTING: &str = "Cliquez sur la case à éclairer.";
 
 pub fn lit(at: Hex, own: bool) -> News {

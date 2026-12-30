@@ -30,9 +30,9 @@ units = [
   # Un mortier, loin dans la jungle.
   { unit = "nva_mortar", at = ["E6"] },
   # Deux autres vagues.
-  { unit = "nva_rifles", at = ["H8", "Z12"], turn = 3 },
+  { unit = "nva_rifles", at = ["H8"], turn = 3 },
   { unit = "nva_support", at = ["Z12"], turn = 3 },
-  { unit = "nva_rifles", at = ["Q23"], turn = 5 },
+  { unit = "nva_support", at = ["Q23"], turn = 5 },
 ]
 
 [[sides]]

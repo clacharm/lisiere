@@ -2,15 +2,15 @@
 # Le napalm : aucun abri n'en protège.
 [skyraider]
 name.fr = "Skyraider au napalm"
-fire = 14
-pierce = 3
+fire = 18
+pierce = 6
 drift = 25
 hexes = 2
 napalm = true
 
 [phantom]
 name.fr = "F-4 Phantom"
-fire = 17
-pierce = 7
+fire = 24
+pierce = 10
 drift = 30
 hexes = 2

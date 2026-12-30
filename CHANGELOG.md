@@ -3,6 +3,8 @@
 ## Non publié
 
 - Combat de nuit : `night` dans un scénario donne le nombre de tours de nuit. On ne voit qu'à 3 cases, un tir trahit celui qui tire, et la carte s'assombrit là où personne ne voit. Des fusées éclairantes (`flares`, touche F ou bouton) éclairent une zone. L'éditeur de scénarios règle les deux.
+- Armée américaine des années 2000, pour les batailles entre époques : fusil d'assaut à lunette, Minimi, lance-grenades à barillet M32, fusil McMillan de 12,7 mm qui porte à 1 200 m, missile Javelin, Humvee, char Abrams, Black Hawk et Apache. Leurs lunettes de vision nocturne voient à 14 cases dans le noir. Quinzième scénario, « La porte, la nuit ».
+- Armes des années 1960 nettement plus puissantes que celles de 1944 : fusils d'assaut (feu 12 contre 7), lance-grenades, chars, hélicoptères armés, avions. « La porte » oppose donc peu d'Américains bien armés à une garnison plus nombreuse.
 - Quatorzième scénario, « La base dans la nuit » : une base américaine attaquée de trois côtés, avec les secours à l'aube.
 - Extensions : une autre guerre tient dans un dossier `data/extensions/<nom>/`, avec les mêmes fichiers que le jeu. Ses camps, unités, terrains, cartes et batailles s'ajoutent à ceux du jeu sans rien remplacer. Dans le menu, un bouton par guerre filtre les batailles, les campagnes et l'éditeur de scénarios.
 - « Entre les époques » : des armées de guerres différentes peuvent se battre. L'éditeur de scénarios propose les camps de toutes les époques, et le terrain « Porte dimensionnelle » peut servir d'arrivée aux renforts. Première bataille, « La porte » : des Américains de 1967 face à une garnison allemande de 1944.

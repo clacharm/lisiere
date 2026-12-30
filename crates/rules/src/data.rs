@@ -383,6 +383,9 @@ pub struct Unit {
     /// For vehicles: whether it sails. It only goes on deep water, and aground where it can land.
     #[serde(default)]
     pub boat: bool,
+    /// Whether it sees far at night, with goggles or thermal sights.
+    #[serde(default)]
+    pub night_vision: bool,
     /// For vehicles: whether it flies over everything. It only takes and lands units in clearings.
     #[serde(default)]
     pub flies: bool,

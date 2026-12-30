@@ -625,6 +625,9 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
             if kind.pierce > 0 {
                 body.spawn(pen.plain(texts::pierce(kind.pierce), 12.0, FADED));
             }
+            if kind.night_vision && game.battle.is_dark() {
+                body.spawn(pen.plain(texts::NIGHT_VISION, 12.0, FADED));
+            }
             if let Some(flak) = kind.flak {
                 body.spawn(pen.plain(texts::flak(flak), 12.0, FADED));
             }
