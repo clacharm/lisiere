@@ -1,31 +1,47 @@
 # Les nations. `color` : la couleur des pions. emblem : leur marque, "roundel" (cocarde), "redroundel" (cocarde au centre rouge), "cross" (croix droite), "star" (étoile blanche),
 # "redstar" (étoile rouge) ou "tricolour" (trois bandes).
+# Facultatif, pour le dessin des pions : headgear, la coiffure des soldats : "helmet" (casque rond, par défaut), "stahlhelm", "adrian",
+# "brodie" (plat, à large bord), "flared" (évasé), "modern", "pith" (casque colonial), "conical" (chapeau de paille pointu), "bush" (chapeau de brousse),
+# "pakol", "turban", "cap" (bonnet), "kepi", "peaked" (casquette) ou "plumed" (casque à plumes).
+# uniform : la couleur des tenues et des véhicules ; sans elle, une teinte sombre de color.
 [france]
 name.fr = "France"
 color = "#9fbcd2"
 emblem = "roundel"
+headgear = "adrian"
+uniform = "#6b5b3e"
 
 [germany]
 name.fr = "Allemagne"
 color = "#b9bda0"
 emblem = "cross"
+headgear = "stahlhelm"
+uniform = "#56604f"
 
 [usa]
 name.fr = "États-Unis"
 color = "#a9ad7c"
 emblem = "star"
+headgear = "helmet"
+uniform = "#5c5a36"
 
 [soviet]
 name.fr = "Union soviétique"
 color = "#c9a888"
 emblem = "redstar"
+headgear = "flared"
+uniform = "#77683a"
 
 [italy]
 name.fr = "Italie"
 color = "#a9bfae"
 emblem = "tricolour"
+headgear = "helmet"
+uniform = "#5d6a5a"
 
 [britain]
 name.fr = "Royaume-Uni"
 color = "#d3c08c"
 emblem = "redroundel"
+headgear = "brodie"
+uniform = "#75623c"
