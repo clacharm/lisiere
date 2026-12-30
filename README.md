@@ -30,7 +30,7 @@ Puis, sur Mac comme sur Linux :
 git clone https://github.com/clacharm/lisiere.git
 cd lisiere
 cargo run -j 4                 # le menu
-cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert, line, crossing, beach, ridge, valley, firebase (Vietnam), pass (Afghanistan 1979-1989), compound (années 2000), gate ou gate_night (entre les époques)
+cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert, line, crossing, beach, ridge, valley, firebase (Vietnam), pass (Afghanistan 1979-1989), compound (années 2000), sands (Koweït 1991), gate ou gate_night (entre les époques)
 cargo run -j 4 -- --reprendre  # directement la partie en cours
 ```
 

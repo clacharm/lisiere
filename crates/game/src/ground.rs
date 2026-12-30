@@ -31,6 +31,10 @@ const SUN: Vec3 = Vec3::new(-0.49, 0.57, 0.66);
 
 /// How much the slopes are exaggerated.
 const RELIEF: f32 = 32.0;
+/// The ground of dry countries, and the walls built with it.
+const DUST: Vec3 = Vec3::new(0.77, 0.67, 0.49);
+const MUD: Vec3 = Vec3::new(0.74, 0.59, 0.42);
+const TARMAC: Vec3 = Vec3::new(0.47, 0.44, 0.4);
 /// Colour of the contour lines.
 const CONTOUR: Vec3 = Vec3::new(0.36, 0.22, 0.1);
 
@@ -116,6 +120,8 @@ struct Painter {
     /// The first square, and how many there are in each row.
     wood: ((i32, i32), usize),
     grass: Vec3,
+    /// Whether the houses are made of earth.
+    arid: bool,
     /// Whether there are heights to draw.
     hilly: bool,
     /// In the order of [`DRAWINGS`].
@@ -261,7 +267,8 @@ impl Painter {
             size: map.size(),
             crowns: Vec::new(),
             wood: ((0, 0), 1),
-            grass: color(None),
+            grass: if map.arid { DUST } else { color(None) },
+            arid: map.arid,
             hilly: map.is_hilly(),
             colors: DRAWINGS.map(|drawing| color(Some(drawing))),
         };
@@ -429,7 +436,12 @@ impl Painter {
 
     fn meadow(&self, point: Vec2) -> Vec3 {
         let dry = fade(0.5, 0.75, cloudy(point / 90.0, 21));
-        let color = self.grass.lerp(self.grass * Vec3::new(1.14, 1.02, 0.88), dry);
+        let change = if self.arid {
+            Vec3::new(1.05, 0.99, 0.92)
+        } else {
+            Vec3::new(1.14, 1.02, 0.88)
+        };
+        let color = self.grass.lerp(self.grass * change, dry);
         let patches = cloudy(point / 22.0, 22) - 0.5;
         let blades = smooth(point * Vec2::new(1.1, 0.7), 23) - 0.5;
         color * (1.0 + 0.24 * patches + 0.11 * blades)
@@ -605,7 +617,13 @@ impl Painter {
             return under;
         }
         let far = far + 2.4 * (smooth(point / 5.0, 41) - 0.5);
-        let dirt = self.tint(Drawing::Road) * (0.88 + 0.24 * cloudy(point / 7.0, 42));
+        // Dirt would not show on dust: old tarmac there.
+        let color = if self.arid {
+            TARMAC
+        } else {
+            self.tint(Drawing::Road)
+        };
+        let dirt = color * (0.88 + 0.24 * cloudy(point / 7.0, 42));
         // Two wheel tracks, and some grass between them.
         let wheels = fade(1.8, 0.4, (far - 4.0).abs());
         let worn = dirt * (1.0 - 0.16 * wheels);
@@ -695,6 +713,7 @@ impl Painter {
     fn roof(&self, point: Vec2) -> Option<Vec3> {
         let hex = hex_at(point);
         match self.cell(hex)?.drawing {
+            Some(Drawing::House) if self.arid => return mud_house(point, hex),
             Some(Drawing::House) => {}
             Some(Drawing::Hut) => return self.thatch(point, hex),
             _ => return None,
@@ -745,6 +764,31 @@ impl Crown {
     fn is_palm(&self) -> bool {
         self.wood == Drawing::Jungle && self.tint > 0.8
     }
+}
+
+/// Rooms with flat roofs on two sides of a yard, and a wall around.
+fn mud_house(point: Vec2, hex: Hex) -> Option<Vec3> {
+    let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
+    let turn = Vec2::from_angle((chance(111) - 0.5) * 0.8);
+    let mut local = Vec2::new(turn.x, -turn.y).rotate(point - centre(hex));
+    if chance(112) < 0.5 {
+        local.x = -local.x;
+    }
+    let half = Vec2::new(23.0 + 3.0 * chance(113), 17.0 + 3.0 * chance(114));
+    let wall = (half - local.abs()).min_element() + 0.8 * (smooth(point / 3.0, 115) - 0.5);
+    if wall < 0.0 {
+        return None;
+    }
+    // How far inside the rooms, along the top and one side.
+    let rooms = (local.y - (3.0 - 4.0 * chance(116))).max(local.x - (half.x - 13.0));
+    if rooms < 0.0 && wall > 2.6 {
+        return None;
+    }
+    let earth = 0.9 + 0.22 * cloudy(point / 7.0, 117) + 0.08 * (smooth(point * 1.6, 118) - 0.5);
+    let rim = if rooms < 0.0 { wall } else { wall.min(rooms) };
+    // The parapet stands out over the roof.
+    let light = earth * (1.0 + 0.2 * fade(2.6, 1.8, rim) - 0.14 * fade(1.6, 0.0, (rim - 3.4).abs()));
+    Some(MUD * light)
 }
 
 /// Height on a gabled roof and the way down its slope, or `None` outside.
@@ -839,6 +883,20 @@ mod tests {
 
     fn data() -> GameData {
         GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data")).expect("data folder")
+    }
+
+    #[test]
+    fn dry_countries_have_neither_grass_nor_tiles() {
+        let data = data();
+        let mut map = data.maps["village"].clone();
+        let green = |map: &Map| {
+            let picture = sketch(map, &data.terrains);
+            let pixels = picture.pixels.chunks(4);
+            pixels.filter(|pixel| pixel[3] > 0 && pixel[1] > pixel[0]).count()
+        };
+        let before = green(&map);
+        map.arid = true;
+        assert!(green(&map) * 2 < before, "only the trees stay green");
     }
 
     #[test]

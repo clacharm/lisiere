@@ -312,6 +312,15 @@ impl Editor {
         }
     }
 
+    /// Turns the country dry, or green again.
+    fn dry(&mut self, game: &mut Game) {
+        let mut map = game.map().clone();
+        map.arid = !map.arid;
+        self.remember(game.map());
+        self.unsaved = true;
+        put(game, map);
+    }
+
     /// Gives the map the name that has been typed.
     fn name(&mut self, game: &mut Game) {
         let name = self.naming.take().unwrap_or_default().trim().to_owned();
@@ -331,7 +340,8 @@ impl Editor {
             name.fr = store.new_map_name(&game.data, texts::MY_MAP);
         }
         match generator::generate(name, &self.recipe, &game.data.terrains) {
-            Ok(map) => {
+            Ok(mut map) => {
+                map.arid = game.map().arid;
                 self.remember(game.map());
                 if self.drawn {
                     // The old one is written, and can be opened again: nothing to take back here.
@@ -798,6 +808,10 @@ pub fn tools(
             }
         });
     });
+    body.spawn((
+        pen.segment(texts::ARID, game.map().arid),
+        observe(|_: On<Activate>, mut game: ResMut<Game>, mut editor: ResMut<Editor>| editor.dry(&mut game)),
+    ));
     body.spawn(grid(3)).with_children(|line| {
         for (tab, text) in [
             (Tab::Draw, texts::DRAW),
@@ -1379,6 +1393,24 @@ mod tests {
                 .collect()
         };
         one.name == other.name && one.size() == other.size() && content(one) == content(other)
+    }
+
+    #[test]
+    fn a_dry_country_is_kept() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = lisiere_rules::data::GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["farm"].clone();
+        let battle = Battle::new(&data, &scenario, 1);
+        let mut game = Game::new(data, scenario, battle);
+        let map = game.map().clone();
+        show(&mut game, map);
+        let mut editor = Editor::default();
+        editor.dry(&mut game);
+        assert!(game.map().arid && editor.unsaved);
+        let file = game.map().to_file(&game.data.terrains);
+        assert!(game.data.read_map(&file).expect("read again").arid);
+        editor.undo(&mut game);
+        assert!(!game.map().arid);
     }
 
     #[test]
