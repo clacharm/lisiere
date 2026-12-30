@@ -12,7 +12,7 @@ use crate::air::{Raid, Support};
 use crate::assault::Fight;
 use crate::building::{Changes, Done, Task};
 use crate::data::{Counted, GameData, Obstacle, Scenario};
-use crate::engineers::{SHELTER, Work};
+use crate::engineers::{SHELTER, TUNNEL, Work};
 use crate::fire::{Dice, Impact};
 use crate::hex::Hex;
 use crate::map::{Ground, parse_position};
@@ -95,6 +95,8 @@ pub struct Arrival {
     pub turn: u32,
     /// The unit, in the hexagon where it is expected.
     pub unit: BattleUnit,
+    /// Whether it comes in a vehicle.
+    pub aboard: bool,
 }
 
 /// What a side can ask for. Units are numbered as in [`Battle::units`].
@@ -370,6 +372,9 @@ pub enum Refusal {
     /// Boats put their passengers down on a beach.
     #[error("en pleine eau : menez d'abord la barge sur une plage")]
     AtSea,
+    /// Helicopters need room to land.
+    #[error("trop d'arbres ou d'eau : posez d'abord l'hélicoptère dans une clairière")]
+    NoClearing,
     /// Nobody to put down.
     #[error("personne à bord")]
     Empty,
@@ -522,6 +527,7 @@ impl Battle {
     #[must_use]
     pub fn new(data: &GameData, scenario: &Scenario, seed: u64) -> Self {
         let (mut units, mut arrivals) = (Vec::new(), Vec::new());
+        let mut riders = Vec::new();
         for (side, camp) in scenario.sides.iter().enumerate() {
             for placement in &camp.units {
                 let placed = placement.at.iter().filter_map(|position| {
@@ -547,9 +553,14 @@ impl Battle {
                 });
                 if placement.turn > 1 {
                     let turn = placement.turn;
-                    arrivals.extend(placed.map(|unit| Arrival { turn, unit }));
+                    let aboard = placement.aboard;
+                    arrivals.extend(placed.map(|unit| Arrival { turn, unit, aboard }));
                 } else {
+                    let first = units.len();
                     units.extend(placed);
+                    if placement.aboard {
+                        riders.extend(first..units.len());
+                    }
                 }
             }
         }
@@ -587,8 +598,8 @@ impl Battle {
                         kind: laid.kind,
                         side,
                         hex,
-                        // Mines are buried.
-                        spotted: laid.kind != Obstacle::Mines,
+                        // Mines are buried, tunnels closed.
+                        spotted: !matches!(laid.kind, Obstacle::Mines | Obstacle::Tunnel),
                     })
                 })
                 .collect(),
@@ -604,7 +615,7 @@ impl Battle {
             orders: Vec::new(),
             dice: Dice::new(seed),
         };
-        battle.embark(data);
+        battle.embark(data, &riders);
         for unit in 0..battle.units.len() {
             battle.face_enemy(unit);
         }
@@ -612,7 +623,7 @@ impl Battle {
             battle.units[unit].spotted = !battle.can_hide(data, unit);
         }
         battle.uncover(data);
-        battle.occupy();
+        battle.occupy(data);
         battle
     }
 
@@ -634,8 +645,8 @@ impl Battle {
         let mut arrived = Vec::new();
         let expected = std::mem::take(&mut self.arrivals);
         let mut expected: Vec<Option<Arrival>> = expected.into_iter().map(Some).collect();
-        // Boats first: they bring their passengers.
-        let boat = |arrival: &Arrival| data.units[&arrival.unit.kind].boat;
+        // Boats and other carriers first: they bring their passengers.
+        let boat = |arrival: &Arrival| data.units[&arrival.unit.kind].carries > 0;
         let (boats, others): (Vec<usize>, Vec<usize>) =
             (0..expected.len()).partition(|rank| expected[*rank].as_ref().is_some_and(boat));
         for rank in boats.into_iter().chain(others) {
@@ -645,7 +656,7 @@ impl Battle {
             let due = arrival.turn <= self.clock.turn && arrival.unit.side == self.clock.active;
             let crew = self.crew(data, &arrival, &expected);
             // Without their boat, passengers wait for it.
-            let waits = !boat(&arrival) && self.at_sea(data, arrival.unit.hex);
+            let waits = self.waits(data, &arrival);
             let hex = (due && !waits).then(|| self.entry(data, &arrival.unit, 1 + crew.len()));
             let Some(hex) = hex.flatten() else {
                 expected[rank] = Some(arrival);
@@ -760,8 +771,17 @@ impl Battle {
         ground.is_some_and(|ground| self.points(data, units, ground).is_some())
     }
 
-    /// Movement points for units that go together. Boats only go with boats.
+    /// Whether these units fly, all together.
+    pub(crate) fn fly(&self, data: &GameData, units: &[usize]) -> bool {
+        units.iter().all(|unit| data.units[&self.units[*unit].kind].flies)
+    }
+
+    /// Movement points for units that go together. Boats only go with boats, helicopters with
+    /// helicopters.
     fn points(&self, data: &GameData, units: &[usize], ground: Ground) -> Option<u8> {
+        if units.iter().any(|unit| data.units[&self.units[*unit].kind].flies) {
+            return self.fly(data, units).then_some(1);
+        }
         let boats = units.iter().filter(|unit| self.is_boat(data, **unit)).count();
         match boats {
             0 => ground.cost(self.with_vehicle(data, units)),
@@ -777,6 +797,9 @@ impl Battle {
 
     /// Whether the slope from these units to the next hexagon stops them.
     pub(crate) fn too_steep(&self, data: &GameData, units: &[usize], next: Hex) -> bool {
+        if self.fly(data, units) {
+            return false;
+        }
         let map = &data.maps[&self.map];
         let from = units.first().map_or(next, |unit| self.units[*unit].hex);
         map.climb(from, next, self.with_vehicle(data, units)).is_none()
@@ -862,6 +885,7 @@ impl Battle {
             .any(|unit| !data.units[&self.units[*unit].kind].is_vehicle());
         let load = self.with_passengers(units).len();
         let boats = units.iter().any(|unit| self.is_boat(data, *unit));
+        let flying = self.fly(data, units);
         let mut reach = Reach::starting(from);
         let mut waiting = BinaryHeap::from([Reverse((0, from))]);
         while let Some(Reverse((spent, hex))) = waiting.pop() {
@@ -869,6 +893,18 @@ impl Battle {
                 continue;
             }
             // A boat that runs aground stops there.
+            if !flying && self.tunnels(hex) {
+                // Underground, whatever lies between.
+                for next in self.ways_out(hex) {
+                    let (count, enemy) = present.get(&next).copied().unwrap_or_default();
+                    let cost = spent.saturating_add(TUNNEL);
+                    let known = reach.steps.get(&next).is_some_and(|(known, _)| *known <= cost);
+                    if on_foot && !vehicles && !enemy && cost <= budget && !known {
+                        reach.add(next, cost, hex, count + load <= STACK_LIMIT);
+                        waiting.push(Reverse((cost, next)));
+                    }
+                }
+            }
             let aground = boats && !self.at_sea(data, hex);
             if aground && hex != from {
                 continue;
@@ -889,20 +925,28 @@ impl Battle {
                 } else {
                     points
                 };
-                let Some(slope) = map.climb(hex, next, vehicles) else {
-                    continue;
+                let points = if flying {
+                    points
+                } else {
+                    let Some(slope) = map.climb(hex, next, vehicles) else {
+                        continue;
+                    };
+                    points
+                        .saturating_add(slope)
+                        .saturating_add(self.delay(next, on_foot))
                 };
-                let points = points
-                    .saturating_add(slope)
-                    .saturating_add(self.delay(next, on_foot));
                 let (count, enemy) = present.get(&next).copied().unwrap_or_default();
                 let Some(cost) = spent.checked_add(points) else {
                     continue;
                 };
-                if enemy || cost > budget || reach.steps.get(&next).is_some_and(|(known, _)| *known <= cost) {
+                if enemy && !flying
+                    || cost > budget
+                    || reach.steps.get(&next).is_some_and(|(known, _)| *known <= cost)
+                {
                     continue;
                 }
-                reach.add(next, cost, hex, count + load <= STACK_LIMIT);
+                // Helicopters fly over the enemies, but do not stop there.
+                reach.add(next, cost, hex, !enemy && count + load <= STACK_LIMIT);
                 waiting.push(Reverse((cost, next)));
             }
         }
@@ -919,14 +963,22 @@ impl Battle {
 
     /// Follows a path until its end, or until a hidden enemy stops the units: it is spotted, and
     /// they stay in the last hexagon with room for them.
-    fn advance(&mut self, units: &[usize], mut path: Vec<Hex>) -> (Vec<Hex>, bool) {
+    fn advance(&mut self, data: &GameData, units: &[usize], mut path: Vec<Hex>) -> (Vec<Hex>, bool) {
+        // Those who fly only meet the ones where they stop.
+        let above = if self.fly(data, &units[..1]) {
+            path.len().saturating_sub(1)
+        } else {
+            0
+        };
         let acting = self.clock.acting;
         let hidden = |battle: &Self, unit: &BattleUnit, hex: Hex| {
             unit.hex == hex && unit.state != State::Lost && !battle.sees(acting, unit)
         };
         let met = path
             .iter()
-            .position(|hex| self.units.iter().any(|unit| hidden(self, unit, *hex)));
+            .skip(above)
+            .position(|hex| self.units.iter().any(|unit| hidden(self, unit, *hex)))
+            .map(|met| met + above);
         let Some(met) = met else {
             return (path, false);
         };
@@ -986,8 +1038,13 @@ impl Battle {
                 let reach = self.reach(data, units)?;
                 reach.cost(*to).ok_or_else(|| self.obstacle(data, units, *to))?;
                 let all = self.with_passengers(units);
-                let (mut path, ambushed) = self.advance(&all, reach.path(*to));
-                let trap = self.trap(&all, &path);
+                let (mut path, ambushed) = self.advance(data, &all, reach.path(*to));
+                let trap = if self.fly(data, &units[..1]) {
+                    None
+                } else {
+                    self.trap(&all, &path)
+                };
+                let underground = path.windows(2).any(|pair| pair[0].distance(pair[1]) > 1);
                 if let Some(rank) = trap {
                     path.truncate(rank + 1);
                 }
@@ -1008,9 +1065,16 @@ impl Battle {
                     unit.spent += cost;
                     unit.moved = true;
                 }
+                if underground {
+                    // Nobody saw where they went.
+                    for unit in &all {
+                        self.units[*unit].spotted = !self.can_hide(data, *unit);
+                    }
+                }
+                self.find_tunnel(end);
                 let mined = trap.map_or_else(Vec::new, |_| self.blow(data, units, end));
                 self.uncover(data);
-                self.occupy();
+                self.occupy(data);
                 Event::Moved {
                     units: all,
                     path,
@@ -1135,7 +1199,7 @@ impl Battle {
                 } else {
                     Vec::new()
                 };
-                self.occupy();
+                self.occupy(data);
                 for unit in 0..self.units.len() {
                     self.units[unit].led = self.clock.phase == Phase::Movement && self.is_led(data, unit);
                 }

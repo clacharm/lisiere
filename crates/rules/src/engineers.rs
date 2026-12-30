@@ -11,6 +11,10 @@ const CLEARING: u8 = 70;
 const SLOW: u8 = 3;
 /// The same for vehicles in wire, which they crush.
 const CRUSHED: u8 = 1;
+/// Movement points to go from one entrance of a tunnel to another.
+pub(crate) const TUNNEL: u8 = 3;
+/// How far apart they can be.
+const TUNNEL_LENGTH: u32 = 10;
 /// The cover of a shelter, where the ground gives less.
 pub(crate) const SHELTER: u8 = 2;
 /// Firepower of the mines, in hundredths, on each unit that enters.
@@ -65,6 +69,36 @@ impl Battle {
             .any(|work| work.hex == hex && work.kind == Obstacle::Wire)
     }
 
+    /// Whether the acting side has the entrance of a tunnel there.
+    pub(crate) fn tunnels(&self, hex: Hex) -> bool {
+        self.entrances().any(|entrance| entrance == hex)
+    }
+
+    /// The entrances of the tunnels of the team that acts.
+    fn entrances(&self) -> impl Iterator<Item = Hex> {
+        let own = self.teams[self.clock.acting];
+        self.works
+            .iter()
+            .filter(move |work| work.kind == Obstacle::Tunnel && self.teams[work.side] == own)
+            .map(|work| work.hex)
+    }
+
+    /// Where the tunnel of a hexagon leads.
+    pub(crate) fn ways_out(&self, from: Hex) -> Vec<Hex> {
+        self.entrances()
+            .filter(|hex| *hex != from && hex.distance(from) <= TUNNEL_LENGTH)
+            .collect()
+    }
+
+    /// Units that stop on the entrance of an enemy tunnel find it.
+    pub(crate) fn find_tunnel(&mut self, hex: Hex) {
+        let own = self.teams[self.clock.acting];
+        for work in &mut self.works {
+            let there = work.hex == hex && work.kind == Obstacle::Tunnel;
+            work.spotted |= there && self.teams[work.side] != own;
+        }
+    }
+
     /// Movement points to add for the obstacles that the acting side knows about.
     pub(crate) fn delay(&self, hex: Hex, on_foot: bool) -> u8 {
         let side = self.clock.acting;
@@ -72,7 +106,7 @@ impl Battle {
             .map(|work| match work.kind {
                 Obstacle::Wire if on_foot => SLOW,
                 Obstacle::Wire => CRUSHED,
-                Obstacle::Shelter => 0,
+                Obstacle::Shelter | Obstacle::Tunnel => 0,
                 Obstacle::Mines if self.teams[work.side] == self.teams[side] => 0,
                 Obstacle::Mines => SLOW,
             })
@@ -160,6 +194,7 @@ impl Battle {
         let there: Vec<Obstacle> = self.works_at(side, at).map(|work| work.kind).collect();
         let kind = [Obstacle::Mines, Obstacle::Wire]
             .into_iter()
+            .chain([Obstacle::Tunnel])
             .find(|kind| there.contains(kind))
             .unwrap_or(Obstacle::Shelter);
         let success = self.dice.succeeds(chance);
@@ -217,6 +252,32 @@ mod tests {
             units: vec![unit],
             to: at(to),
         }
+    }
+
+    #[test]
+    fn a_tunnel_leads_from_one_entrance_to_another() {
+        let (data, mut battle) = facing(Obstacle::Tunnel);
+        // Those of the enemy are of no use, and only seen from close.
+        assert!(battle.ways_out(at("E3")).is_empty());
+        assert!(battle.works_at(0, at("E3")).next().is_none());
+        battle.works[0].side = 0;
+        battle.works[0].hex = at("D4");
+        let mut other = battle.works[0].clone();
+        other.hex = at("D8");
+        let alone = battle.reach(&data, &[1]).expect("reach").cost(at("D8"));
+        battle.works.push(other);
+        let reach = battle.reach(&data, &[1]).expect("reach");
+        assert_eq!(reach.cost(at("D8")), Some(TUNNEL));
+        assert!(alone.is_none_or(|cost| cost > TUNNEL), "{alone:?}");
+        assert_eq!(reach.path(at("D8")), [at("D4"), at("D8")]);
+    }
+
+    #[test]
+    fn stopping_on_the_entrance_of_a_tunnel_reveals_it() {
+        let (data, mut battle) = facing(Obstacle::Tunnel);
+        battle.units[0].kind = battle.units[1].kind.clone();
+        battle.apply(&data, go(1, "E3")).expect("there");
+        assert!(battle.works[0].spotted);
     }
 
     #[test]

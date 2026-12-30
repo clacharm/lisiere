@@ -290,7 +290,15 @@ impl<'data> Palette<'data> {
                 .ok_or(Trouble::Missing(name))?;
             Ok((drawing, key))
         });
-        found.collect::<Result<_, _>>().map(Self)
+        let mut palette = found.collect::<Result<Vec<_>, _>>()?;
+        // Those of an extension are only there to stay where they were.
+        for drawing in [Drawing::Jungle, Drawing::Paddy, Drawing::Hut, Drawing::Gate] {
+            let known = terrains
+                .iter()
+                .find(|(_, terrain)| terrain.drawing == Some(drawing));
+            palette.extend(known.map(|(key, _)| (Some(drawing), key)));
+        }
+        Ok(Self(palette))
     }
 
     fn key(&self, cell: Option<Drawing>) -> &'data str {

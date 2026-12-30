@@ -150,7 +150,8 @@ pub fn draw_map(
         Printed,
     ));
     for (hex, key) in game.map().hexes() {
-        let wooded = game.data.terrains[key].drawing == Some(Drawing::Trees);
+        let drawing = game.data.terrains[key].drawing;
+        let wooded = matches!(drawing, Some(Drawing::Trees | Drawing::Jungle));
         let color = if wooded { PALE } else { INK };
         if let Some(name) = position_name(hex) {
             let at = centre(hex).extend(5.0) + Vec3::Y * (INNER_RADIUS - 8.0);

@@ -1,5 +1,6 @@
 //! The computer player. It gives the same orders as a player, and only knows what its side sees.
 
+use std::cmp::Reverse;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::str::FromStr;
@@ -96,6 +97,10 @@ const DROP: u32 = 5;
 const CLOSE: u32 = 8;
 /// How far engineers go to clear an obstacle.
 const DETOUR: u32 = 8;
+/// Helicopters land so far from the known enemies, if they can.
+const SAFE: u32 = 5;
+/// Empty, they wait so far from them. Armed ones fire from half of it.
+const AWAY: u32 = 12;
 /// Value of getting on, of getting off and of clearing the way: before most of the moves.
 const RIDE: f32 = 20.0;
 const CLEAR: f32 = 10.0;
@@ -541,7 +546,9 @@ impl Battle {
                 let awaited = |unit: usize| {
                     self.passengers(unit).next().is_some() || !self.at_sea(data, self.units[unit].hex)
                 };
-                if self.clock.phase == Phase::PrepFire && self.is_boat(data, *unit) && awaited(*unit) {
+                let ferries = self.is_boat(data, *unit) && awaited(*unit)
+                    || self.fly(data, &[*unit]) && self.passengers(*unit).next().is_some();
+                if self.clock.phase == Phase::PrepFire && ferries {
                     return bold;
                 }
                 bold || self.clock.phase != Phase::PrepFire
@@ -577,8 +584,10 @@ impl Battle {
                 // The last one on an objective stays.
                 let group = self.group(*unit);
                 ideas.extend(self.better_facing(data, *unit));
+                // A helicopter goes on after each stop, with the points it has left.
+                let leaves = self.fly(data, &[*unit]) && data.units[&self.units[*unit].kind].carries > 0;
                 if !self.leads(*unit)
-                    || self.units[*unit].moved
+                    || self.units[*unit].moved && !leaves
                     || pile.len() == group.len() && self.is_objective(from)
                 {
                     continue;
@@ -588,6 +597,10 @@ impl Battle {
                 };
                 if self.is_boat(data, *unit) {
                     ideas.extend(self.sailings(data, &goals, *unit, &reach));
+                    continue;
+                }
+                if self.fly(data, &[*unit]) && data.units[&self.units[*unit].kind].carries > 0 {
+                    ideas.extend(self.flights(data, &goals, &late, *unit, &reach));
                     continue;
                 }
                 // Leaders go where units must rally.
@@ -607,7 +620,7 @@ impl Battle {
                     continue;
                 }
                 let goals = if empty { &late } else { goals };
-                let vehicle = self.with_vehicle(data, &group);
+                let vehicle = self.with_vehicle(data, &group) && !self.fly(data, &group);
                 let goals = &Goals::new(self, data, goals, vehicle);
                 let stay = self.position(data, style, *unit, from, goals, attacking);
                 for to in reach.stops() {
@@ -666,6 +679,62 @@ impl Battle {
         ideas
     }
 
+    /// Loaded helicopters land near the goals, away from the known enemies. Empty ones fetch those
+    /// who are far behind, or keep away.
+    fn flights(&self, data: &GameData, goals: &[Hex], late: &[Hex], unit: usize, reach: &Reach) -> Ideas {
+        let from = self.units[unit].hex;
+        let order = |to: Hex| Order::Move {
+            units: self.group(unit),
+            to,
+        };
+        let enemies: Vec<Hex> = self.known_enemies().map(|enemy| self.units[enemy].hex).collect();
+        let gap = |hex: Hex| {
+            enemies
+                .iter()
+                .map(|enemy| enemy.distance(hex))
+                .min()
+                .unwrap_or(LONG_WALK)
+        };
+        let load = self.passengers(unit).count();
+        if load == 0 {
+            let fetch = reach
+                .stops()
+                .iter()
+                .copied()
+                .filter(|to| late.contains(to) && self.is_clearing(data, *to) && self.has_room(1, *to));
+            // Once, before anything else.
+            if let Some(to) = fetch.min().filter(|_| !self.units[unit].moved) {
+                return vec![(RIDE, order(to))];
+            }
+            // Only as far as needed, or it would never stop.
+            if gap(from) >= AWAY {
+                return Vec::new();
+            }
+            let away = reach.stops().iter().copied().filter(|to| gap(*to) > gap(from));
+            let away = away.max_by_key(|to| (gap(*to).min(AWAY), Reverse(to.distance(from)), *to));
+            return away.map(|to| (RIDE / 2.0, order(to))).into_iter().collect();
+        }
+        let walk = Goals::new(self, data, goals, false);
+        let cost = |hex: Hex| {
+            let danger = SAFE.saturating_sub(gap(hex));
+            2 * walk.away(self, data, hex) + 4 * danger
+        };
+        let zones = reach.stops().iter().copied().filter(|hex| {
+            self.is_clearing(data, *hex)
+                && !self.known_mines(*hex)
+                && self.passengers(unit).all(|rider| self.fits(data, &[rider], *hex))
+        });
+        let now = cost(from)
+            + if self.is_clearing(data, from) {
+                0
+            } else {
+                RIDE as u32
+            };
+        zones
+            .map(|to| (now as f32 - cost(to) as f32, order(to)))
+            .collect()
+    }
+
     /// Where units on foot have a long way to go, for the trucks.
     fn late(&self, data: &GameData, goals: &[Hex], attacking: bool) -> Vec<Hex> {
         if !attacking {
@@ -705,14 +774,17 @@ impl Battle {
                     there.hex.distance(from) <= range && self.in_sight(data, there.hex, from)
                 });
                 // The same reasons to get off and not to get on: nobody wastes a turn doing both.
-                if near || watched || !attacking || self.is_boat(data, carrier) {
+                let flies = self.fly(data, &[carrier]);
+                let there = |unit: usize| !self.walks_far(data, unit, goals);
+                let landed = flies && self.units[carrier].moved && self.passengers(carrier).any(there);
+                if near || watched || !attacking || landed || self.is_boat(data, carrier) {
                     if self.can_alight(data, carrier).is_ok() {
                         ideas.push((RIDE, Order::Alight { carrier }));
                     }
                     continue;
                 }
-                // Once it has moved, it is too late to get on.
-                if self.units[carrier].moved {
+                // Once it has moved, it is too late to get on. Helicopters have points left.
+                if self.units[carrier].moved && !flies {
                     continue;
                 }
                 for unit in pile.iter().filter(|unit| self.leads(**unit)) {
@@ -929,11 +1001,13 @@ impl Battle {
         attacking: bool,
     ) -> f32 {
         let kind = &data.units[&self.units[unit].kind];
-        let cover = self.cover(data, hex);
+        let cover = if kind.flies { 0 } else { self.cover(data, hex) };
         let near = goals.away(self, data, hex);
         // Those with a long range support from behind.
         let place = if kind.leader && attacking {
             1
+        } else if kind.flies {
+            AWAY / 2
         } else if kind.range > 5 {
             3
         } else if self.passengers(unit).next().is_some() {
@@ -974,7 +1048,7 @@ impl Battle {
                 danger += self.strength(data, enemy) as f32 / 10.0 * effect;
             }
         }
-        if kind.carries > 0 {
+        if kind.carries > 0 || kind.flies {
             danger *= FRAGILE;
         }
         score - danger * style.danger / (1.0 + f32::from(cover) * 0.5)

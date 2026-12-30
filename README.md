@@ -1,6 +1,6 @@
 # Lisière
 
-Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat, pendant la Seconde Guerre mondiale. Pour Mac et Linux, libre et gratuit.
+Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat, pendant la Seconde Guerre mondiale, avec une extension sur le Vietnam. Pour Mac et Linux, libre et gratuit.
 
 ![La page d'accueil : à l'aube, une colonne de soldats suit un char au bord d'un bois](docs/images/accueil.jpg)
 
@@ -30,7 +30,7 @@ Puis, sur Mac comme sur Linux :
 git clone https://github.com/clacharm/lisiere.git
 cd lisiere
 cargo run -j 4                 # le menu
-cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert, line ou crossing
+cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert, line, crossing, beach, ridge, valley (Vietnam) ou gate (entre les époques)
 cargo run -j 4 -- --reprendre  # directement la partie en cours
 ```
 
@@ -85,6 +85,8 @@ Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistr
 ## Créer une carte ou un scénario à la main
 
 Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Une seconde grille, `heights`, donne si on veut la hauteur de chaque case, de 0 à 3. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `air` lui donne des avions à appeler, `works` des barbelés (`wire`) et des mines (`mines`) : voir `data/scenarios/line.toml`. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
+
+Une autre guerre se met dans `data/extensions/<nom>/`, avec les mêmes fichiers et un `extension.toml` qui donne son nom : le menu lui fait un bouton. Voir `data/extensions/vietnam/`.
 
 Après une modification, cette commande explique chaque erreur en français :
 

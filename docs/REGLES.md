@@ -89,6 +89,15 @@ La barge de débarquement emporte 2 unités à pied ou canons ; la barge à char
 
 Si une barge coule, ses passagers perdent des hommes et gagnent la plage voisine. Loin du bord, tous sont perdus, et un véhicule à bord coule toujours avec elle.
 
+## Hélicoptères
+<!-- pour : hélicoptère -->
+
+Un hélicoptère survole tout, même les ennemis, pour 1 point par case, sans se soucier des pentes, des barbelés ni des mines. Il ne tient jamais un objectif.
+
+Il ne prend et ne dépose ses passagers que dans une clairière : une case où un véhicule pourrait aller. Il emporte 2 unités à pied ou canons.
+
+Aucun abri ne le protège, même au-dessus de la jungle, mais les mortiers ne peuvent rien contre lui. Une balle suffit à percer un hélicoptère de transport ; l'hélicoptère armé ne craint que les mitrailleuses lourdes et les roquettes. S'il tombe, ses passagers perdent des hommes.
+
 ## Navires
 <!-- pour : navire -->
 
@@ -157,12 +166,19 @@ Le camp touché peut lâcher et fuir sur une case voisine, plus souvent s'il est
 
 Les barbelés coûtent 3 points de plus à pied, 1 en véhicule, et arrêtent l'avance à pied. Les mines ennemies sont cachées : elles sautent quand on entre dans la case, et restent dangereuses ensuite. Traverser des mines connues coûte 3 points de plus.
 
+## Tunnels
+<!-- pour : pied -->
+
+L'entrée d'un tunnel est cachée à l'ennemi, sauf quand il s'arrête dessus ou que ses sapeurs passent à côté. Une unité à pied de son camp ressort par une autre entrée, à 10 cases au plus, pour 3 points. Elle se cache de nouveau si l'endroit le permet.
+
+Des sapeurs, ou une charge d'explosif, détruisent une entrée connue : 70 % de réussite.
+
 ## Appui aérien
 <!-- pour : général -->
 
 Certains scénarios donnent des avions. On en demande un pendant son tir, sur une case que ses hommes voient. Il frappe après le mouvement, peut dévier d'une case, et n'épargne personne, amis compris.
 
-Un chasseur mitraille 1 case. Un bombardier en touche 2 ou 3 en ligne, en s'éloignant de l'ami le plus proche : elles s'affichent en rouge avant de cliquer.
+Un chasseur mitraille 1 case. Un bombardier en touche 2 ou 3 en ligne, en s'éloignant de l'ami le plus proche : elles s'affichent en rouge avant de cliquer. Aucun abri ne protège du napalm.
 
 ## Défense antiaérienne
 <!-- pour : antiaérienne -->

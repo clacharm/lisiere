@@ -189,10 +189,14 @@ impl Battle {
     }
 
     /// An objective belongs to the last team that was alone on it.
-    pub(crate) fn occupy(&mut self) {
+    pub(crate) fn occupy(&mut self, data: &GameData) {
         for number in 0..self.objectives.len() {
             let hex = self.objectives[number].0;
-            let teams: Vec<u8> = self.alive_at(hex).map(|unit| self.team(unit)).collect();
+            // Nobody holds the ground from a helicopter.
+            let flies = |unit: usize| data.units[&self.units[unit].kind].flies;
+            let above = |unit: usize| flies(unit) || self.units[unit].aboard.is_some_and(flies);
+            let there = self.alive_at(hex).filter(|unit| !above(*unit));
+            let teams: Vec<u8> = there.map(|unit| self.team(unit)).collect();
             if let Some(first) = teams.first()
                 && teams.iter().all(|team| team == first)
             {

@@ -1,0 +1,20 @@
+# Voir data/nations.toml. Marques de plus : "goldstar" (étoile d'or sur rouge), "halfstar" (sur rouge et bleu), "stripes" (trois bandes rouges sur jaune).
+[us_vietnam]
+name.fr = "États-Unis"
+color = "#a3ab82"
+emblem = "star"
+
+[south_vietnam]
+name.fr = "Sud-Vietnam"
+color = "#c9b878"
+emblem = "stripes"
+
+[north_vietnam]
+name.fr = "Nord-Vietnam"
+color = "#a9b795"
+emblem = "goldstar"
+
+[viet_cong]
+name.fr = "Viêt-Cong"
+color = "#9c9a94"
+emblem = "halfstar"

@@ -211,6 +211,19 @@ const SHIP: [Limb; 12] = [
     (0.0, 1.0, 14.6, 1.0, 0.35),
 ];
 
+/// A helicopter from the side: cabin, tail, its small rotor, mast, blades and skids.
+const HELICOPTER: [Limb; 9] = [
+    (-3.4, 7.6, 5.4, 7.2, 3.0),
+    (-4.6, 9.0, -14.0, 10.6, 0.9),
+    (-14.0, 10.6, -15.2, 14.0, 0.8),
+    (0.4, 10.0, 0.4, 13.6, 0.8),
+    (-13.6, 14.2, 14.6, 14.2, 0.45),
+    (-2.6, 4.8, -3.2, 2.2, 0.35),
+    (3.6, 4.6, 4.2, 2.2, 0.35),
+    (-6.0, 1.9, 7.4, 1.9, 0.5),
+    (7.4, 1.9, 8.8, 2.9, 0.4),
+];
+
 /// A mine detector: its handle and its plate on the ground. Goes with a man looking down.
 const DETECTOR: [Limb; 2] = [(3.4, 9.4, 11.0, 1.2, 0.55), (9.0, 0.8, 13.4, 0.8, 0.8)];
 
@@ -305,6 +318,7 @@ pub fn soldiers(point: Vec2, figures: Figures) -> f32 {
         Figures::Barge => figure(&BARGE, 0.0, -8.0, 1.45),
         Figures::TankBarge => figure(&TANK_BARGE, 0.0, -8.0, 1.45),
         Figures::Flak => figure(&FLAK, 2.0, -8.0, 1.5),
+        Figures::Helicopter => figure(&HELICOPTER, 0.0, -9.0, 1.45),
         Figures::Ship => figure(&SHIP, 0.0, -9.0, 1.4),
         Figures::Engineers => figure(&RUNNING, -12.5, -8.0, 1.12)
             .min(figure(&WATCHING, 5.0, -8.0, 1.3))
@@ -334,6 +348,25 @@ fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
             Vec3::new(0.72, 0.12, 0.1),
             star(point, 5.8, Vec3::splat(0.95), under),
         ),
+        Emblem::GoldStar | Emblem::HalfStar => {
+            let far = point.abs() - Vec2::new(5.8, 4.6);
+            let red = Vec3::new(0.74, 0.12, 0.12);
+            let field = if emblem == Emblem::HalfStar && point.y < 0.0 {
+                Vec3::new(0.16, 0.34, 0.62)
+            } else {
+                red
+            };
+            let flag = under.lerp(field, fade(0.15, -0.15, far.max_element()));
+            star(point, 3.6, Vec3::new(0.98, 0.82, 0.2), flag)
+        }
+        Emblem::Stripes => {
+            let far = point.abs() - Vec2::new(5.8, 4.2);
+            // Three red stripes on yellow.
+            let stripe = [-1.7, 0.0, 1.7].iter().map(|y| (point.y - y).abs() - 0.42);
+            let stripe = fade(0.12, -0.12, stripe.fold(f32::MAX, f32::min));
+            let flag = Vec3::new(0.96, 0.8, 0.24).lerp(Vec3::new(0.76, 0.14, 0.13), stripe);
+            under.lerp(flag, fade(0.15, -0.15, far.max_element()))
+        }
         Emblem::Tricolour => {
             let far = point.abs() - Vec2::new(5.0, 3.6);
             let band = if point.x < -1.67 {
@@ -416,6 +449,7 @@ mod tests {
             Figures::TankBarge,
             Figures::Flak,
             Figures::Ship,
+            Figures::Helicopter,
             Figures::Engineers,
         ] {
             for step in -320..=320i16 {

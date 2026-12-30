@@ -1,0 +1,54 @@
+# Une lettre par hexagone (voir terrains.toml). Une vallée de jungle, une rivière, des rizières et un hameau.
+name.fr = "La vallée aux clairières"
+grid = '''
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjj.jjjjjjjjjjjjjjjjj..jj
+jjjjjjjjjjj...jjjjjj.jjjjjjjjj...j
+jjjjjjjjjjj....jjj.h.pppppjjjj...j
+jjjjjjjjjjj...jjpp..hppppjjjjj...j
+jjjjj..jjjj.jjjppphh.hppppjjjjj.jj
+jjj.....jjjjjjjppppphppppp..jjjjjj
+jjj.....jjjjjjpppphppppppp..jjjjjj
+jjj.....jjjjjjjpppppjjjjj....pjjjj
+jjjj..j.jjjjjj..ppppjjjjj...jppppj
+jjjjjjjjjjjjj....pppjjjjjj.jjpppjj
+jjjjjjjjjjjjj.....jjjjjjjjjjjpppjj
+jjjjjjjjjjjjjj...g~~~~~~~~jjjjjjjj
+~jjjjjjjjjjjjj~~ggjjjjjjj~~gg.jjjj
+~~~~jjjjjjj~~~~jjjjjjjjjjj..g~~~jj
+jjj~~~~~gg~~jjjjj.j.jjjjjj.....~~~
+jjjj......jjjjjj....jjjjj......jjj
+jjjj......jjjjjj.....jjjjj......jj
+jjjjj.....ppjjjj.....jpppp......jj
+jjjjjj....pppjjj.....jppppj..jjjjj
+jjjjj.j..pppppjjjj...jppppjjjjjjjj
+jjjjjjjjjjppppjjjjjjjjjppjjjjjjjjj
+jjjjjjjjjjpppjjjjjjjjjjjjjjjjjjjjj
+'''
+heights = '''
+0000111110000000000000000000000000
+0011122211100000000000000000000000
+0011222221100000000000000000000000
+0011222221100000000000000000000000
+0011222221100000000000000000000000
+0011122211100000000000000000000000
+0000111110000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000011111000000000000000000000
+0000000011111000000000000000000000
+0000000011111000000000000000000000
+0000000011111000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+'''

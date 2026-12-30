@@ -1,0 +1,59 @@
+# Bataille inventée : en 1944, une porte s'ouvre près d'un village, et des soldats de 1967 en sortent.
+name.fr = "La porte"
+briefing.fr = "Été 1944. Dans un champ près du village, l'air se met à tourner et une porte s'ouvre. Il en sort des soldats américains qui, un instant plus tôt, marchaient dans la jungle de 1967. Chaque tour en amène d'autres, puis des hélicoptères et un char Patton. La garnison allemande n'a jamais rien vu de tel."
+map = "gate"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Américains de 1967"
+nation = "us_vietnam"
+team = 1
+control = "human"
+air = [{ aircraft = "skyraider", count = 2, turn = 3 }]
+units = [
+  { unit = "vn_us_rifles", at = ["D8", "D7", "D9", "C8"] },
+  { unit = "vn_us_scouts", at = ["D8", "E8"] },
+  { unit = "vn_us_machine_gun", at = ["D7", "D9"] },
+  { unit = "vn_us_grenadiers", at = ["C8", "E8"] },
+  { unit = "vn_us_sniper", at = ["C8"] },
+  { unit = "vn_us_mortar", at = ["C9", "C9"] },
+  { unit = "vn_us_leader", at = ["D8"] },
+  # Tout le reste passe par la porte.
+  { unit = "vn_us_rifles", at = ["D8", "D8"], turn = 2 },
+  { unit = "vn_us_grenadiers", at = ["D8"], turn = 2 },
+  { unit = "vn_us_huey", at = ["D8"], turn = 3 },
+  { unit = "vn_us_rifles", at = ["D8"], turn = 3, aboard = true },
+  { unit = "vn_us_machine_gun", at = ["D8"], turn = 3, aboard = true },
+  { unit = "vn_us_m48", at = ["D8"], turn = 4 },
+  { unit = "vn_us_engineers", at = ["D8"], turn = 4 },
+  { unit = "vn_us_gunship", at = ["D8"], turn = 5 },
+  { unit = "vn_us_rifles", at = ["D8", "D8"], turn = 5 },
+  { unit = "vn_us_m48", at = ["D8"], turn = 6 },
+]
+
+[[sides]]
+name.fr = "Garnison de 1944"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["R9"] },
+  { unit = "german_late_assault", at = ["P9", "R11", "P11", "R9"] },
+  { unit = "german_late_support", at = ["P9", "R9"] },
+  { unit = "german_late_machine_gun", at = ["O9", "N11"] },
+  { unit = "german_panzerschreck", at = ["P11"] },
+  { unit = "german_mortar", at = ["V10", "V10"] },
+  { unit = "german_sniper", at = ["N6"] },
+  { unit = "german_flak", at = ["R7"] },
+  { unit = "german_late_panzer4", at = ["Z10"], turn = 4 },
+  { unit = "german_late_assault", at = ["Z10", "Z10"], turn = 4 },
+]
+
+[[objectives]]
+name.fr = "La mairie"
+at = "P9"
+
+[[objectives]]
+name.fr = "L'école"
+at = "R11"

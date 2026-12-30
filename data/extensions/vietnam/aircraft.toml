@@ -1,0 +1,16 @@
+# Voir data/aircraft.toml.
+# Le napalm : aucun abri n'en protège.
+[skyraider]
+name.fr = "Skyraider au napalm"
+fire = 14
+pierce = 3
+drift = 25
+hexes = 2
+napalm = true
+
+[phantom]
+name.fr = "F-4 Phantom"
+fire = 17
+pierce = 7
+drift = 30
+hexes = 2

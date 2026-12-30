@@ -35,7 +35,7 @@ const RELIEF: f32 = 32.0;
 const CONTOUR: Vec3 = Vec3::new(0.36, 0.22, 0.1);
 
 /// Every drawing, in the order of their declaration.
-const DRAWINGS: [Drawing; 9] = [
+const DRAWINGS: [Drawing; 13] = [
     Drawing::Road,
     Drawing::Trees,
     Drawing::Wheat,
@@ -45,6 +45,10 @@ const DRAWINGS: [Drawing; 9] = [
     Drawing::Ford,
     Drawing::Rocks,
     Drawing::Sand,
+    Drawing::Jungle,
+    Drawing::Paddy,
+    Drawing::Hut,
+    Drawing::Gate,
 ];
 
 /// Bridges and fords are water too.
@@ -81,6 +85,8 @@ struct Crown {
     radius: f32,
     /// Lightness of its leaves.
     tint: f32,
+    /// Woods or jungle.
+    wood: Drawing,
 }
 
 /// What a hexagon holds, ready to paint.
@@ -313,12 +319,19 @@ impl Painter {
             for x in from.x..=to.x {
                 let jitter = Vec2::new(hash(x, y, 1), hash(x, y, 2));
                 let centre = (Vec2::new(x as f32, y as f32) + jitter) * TREE_SPACING;
-                let depth = -self.outside(centre, Drawing::Trees, 33.0, 25.0, 17.0);
+                let woods = -self.outside(centre, Drawing::Trees, 33.0, 25.0, 17.0);
+                let jungle = -self.outside(centre, Drawing::Jungle, 35.0, 31.0, 14.0);
+                let (depth, wood) = if jungle > woods {
+                    (jungle, Drawing::Jungle)
+                } else {
+                    (woods, Drawing::Trees)
+                };
                 // Smaller trees and bushes along the edge.
                 self.crowns.push((depth > 0.0).then(|| Crown {
                     centre,
                     radius: (4.2 + depth * 0.25).min(6.4) + 2.4 * hash(x, y, 3),
                     tint: hash(x, y, 4),
+                    wood,
                 }));
             }
         }
@@ -357,6 +370,7 @@ impl Painter {
         let mut color = self.meadow(point);
         color = self.sand(point, color);
         color = self.wheat(point, color);
+        color = self.paddy(point, color);
         color = self.crags(point, color);
         color = self.water(point, color);
         color = self.track(point, color);
@@ -364,6 +378,7 @@ impl Painter {
         color = self.yard(point, color);
         // Under the trees, the ground is dark.
         color *= 1.0 - 0.45 * fade(4.0, -6.0, self.outside(point, Drawing::Trees, 33.0, 25.0, 17.0));
+        color *= 1.0 - 0.6 * fade(4.0, -6.0, self.outside(point, Drawing::Jungle, 35.0, 31.0, 14.0));
         let towards_sun = Vec2::new(SUN.x, SUN.y);
         if self.leaves(point + towards_sun * 6.0).is_some() || self.roof(point + towards_sun * 8.0).is_some()
         {
@@ -375,6 +390,7 @@ impl Painter {
         if let Some(leaves) = self.leaves(point) {
             color = leaves;
         }
+        color = self.gate(point, hex, color);
         if self.hilly && !flat {
             color = self.relief(point, color);
         }
@@ -522,6 +538,62 @@ impl Painter {
         under.lerp(self.tint(Drawing::Wheat) * light, fade(1.5, -0.5, edge))
     }
 
+    /// Flooded fields: small basins between dikes of earth, with rows of young rice.
+    fn paddy(&self, point: Vec2, under: Vec3) -> Vec3 {
+        let edge = self.outside(point, Drawing::Paddy, 38.0, 36.0, 6.0);
+        if edge > 3.0 {
+            return under;
+        }
+        let bend = Vec2::new(cloudy(point / 40.0, 91), cloudy(point / 40.0, 92)) - 0.5;
+        let local = Vec2::from_angle(-0.25).rotate(point + 22.0 * bend);
+        let basin = Vec2::new(46.0, 27.0);
+        let row = (local.y / basin.y).floor();
+        // Every other row is shifted, like bricks.
+        let along = local.x / basin.x + 0.5 * row.rem_euclid(2.0);
+        let near = Vec2::new((along - along.round()).abs() * basin.x, {
+            let across = local.y / basin.y;
+            (across - across.round()).abs() * basin.y
+        });
+        let dike = near.min_element().min(-edge);
+        let number = (along.floor() as i32, row as i32);
+        let sky = Vec3::new(0.5, 0.6, 0.6);
+        let depth = hash(number.0, number.1, 93);
+        let water = self.tint(Drawing::Paddy).lerp(sky, 0.25 + 0.4 * depth);
+        let water = water * (0.92 + 0.16 * smooth(Vec2::new(point.x / 8.0, point.y / 3.0), 94));
+        let rice = fade(0.35, 0.75, (local.x * 1.5).sin() * (local.y * 1.9).sin());
+        let green = self.tint(Drawing::Paddy) * Vec3::new(0.8, 1.12, 0.6);
+        let field = water.lerp(green, rice * (0.85 - 0.5 * depth));
+        let earth = Vec3::new(0.36, 0.46, 0.2) * (0.85 + 0.35 * smooth(point / 2.6, 95));
+        let ground = field
+            .lerp(field * 0.6, fade(2.4, 1.2, dike))
+            .lerp(earth, fade(1.3, 0.7, dike));
+        under.lerp(ground, fade(3.0, 0.5, edge))
+    }
+
+    /// A ring of old stones around a whirl of light, that shines on the ground.
+    fn gate(&self, point: Vec2, hex: Hex, under: Vec3) -> Vec3 {
+        if self.cell(hex).and_then(|cell| cell.drawing) != Some(Drawing::Gate) {
+            return under;
+        }
+        let local = point - centre(hex);
+        let far = local.length();
+        let turn = local.to_angle();
+        let light = self.tint(Drawing::Gate);
+        let ground = under.lerp(light, 0.5 * fade(47.0, 34.0, far));
+        // Two arms that wind up towards the middle.
+        let arms = 0.5 + 0.5 * (2.0 * turn + 0.32 * far + 3.0 * cloudy(point / 12.0, 111)).sin();
+        let mist = cloudy(point / 7.0, 112);
+        let whirl = light * (0.35 + 0.75 * arms * mist) + Vec3::splat(0.75 * fade(13.0, 0.0, far));
+        let blocks = turn * 14.0 / std::f32::consts::TAU;
+        let joint = fade(0.03, 0.08, (blocks - blocks.round()).abs());
+        let towards_sun = local.normalize_or_zero().dot(Vec2::new(SUN.x, SUN.y));
+        let round = 1.0 + 0.5 * towards_sun * (far - 31.0) / 5.0;
+        let stone = Vec3::new(0.56, 0.54, 0.5) * round * (0.75 + 0.4 * smooth(point / 2.2, 113));
+        ground
+            .lerp(stone * (0.45 + 0.55 * joint), fade(36.4, 35.6, far))
+            .lerp(whirl, fade(26.4, 25.6, far))
+    }
+
     fn track(&self, point: Vec2, under: Vec3) -> Vec3 {
         let mut far = f32::MAX;
         for (_, cell) in self.around(point) {
@@ -546,7 +618,9 @@ impl Painter {
 
     /// Beaten earth around the houses.
     fn yard(&self, point: Vec2, under: Vec3) -> Vec3 {
-        let edge = self.outside(point, Drawing::House, 28.0, 14.0, 12.0);
+        let edge = self
+            .outside(point, Drawing::House, 28.0, 14.0, 12.0)
+            .min(self.outside(point, Drawing::Hut, 30.0, 16.0, 12.0));
         if edge > 5.0 {
             return under;
         }
@@ -555,7 +629,7 @@ impl Painter {
     }
 
     fn leaves(&self, point: Vec2) -> Option<Vec3> {
-        if !self.may_have(point, Drawing::Trees) {
+        if !self.may_have(point, Drawing::Trees) && !self.may_have(point, Drawing::Jungle) {
             return None;
         }
         let cell = (point / TREE_SPACING).floor();
@@ -566,7 +640,12 @@ impl Painter {
                 let Some(crown) = self.crown(cell.x as i32 + x, cell.y as i32 + y) else {
                     continue;
                 };
-                let offset = (point - crown.centre) * ragged / crown.radius;
+                let mut offset = (point - crown.centre) * ragged / crown.radius;
+                if crown.is_palm() {
+                    // Fronds all around the trunk.
+                    let turn = offset.to_angle() * 4.0 + 9.0 * crown.tint;
+                    offset *= 0.75 + 0.9 * turn.sin().abs().powf(1.5);
+                }
                 let height = (1.0 - offset.length_squared()).max(0.0).sqrt() * crown.radius + crown.tint;
                 if offset.length_squared() < 1.0 && top.is_none_or(|(highest, ..)| height > highest) {
                     top = Some((height, offset, *crown));
@@ -583,13 +662,42 @@ impl Painter {
             .dot(SUN);
         let light = 0.42 + 0.85 * facing.max(0.0) + 0.3 * (smooth(point * 1.5, 64) - 0.5);
         let hue = Vec3::new(0.86, 0.92, 0.9).lerp(Vec3::new(1.2, 1.1, 0.95), crown.tint);
-        Some(self.tint(Drawing::Trees) * hue * light)
+        let light = if crown.is_palm() { light * 1.3 } else { light };
+        Some(self.tint(crown.wood) * hue * light)
+    }
+
+    /// Three huts with roofs of straw, each one turned its own way.
+    fn thatch(&self, point: Vec2, hex: Hex) -> Option<Vec3> {
+        let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
+        let around = Vec2::from_angle(chance(101) * 6.0);
+        for (rank, turn) in [0.0, 2.2, 4.1].into_iter().enumerate() {
+            let own = chance(102 + rank as u32);
+            let at = centre(hex) + around.rotate(Vec2::from_angle(turn)) * (20.0 + 3.0 * own);
+            let lie = Vec2::from_angle((own - 0.5) * 2.4);
+            let local = Vec2::new(lie.x, -lie.y).rotate(point - at);
+            let ragged = 0.9 * (smooth(point * 1.8, 106) - 0.5);
+            let half = Vec2::new(12.5 + 2.0 * own, 8.0) + ragged;
+            let Some((height, down)) = slope(local, half, false) else {
+                continue;
+            };
+            let facing = lie.rotate(down) * 0.8;
+            let facing = facing.extend(1.0).normalize().dot(SUN).max(0.0);
+            // The straw runs down the slope.
+            let straw = smooth(Vec2::new(local.x * 1.9, local.y * 0.35), 107);
+            let mut light = (0.42 + 0.75 * facing) * (0.78 + 0.42 * straw);
+            light *= 1.0 - 0.5 * fade(1.2, 0.2, height);
+            light *= 1.0 + 0.25 * fade(1.3, 0.4, half.y - height);
+            return Some(self.tint(Drawing::Hut) * light);
+        }
+        None
     }
 
     fn roof(&self, point: Vec2) -> Option<Vec3> {
         let hex = hex_at(point);
-        if self.cell(hex)?.drawing != Some(Drawing::House) {
-            return None;
+        match self.cell(hex)?.drawing {
+            Some(Drawing::House) => {}
+            Some(Drawing::Hut) => return self.thatch(point, hex),
+            _ => return None,
         }
         let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
         let turn = Vec2::from_angle((chance(71) - 0.5) * 1.1);
@@ -629,6 +737,13 @@ impl Painter {
             });
         }
         Some(self.tint(Drawing::House) * light)
+    }
+}
+
+impl Crown {
+    /// Some trees of the jungle are palms.
+    fn is_palm(&self) -> bool {
+        self.wood == Drawing::Jungle && self.tint > 0.8
     }
 }
 
