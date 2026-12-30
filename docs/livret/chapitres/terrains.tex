@@ -1,0 +1,20 @@
+% Écrit par scripts/livret.py : ne pas modifier à la main.
+\chapter{Les terrains}
+L’abri protège des tirs. Les points sont ceux du mouvement ; un tiret veut dire que l’unité ne passe pas.
+\begin{center}\begin{tabular}{@{}lcccl@{}}\toprule
+\textbf{Terrain} & \textbf{Abri} & \textbf{À pied} & \textbf{Véhicule} & \textbf{Vue}\\\midrule
+Terrain découvert & 0 & 1 & 2 & libre\\
+Route & 0 & 1 & 1 & libre\\
+Champ de blé & 1 & 2 & 2 & libre\\
+Bois & 2 & 3 & — & arrêtée\\
+Maison de pierre & 4 & 2 & — & arrêtée\\
+Eau profonde & 0 & — & — & libre\\
+Pont & 0 & 1 & 1 & libre\\
+Gué & 0 & 4 & 5 & libre\\
+Rochers & 3 & 4 & — & arrêtée\\
+Sable & 0 & 2 & 2 & libre\\
+Porte dimensionnelle & 0 & 1 & 1 & libre\\
+Jungle & 3 & 3 & — & arrêtée\\
+Rizière & 0 & 2 & 4 & libre\\
+Paillote & 1 & 1 & — & arrêtée\\
+\bottomrule\end{tabular}\end{center}

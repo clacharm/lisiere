@@ -1,0 +1,16 @@
+# Le livret des règles, compilé avec bookai : `bookai compile`, depuis ce dossier.
+# `uv run --no-project scripts/livret.py`, à la racine du projet, refait d'abord les chapitres tirés du jeu.
+[project]
+name = "Lisière, le livret"
+type = "single-book"
+language = "fr"
+author = "Le projet Lisière"
+license = "GPL-3.0-or-later"
+
+[latex]
+main = "livret.tex"
+command = "latexmk -lualatex -interaction=nonstopmode"
+
+[library]
+title = "Lisière, le livret"
+kind = "autre"
