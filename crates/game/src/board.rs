@@ -379,6 +379,16 @@ pub fn draw_counters(
                 ),
             ],
         ));
+        // One bar for veterans, two for the best.
+        for bar in 0..unit.rank {
+            let at = Vec3::new(-25.5, 6.0 - 5.0 * f32::from(bar), 0.5);
+            counter.with_children(|counter| {
+                counter.spawn((
+                    Sprite::from_color(ARROW, Vec2::new(8.0, 3.0)),
+                    Transform::from_translation(at),
+                ));
+            });
+        }
         if kind.is_vehicle() {
             counter.with_children(|counter| {
                 counter

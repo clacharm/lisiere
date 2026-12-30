@@ -95,6 +95,8 @@ pub struct Nation {
 pub struct Era {
     /// Shown to the player.
     pub name: Text,
+    /// When it begins, to show wars in order. The last ones have none.
+    pub year: Option<u16>,
 }
 
 /// A colour, written `#rrggbb`.
@@ -519,6 +521,8 @@ pub enum Obstacle {
     Shelter,
     /// The entrance of a tunnel, that the enemy has to find. It leads to the others.
     Tunnel,
+    /// A trap for men on foot, that the enemy has to find. It only works once.
+    Trap,
 }
 
 /// Obstacles laid before the battle.
@@ -597,6 +601,8 @@ pub struct Campaign {
     pub name: Text,
     /// Introduces the campaign.
     pub briefing: Text,
+    /// When it begins, to show campaigns in order. The last ones have none.
+    pub year: Option<u16>,
     /// Keys of the scenarios, in order.
     pub battles: Vec<String>,
 }

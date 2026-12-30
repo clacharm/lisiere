@@ -63,7 +63,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : Afghanistan 1979-1989 et années 2000, avec les scénarios « Le col de la piste » et « Raid avant l'aube ».
 
-**En cours** (à relire) : décor des pays arides et Koweït 1991, avec le scénario « Tempête sur le carrefour ».
+**Aussi fait** : décor des pays arides et Koweït 1991, avec le scénario « Tempête sur le carrefour ».
+
+**En cours** (à relire) : huit campagnes dans l'ordre des conflits, équipes de vétérans, pièges à pied et trois batailles de plus (21 en tout).
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 

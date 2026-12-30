@@ -9,6 +9,7 @@ use bevy::prelude::Resource;
 use lisiere_rules::data::{GameData, Scenario};
 use lisiere_rules::map::Map;
 use lisiere_rules::save::{Save, Stage, Unusable};
+use lisiere_rules::veterans::Roster;
 
 use crate::texts;
 
@@ -19,6 +20,7 @@ const PREVIOUS: &str = "precedentes";
 /// How many of them are kept.
 const REPLACED: usize = 3;
 const CAMPAIGNS: &str = "campagnes.json";
+const VETERANS: &str = "veterans.json";
 const SAVES: &str = "parties";
 /// The maps that the player has drawn.
 const MAPS: &str = "cartes";
@@ -352,8 +354,21 @@ impl Store {
             .unwrap_or_default()
     }
 
-    /// Remembers a victory in a campaign.
-    pub fn win(&self, stage: &Stage) -> io::Result<()> {
+    /// The veterans after each battle won, for each campaign.
+    pub fn veterans(&self) -> BTreeMap<String, BTreeMap<usize, Roster>> {
+        let text = self.file(VETERANS).and_then(fs::read_to_string);
+        text.ok()
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .unwrap_or_default()
+    }
+
+    /// Remembers a victory in a campaign, and those who came through it.
+    pub fn win(&self, stage: &Stage, roster: Roster) -> io::Result<()> {
+        let mut veterans = self.veterans();
+        let own = veterans.entry(stage.campaign.clone()).or_default();
+        own.insert(stage.battle, roster);
+        let text = serde_json::to_string(&veterans).map_err(io::Error::other)?;
+        write(&self.file(VETERANS)?, &text)?;
         let mut campaigns = self.campaigns();
         let won = campaigns.entry(stage.campaign.clone()).or_insert(0);
         if *won > stage.battle {
@@ -470,11 +485,15 @@ pub mod tests {
         let stage = |battle| Stage {
             campaign: "may".into(),
             battle,
+            veterans: Roster::new(),
         };
         for battle in [0, 1, 0] {
-            store.win(&stage(battle)).expect("written");
+            store
+                .win(&stage(battle), Roster::from([("men".into(), vec![1])]))
+                .expect("written");
         }
         assert_eq!(store.campaigns()["may"], 2, "an old battle takes nothing back");
-        assert!(Store(None).win(&stage(0)).is_err());
+        assert_eq!(store.veterans()["may"][&0]["men"], [1]);
+        assert!(Store(None).win(&stage(0), Roster::new()).is_err());
     }
 }

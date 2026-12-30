@@ -1,0 +1,5 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "Du faubourg à la rivière"
+year = 1942
+briefing.fr = "De l'automne 1942 à l'automne 1943, avec les Soviétiques : tenir un faubourg, reprendre la steppe, puis passer la rivière."
+battles = ["ruins", "steppe", "crossing"]

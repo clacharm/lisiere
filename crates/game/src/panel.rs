@@ -321,6 +321,9 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Sel
         body.spawn(pen.bold(text, 24.0, color));
         body.spawn(pen.plain(held, 14.0, INK));
         if let Some(next) = menu::next_battle(game) {
+            if let Some(veterans) = texts::veterans(&menu::survivors(game)) {
+                body.spawn(pen.plain(veterans, 13.0, GREEN));
+            }
             body.spawn((
                 pen.choice(texts::NEXT_BATTLE),
                 observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.asked = Some(next.clone())),

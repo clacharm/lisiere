@@ -1,0 +1,53 @@
+# Combat imaginaire de février 1991 : la Garde républicaine couvre la retraite, au sud du carrefour.
+name.fr = "La poursuite"
+briefing.fr = "Février 1991, le lendemain. Le carrefour est pris et la Garde républicaine se replie vers le sud en laissant ses meilleurs chars derrière elle. En plein jour et en terrain nu, tout se joue à la portée : vos Abrams tirent à trente cases, les T-72 à vingt-deux. Prenez la colline et coupez la route."
+map = "sands"
+turns = 10
+attacker = 1
+
+[[sides]]
+name.fr = "Américains"
+nation = "us_1991"
+team = 1
+control = "human"
+air = [{ aircraft = "warthog", count = 2, turn = 2 }]
+units = [
+  { unit = "us91_abrams", at = ["Y3", "AD4"] },
+  { unit = "us91_bradley", at = ["Z2", "AC3"] },
+  { unit = "us91_leader", at = ["Z2"] },
+  { unit = "us91_rifles", at = ["Z2", "AC3", "AB3", "AA3", "AB3", "Y3"] },
+  { unit = "us91_machine_gun", at = ["AC3"] },
+  { unit = "us91_engineers", at = ["AB3"] },
+  { unit = "us91_dragon", at = ["AA3"] },
+  { unit = "us91_mortar", at = ["AA1"] },
+  { unit = "us91_apache", at = ["AB1"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Garde républicaine"
+nation = "iraq_1991"
+team = 2
+control = "computer"
+units = [
+  { unit = "irq91_leader", at = ["Z20"] },
+  { unit = "irq91_guard", at = ["Z20", "Y20", "AB18"] },
+  { unit = "irq91_rifles", at = ["Z14", "AA13"] },
+  { unit = "irq91_machine_gun", at = ["Z20", "AC14"] },
+  { unit = "irq91_rpg", at = ["AA13", "AB18"] },
+  { unit = "irq91_antitank_gun", at = ["AA18"] },
+  { unit = "irq91_mortar", at = ["Z23"] },
+  { unit = "irq91_shilka", at = ["AC20"] },
+  { unit = "irq91_t72", at = ["W18", "AD17"] },
+]
+works = [
+  { kind = "shelter", at = ["Z20", "AB18", "AA18"] },
+  { kind = "mines", at = ["AB12", "Z11"] },
+]
+
+[[objectives]]
+name.fr = "La colline"
+at = "Z20"
+
+[[objectives]]
+name.fr = "La route du sud"
+at = "AB18"

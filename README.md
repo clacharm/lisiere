@@ -30,7 +30,7 @@ Puis, sur Mac comme sur Linux :
 git clone https://github.com/clacharm/lisiere.git
 cd lisiere
 cargo run -j 4                 # le menu
-cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert, line, crossing, beach, ridge, valley, firebase (Vietnam), pass (Afghanistan 1979-1989), compound (années 2000), sands (Koweït 1991), gate ou gate_night (entre les époques)
+cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert, line, crossing, beach, ridge, valley, firebase (Vietnam), pass (Afghanistan 1979-1989), compound (années 2000), sands (Koweït 1991), pass_hold, compound_hold, pursuit (leurs suites), gate ou gate_night (entre les époques)
 cargo run -j 4 -- --reprendre  # directement la partie en cours
 ```
 
@@ -42,7 +42,7 @@ scripts/installer.sh
 
 Sur Mac, il crée `/Applications/Lisière.app` ; sous Linux, `~/.local/bin/lisiere` et une entrée dans le menu (pas encore essayé). Le relancer met le jeu à jour, sans toucher aux parties sauvegardées. La première compilation prend plusieurs minutes.
 
-Le menu propose une nouvelle partie (scénario et camp au choix), une campagne, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. En campagne, une victoire ouvre la bataille suivante ; les pertes ne passent pas d'une bataille à l'autre.
+Le menu propose une nouvelle partie (scénario et camp au choix), des campagnes, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. En campagne, une victoire ouvre la bataille suivante ; les pertes ne passent pas d'une bataille à l'autre.
 
 Les parties sont dans `~/Library/Application Support/lisiere` sur Mac et `~/.local/share/lisiere` sous Linux ; `--parties` choisit un autre dossier. Une partie sauvegardée avec d'autres règles ou un scénario modifié depuis est refusée avec un message, et son fichier reste en place.
 

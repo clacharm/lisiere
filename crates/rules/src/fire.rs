@@ -7,6 +7,7 @@ use crate::data::{Counted, GameData, Unit};
 use crate::hex::Hex;
 use crate::night::NIGHT_SIGHT;
 use crate::turn::Phase;
+use crate::veterans::VETERAN_FIRE;
 
 /// How much each point of cover protects, compared with a point of morale.
 const COVER_WEIGHT: u32 = 2;
@@ -262,6 +263,7 @@ impl Battle {
             let share = share * (100 + self.ranged(*number, at)) / 100;
             let led = if self.is_led(data, *number) { LED_FIRE } else { 0 };
             let share = share * (100 + led) / 100;
+            let share = share * (100 + VETERAN_FIRE * u32::from(unit.rank)) / 100;
             let joined = u32::try_from(self.group(*number).len().saturating_sub(1)).unwrap_or(0);
             let share = share * (100 + JOINED_FIRE * joined) / 100;
             let share = share * (100 + high) / 100;

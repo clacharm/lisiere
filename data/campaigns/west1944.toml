@@ -1,0 +1,5 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "De la plage à la ligne barbelée"
+year = 1944
+briefing.fr = "De juin à l'automne 1944, avec les Américains : débarquer, prendre un pont intact, puis percer."
+battles = ["beach", "bridge", "line"]

@@ -1,5 +1,8 @@
 # Une campagne : des batailles à gagner dans l'ordre. battles : les fichiers de data/scenarios, sans « .toml ».
+# year : l'année où elle commence ; les campagnes sont montrées dans cet ordre, et celles sans année en dernier.
+# Les équipes qui finissent une bataille gagnée avec la moitié de leurs hommes sont vétéranes dans la suivante : gardez les mêmes unités d'une bataille à l'autre.
 # Le joueur y tient le camp marqué « human » dans chaque scénario.
 name.fr = "Mai 1940"
+year = 1940
 briefing.fr = "D'une ferme à la lisière d'un bois jusqu'aux chars sur le plateau : trois batailles, de plus en plus grandes."
 battles = ["farm", "village", "plateau"]

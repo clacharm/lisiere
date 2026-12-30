@@ -11,6 +11,7 @@ use lisiere_rules::generator::Kind;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
 use lisiere_rules::turn::Phase;
+use lisiere_rules::veterans::Roster;
 
 use std::collections::BTreeMap;
 
@@ -467,7 +468,8 @@ pub fn means(unit: &Unit, now: &BattleUnit, led: bool, phase: Phase, points: u8)
 
 /// The firepower with the men left.
 fn fire(unit: &Unit, now: &BattleUnit) -> u32 {
-    u32::from(unit.fire) * u32::from(now.left) / u32::from(unit.strength)
+    let fire = u32::from(unit.fire) * u32::from(now.left) / u32::from(unit.strength);
+    fire * (10 + u32::from(now.rank)) / 10
 }
 
 /// Whether units move in this phase. They fire in the others.
@@ -688,7 +690,9 @@ pub fn aboard(game: &Game, unit: usize) -> String {
 /// What the button of the engineers does.
 pub fn clear(kinds: impl IntoIterator<Item = Obstacle>, at: Hex, chance: u8) -> String {
     let seen: Vec<Obstacle> = kinds.into_iter().collect();
-    let what = if seen.contains(&Obstacle::Mines) {
+    let what = if seen.contains(&Obstacle::Trap) {
+        "le piège"
+    } else if seen.contains(&Obstacle::Mines) {
         "les mines"
     } else if seen.contains(&Obstacle::Wire) {
         "les barbelés"
@@ -709,6 +713,8 @@ pub const fn obstacle(kind: Obstacle, friends: bool) -> &'static str {
             "Entrée de tunnel : 3 points pour ressortir par une autre, à 10 cases au plus"
         }
         (Obstacle::Tunnel, false) => "Entrée d'un tunnel ennemi : à détruire, il peut en sortir du monde",
+        (Obstacle::Trap, true) => "Votre piège : il attend un ennemi à pied",
+        (Obstacle::Trap, false) => "Piège repéré : 3 points de plus à pied pour l'éviter",
         (Obstacle::Mines, true) => "Vos mines : vous connaissez le passage",
         (Obstacle::Mines, false) => "Mines ennemies : danger en entrant",
     }
@@ -779,6 +785,7 @@ pub const fn obstacle_name(kind: Obstacle) -> &'static str {
     match kind {
         Obstacle::Wire => "Barbelés",
         Obstacle::Mines => "Mines",
+        Obstacle::Trap => "Piège",
         Obstacle::Shelter => "Retranchement",
         Obstacle::Tunnel => "Tunnel",
     }
@@ -801,10 +808,10 @@ pub fn cleared(kind: Obstacle, at: Hex, success: bool, own: bool) -> News {
 }
 
 /// What mines did to a unit.
-pub fn mined(unit: &Unit, impact: Impact, at: Hex, own: bool) -> News {
+pub fn mined(unit: &Unit, impact: Impact, (at, trap): (Hex, bool), own: bool) -> News {
     let place = position_name(at).unwrap_or_default();
     News {
-        what: format!("Mines en {place}"),
+        what: format!("{} en {place}", if trap { "Piège" } else { "Mines" }),
         // The shooter does not matter: only what happened.
         ..self::impact(unit, impact, !own, None)
     }
@@ -1121,11 +1128,40 @@ pub fn objective(name: &str, held: bool) -> String {
 /// The state and the values of a unit.
 pub fn values(unit: &Unit, now: &BattleUnit) -> String {
     format!(
-        "{}/{}, feu {}, portée {}, moral {}",
+        "{}/{}, feu {}, portée {}, moral {}{}",
         now.left,
         unit.strength,
         fire(unit, now),
         unit.range,
-        unit.morale
+        unit.morale + now.rank,
+        rank(now.rank)
     )
 }
+
+/// What a unit has become in the battles of a campaign.
+const fn rank(rank: u8) -> &'static str {
+    match rank {
+        0 => "",
+        1 => ", vétérans",
+        _ => ", élite",
+    }
+}
+
+/// How many teams will be better in the next battle.
+pub fn veterans(roster: &Roster) -> Option<String> {
+    let ranks = || roster.values().flatten();
+    let (all, elite) = (ranks().count(), ranks().filter(|rank| **rank > 1).count());
+    let teams = |count: usize| if count > 1 { "équipes" } else { "équipe" };
+    let best = if elite > 0 {
+        format!(", dont {elite} d'élite")
+    } else {
+        String::new()
+    };
+    (all > 0).then(|| format!("{all} {} de vétérans{best}", teams(all)))
+}
+
+pub fn starts(year: u16) -> String {
+    year.to_string()
+}
+
+pub const VETERANS: &str = "Les équipes qui gardent la moitié de leurs hommes reviennent complétées, avec un meilleur moral et un meilleur tir.";

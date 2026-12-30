@@ -1,0 +1,5 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "La vallée et la base"
+year = 1967
+briefing.fr = "1967 et 1968, avec une compagnie héliportée : prendre une vallée, puis tenir une base toute une nuit."
+battles = ["valley", "firebase"]

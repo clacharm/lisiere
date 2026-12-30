@@ -26,7 +26,7 @@ pub struct Barrier;
 
 /// The picture of each obstacle, painted once.
 #[derive(Debug, Default)]
-pub struct Pictures(Option<[Handle<Image>; 4]>);
+pub struct Pictures(Option<[Handle<Image>; 5]>);
 
 /// Puts the known obstacles on the board, and takes away those that are gone.
 pub fn show(
@@ -39,12 +39,13 @@ pub fn show(
     for entity in &shown {
         commands.entity(entity).despawn();
     }
-    let [wire, mines, shelter, tunnel] = pictures.0.get_or_insert_with(|| {
+    let [wire, mines, shelter, tunnel, snare] = pictures.0.get_or_insert_with(|| {
         [
             Obstacle::Wire,
             Obstacle::Mines,
             Obstacle::Shelter,
             Obstacle::Tunnel,
+            Obstacle::Trap,
         ]
         .map(|kind| {
             let (side, pixels) = picture(kind);
@@ -60,6 +61,7 @@ pub fn show(
             Obstacle::Mines => (mines.clone(), 3.1),
             Obstacle::Shelter => (shelter.clone(), 2.9),
             Obstacle::Tunnel => (tunnel.clone(), 3.2),
+            Obstacle::Trap => (snare.clone(), 3.15),
         };
         commands.spawn((
             Sprite {
@@ -85,6 +87,7 @@ fn picture(kind: Obstacle) -> (u32, Vec<u8>) {
                 Obstacle::Mines => mines(point),
                 Obstacle::Shelter => shelter(point),
                 Obstacle::Tunnel => tunnel(point),
+                Obstacle::Trap => snare(point),
             };
             pixels.extend((shade * 255.0).to_array().map(|part| part as u8));
             pixels.push((opacity * 255.0) as u8);
@@ -165,6 +168,25 @@ fn tunnel(point: Vec2) -> (Vec3, f32) {
         );
     let inside = Vec3::splat(0.05).lerp(logs, 0.75 * fade(0.8, 0.3, ladder));
     (logs.lerp(inside, fade(0.2, -0.2, hole)), solid)
+}
+
+/// Pits full of stakes, on both sides of the counters.
+fn snare(point: Vec2) -> (Vec3, f32) {
+    let pits = [Vec2::new(-30.0, 14.0), Vec2::new(29.0, -15.0)];
+    let near = pits.into_iter().map(|pit| point - pit);
+    let local = near
+        .min_by(|a, b| a.length().total_cmp(&b.length()))
+        .unwrap_or(point);
+    let pit = (local * Vec2::new(1.0, 1.25)).length() - 8.0;
+    let stake = (-1..=1)
+        .map(|rank| {
+            let foot = Vec2::new(4.2 * rank as f32, -4.0);
+            to_segment(local, foot, foot + Vec2::new(0.0, 8.0)) - 0.9
+        })
+        .fold(f32::MAX, f32::min);
+    let hole = Vec3::new(0.16, 0.12, 0.08).lerp(Vec3::new(0.45, 0.35, 0.2), fade(-1.6, -0.6, pit));
+    let shade = hole.lerp(Vec3::new(0.86, 0.74, 0.5), fade(0.25, -0.25, stake));
+    (shade, fade(0.25, -0.25, pit))
 }
 
 /// Discs in the ground, and a red sign.
