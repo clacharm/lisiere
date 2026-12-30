@@ -1,0 +1,68 @@
+# Combat imaginaire : 1969, une colline à prendre.
+name.fr = "La colline sans nom"
+briefing.fr = "Printemps 1969. Une colline de plus, avec un numéro pour tout nom, et des abris jusqu'au sommet. Votre compagnie part des clairières du bas. L'épaule de l'est couvre toute la pente : prenez-la d'abord, ou vous monterez sous son feu. Deux Phantom et des hélicoptères armés attendent un appel."
+map = "hill69"
+turns = 13
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie américaine"
+nation = "us_vietnam"
+team = 1
+control = "human"
+air = [{ aircraft = "phantom", count = 2, turn = 2 }, { aircraft = "skyraider", count = 2, turn = 4 }]
+units = [
+  { unit = "vn_us_leader", at = ["G20"] },
+  { unit = "vn_us_leader", at = ["W21"] },
+  { unit = "vn_us_rifles", at = ["G20", "G19", "G19", "G21"] },
+  { unit = "vn_us_rifles", at = ["W21", "W20", "W20", "W22"] },
+  { unit = "vn_us_machine_gun", at = ["F20"] },
+  { unit = "vn_us_machine_gun", at = ["W19"] },
+  { unit = "vn_us_grenadiers", at = ["H21"] },
+  { unit = "vn_us_grenadiers", at = ["X21"] },
+  { unit = "vn_us_scouts", at = ["J17"] },
+  { unit = "vn_us_scouts", at = ["V18"] },
+  { unit = "vn_us_sniper", at = ["I18"] },
+  { unit = "vn_us_engineers", at = ["W22"] },
+  { unit = "vn_us_mortar", at = ["O21"] },
+  { unit = "vn_us_recoilless", at = ["F22"] },
+  { unit = "vn_us_rifles", at = ["O24", "O24", "O24", "O23"], turn = 4 },
+  { unit = "vn_us_gunship", at = ["U24"], turn = 3 },
+  { unit = "vn_us_engineers", at = ["G21"] },
+  { unit = "vn_us_mortar", at = ["K22"] },
+]
+
+[[sides]]
+name.fr = "Bataillon nord-vietnamien"
+nation = "north_vietnam"
+team = 2
+control = "computer"
+units = [
+  { unit = "nva_leader", at = ["P9"] },
+  { unit = "nva_leader", at = ["Y14"] },
+  { unit = "nva_rifles", at = ["P9", "P8"] },
+  { unit = "nva_rifles", at = ["O11", "O11"] },
+  { unit = "nva_rifles", at = ["Y14", "Y13"] },
+  { unit = "nva_support", at = ["Q10"] },
+  { unit = "nva_machine_gun", at = ["P11"] },
+  { unit = "nva_machine_gun", at = ["X15"] },
+  { unit = "nva_rpg", at = ["N12"] },
+  { unit = "nva_sniper", at = ["S13"] },
+  { unit = "nva_mortar", at = ["P5"] },
+  { unit = "nva_heavy_machine_gun", at = ["P8"] },
+  { unit = "nva_rifles", at = ["P1", "P1"], turn = 6 },
+]
+works = [
+  { kind = "shelter", at = ["P9", "P11", "Y14"] },
+  { kind = "trap", at = ["K14", "L16", "U17", "T16"] },
+  { kind = "mines", at = ["P13"] },
+  { kind = "tunnel", at = ["P8", "X14"] },
+]
+
+[[objectives]]
+name.fr = "Le sommet"
+at = "P9"
+
+[[objectives]]
+name.fr = "L'épaule de l'est"
+at = "Y14"

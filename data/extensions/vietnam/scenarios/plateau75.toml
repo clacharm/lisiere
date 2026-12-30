@@ -1,0 +1,66 @@
+# Combat imaginaire : mars 1975, une ville du plateau.
+name.fr = "La ville du plateau"
+briefing.fr = "Mars 1975. Personne n'attend votre division si loin au sud. La ville est à découvert et ses défenseurs regardent vers le nord : vos chars peuvent y être avant midi. Prenez le centre, puis le terrain militaire à l'est."
+map = "plateau75"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Division nord-vietnamienne"
+nation = "north_vietnam"
+team = 1
+control = "human"
+units = [
+  { unit = "nva_leader", at = ["D17"] },
+  { unit = "nva_leader", at = ["D5"] },
+  { unit = "nva_rifles", at = ["E17", "E17", "E16", "E16"] },
+  { unit = "nva_rifles", at = ["E5", "E5", "E4"] },
+  { unit = "nva_support", at = ["D18"] },
+  { unit = "nva_support", at = ["D4"] },
+  { unit = "nva_machine_gun", at = ["F18"] },
+  { unit = "nva_machine_gun", at = ["F4"] },
+  { unit = "nva_rpg", at = ["F17"] },
+  { unit = "nva_sappers", at = ["M18"] },
+  { unit = "nva_t54", at = ["B12", "B12"] },
+  { unit = "nva_heavy_machine_gun", at = ["C11"] },
+  { unit = "nva_mortar", at = ["C19"] },
+  { unit = "nva_sniper", at = ["M3"] },
+  { unit = "nva_t54", at = ["A12"], turn = 3 },
+  { unit = "nva_rifles", at = ["A12", "A12"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Garnison de la ville"
+nation = "south_vietnam"
+team = 2
+control = "computer"
+air = [{ aircraft = "skyraider", count = 2, turn = 3 }]
+units = [
+  { unit = "arvn_leader", at = ["T11"] },
+  { unit = "arvn_leader", at = ["AC9"] },
+  { unit = "arvn_rifles", at = ["T11", "T10", "T10", "T12", "T12"] },
+  { unit = "arvn_rifles", at = ["T8", "T8", "T7", "T7"] },
+  { unit = "arvn_rifles", at = ["T13", "T13", "T14", "T14"] },
+  { unit = "arvn_rangers", at = ["W11"] },
+  { unit = "arvn_rangers", at = ["AC9", "AC8", "AC8", "AC10"] },
+  { unit = "arvn_machine_gun", at = ["S11"] },
+  { unit = "arvn_machine_gun", at = ["V12"] },
+  { unit = "arvn_grenadiers", at = ["V10"] },
+  { unit = "arvn_mortar", at = ["AA11"] },
+  { unit = "arvn_m113", at = ["X12"] },
+  { unit = "arvn_m113", at = ["AB10"] },
+  { unit = "arvn_rangers", at = ["AH12", "AH12", "AH12", "AH11"], turn = 5 },
+]
+works = [
+  { kind = "shelter", at = ["T11", "AC9"] },
+  { kind = "mines", at = ["P12"] },
+  { kind = "wire", at = ["R10", "R11", "R13"] },
+]
+
+[[objectives]]
+name.fr = "Le centre"
+at = "T11"
+
+[[objectives]]
+name.fr = "Le terrain militaire"
+at = "AC9"

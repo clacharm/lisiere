@@ -1,0 +1,66 @@
+# Combat imaginaire : des chars de 1991 dans la steppe de 1943.
+name.fr = "La porte de la steppe"
+briefing.fr = "Été 1943, quelque part dans la steppe. Cette fois la porte est assez large pour des chars, et ce sont des Abrams de 1991 qui la passent. En face, des Tigre et des Panther qui n'ont jamais rien craint. Ils sont nombreux, vous êtes quatre équipages : prenez les deux villages."
+map = "steppe"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Américains de 1991"
+nation = "us_1991"
+team = 1
+control = "human"
+air = [{ aircraft = "warthog", count = 1, turn = 4 }]
+units = [
+  { unit = "us91_leader", at = ["A17"] },
+  { unit = "us91_rifles", at = ["B17", "B17", "B16", "B16"] },
+  { unit = "us91_machine_gun", at = ["B18"] },
+  { unit = "us91_dragon", at = ["C18"] },
+  { unit = "us91_engineers", at = ["C16"] },
+  { unit = "us91_sniper", at = ["D15"] },
+  { unit = "us91_mortar", at = ["A19"] },
+  { unit = "us91_abrams", at = ["B15", "B15"] },
+  { unit = "us91_bradley", at = ["A17"] },
+  { unit = "us91_apache", at = ["A17"], turn = 3 },
+  { unit = "us91_rifles", at = ["A17", "A17", "A16"], turn = 3 },
+  { unit = "us91_abrams", at = ["A17"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Garnison allemande de 1943"
+nation = "germany"
+team = 2
+control = "computer"
+air = [{ aircraft = "stuka", count = 1, turn = 3 }]
+units = [
+  { unit = "german_leader", at = ["N7"] },
+  { unit = "german_leader", at = ["AB6"] },
+  { unit = "german_late_assault", at = ["N7", "N6", "N6"] },
+  { unit = "german_late_support", at = ["N8", "N8"] },
+  { unit = "german_late_assault", at = ["AB6", "AB5", "AB5"] },
+  { unit = "german_late_machine_gun", at = ["M9"] },
+  { unit = "german_late_machine_gun", at = ["Z7"] },
+  { unit = "german_panzerschreck", at = ["L8"] },
+  { unit = "german_panzerfaust", at = ["AA6"] },
+  { unit = "german_late_antitank_gun", at = ["O6"] },
+  { unit = "german_late_antitank_gun", at = ["X5"] },
+  { unit = "german_mortar", at = ["U6"] },
+  { unit = "german_sniper", at = ["F6"] },
+  { unit = "german_tiger", at = ["P7"] },
+  { unit = "german_panther", at = ["W5"] },
+  { unit = "german_late_panzer4", at = ["Q8", "Q8"] },
+  { unit = "german_late_assault", at = ["AF7", "AF7", "AF7"], turn = 4 },
+  { unit = "german_tiger", at = ["AF7"], turn = 5 },
+]
+works = [
+  { kind = "mines", at = ["I12", "K9"] },
+  { kind = "shelter", at = ["N7", "AB6"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "N7"
+
+[[objectives]]
+name.fr = "Le gros village"
+at = "AB6"

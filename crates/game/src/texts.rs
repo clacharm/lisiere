@@ -2,7 +2,7 @@
 
 use bevy::color::Color;
 use lisiere_rules::air::Raid;
-use lisiere_rules::battle::{BattleUnit, Refusal, State};
+use lisiere_rules::battle::{BattleUnit, Order, Refusal, State};
 use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{Aircraft, Armour, Flak, Landscape, Obstacle, Terrain, Unit};
@@ -16,7 +16,8 @@ use lisiere_rules::veterans::Roster;
 use std::collections::BTreeMap;
 
 use crate::editor::Dial;
-use crate::play::{News, Tone};
+use crate::play::{News, Selection, Tone};
+use crate::tips::{Hold, Role};
 use crate::troops::Choice;
 use crate::ui::Slot;
 use crate::{Editing, Game, draft};
@@ -32,6 +33,15 @@ pub const HELP: &[(&str, &str)] = &[
     ("Unité suivante", "Tab"),
     ("Désélectionner", "Échap"),
     ("Voir ses troupes", "T"),
+    ("Revoir la mission", "O, ou le bouton « Mission »"),
+    (
+        "Demander conseil",
+        "C, ou le bouton « Conseil » : le meilleur ordre que trouve l'ordinateur au niveau difficile. Il ne sait que ce que vous voyez.",
+    ),
+    (
+        "Astuces",
+        "I, ou le bouton : à quoi sert chaque troupe, et avec quoi attaquer chaque ennemi en vue.",
+    ),
     ("Déplacer la carte", "Deux doigts, clic droit ou flèches"),
     ("Zoomer", "Pincer ou molette. Espace : recentrer"),
     ("Lire un pion", "En haut : hommes. En bas : feu, portée, moral."),
@@ -130,6 +140,16 @@ pub fn figures(unit: &Unit) -> String {
 pub const SETTINGS: &str = "Réglages";
 pub const CLOSE: &str = "Fermer";
 pub const TROOPS: &str = "Mes troupes";
+pub const SORT: &str = "Trier :";
+pub const SORT_BUSY: &str = "À jouer d'abord";
+pub const SORT_FIXED: &str = "Ordre fixe";
+/// The parts of the list of troops, when it is sorted by what they can still do.
+pub const PARTS: [&str; 4] = [
+    "À jouer maintenant",
+    "Plus tard, ou sans cible",
+    "Tour terminé",
+    "Perdues",
+];
 pub const TROOPS_BUTTON: &str = "Troupes";
 pub const CHIPS: &str = "Vert : possible maintenant. Gris : plus tard dans le tour, ou sans cible.";
 pub const SOUND: &str = "Son";
@@ -307,7 +327,17 @@ pub const YES: &str = "Oui";
 pub const NO: &str = "Non";
 
 pub fn map_size(width: usize, height: usize) -> String {
-    format!("{width} × {height} cases")
+    // A hexagon is about 50 m wide.
+    let across = |hexes: usize| {
+        format!("{:.1}", hexes as f32 / 20.0)
+            .replace(".0", "")
+            .replace('.', ",")
+    };
+    format!(
+        "{width} × {height} cases, soit {} × {} km",
+        across(width),
+        across(height)
+    )
 }
 
 pub const fn country(landscape: Landscape) -> &'static str {
@@ -896,6 +926,232 @@ pub fn rallied(unit: &Unit, own: bool) -> News {
     }
 }
 
+pub const MISSION: &str = "Mission";
+pub const ADVICE: &str = "Conseil";
+pub const TIPS: &str = "Astuces";
+pub const AGAINST: &str = "Contre les ennemis en vue";
+pub const AGAINST_HOW: &str = "Vos meilleures troupes contre chacun d'eux.";
+pub const OWN_TROOPS: &str = "Vos troupes";
+pub const OWN_TROOPS_HOW: &str = "Ce que chacune fait le mieux.";
+pub const ALWAYS: &str = "Dans toutes les batailles";
+
+pub const TACTICS: &[(&str, &str)] = &[
+    (
+        "Fixer, puis déborder",
+        "Pendant le tir, mitrailleuses et mortiers frappent les défenseurs. Pendant le mouvement, les autres passent sur le côté, à l'abri.",
+    ),
+    (
+        "Se rapprocher",
+        "À portée maximale, le feu tombe à la moitié. Quelques cases de moins valent souvent mieux qu'un tireur de plus.",
+    ),
+    (
+        "Ne pas s'entasser",
+        "Chaque équipe d'une pile reçoit tout le feu d'un obus. Près d'un mortier ou d'un canon ennemi, étalez-vous.",
+    ),
+    (
+        "Profiter d'une équipe démoralisée",
+        "Elle ne tire plus. Avancez avant qu'elle ne se rallie.",
+    ),
+    (
+        "Prendre et garder",
+        "Un objectif reste à vous quand vous le quittez, jusqu'à ce que l'ennemi y passe. Laissez une équipe là où il peut revenir.",
+    ),
+];
+
+/// What a type of troops does best.
+pub const fn tip(role: Role) -> &'static str {
+    match role {
+        Role::Leader => {
+            "Gardez-le avec vos meilleures équipes, jamais seul en tête : sur sa case, 15 % de feu et 1 point de moral en plus. Il aide aussi au ralliement sur les cases voisines."
+        }
+        Role::Sniper => {
+            "Visez un chef, une mitrailleuse ou un lance-roquettes : il ne touche qu'une unité, mais la bonne. L'abri ne protège plus une cible qui vient de tirer. Gardez-le loin, et à l'abri pour qu'il reste caché."
+        }
+        Role::Mortar => {
+            "Installez-le derrière une colline ou un bois et ne le bougez plus : il tire par-dessus les obstacles dès qu'un camarade voit la cible, et chaque tir au même endroit ajoute 25 % au suivant. Visez les piles et les armes qui ne bougent pas."
+        }
+        Role::MachineGun => {
+            "Placez-la avec une longue vue et laissez-la tirer sans bouger. Elle arrête l'infanterie à découvert, et perd peu de feu contre une pile. Contre un blindé, elle ne peut presque rien."
+        }
+        Role::Rocket => {
+            "Attendez les blindés de près, à l'abri, et visez le flanc. Ne le gaspillez pas contre l'infanterie."
+        }
+        Role::AntiTank => {
+            "Mettez-le face à une route, à l'abri, avant l'arrivée des chars : il ne tire pas dans un tour où il a bougé. Un chef sur sa case le rend plus précis."
+        }
+        Role::Gun => {
+            "Il frappe fort une maison ou un retranchement, mais ne tire pas dans un tour où il a bougé. Laissez-le régler son tir au même endroit."
+        }
+        Role::Flak => {
+            "Laissez-la près de vos chars et de vos canons : elle tire toute seule sur les avions à portée."
+        }
+        Role::Engineer => {
+            "Ils ouvrent la route : ils repèrent mines et pièges voisins, dégagent les barbelés, et leurs charges détruisent ou construisent. Faites-les couvrir par une mitrailleuse."
+        }
+        Role::Scout => {
+            "Envoyez-les devant, par les bois et les côtés : ils trouvent l'ennemi caché et les pièges, puis le mortier tire sur ce qu'ils voient."
+        }
+        Role::Squad => {
+            "C'est elle qui prend et tient les objectifs. Avancez d'abri en abri, et donnez l'assaut sur un ennemi déjà touché ou démoralisé."
+        }
+        Role::Tank => {
+            "Tournez toujours l'avant vers le danger : le flanc est bien plus mince. Restez loin des bois et des maisons, d'où partent les roquettes, et gardez de l'infanterie à côté."
+        }
+        Role::Carrier => {
+            "Amenez les équipes ou les canons par la route, débarquez-les hors de vue de l'ennemi, puis reculez."
+        }
+        Role::Helicopter => {
+            "Passez par-dessus le relief pour frapper ou déposer des hommes derrière l'ennemi. Aucun abri ne le protège : évitez les mitrailleuses lourdes et les missiles. Il ne tient pas un objectif."
+        }
+        Role::Boat => {
+            "Il reste sur l'eau profonde. Une barge s'échoue sur le sable pour débarquer ses passagers."
+        }
+    }
+}
+
+/// Why a unit is right to fire at this target.
+pub const fn why_fire(own: Role, target: Role, hold: Hold, pile: usize) -> &'static str {
+    match (own, target, hold) {
+        (_, Role::Tank | Role::Carrier | Role::Helicopter, Hold::Front) => {
+            "Astuce : cette arme perce ce véhicule, même de face."
+        }
+        (_, Role::Tank | Role::Carrier | Role::Helicopter, _) => {
+            "Astuce : cette arme le perce surtout de flanc. Cherchez son côté."
+        }
+        (Role::Mortar | Role::Gun, ..) if pile > 1 => {
+            "Astuce : chaque équipe de la pile reçoit tout le feu de l'obus."
+        }
+        (Role::Mortar | Role::Gun, ..) => {
+            "Astuce : continuez au même endroit, chaque tir ajoute 25 % au suivant."
+        }
+        (Role::Sniper, Role::Leader, _) => {
+            "Astuce : sans son chef, l'ennemi tire moins bien et lâche plus vite."
+        }
+        (Role::Sniper, ..) => "Astuce : il ne touche qu'une unité, alors visez celle qui compte.",
+        (Role::MachineGun, ..) if pile > 1 => "Astuce : la mitrailleuse perd peu de feu contre une pile.",
+        (_, Role::Leader, _) => "Astuce : sans son chef, l'ennemi tire moins bien et lâche plus vite.",
+        (_, Role::MachineGun | Role::Mortar | Role::Gun | Role::AntiTank, _) => {
+            "Astuce : faites taire les armes lourdes avant de bouger les autres."
+        }
+        (Role::Tank | Role::Helicopter, ..) => {
+            "Astuce : tirez de loin, hors de portée des fusils et des lance-roquettes."
+        }
+        _ => "Astuce : plusieurs tireurs de la même case unissent leur feu. Un chef avec eux ajoute 15 %.",
+    }
+}
+
+/// Why a unit is right to move.
+pub const fn why_move(role: Role) -> &'static str {
+    match role {
+        Role::Leader => "Astuce : là où va le chef, les équipes tirent mieux et tiennent mieux.",
+        Role::Scout => "Astuce : les éclaireurs devant, pour voir avant d'être vus.",
+        Role::Engineer => "Astuce : les sapeurs repèrent mines et pièges pour les autres.",
+        Role::Mortar | Role::Gun | Role::AntiTank => {
+            "Astuce : cette arme ne tirera pas ce tour-ci. Ne la bougez que pour une bien meilleure place."
+        }
+        Role::Tank => "Astuce : finissez l'avant tourné vers l'ennemi.",
+        Role::Carrier | Role::Helicopter | Role::Boat => "Astuce : débarquez hors de vue de l'ennemi.",
+        Role::Rocket => "Astuce : attendez les blindés de près, à l'abri.",
+        Role::MachineGun => "Astuce : cherchez une longue vue, puis ne bougez plus.",
+        Role::Sniper => "Astuce : restez à l'abri pour ne pas être vu.",
+        Role::Squad | Role::Flak => "Astuce : allez d'abri en abri, et restez groupés autour du chef.",
+    }
+}
+
+/// A unit to use against an enemy; for a vehicle, from where.
+pub fn with(unit: &Unit, hold: Option<Hold>) -> String {
+    let from = match hold {
+        Some(Hold::Front) => " (même de face)",
+        Some(Hold::Side) => " (de flanc)",
+        _ => "",
+    };
+    format!("{}{from}", unit.name.fr)
+}
+
+pub fn use_against(best: &[String]) -> String {
+    if best.is_empty() {
+        "Rien ne le perce : évitez-le, ou donnez l'assaut au corps à corps.".into()
+    } else {
+        best.join(", puis ")
+    }
+}
+
+pub const THINKING: &str = "Je réfléchis…";
+
+/// What a side must do to win.
+pub fn duty(attacks: bool, turns: u32) -> String {
+    if attacks {
+        format!("Vous attaquez : tenez tous les objectifs à la fin du tour {turns}.")
+    } else {
+        format!("Vous défendez : tenez au moins un objectif à la fin du tour {turns}.")
+    }
+}
+
+pub fn turns_left(turn: u32, turns: u32) -> String {
+    match turns.saturating_sub(turn) {
+        0 => "C'est le dernier tour.".into(),
+        1 => format!("Tour {turn} : encore un tour après celui-ci."),
+        left => format!("Tour {turn} : encore {left} tours après celui-ci."),
+    }
+}
+
+pub fn show(at: &str) -> String {
+    format!("Voir {at}")
+}
+
+/// An order as advice. The units are already chosen.
+pub fn advice(game: &Game, selection: &Selection, order: &Order, goal: Option<(&str, bool)>) -> String {
+    let place = |hex: Hex| position_name(hex).unwrap_or_default();
+    let units = &selection.units;
+    let who = match units.iter().filter(|unit| game.battle.leads(**unit)).count() {
+        0 | 1 => units.first().map_or_else(String::new, |unit| name(game, *unit)),
+        teams => format!("{teams} équipes"),
+    };
+    let here = units
+        .first()
+        .map_or_else(String::new, |unit| place(game.battle.units[*unit].hex));
+    let who = format!("{who} ({here})");
+    match order {
+        Order::Fire { at, .. } => {
+            let threats = selection.targets.get(at).map(|(_, threats)| threats.iter());
+            let best = threats.and_then(|threats| threats.max_by_key(|threat| threat.chance));
+            let hope = best.map_or_else(String::new, |threat| {
+                format!(
+                    " : {}, {} % de chances de toucher",
+                    name(game, threat.unit),
+                    threat.chance
+                )
+            });
+            format!("{who} : tirez en {}{hope}.", place(*at))
+        }
+        Order::Move { to, .. } => {
+            let why = match goal {
+                _ if game.battle.clock.phase == Phase::Rout => "C'est un abri".into(),
+                Some((goal, true)) => format!("C'est l'objectif « {goal} »"),
+                Some((goal, false)) => format!("Vous vous rapprochez de l'objectif « {goal} »"),
+                None => "La position y est meilleure".into(),
+            };
+            format!("{who} : allez en {}. {why}.", place(*to))
+        }
+        Order::Strike { support, at } => {
+            let kind = &game.data.aircraft[&game.battle.air[*support].aircraft];
+            format!("Appelez l'avion ({}) sur {}.", kind.name.fr, place(*at))
+        }
+        Order::Flare { at } => format!("Tirez une fusée éclairante sur {}.", place(*at)),
+        Order::Rally { .. } => format!("{who} : ralliez l'équipe, elle ne peut rien faire d'autre."),
+        Order::Join { .. } => format!("{who} : formez un groupe."),
+        Order::Split { .. } => format!("{who} : séparez le groupe."),
+        Order::Turn { .. } => format!("{who} : tournez le véhicule."),
+        Order::Board { .. } => format!("{who} : montez dans le véhicule."),
+        Order::Alight { .. } => format!("{who} : faites descendre les hommes."),
+        Order::Clear { at, .. } => format!("{who} : dégagez {}.", place(*at)),
+        Order::Work { task, at, .. } => {
+            format!("{who} : {} en {}.", self::task(*task).to_lowercase(), place(*at))
+        }
+        Order::EndPhase => "Rien de mieux à faire maintenant : finissez la phase.".into(),
+    }
+}
+
 pub fn held(held: usize, objectives: usize) -> String {
     format!("Objectifs tenus : {held} sur {objectives}")
 }
@@ -1000,7 +1256,8 @@ pub const MENU: &str = "Menu";
 pub const BACK: &str = "Retour";
 pub const GO_ON: &str = "Continuer";
 pub const RESUME: &str = "Reprendre la partie";
-pub const NEW_GAME: &str = "Nouvelle partie";
+pub const NEW_GAME: &str = "Batailles";
+pub const ANY_ORDER: &str = "Chaque bataille se joue seule, dans l'ordre et dans le camp de votre choix.";
 pub const CAMPAIGNS: &str = "Campagnes";
 pub const SAVES: &str = "Parties sauvegardées";
 pub const LOAD: &str = "Charger";
@@ -1174,10 +1431,15 @@ pub fn campaigns(campaigns: usize, battles: usize, won: usize) -> String {
     )
 }
 
+/// Why a battle of a campaign cannot be played yet.
+pub fn locked(before: usize) -> String {
+    format!("après la bataille {before}")
+}
+
 pub const CHOOSE_WAR: &str = "Choisissez un conflit.";
 
 pub fn starts(year: u16) -> String {
     year.to_string()
 }
 
-pub const VETERANS: &str = "Toutes les batailles sont ouvertes. Gagnées dans l'ordre, elles vous donnent des vétérans : les équipes qui gardent la moitié de leurs hommes reviennent complétées, avec un meilleur moral et un meilleur tir.";
+pub const VETERANS: &str = "Une victoire ouvre la bataille suivante. Les équipes qui gardent la moitié de leurs hommes reviennent complétées, avec un meilleur moral et un meilleur tir.";

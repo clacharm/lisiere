@@ -61,6 +61,10 @@ pub enum Page {
     Drafts,
     Settings,
     Help,
+    /// What the battle is about, and its objectives.
+    Mission,
+    /// How to use the troops.
+    Tips,
     /// The rules, all of them or those of a unit.
     Rules,
 }
@@ -75,16 +79,30 @@ impl Page {
             "parties" => Some(Self::Saves),
             "cartes" => Some(Self::Maps),
             "composer" => Some(Self::Drafts),
+            "mission" => Some(Self::Mission),
+            "astuces" => Some(Self::Tips),
             "regles" => Some(Self::Rules),
             _ => None,
         }
     }
 }
 
+/// The order of the list of troops.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Sort {
+    /// Those that can still do something first.
+    #[default]
+    Busy,
+    /// Always the same, as in the scenario.
+    Fixed,
+}
+
 /// What the player has opened.
 #[derive(Debug, Default, Resource)]
 pub struct Opened {
     pub troops: bool,
+    /// How the list of troops is sorted.
+    pub sort: Sort,
     pub page: Option<Page>,
     /// The kind of unit whose rules are shown, or all of them.
     pub rules: Option<String>,
@@ -131,6 +149,12 @@ pub fn keys(
     }
     if keys.just_pressed(KeyCode::F2) {
         opened.turn(Page::Settings);
+    }
+    if keys.just_pressed(KeyCode::KeyO) && game.playing && game.editing.is_none() {
+        opened.turn(Page::Mission);
+    }
+    if keys.just_pressed(KeyCode::KeyI) && game.playing && game.editing.is_none() {
+        opened.turn(Page::Tips);
     }
     if keys.just_pressed(KeyCode::F10) {
         opened.turn(Page::Home);

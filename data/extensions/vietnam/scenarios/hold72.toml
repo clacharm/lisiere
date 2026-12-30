@@ -1,0 +1,65 @@
+# Combat imaginaire : été 1972, un bourg à garder.
+name.fr = "Le bourg sous les bombes"
+briefing.fr = "Été 1972. Le bourg est à vous, et le Sud veut le reprendre avec ses meilleures troupes. Ses avions sont partout : dispersez-vous, cachez-vous, et laissez venir ses blindés à portée de lance-roquettes. Gardez le bourg ou la colline."
+map = "crossing72"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Division sud-vietnamienne"
+nation = "south_vietnam"
+team = 1
+control = "computer"
+air = [{ aircraft = "skyraider", count = 2, turn = 2 }, { aircraft = "skyraider", count = 2, turn = 5 }]
+units = [
+  { unit = "arvn_leader", at = ["L12"] },
+  { unit = "arvn_leader", at = ["X21"] },
+  { unit = "arvn_rangers", at = ["M11", "M11", "M10"] },
+  { unit = "arvn_rifles", at = ["L12", "L11", "L11", "L13", "L13"] },
+  { unit = "arvn_rifles", at = ["X21", "X20", "X20"] },
+  { unit = "arvn_machine_gun", at = ["M13"] },
+  { unit = "arvn_machine_gun", at = ["W20"] },
+  { unit = "arvn_grenadiers", at = ["L10", "L10"] },
+  { unit = "arvn_mortar", at = ["H12"] },
+  { unit = "arvn_m113", at = ["K12", "K12"] },
+  { unit = "arvn_m113", at = ["Y20"] },
+  { unit = "arvn_rifles", at = ["A12", "A12", "A12"], turn = 4 },
+  { unit = "arvn_rangers", at = ["X22", "X22"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Garnison nord-vietnamienne"
+nation = "north_vietnam"
+team = 2
+control = "human"
+units = [
+  { unit = "nva_leader", at = ["W10"] },
+  { unit = "nva_leader", at = ["AD6"] },
+  { unit = "nva_rifles", at = ["V9", "V9", "V8"] },
+  { unit = "nva_rifles", at = ["V13", "V13"] },
+  { unit = "nva_rifles", at = ["AD6"] },
+  { unit = "nva_support", at = ["V10"] },
+  { unit = "nva_machine_gun", at = ["U9"] },
+  { unit = "nva_machine_gun", at = ["W15"] },
+  { unit = "nva_rpg", at = ["U12", "U12"] },
+  { unit = "nva_mortar", at = ["AB7"] },
+  { unit = "nva_heavy_machine_gun", at = ["Y10"] },
+  { unit = "nva_sniper", at = ["W9"] },
+  { unit = "nva_sappers", at = ["T13"] },
+  { unit = "nva_t54", at = ["X13"] },
+  { unit = "nva_t54", at = ["AH12"], turn = 4 },
+  { unit = "nva_rifles", at = ["AH12", "AH12"], turn = 4 },
+]
+works = [
+  { kind = "shelter", at = ["W10", "AD6", "V13"] },
+  { kind = "trap", at = ["R10", "S14"] },
+  { kind = "mines", at = ["Q12", "X17"] },
+]
+
+[[objectives]]
+name.fr = "Le bourg"
+at = "W10"
+
+[[objectives]]
+name.fr = "La colline"
+at = "AD6"

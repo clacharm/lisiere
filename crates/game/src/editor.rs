@@ -33,7 +33,7 @@ const UNDONE: usize = 50;
 /// Hexagons painted one by one before the whole map is painted again, to free the memory.
 const PATCHES: usize = 60;
 /// Sizes offered here: columns, then rows.
-const SIZES: [(usize, usize); 2] = [(10, 60), (10, 40)];
+const SIZES: [(usize, usize); 2] = [(10, 200), (10, 200)];
 /// Longest name of a map, or of a scenario.
 pub const NAME: usize = 40;
 /// Most roads and largest share offered here.
@@ -1556,7 +1556,7 @@ mod tests {
             dial.set(&mut recipe, asked);
             assert_eq!(dial.value(&recipe), expected, "{dial:?}");
         }
-        assert_eq!((Dial::Width.place(10), Dial::Width.place(60)), (0.0, 100.0));
+        assert_eq!((Dial::Width.place(10), Dial::Width.place(200)), (0.0, 100.0));
     }
 
     #[test]

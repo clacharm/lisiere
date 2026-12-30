@@ -1,0 +1,72 @@
+# Combat imaginaire : décembre 1944, un carrefour en forêt.
+name.fr = "Le carrefour dans la forêt"
+briefing.fr = "Décembre 1944. L'attaque sort de la forêt au petit matin, là où personne ne l'attendait. Votre compagnie tient un carrefour de rien du tout, mais toutes les routes y passent. Il fait encore nuit pour trois tours. Tenez le hameau ou la route du nord ; des chars montent du sud."
+map = "forest44"
+turns = 11
+night = 3
+attacker = 1
+
+[[sides]]
+name.fr = "Groupe de combat allemand"
+nation = "germany"
+team = 1
+control = "computer"
+flares = 2
+units = [
+  { unit = "german_leader", at = ["AA11"] },
+  { unit = "german_leader", at = ["Q3"] },
+  { unit = "german_late_assault", at = ["AA11", "AA10", "AA10"] },
+  { unit = "german_late_support", at = ["Z12"] },
+  { unit = "german_late_assault", at = ["Q3", "Q2"] },
+  { unit = "german_late_machine_gun", at = ["AA12"] },
+  { unit = "german_late_machine_gun", at = ["Q2"] },
+  { unit = "german_panzerfaust", at = ["Z11"] },
+  { unit = "german_commando", at = ["J6"] },
+  { unit = "german_mortar", at = ["AC12"] },
+  { unit = "german_late_panzer4", at = ["AB12"] },
+  { unit = "german_panther", at = ["AD12"] },
+  { unit = "german_sniper", at = ["U7"] },
+  { unit = "german_late_assault", at = ["AF12", "AF12"], turn = 4 },
+  { unit = "german_tiger", at = ["AF12"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Compagnie américaine"
+nation = "usa"
+team = 2
+control = "human"
+flares = 4
+air = [{ aircraft = "thunderbolt", count = 1, turn = 6 }]
+units = [
+  { unit = "us_leader", at = ["Q12"] },
+  { unit = "us_leader", at = ["O12"] },
+  { unit = "us_assault", at = ["P11", "P11"] },
+  { unit = "us_support", at = ["R11", "R11"] },
+  { unit = "us_assault", at = ["Q8", "Q8"] },
+  { unit = "us_flankers", at = ["T12"] },
+  { unit = "us_machine_gun", at = ["S12"] },
+  { unit = "us_machine_gun", at = ["Q9"] },
+  { unit = "us_bazooka", at = ["S11", "S11"] },
+  { unit = "us_antitank_gun", at = ["R13"] },
+  { unit = "us_antitank_gun", at = ["P13"] },
+  { unit = "us_mortar", at = ["M12"] },
+  { unit = "us_engineers", at = ["T11"] },
+  { unit = "us_sniper", at = ["N8"] },
+  { unit = "us_sherman", at = ["P14"] },
+  { unit = "us_assault", at = ["Q22", "Q22"], turn = 4 },
+  { unit = "us_sherman", at = ["Q22", "Q22"], turn = 5 },
+  { unit = "us_tank_destroyer", at = ["Q22"], turn = 5 },
+]
+works = [
+  { kind = "shelter", at = ["R11", "Q9", "S12"] },
+  { kind = "mines", at = ["X12", "Q5"] },
+  { kind = "wire", at = ["U11", "U12", "U13"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "R12"
+
+[[objectives]]
+name.fr = "La route du nord"
+at = "Q8"

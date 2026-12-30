@@ -1,0 +1,66 @@
+# Combat imaginaire : 1971, une base prise de nuit.
+name.fr = "La base de la frontière"
+briefing.fr = "Début 1971. Une base sud-vietnamienne domine la piste qui vous nourrit. Vos sapeurs sont déjà dans les barbelés. Il fait nuit pendant sept tours : au jour, ses avions reviendront. Prenez le poste de commandement et la batterie."
+map = "firebase"
+turns = 11
+night = 7
+attacker = 1
+
+[[sides]]
+name.fr = "Régiment nord-vietnamien"
+nation = "north_vietnam"
+team = 1
+control = "human"
+flares = 2
+units = [
+  { unit = "nva_leader", at = ["K8"] },
+  { unit = "nva_leader", at = ["X12"] },
+  { unit = "nva_rifles", at = ["K7", "K7", "K6"] },
+  { unit = "nva_rifles", at = ["X12", "X11", "X11"] },
+  { unit = "nva_support", at = ["L6", "L6"] },
+  { unit = "nva_sappers", at = ["M9", "M9"] },
+  { unit = "nva_sappers", at = ["V11"] },
+  { unit = "nva_rpg", at = ["K9"] },
+  { unit = "nva_rpg", at = ["W13"] },
+  { unit = "nva_machine_gun", at = ["L7"] },
+  { unit = "nva_heavy_machine_gun", at = ["X9"] },
+  { unit = "nva_mortar", at = ["D6"] },
+  { unit = "nva_sniper", at = ["J12"] },
+  { unit = "nva_rifles", at = ["Q24", "Q24", "Q24"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Garnison sud-vietnamienne"
+nation = "south_vietnam"
+team = 2
+control = "computer"
+flares = 4
+air = [{ aircraft = "skyraider", count = 2, turn = 8 }]
+units = [
+  { unit = "arvn_leader", at = ["Q12"] },
+  { unit = "arvn_leader", at = ["S13"] },
+  { unit = "arvn_rifles", at = ["Q12", "Q11", "Q11", "Q13", "Q13"] },
+  { unit = "arvn_rifles", at = ["S13", "S12", "S12"] },
+  { unit = "arvn_rangers", at = ["O10"] },
+  { unit = "arvn_rangers", at = ["U12"] },
+  { unit = "arvn_machine_gun", at = ["P9"] },
+  { unit = "arvn_machine_gun", at = ["S11"] },
+  { unit = "arvn_grenadiers", at = ["R14"] },
+  { unit = "arvn_mortar", at = ["R12"] },
+  { unit = "arvn_mortar", at = ["T14"] },
+  { unit = "arvn_rifles", at = ["Q17", "Q17", "Q17"], turn = 5 },
+  { unit = "arvn_m113", at = ["Q20"], turn = 7 },
+]
+works = [
+  { kind = "wire", at = ["N8", "O8", "P8", "V10", "V11"] },
+  { kind = "shelter", at = ["Q12", "S13"] },
+  { kind = "mines", at = ["M10", "W12"] },
+]
+
+[[objectives]]
+name.fr = "Le poste de commandement"
+at = "Q12"
+
+[[objectives]]
+name.fr = "La batterie"
+at = "S13"

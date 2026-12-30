@@ -3,14 +3,21 @@
 use bevy::input::gestures::PinchGesture;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
+use lisiere_rules::battle::{BattleUnit, State};
 use lisiere_rules::hex::Hex;
 
 use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at, outline};
 use crate::ui::Opened;
-use crate::{Game, bar, panel, troops};
+use crate::{Game, bar, ground, panel, play, troops};
 
 /// Units of the board per pixel at which counters are easy to read.
 const CLOSE: f32 = 1.1;
+/// What to show around what the camera goes to see, on the board.
+const AROUND: f32 = 3.0 * RADIUS;
+/// How long the last attack stays on the screen before the player gets its view back, in seconds.
+const LINGER: f32 = 1.6;
+/// The farthest view, except on maps that need more, in units of the board per pixel.
+const FAR: f32 = 4.0;
 
 /// What the player points at.
 #[derive(Debug, Default, Resource)]
@@ -20,9 +27,38 @@ pub struct Pointed {
     /// Clicked.
     pub chosen: Option<Hex>,
     /// Where the camera is going.
-    pub focus: Option<Hex>,
+    pub focus: Option<Goal>,
+    /// The view that the player had before the camera went to see the enemy attack.
+    pub followed: Option<Goal>,
     /// Set to ignore the real cursor, when capturing an image.
     pub frozen: bool,
+}
+
+/// What the camera goes to see.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Goal {
+    /// Two hexagons and what is between them, large enough to read the counters.
+    Between(Hex, Hex),
+    /// A place in the middle of the window, at a scale.
+    View(Vec2, f32),
+}
+
+impl Goal {
+    /// One hexagon.
+    pub const fn at(hex: Hex) -> Self {
+        Self::Between(hex, hex)
+    }
+
+    /// The place in the middle of the free space, and the scale, when `room` is that space in pixels.
+    /// The camera never goes farther than it must.
+    fn view(self, room: Vec2, scale: f32) -> Option<(Vec2, f32)> {
+        let Self::Between(one, other) = self else {
+            return None;
+        };
+        let (one, other) = (centre(one), centre(other));
+        let needed = ((one - other).abs() + 2.0 * AROUND) / room;
+        Some((one.midpoint(other), needed.max_element().max(scale.min(CLOSE))))
+    }
 }
 
 /// The rectangle that holds the centres of all the hexagons.
@@ -30,6 +66,14 @@ fn map_bounds(game: &Game) -> Rect {
     game.map()
         .hexes()
         .fold(Rect::EMPTY, |bounds, (hex, _)| bounds.union_point(centre(hex)))
+}
+
+/// The rectangle that holds the units of the player, with some country around.
+fn troops_bounds(game: &Game) -> Option<Rect> {
+    let own = |unit: &&BattleUnit| unit.side == game.viewer && unit.state != State::Lost;
+    let units = game.battle.units.iter().filter(own).map(|unit| centre(unit.hex));
+    let bounds = units.fold(Rect::EMPTY, |bounds, at| bounds.union_point(at));
+    (game.editing.is_none() && bounds.min.x <= bounds.max.x).then(|| bounds.inflate(4.0 * RADIUS))
 }
 
 /// Room taken by the bar and the panels: left, right and top.
@@ -55,15 +99,19 @@ pub fn fit(
 ) {
     let size = window.size();
     let now = (size, opened.troops, game.number);
-    if (now == *last && !keys.just_pressed(KeyCode::Space)) || size.min_element() <= 0.0 {
+    let asked = keys.just_pressed(KeyCode::Space);
+    if (now == *last && !asked) || size.min_element() <= 0.0 {
         return;
     }
     *last = now;
-    let bounds = map_bounds(&game);
-    let map = bounds.size() + 2.0 * Vec2::new(RADIUS + 16.0, INNER_RADIUS + 16.0);
-    let (left, right, top) = taken(&opened);
-    let room = (size - Vec2::new(left + right, top)).max(Vec2::splat(100.0));
-    let scale = (map / room).max_element();
+    let all = map_bounds(&game);
+    // Counters would be too small to read on the largest maps: the troops come first.
+    let bounds = if asked || !ground::is_large(game.map()) {
+        all
+    } else {
+        troops_bounds(&game).unwrap_or(all)
+    };
+    let scale = whole(bounds, size, &opened);
     let (mut place, mut projection) = camera.into_inner();
     if let Projection::Orthographic(projection) = &mut *projection {
         projection.scale = scale;
@@ -72,10 +120,22 @@ pub fn fit(
     place.translation = middle.extend(place.translation.z);
 }
 
+/// The scale that shows the whole map.
+fn whole(bounds: Rect, window: Vec2, opened: &Opened) -> f32 {
+    let map = bounds.size() + 2.0 * Vec2::new(RADIUS + 16.0, INNER_RADIUS + 16.0);
+    (map / room(window, opened)).max_element()
+}
+
+/// The free space beside the panels, in pixels.
+fn room(window: Vec2, opened: &Opened) -> Vec2 {
+    let (left, right, top) = taken(opened);
+    (window - Vec2::new(left + right, top)).max(Vec2::splat(100.0))
+}
+
 /// The camera after zooming `times` closer to a point, given from the middle of the window.
 /// That point of the map stays under the cursor.
-fn zoomed(place: Vec2, scale: f32, from_middle: Vec2, times: f32) -> (Vec2, f32) {
-    let closer = (scale / times).clamp(0.3, 4.0);
+fn zoomed(place: Vec2, scale: f32, from_middle: Vec2, times: f32, far: f32) -> (Vec2, f32) {
+    let closer = (scale / times).clamp(0.3, far);
     (place + from_middle * (scale - closer), closer)
 }
 
@@ -137,17 +197,24 @@ pub fn navigate(
         return;
     }
     // The hand of the player comes first.
-    if pointed.focus.is_some() {
-        pointed.focus = None;
+    if pointed.focus.is_some() || pointed.followed.is_some() {
+        (pointed.focus, pointed.followed) = (None, None);
     }
     let from_middle = cursor.map_or(Vec2::ZERO, |cursor| {
         (cursor - window.size() / 2.0) * Vec2::new(1.0, -1.0)
     });
-    let (at, scale) = zoomed(place.translation.truncate(), projection.scale, from_middle, times);
+    let bounds = map_bounds(&game);
+    let far = whole(bounds, window.size(), &opened).max(FAR);
+    let (at, scale) = zoomed(
+        place.translation.truncate(),
+        projection.scale,
+        from_middle,
+        times,
+        far,
+    );
     let at = at + slide * Vec2::new(-1.0, 1.0) * scale;
     // The middle of the space beside the panel never leaves the map.
     let beside = beside(&opened) * scale;
-    let bounds = map_bounds(&game);
     let at = (at - beside).clamp(bounds.min, bounds.max) + beside;
     place.translation = at.extend(place.translation.z);
     projection.scale = scale;
@@ -188,14 +255,15 @@ pub fn point(
     }
 }
 
-/// Brings the camera to a hexagon, and close enough to read the counters.
+/// Brings the camera where it must go.
 pub fn focus(
     mut pointed: ResMut<Pointed>,
     opened: Res<Opened>,
+    window: Single<&Window>,
     time: Res<Time>,
     camera: Single<(&mut Transform, &mut Projection), With<Camera2d>>,
 ) {
-    let Some(hex) = pointed.focus else {
+    let Some(goal) = pointed.focus else {
         return;
     };
     let (mut place, mut projection) = camera.into_inner();
@@ -204,13 +272,48 @@ pub fn focus(
     };
     let share = 1.0 - (-8.0 * time.delta_secs()).exp();
     let scale = projection.scale;
-    projection.scale += (scale.min(CLOSE) - scale) * share;
-    let to = centre(hex) + beside(&opened) * projection.scale;
+    let (middle, close) = match goal {
+        Goal::View(middle, scale) => (middle, scale),
+        Goal::Between(..) => {
+            let room = room(window.size(), &opened);
+            // Settled once and for all: the scale changes on the way.
+            let Some((middle, scale)) = goal.view(room, scale) else {
+                return;
+            };
+            pointed.focus = Some(Goal::View(middle, scale));
+            (middle, scale)
+        }
+    };
+    projection.scale += (close - scale) * share;
+    let to = middle + beside(&opened) * projection.scale;
     let at = place.translation.truncate();
     let next = at + (to - at) * share;
     place.translation = next.extend(place.translation.z);
-    if next.distance(to) < 0.5 && projection.scale - scale.min(CLOSE) < 0.005 {
+    if next.distance(to) < 2.0 * close && (projection.scale - close).abs() < 0.01 * close {
         pointed.focus = None;
+    }
+}
+
+/// Sends the camera to an attack of the enemy, and remembers the view of the player.
+pub fn follow(pointed: &mut Pointed, goal: Goal, opened: &Opened, camera: (&Transform, &Projection)) {
+    let (place, Projection::Orthographic(projection)) = camera else {
+        return;
+    };
+    let middle = place.translation.truncate() - beside(opened) * projection.scale;
+    let before = Goal::View(middle, projection.scale);
+    pointed.followed.get_or_insert(before);
+    pointed.focus = Some(goal);
+}
+
+/// Gives the player its view back, when its turn to act comes.
+pub fn come_back(game: Res<Game>, mut pointed: ResMut<Pointed>, time: Res<Time>, mut waited: Local<f32>) {
+    if pointed.followed.is_none() || !play::player_acts(&game) || pointed.focus.is_some() {
+        *waited = 0.0;
+        return;
+    }
+    *waited += time.delta_secs();
+    if *waited >= LINGER {
+        pointed.focus = pointed.followed.take();
     }
 }
 
@@ -232,10 +335,46 @@ mod tests {
     fn zooming_keeps_the_point_under_the_cursor() {
         let (place, scale, cursor) = (Vec2::new(30.0, -20.0), 1.0, Vec2::new(200.0, 100.0));
         for times in [0.5, 1.0, 1.7] {
-            let (after, closer) = zoomed(place, scale, cursor, times);
+            let (after, closer) = zoomed(place, scale, cursor, times, FAR);
             assert!((closer - scale / times).abs() < 1e-5);
             assert!((after + cursor * closer).distance(place + cursor * scale) < 1e-3);
         }
-        assert!((zoomed(place, scale, cursor, 1000.0).1 - 0.3).abs() < 1e-5);
+        assert!((zoomed(place, scale, cursor, 1000.0, FAR).1 - 0.3).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_troops_come_first() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = lisiere_rules::data::GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["farm"].clone();
+        let battle = lisiere_rules::battle::Battle::new(&data, &scenario, 1);
+        let mut game = Game::new(data, scenario, battle);
+        let bounds = troops_bounds(&game).expect("some troops");
+        let own = |unit: &&BattleUnit| unit.side == game.viewer;
+        let mut units = game.battle.units.iter().filter(own);
+        assert!(units.all(|unit| bounds.contains(centre(unit.hex))));
+        for unit in &mut game.battle.units {
+            unit.state = State::Lost;
+        }
+        assert!(troops_bounds(&game).is_none());
+    }
+
+    #[test]
+    fn an_attack_fills_the_middle_of_the_screen() {
+        let room = Vec2::new(1000.0, 700.0);
+        let (one, other) = (Hex::new(2, 3), Hex::new(4, 3));
+        let (middle, scale) = Goal::Between(one, other).view(room, 6.0).expect("a view");
+        assert_eq!(middle, centre(one).midpoint(centre(other)));
+        assert!((scale - CLOSE).abs() < 1e-5, "close enough to read");
+        let (_, near) = Goal::at(one).view(room, 0.6).expect("a view");
+        assert!((near - 0.6).abs() < 1e-5, "never farther than it must");
+        let (middle, scale) = Goal::Between(one, Hex::new(30, 3))
+            .view(room, 1.0)
+            .expect("a view");
+        let far = (centre(one) - middle).abs() / scale;
+        assert!(
+            far.x < room.x / 2.0 && far.y < room.y / 2.0,
+            "a long shot stays whole"
+        );
     }
 }

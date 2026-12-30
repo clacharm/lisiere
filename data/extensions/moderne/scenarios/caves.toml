@@ -1,0 +1,69 @@
+# Combat imaginaire : années 2000, les grottes du col.
+name.fr = "Les grottes"
+briefing.fr = "Années 2000. Les chefs du réseau se cachent en montagne, autour d'un vieux col que d'autres soldats ont tenu avant vous. L'altitude gêne les hélicoptères, les tireurs sont au-dessus. Prenez la crête, puis le hameau."
+map = "pass"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Section des années 2000"
+nation = "us_modern"
+team = 1
+control = "human"
+air = [{ aircraft = "thunderbolt2", count = 1, turn = 2 }, { aircraft = "thunderbolt2", count = 1, turn = 6 }]
+units = [
+  { unit = "us_modern_leader", at = ["B14"] },
+  { unit = "us_modern_leader", at = ["C11"] },
+  { unit = "us_modern_rifles", at = ["B14", "B13", "B13", "B15"] },
+  { unit = "us_modern_rifles", at = ["C11", "C10", "C10"] },
+  { unit = "us_modern_minimi", at = ["C13"] },
+  { unit = "us_modern_minimi", at = ["D11"] },
+  { unit = "us_modern_grenadiers", at = ["B12"] },
+  { unit = "us_modern_scouts", at = ["F9", "F9"] },
+  { unit = "us_modern_sniper", at = ["H8"] },
+  { unit = "us_modern_engineers", at = ["D14"] },
+  { unit = "us_modern_javelin", at = ["A13"] },
+  { unit = "us_modern_mortar", at = ["A14"] },
+  { unit = "us_modern_humvee", at = ["A15"] },
+  { unit = "us_modern_blackhawk", at = ["A13"], turn = 3 },
+  { unit = "us_modern_apache", at = ["A13"], turn = 3 },
+  { unit = "us_modern_rifles", at = ["A13", "A12"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Insurgés"
+nation = "insurgents"
+team = 2
+control = "computer"
+units = [
+  { unit = "ins_leader", at = ["Q8"] },
+  { unit = "ins_leader", at = ["W12"] },
+  { unit = "ins_fighters", at = ["Q8", "Q7", "Q7", "Q9"] },
+  { unit = "ins_fighters", at = ["W12", "W11", "W11", "W13"] },
+  { unit = "ins_fighters", at = ["N3", "N3"] },
+  { unit = "ins_fighters", at = ["R17", "R17"] },
+  { unit = "ins_machine_gun", at = ["P7"] },
+  { unit = "ins_machine_gun", at = ["W10"] },
+  { unit = "ins_rpg", at = ["R9"] },
+  { unit = "ins_rpg", at = ["V12"] },
+  { unit = "ins_heavy_machine_gun", at = ["T6"] },
+  { unit = "ins_heavy_machine_gun", at = ["V17"] },
+  { unit = "ins_sniper", at = ["N8"] },
+  { unit = "ins_mortar", at = ["AB9"] },
+  { unit = "ins_sappers", at = ["P13"] },
+  { unit = "ins_fighters", at = ["AH12", "AH12", "AH12", "AH11"], turn = 5 },
+]
+works = [
+  { kind = "mines", at = ["N14", "S13"] },
+  { kind = "trap", at = ["M9", "N11", "O7"] },
+  { kind = "shelter", at = ["Q8", "W12"] },
+  { kind = "tunnel", at = ["Q7", "W11"] },
+]
+
+[[objectives]]
+name.fr = "La crête"
+at = "Q8"
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "W12"

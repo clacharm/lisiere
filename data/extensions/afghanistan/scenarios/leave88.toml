@@ -1,0 +1,66 @@
+# Combat imaginaire : 1988, la route du départ.
+name.fr = "La route du départ"
+briefing.fr = "Printemps 1988. On rentre. Une dernière fois, la piste est coupée au col, et des milliers d'hommes attendent derrière vous. Prenez le hameau et la crête, par l'est cette fois, et laissez la route ouverte."
+map = "pass"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Colonne soviétique"
+nation = "soviet_afghan"
+team = 1
+control = "human"
+air = [{ aircraft = "su25", count = 2, turn = 2 }, { aircraft = "su25", count = 1, turn = 5 }]
+units = [
+  { unit = "sov80_leader", at = ["AF12"] },
+  { unit = "sov80_leader", at = ["AE10"] },
+  { unit = "sov80_rifles", at = ["AF12", "AF11", "AF11", "AF13"] },
+  { unit = "sov80_rifles", at = ["AE10", "AE9", "AE9"] },
+  { unit = "sov80_machine_gun", at = ["AE11"] },
+  { unit = "sov80_grenadiers", at = ["AG12"] },
+  { unit = "sov80_rpg", at = ["AF10"] },
+  { unit = "sov80_sniper", at = ["AD9"] },
+  { unit = "sov80_engineers", at = ["AE12"] },
+  { unit = "sov80_spetsnaz", at = ["AG9"] },
+  { unit = "sov80_mortar", at = ["AH13"] },
+  { unit = "sov80_bmp", at = ["AG12", "AG11"] },
+  { unit = "sov80_t62", at = ["AH12", "AH12"] },
+  { unit = "sov80_mi24", at = ["AH12"], turn = 2 },
+]
+
+[[sides]]
+name.fr = "Moudjahidines"
+nation = "mujahideen"
+team = 2
+control = "computer"
+units = [
+  { unit = "muj_leader", at = ["W12"] },
+  { unit = "muj_leader", at = ["Q8"] },
+  { unit = "muj_fighters", at = ["W12", "W11", "W11", "W13"] },
+  { unit = "muj_fighters", at = ["Q8", "Q7", "Q7"] },
+  { unit = "muj_fighters", at = ["X17", "X17", "X16"] },
+  { unit = "muj_fighters", at = ["V6", "V6", "V5"] },
+  { unit = "muj_machine_gun", at = ["W10"] },
+  { unit = "muj_machine_gun", at = ["R7"] },
+  { unit = "muj_rpg", at = ["Y12"] },
+  { unit = "muj_rpg", at = ["X10"] },
+  { unit = "muj_heavy_machine_gun", at = ["Q6"] },
+  { unit = "muj_sniper", at = ["V8"] },
+  { unit = "muj_mortar", at = ["M9"] },
+  { unit = "muj_stinger", at = ["O6"] },
+  { unit = "muj_sappers", at = ["AA12"] },
+  { unit = "muj_fighters", at = ["A14", "A14", "A14", "A13"], turn = 5 },
+]
+works = [
+  { kind = "mines", at = ["AC12", "Z11"] },
+  { kind = "trap", at = ["AA9", "Z14", "U7"] },
+  { kind = "shelter", at = ["Q8", "W12"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "W12"
+
+[[objectives]]
+name.fr = "La crête"
+at = "Q8"

@@ -1,0 +1,51 @@
+# Une vallée étroite, une rivière, un pont, un gué et deux villages au pied des pentes.
+name.fr = "La vallée aux deux villages"
+arid = true
+grid = '''
+ssssssssrsssssssrsssssssssssrrrsss
+sssssssssssrsssrrsssssssssssssrsss
+srssssrsssssssssrsssssssssssssssss
+ssssrsssssssrssssssssrssssssrsssss
+ssssssssssssssssssssssssssssssssss
+ssssssssssssssssssssssssssssssssss
+sssssssssssssssssssssss.s.M.s.s.s.
+sssssssssssssssssssss.===M========
+s.ssssssssMsMssssss.===.M.M.......
+==sssssssssMsMsss====.............
+.===sss.sssss.====.....~~g~~~~~~~~
+...============......~~...........
+~~................~~~..s.s.sss.sss
+..~~...........~~~....ssssssssssss
+s...~~~~~~~~#~~....sssssssssssssss
+sss....bb........sssssssssssssssss
+ssss.sssss.s.sssssssssssssssssssss
+ssssssssssssssssssssssssssssssssss
+sssssssssssssssrssrsssssssssssssss
+rrsssrsssssssssssssssssssssrsssrsr
+rsssrssssrsssrsssssssrssrsssrsssss
+ssrsssrsssssrsssssssrssssssssssssr
+'''
+heights = '''
+0001111100000001111100000001111100
+0012222210000012222210000012222210
+0112232211000112232211000112232211
+0122333221000122333221000122333221
+0122333221000122333221000122333221
+0012222210000012222210000012222210
+0011212110000011212110000011212110
+0000101000000000101000000000101000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000010100
+0000000101000000000000000001121211
+0000011212110000000101000001222221
+0000012222210000011212110012233322
+0000122333221000012222210012233322
+0000122333221000122222221011223221
+0000112232211000122222221001222221
+0000012222210000112222211000111110
+'''

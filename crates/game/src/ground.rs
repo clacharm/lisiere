@@ -22,6 +22,12 @@ const COARSE: f32 = 0.8;
 static GO_ON: AtomicBool = AtomicBool::new(false);
 /// Largest side of the picture: what every graphics card accepts.
 const LARGEST: f32 = 8000.0;
+/// Most pixels in the fine picture of a whole map. Larger maps have a coarser one, of so many pixels,
+/// and [`crate::tiles`] shows the details.
+const WHOLE: f32 = 92e6;
+const LARGE: f32 = 30e6;
+/// Most pixels in the first picture, which the player waits for.
+const FIRST: f32 = 5e6;
 /// Threads painting at the same time.
 const THREADS: usize = 4;
 /// Side of the squares that hold one tree each.
@@ -135,7 +141,7 @@ pub fn sketch(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Picture {
         map,
         terrains,
         place,
-        sharpest(place).min(COARSE),
+        sharpest(place).min(COARSE).min(shared(FIRST, place)),
         |_| true,
         &GO_ON,
     )
@@ -158,8 +164,36 @@ fn extent(map: &Map, near: impl Fn(Hex) -> bool) -> Rect {
     })
 }
 
+/// Pixels per unit of the board, when so many pixels are shared out over a place.
+fn shared(pixels: f32, place: Rect) -> f32 {
+    (pixels / (place.width() * place.height())).sqrt()
+}
+
+fn is_too_wide(place: Rect) -> bool {
+    shared(WHOLE, place) < DETAIL || LARGEST / place.size().max_element() < DETAIL
+}
+
 fn sharpest(place: Rect) -> f32 {
-    DETAIL.min(LARGEST / place.size().max_element())
+    if is_too_wide(place) {
+        shared(LARGE, place).min(LARGEST / place.size().max_element())
+    } else {
+        DETAIL
+    }
+}
+
+/// What a map covers on the board.
+pub fn whole(map: &Map) -> Rect {
+    extent(map, |_| true)
+}
+
+/// Whether a map is too large to show every detail in a single picture.
+pub fn is_large(map: &Map) -> bool {
+    is_too_wide(whole(map))
+}
+
+/// Paints a part of a map with every detail.
+pub fn paint_square(map: &Map, terrains: &BTreeMap<String, Terrain>, place: Rect) -> Picture {
+    render(map, terrains, place, DETAIL, |_| true, &GO_ON)
 }
 
 /// Paints a map, or only a hexagon and its neighbours, exactly as the whole map would show them.
@@ -235,9 +269,14 @@ impl Painter {
                 })
         };
         let drawing = |hex| map.terrain(hex).and_then(|key| terrains[key].drawing);
+        let around = place.inflate(6.0 * RADIUS);
         let cells = map
             .hexes()
             .map(|(hex, key)| {
+                // Nothing that far shows here: large maps would be long to prepare.
+                if !around.contains(centre(hex)) {
+                    return Cell::default();
+                }
                 let drawing_here = terrains[key].drawing;
                 Cell {
                     drawing: drawing_here,
@@ -969,5 +1008,47 @@ mod tests {
             }
         }
         assert!(painter.color(Vec2::new(-60.0, 0.0)).is_none());
+    }
+
+    /// Writes a hexagon of every terrain and its neighbours as raw pictures, for `scripts/livret.py`:
+    /// `LISIERE_TERRAINS=<folder> cargo test -p lisiere -- --ignored every_terrain`. The first eight
+    /// bytes of each are its width and its height.
+    #[test]
+    #[ignore = "writes files, for the booklet of the rules"]
+    fn every_terrain_can_be_painted() {
+        let target = std::env::var_os("LISIERE_TERRAINS").map(std::path::PathBuf::from);
+        let data = data();
+        let mut map = data.maps["farm"].clone();
+        let (middle, hexes) = (
+            Hex::new(3, 2),
+            map.hexes().map(|(hex, _)| hex).collect::<Vec<_>>(),
+        );
+        for key in data.terrains.keys() {
+            for hex in &hexes {
+                let on_road = hex.q == middle.q;
+                let around = match key.as_str() {
+                    "road" if !on_road => "open",
+                    "bridge" | "ford" if *hex != middle => {
+                        if on_road {
+                            "road"
+                        } else {
+                            "water"
+                        }
+                    }
+                    "house" | "hut" if hex.distance(middle) == 1 && hex.q > middle.q => "open",
+                    "gate" if *hex != middle => "open",
+                    _ => key.as_str(),
+                };
+                map.set_terrain(*hex, around, &data.terrains);
+                map.set_level(*hex, 0);
+            }
+            let picture = paint_around(&map, &data.terrains, Some(middle));
+            assert!(picture.pixels.iter().any(|value| *value > 0), "{key}");
+            if let Some(target) = &target {
+                let mut bytes = [picture.width.to_le_bytes(), picture.height.to_le_bytes()].concat();
+                bytes.extend(picture.pixels);
+                std::fs::write(target.join(format!("{key}.rgba")), bytes).expect("a folder to write in");
+            }
+        }
     }
 }

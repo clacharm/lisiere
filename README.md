@@ -1,20 +1,26 @@
 # Lisière
 
-Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat, pendant la Seconde Guerre mondiale, avec une extension sur le Vietnam. Pour Mac et Linux, libre et gratuit.
+Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat : de mai 1940 aux années 2000. Pour Mac et Linux, libre et gratuit.
 
 ![La page d'accueil : à l'aube, une colonne de soldats suit un char au bord d'un bois](docs/images/accueil.jpg)
 
-![La carte du premier scénario : une ferme au carrefour, des bois, du blé, et les pions des deux camps](docs/images/ferme.jpg)
+![Une bataille : la carte à hexagones, les pions des deux camps, les troupes à gauche et le panneau à droite](docs/images/bataille.jpg)
 
-> **Début du projet.** On peut déplacer ses unités, les empiler et tirer, tour après tour. L'ordinateur tient le camp adverse, à trois niveaux.
+**[Télécharger le livret du jeu (PDF)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf)** : les règles, l'écran expliqué, une première bataille pas à pas et la présentation des 270 unités.
 
-## L'idée
+## Le jeu
 
-Retrouver sur ordinateur le plaisir des jeux de guerre sur carte à hexagones : des pions en carton, des piles d'unités, une ligne de vue à surveiller, un moral qui craque.
+Des pions, des piles d'unités, une ligne de vue à surveiller, un moral qui craque : le plaisir des jeux de guerre sur carte à hexagones, avec un ordinateur pour adversaire.
 
-- **Seul contre l'ordinateur** pour commencer, puis jusqu'à 4 camps répartis en équipes.
-- **Tout est modifiable** : nations, terrains, unités, cartes et scénarios sont des fichiers texte, sans toucher au programme.
+- **Six époques** : Seconde Guerre mondiale, Indochine, Vietnam, Afghanistan, Koweït 1991 et années 2000, plus des batailles imaginaires entre deux époques.
+- **Cinquante-trois batailles**, à jouer seules dans l'ordre de son choix, ou en dix campagnes où les équipes survivantes deviennent vétéranes.
+- **Un ordinateur à trois niveaux**, qui ne triche pas : il ne connaît ni les unités cachées, ni les dés à venir.
+- **De l'aide pendant la partie** : un conseil calculé par l'ordinateur, des astuces sur chaque troupe, la mission à relire.
+- **De la ferme au front** : des cartes de 14 × 10 cases à 200 × 200, soit 10 km de côté.
+- **Tout est modifiable** : un éditeur de cartes, un éditeur de batailles, et des fichiers texte pour le reste.
 - **Tout est original** : règles, valeurs, cartes et dessins sont faits pour Lisière. Le projet n'est lié à aucun éditeur de jeux.
+
+![Des pions de plusieurs armées, avant et après leur nouveau dessin](docs/pions/planche.png)
 
 ## Lancer le jeu
 
@@ -30,7 +36,7 @@ Puis, sur Mac comme sur Linux :
 git clone https://github.com/clacharm/lisiere.git
 cd lisiere
 cargo run -j 4                 # le menu
-cargo run -j 4 -- village      # directement un scénario : farm, village, plateau, bridge, steppe, ruins, desert, line, crossing, beach, ridge, valley, firebase (Vietnam), pass (Afghanistan 1979-1989), compound (années 2000), sands (Koweït 1991), pass_hold, compound_hold, pursuit (leurs suites), route, post, basin (Indochine), citadel, delta, town72, road75 (Vietnam), gate ou gate_night (entre les époques)
+cargo run -j 4 -- village      # directement une bataille : le nom d'un fichier de data/scenarios ou data/extensions/*/scenarios
 cargo run -j 4 -- --reprendre  # directement la partie en cours
 ```
 
@@ -42,17 +48,43 @@ scripts/installer.sh
 
 Sur Mac, il crée `/Applications/Lisière.app` ; sous Linux, `~/.local/bin/lisiere` et une entrée dans le menu (pas encore essayé). Le relancer met le jeu à jour, sans toucher aux parties sauvegardées. La première compilation prend plusieurs minutes.
 
-Le menu propose une nouvelle partie (scénario et camp au choix), des campagnes, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. Pour une campagne, on choisit d'abord le conflit, puis la bataille : toutes sont ouvertes. Une victoire propose la suivante, où reviennent les équipes devenues vétéranes.
-
 Les parties sont dans `~/Library/Application Support/lisiere` sur Mac et `~/.local/share/lisiere` sous Linux ; `--parties` choisit un autre dossier. Une partie sauvegardée avec d'autres règles ou un scénario modifié depuis est refusée avec un message, et son fichier reste en place.
 
-## Les règles
+Le jeu est essayé sur Mac ; sous Linux, seule la compilation est vérifiée pour l'instant, sur Ubuntu.
 
-Elles sont dans [docs/REGLES.md](docs/REGLES.md), avec la liste des valeurs à régler. Le jeu affiche ce même fichier : bouton « Règles » du menu, de l'aide, ou d'une unité choisie, qui ne montre alors que ce qui la concerne.
+## Jouer
+
+1. Dans le menu, **Batailles** : choisir « La ferme à la lisière » pour commencer.
+2. Un clic choisit une unité ou une pile et montre où elle peut aller ; un second clic l'y envoie. Recliquer sur la pile n'en emmène qu'une partie.
+3. Pendant le tir, choisir un tireur entoure ses cibles. Sous la souris, chaque chance de toucher s'affiche ; un clic tire.
+4. **Entrée** finit la phase. Une pastille verte compte les unités qui peuvent encore agir.
+5. L'attaque gagne si elle tient tous les objectifs à la fin du dernier tour.
+
+Quand l'ennemi attaque vos troupes, la vue va d'elle-même cadrer l'attaque, puis revient où vous étiez.
+
+| Pour | Faire |
+|---|---|
+| Déplacer la carte | deux doigts, clic droit maintenu ou flèches |
+| Zoomer | pincer (Mac), Ctrl + deux doigts (Linux) ou molette |
+| Voir toute la carte | Espace |
+| Unité suivante, désélectionner | Tab, Échap |
+| Demander conseil | C |
+| Relire la mission | O |
+| Lire les astuces | I |
+| Voir ses troupes | T |
+| Embarquer ou débarquer, pivoter | E, R |
+| Appeler un avion, tirer une fusée éclairante | V, F |
+| Réglages, sauvegarder, menu | F2, F5, F10 |
+
+![Le conseil de l'ordinateur : l'ordre proposé, sa flèche sur la carte et la raison](docs/images/conseil.jpg)
+
+Les règles complètes sont dans [docs/REGLES.md](docs/REGLES.md). Le jeu affiche ce même fichier : bouton « Règles » du menu, de l'aide, ou d'une unité choisie, qui ne montre alors que ce qui la concerne. Le [document des pions](docs/PIONS.html) montre chaque unité, avant et après son nouveau dessin, avec ses points forts, ses points faibles et la façon de s'en servir.
 
 ## Fabriquer des cartes
 
-Dans le jeu : menu, « Éditeur de cartes ». On y dessine à la souris, on génère une carte, ou on en refait une partie. Les cartes sont enregistrées dans le dossier du joueur, et servent à faire des scénarios.
+Dans le jeu : menu, « Éditeur de cartes ». On y dessine à la souris, on génère une carte, ou on en refait une partie. Une carte va de 10 à 200 cases de côté ; une case fait 50 m. Les cartes sont enregistrées dans le dossier du joueur, et servent à faire des scénarios.
+
+![L'éditeur de cartes](docs/images/editeur.jpg)
 
 En ligne de commande :
 
@@ -64,23 +96,11 @@ cargo run -- --carte ma-carte  # la regarder
 
 Types : `plaine`, `foret`, `riviere`, `cote`, `montagne`, `desert`, `ville`. Une autre graine donne une autre carte. `generer --help` donne toutes les options. La carte est écrite dans `data/maps/` : elle peut servir à un scénario ou se retoucher à la main.
 
-La première compilation prend plusieurs minutes. Le jeu est essayé sur Mac ; sous Linux, seule la compilation est vérifiée pour l'instant, sur Ubuntu.
-
-Un clic choisit une unité ou une pile et montre où elle peut aller, un second clic la déplace. Pour n'emmener qu'une partie d'une pile : recliquer dessus, ou les touches 1 à 3. Recliquer jusqu'au bout, cliquer ailleurs ou Échap désélectionne. Une pastille verte compte les unités qui peuvent encore bouger, celles qui ont fini sont assombries ; Tab passe à la suivante. Entrée finit la phase.
-
-Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à portée et en vue. Sous la souris, chaque chance de toucher s'affiche ; un clic tire. Le feu faiblit avec la distance, l'abri protège, et une pile partage ce qu'elle reçoit selon l'arme (`data/fire.toml`). Un pion est une équipe : assaut, voltige ou appui, et trois équipes empilées font une escouade. Un coup au but coûte des hommes, au hasard ; le feu baisse avec les hommes perdus, et l'équipe disparaît quand il n'en reste plus. Une équipe touchée peut aussi être démoralisée : elle ne fait plus que se replier à l'abri, avant de se rallier au début de son tour : un clic le tente, la chance est affichée. Elle est divisée par deux à découvert devant l'ennemi, et un camarade valide sur la même case l'augmente. Les tireurs d'élite se cachent à l'abri, les commandos et le corps franc sur tous les terrains, moins bien à découvert (mention « caché » sous le pion) : l'ennemi ne les voit qu'en les repérant, plus facilement quand ils tirent. Les autres équipes y sont protégées, mais visibles. Avancer sur un ennemi caché arrête l'équipe. Les mortiers tirent par-dessus les obstacles sur ce qu'une de vos unités voit, pas à moins de 3 hexagones ; mortiers et canons ne tirent pas dans un tour où ils ont bougé, mais s'ils restent en place ils règlent leur tir : 25 % de puissance en plus à chaque tir sur la même case ou une case voisine, jusqu'à 75 %. Un chef de section aide à se rallier sur sa case et les cases voisines ; sur sa case, les unités à pied et les canons tirent, marchent et tiennent aussi un peu mieux. Les véhicules ont un blindage, plus épais de face que de flanc : une flèche jaune montre leur avant, et la touche R les fait pivoter pendant le mouvement, pour un point par sixième de tour. Il faut une arme qui perce ce blindage, ou le corps à corps, pour les détruire ; ils ne passent ni dans les bois ni dans les maisons, et vont deux fois plus vite sur route. Pendant le mouvement, la touche E ou un bouton fait embarquer les unités choisies dans un camion ou un semi-chenillé de leur case, puis les débarque plus loin : un trajet par tour, deux passagers au plus, et ils souffrent si le véhicule est détruit. Les barbelés ralentissent et arrêtent l'avance à pied ; les mines ennemies restent cachées jusqu'à ce qu'on marche dessus ou que des sapeurs les repèrent, sur une case voisine. Des sapeurs qui n'ont pas bougé peuvent les dégager : un bouton donne leur chance. D'autres boutons leur font poser barbelés et mines, creuser un retranchement, construire, réparer ou faire sauter un pont, sur leur case ou une case voisine : choisir l'ouvrage, puis cliquer sur une case entourée. Chacun prend une charge. Les commandos s'en servent pour détruire ponts, obstacles, véhicules et canons ; l'explosion les trahit. Pendant le mouvement, un bouton joint 2 ou 3 équipes d'infanterie d'une case en un seul pion : le groupe avance au pas du plus lent, a un point de moral de plus, 10 % de feu en plus par équipe ajoutée, et compte toujours pour ses équipes dans la pile, mais il reçoit tout le feu d'un tir et craque en entier. Le même bouton le sépare. L'ordinateur ne forme pas encore de groupes. En fin de tour, chaque unité peut avancer d'un hexagone, même chez l'ennemi : c'est l'assaut, suivi d'un corps à corps jusqu'à ce qu'il ne reste qu'un camp. Celui qui perd des hommes peut lâcher et fuir sur une case voisine, surtout en infériorité ; sans issue, il est capturé. L'attaque gagne si elle tient tous les objectifs à la fin du dernier tour. Le niveau de l'ordinateur (facile, normal, difficile) se règle dans les réglages (F2), avec le volume du son (M : muet), même en cours de partie, ou au lancement : `cargo run -- --niveau difficile`. À aucun niveau il ne connaît les unités cachées ni les dés à venir. `cargo run -p lisiere-tool -- simuler` fait jouer l'ordinateur contre lui-même, pour régler l'équilibre d'un scénario. Tirer avant le mouvement empêche de bouger, bouger divise le tir par deux.
-
-| Pour | Trackpad | Souris | Clavier |
-|---|---|---|---|
-| Déplacer la carte | deux doigts | clic droit maintenu | flèches |
-| Zoomer | pincer (Mac), Ctrl + deux doigts (Linux) | molette | |
-| Revoir toute la carte | | | Espace |
-
 ## Créer un scénario dans le jeu
 
 Menu, « Éditeur de scénarios » : on part d'une carte, la sienne ou celle du jeu, ou d'une copie d'un scénario du jeu (`cargo run -- --composer village`). Des onglets règlent la bataille (nom, présentation, nombre de tours), les camps (2 à 4, nation, équipe, qui attaque), les unités et leur tour d'arrivée, les obstacles, les avions et les objectifs. Unités, obstacles et objectifs se posent d'un clic sur la carte ; ce qui est impossible est refusé avec la raison. Cmd + Z (Ctrl + Z sous Linux) annule. L'onglet « Bataille » dit ce qui manque encore, puis propose d'essayer.
 
-Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistrés à chaque changement. Ils apparaissent en tête de « Nouvelle partie ». Une partie commencée avant une modification de son scénario peut être refusée.
+Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistrés à chaque changement. Ils apparaissent en tête de « Batailles ». Une partie commencée avant une modification de son scénario peut être refusée.
 
 ## Créer une carte ou un scénario à la main
 
@@ -92,6 +112,14 @@ Après une modification, cette commande explique chaque erreur en français :
 
 ```bash
 cargo run -p lisiere-tool -- verifier
+```
+
+## Refaire les documents
+
+```bash
+uv run --no-project --with pillow --with fonttools scripts/pions.py  # docs/PIONS.html, avec les pions peints par le jeu
+uv run --no-project scripts/livret.py                                # les chapitres du livret tirés du jeu
+cd docs/livret && bookai compile                                     # le PDF (ou : latexmk -lualatex livret.tex)
 ```
 
 ## Organisation du code

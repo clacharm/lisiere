@@ -2,7 +2,19 @@
 
 ## Non publié
 
-- Campagnes en deux temps : d'abord le conflit, puis ses batailles. Toutes sont ouvertes ; les gagner dans l'ordre donne des vétérans.
+- Trois très grandes batailles, à jouer seules : « La percée » (Normandie 1944, 5 × 3 km), « La grande vallée » (Vietnam, 4,5 × 3 km) et « La grande charge » (Koweït 1991, 6 × 4 km). Cinquante-trois batailles en tout.
+- Nouveaux pions : les 270 unités sont redessinées en couleur, avec la tenue et la coiffure de chaque armée et une silhouette propre à chaque machine. `model`, `headgear` et `uniform`, dans les données, les règlent.
+- Document des pions, `docs/PIONS.html` : chaque unité avant et après, par époque et par armée, avec ses points forts, ses points faibles et la façon de s'en servir.
+- Livret du jeu en PDF, fait avec bookai (`docs/livret`) : règles, écran, première bataille, terrains en images, batailles et présentation des troupes.
+- Cartes jusqu'à 200 × 200 cases (10 × 10 km), contre 60 × 40 auparavant dans l'éditeur, qui affiche aussi la taille en kilomètres. Sur les très grandes, les détails se peignent là où l'on regarde, et la bataille s'ouvre sur vos troupes ; Espace montre toute la carte.
+- Quand l'ennemi tire sur vos troupes, donne l'assaut ou envoie un avion, la vue va d'elle-même cadrer l'attaque, puis revient où vous étiez quand c'est à vous. Bouger la carte reprend la main. Un ennemi qui tire sans être vu reste secret.
+- Campagnes plus longues : cinq batailles chacune, quatre au Koweït et pour « Les portes ». Vingt-deux batailles et dix cartes de plus, de mai 1940 aux années 2000 : cinquante batailles en tout. Les deux campagnes américaines du Vietnam n'en font plus qu'une.
+- Bouton « Conseil » (touche C) : le meilleur ordre que trouve l'ordinateur au niveau difficile, sans rien savoir de plus que vous, avec les unités déjà choisies, une flèche sur la carte et l'astuce qui l'explique.
+- Page « Astuces » (touche I) : les meilleures troupes contre chaque ennemi en vue, et à quoi sert chacune des vôtres.
+- Bouton « Mission » (touche O) : relire la présentation de la bataille, ce qu'il faut tenir et jusqu'à quand. « Voir » montre un objectif sur la carte.
+- « Mes troupes » : l'unité choisie sur la carte est mise en évidence et amenée à l'écran, ses voisines de case sont cerclées d'orange. Un nouveau tri, « À jouer d'abord », place en haut celles qui peuvent encore agir.
+- Campagnes en deux temps : d'abord le conflit, puis ses batailles. Elles se jouent dans l'ordre : une victoire ouvre la suivante.
+- « Nouvelle partie » s'appelle « Batailles » : chaque bataille s'y joue seule, dans l'ordre et dans le camp de son choix. Elles y sont rangées par date.
 - Extension « Indochine 1946-1954 » : la Légion au béret vert et les parachutistes au béret rouge, avec des armes de l'après-guerre, contre le Viêt-Minh. Trois batailles et leur campagne : une route, un poste la nuit, un camp dans une cuvette.
 - Vietnam : deux campagnes de plus, « La ville et le canal » avec les Américains (1968-1969) et « La route du sud » avec les Nord-Vietnamiens (1972-1975), soit quatre batailles.
 - `beret`, dans la description d'une unité : la couleur des bérets dessinés sur son pion à la place des casques.

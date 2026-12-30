@@ -149,16 +149,29 @@ pub fn draw_map(
         Transform::from_translation(picture.place.center().extend(0.0)),
         Printed,
     ));
-    for (hex, key) in game.map().hexes() {
+    // On the largest maps, they come with the details.
+    if !ground::is_large(game.map()) {
+        commands
+            .spawn((Transform::default(), Visibility::default(), Printed))
+            .with_children(|names| write_names(names, &game, &fonts, Vec2::ZERO, |_| true));
+    }
+}
+
+/// Writes the names of the hexagons whose centres are `here`, on something that stands at `origin`.
+pub fn write_names(
+    on: &mut ChildSpawnerCommands,
+    game: &Game,
+    fonts: &Fonts,
+    origin: Vec2,
+    here: impl Fn(&Vec2) -> bool,
+) {
+    for (hex, key) in game.map().hexes().filter(|(hex, _)| here(&centre(*hex))) {
         let drawing = game.data.terrains[key].drawing;
         let wooded = matches!(drawing, Some(Drawing::Trees | Drawing::Jungle));
         let color = if wooded { PALE } else { INK };
         if let Some(name) = position_name(hex) {
-            let at = centre(hex).extend(5.0) + Vec3::Y * (INNER_RADIUS - 8.0);
-            commands.spawn((
-                text(name, &fonts.medium, 8.5, color.with_alpha(0.85), at),
-                Printed,
-            ));
+            let at = (centre(hex) - origin).extend(5.0) + Vec3::Y * (INNER_RADIUS - 8.0);
+            on.spawn(text(name, &fonts.medium, 8.5, color.with_alpha(0.85), at));
         }
     }
 }
@@ -346,11 +359,7 @@ pub fn draw_counters(
         let kind = &game.data.units[&unit.kind];
         let nation = &game.data.nations[&kind.nation];
         let card = cards.0.entry(unit.kind.clone()).or_insert_with(|| {
-            let color = Vec3::from_array(nation.color.rgb.map(f32::from)) / 255.0;
-            let beret = kind
-                .beret
-                .map(|beret| Vec3::from_array(beret.rgb.map(f32::from)) / 255.0);
-            let (side, pixels) = figures::counter(color, nation.emblem, (kind.figures, beret));
+            let (side, pixels) = figures::counter(&figures::Look::of(kind, nation));
             images.add(image(side, side, pixels))
         });
         let values = printed(&game, number);

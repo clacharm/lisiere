@@ -1,0 +1,74 @@
+# Combat imaginaire : février 1991, une charge de six kilomètres.
+name.fr = "La grande charge"
+briefing.fr = "Février 1991. Six kilomètres de sable devant vous, et une brigade entière au bout. Vos Abrams voient et tirent plus loin que tout ce qui leur fait face : arrêtez-vous à bonne distance, tirez, avancez. Les Bradley portent l'infanterie qui prendra les deux carrefours."
+map = "desert91"
+turns = 22
+attacker = 1
+
+[[sides]]
+name.fr = "Brigade américaine"
+nation = "us_1991"
+team = 1
+control = "human"
+air = [{ aircraft = "warthog", count = 2, turn = 4 }, { aircraft = "warthog", count = 2, turn = 9 }]
+units = [
+  { unit = "us91_abrams", at = ["AF42", "AF42", "AF44", "AF44", "AE43", "AE43"] },
+  { unit = "us91_bradley", at = ["AC44", "AB44", "AD43", "AB42", "AB45"] },
+  { unit = "us91_rifles", at = ["AC44", "AC44", "AB44", "AB44", "AD43", "AD43"], aboard = true },
+  { unit = "us91_leader", at = ["AB42"], aboard = true },
+  { unit = "us91_machine_gun", at = ["AB42"], aboard = true },
+  { unit = "us91_dragon", at = ["AB45"], aboard = true },
+  { unit = "us91_engineers", at = ["AB45"], aboard = true },
+  { unit = "us91_leader", at = ["AB43"] },
+  { unit = "us91_rifles", at = ["AB43", "AA43", "AA43", "AA44"] },
+  { unit = "us91_sniper", at = ["AC42"] },
+  { unit = "us91_mortar", at = ["Z44", "Z44"] },
+  { unit = "us91_abrams", at = ["A56", "A56", "A56"], turn = 3 },
+  { unit = "us91_bradley", at = ["A56", "A55", "A57"], turn = 4 },
+  { unit = "us91_rifles", at = ["A56", "A56", "A55", "A55", "A57"], aboard = true, turn = 4 },
+  { unit = "us91_dragon", at = ["A57"], aboard = true, turn = 4 },
+  { unit = "us91_apache", at = ["A56", "A56"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Garde républicaine"
+nation = "iraq_1991"
+team = 2
+control = "computer"
+units = [
+  { unit = "irq91_leader", at = ["BT40"] },
+  { unit = "irq91_leader", at = ["CM39"] },
+  { unit = "irq91_guard", at = ["BT40", "BT39", "BT39", "BT41", "BT41"] },
+  { unit = "irq91_rifles", at = ["BR41", "BR41", "BR40", "BR40", "BR42"] },
+  { unit = "irq91_machine_gun", at = ["BS39", "BS39"] },
+  { unit = "irq91_rpg", at = ["BQ40", "BQ40", "BQ39", "BQ39"] },
+  { unit = "irq91_antitank_gun", at = ["BU42", "BU42"] },
+  { unit = "irq91_mortar", at = ["BY41"] },
+  { unit = "irq91_shilka", at = ["BW41"] },
+  { unit = "irq91_t55", at = ["BR38", "BR38", "BR37", "BR37", "BR39"] },
+  { unit = "irq91_bmp1", at = ["BU39", "BU38"] },
+  { unit = "irq91_guard", at = ["CM39", "CM38", "CM38", "CM40", "CM40"] },
+  { unit = "irq91_machine_gun", at = ["CL39"] },
+  { unit = "irq91_rpg", at = ["CK40", "CK40"] },
+  { unit = "irq91_antitank_gun", at = ["CN41"] },
+  { unit = "irq91_shilka", at = ["CO37"] },
+  { unit = "irq91_t72", at = ["CJ39", "CJ39", "CJ38", "CJ38", "CJ40"] },
+  { unit = "irq91_t72", at = ["CK1", "CK1", "CK1", "CK2"], turn = 6 },
+  { unit = "irq91_bmp1", at = ["CJ1", "CL1"], turn = 6 },
+  { unit = "irq91_guard", at = ["CK2", "CK2", "CJ2", "CJ2", "CJ2"], turn = 6 },
+  { unit = "irq91_t72", at = ["DP43", "DP43", "DP43", "DP42", "DP42"], turn = 9 },
+  { unit = "irq91_guard", at = ["DP43", "DP43", "DP43", "DP42", "DP42"], turn = 10 },
+]
+works = [
+  { kind = "mines", at = ["BL41", "BN43", "CF39"] },
+  { kind = "shelter", at = ["BT40", "BR41", "CM39"] },
+  { kind = "wire", at = ["BO40", "BO41", "BO42"] },
+]
+
+[[objectives]]
+name.fr = "Le carrefour des ruines"
+at = "BT40"
+
+[[objectives]]
+name.fr = "La croisée des pistes"
+at = "CM39"

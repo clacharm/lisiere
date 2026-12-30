@@ -430,19 +430,28 @@ pub fn wars(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     });
 }
 
-/// Every scenario of a war, with a button for each side.
+/// The place of a scenario in history, from the campaigns: a year and a rank. The others come last.
+fn date(game: &Game, scenario: &str) -> (u16, usize) {
+    let campaigns = game.data.campaigns.values();
+    let places = campaigns.filter_map(|campaign| {
+        let rank = campaign.battles.iter().position(|battle| battle == scenario)?;
+        Some((campaign.year?, rank))
+    });
+    places.min().unwrap_or((u16::MAX, 0))
+}
+
+/// Every scenario of a war, in any order, with a button for each side.
 pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     said(body, pen, menu);
     wars(body, pen, game, menu);
     body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
+    body.spawn(pen.plain(texts::ANY_ORDER, 13.0, FADED));
     let own = menu.scenarios.iter();
     let own = own.filter_map(|(key, scenario)| Some((key, scenario.as_ref().ok()?)));
     // Those of the player are listed from their files, where they may have changed.
-    let of_the_game = game
-        .data
-        .scenarios
-        .iter()
-        .filter(|(key, _)| !key.starts_with(OWN));
+    let of_the_game = game.data.scenarios.iter();
+    let mut of_the_game: Vec<_> = of_the_game.filter(|(key, _)| !key.starts_with(OWN)).collect();
+    of_the_game.sort_by_key(|(key, _)| date(game, key));
     let all = own.chain(of_the_game);
     for (key, scenario) in all.filter(|(_, scenario)| menu.shows(game, scenario)) {
         body.spawn(sheet()).with_children(|card| {
@@ -519,7 +528,7 @@ pub fn conflicts(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
     }
 }
 
-/// Then the battle: all those of the campaigns of this war can be played.
+/// Then the battles: those won, and the next one of each campaign of this war.
 pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
     body.spawn(pen.plain(texts::VETERANS, 13.0, FADED));
@@ -543,12 +552,15 @@ pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
                 let won = menu.has_won(key, rank);
                 card.spawn(spread()).with_children(|line| {
                     let name = &game.data.scenarios[battle].name.fr;
-                    line.spawn(pen.plain(format!("{}. {name}", rank + 1), 14.0, INK));
+                    let ink = if won || next == Some(rank) { INK } else { FADED };
+                    line.spawn(pen.plain(format!("{}. {name}", rank + 1), 14.0, ink));
                     line.spawn(row(8.0)).with_children(|end| {
                         if won {
                             end.spawn(pen.chip(texts::BATTLE_WON, GREEN, true));
                         }
-                        if let Some(start) = battle_of(game, key, campaign, (rank, roster)) {
+                        if !won && next != Some(rank) {
+                            end.spawn(pen.chip(&texts::locked(rank), FADED, false));
+                        } else if let Some(start) = battle_of(game, key, campaign, (rank, roster)) {
                             let text = if won { texts::REPLAY } else { texts::PLAY };
                             end.spawn((pen.button(text, next == Some(rank)), ask(start)));
                         }
@@ -731,7 +743,7 @@ mod tests {
     }
 
     #[test]
-    fn campaigns_are_sorted_by_war_and_every_battle_can_be_played() {
+    fn campaigns_are_sorted_by_war() {
         let app = app("conflicts");
         let game = game(&app);
         let wars = wars_with_campaigns(game);
@@ -750,6 +762,7 @@ mod tests {
         menu.veterans.insert("may1940".into(), last);
         let won = [0, 1, 2].map(|rank| menu.has_won("may1940", rank));
         assert_eq!(won, [true, false, true]);
+        assert!(date(game, "farm") < date(game, "village") && date(game, "village") < date(game, "beach"));
     }
 
     #[test]

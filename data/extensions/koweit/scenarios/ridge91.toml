@@ -1,0 +1,64 @@
+# Combat imaginaire : février 1991, la dernière contre-attaque.
+name.fr = "La butte"
+briefing.fr = "Février 1991, dernier jour. La Garde républicaine se retourne pour sauver ce qui peut l'être. Elle est nombreuse et vous êtes loin devant les autres. Tenez la butte ou le poste ; votre portée fait toute la différence, ne la laissez pas approcher."
+map = "berm91"
+turns = 10
+attacker = 1
+
+[[sides]]
+name.fr = "Garde républicaine"
+nation = "iraq_1991"
+team = 1
+control = "computer"
+units = [
+  { unit = "irq91_leader", at = ["AI12"] },
+  { unit = "irq91_leader", at = ["AH5"] },
+  { unit = "irq91_guard", at = ["AH12", "AH12", "AH11", "AH11", "AH13", "AH13"] },
+  { unit = "irq91_guard", at = ["AH5", "AH4", "AH4", "AH6"] },
+  { unit = "irq91_machine_gun", at = ["AI11"] },
+  { unit = "irq91_rpg", at = ["AG12", "AG12", "AG11"] },
+  { unit = "irq91_mortar", at = ["AJ16"] },
+  { unit = "irq91_t72", at = ["AI13", "AI13", "AI12", "AI14"] },
+  { unit = "irq91_t72", at = ["AI7", "AI7", "AI6", "AI6"] },
+  { unit = "irq91_bmp1", at = ["AI10", "AI10", "AI9"] },
+  { unit = "irq91_shilka", at = ["AJ13"] },
+  { unit = "irq91_guard", at = ["AJ12", "AJ12", "AJ12", "AJ11", "AJ11", "AJ11"], turn = 3 },
+  { unit = "irq91_t72", at = ["AJ13", "AJ13", "AJ13", "AI12"], turn = 3 },
+  { unit = "irq91_guard", at = ["AJ5", "AJ5", "AJ5", "AJ4"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Américains"
+nation = "us_1991"
+team = 2
+control = "human"
+air = [{ aircraft = "warthog", count = 1, turn = 4 }]
+units = [
+  { unit = "us91_leader", at = ["AB12"] },
+  { unit = "us91_leader", at = ["S12"] },
+  { unit = "us91_rifles", at = ["AB12", "AB11", "AB11"] },
+  { unit = "us91_rifles", at = ["S12", "S11"] },
+  { unit = "us91_machine_gun", at = ["AB10"] },
+  { unit = "us91_machine_gun", at = ["S11"] },
+  { unit = "us91_dragon", at = ["AC11"] },
+  { unit = "us91_dragon", at = ["AA13"] },
+  { unit = "us91_engineers", at = ["W12"] },
+  { unit = "us91_sniper", at = ["AA10"] },
+  { unit = "us91_mortar", at = ["Q12"] },
+  { unit = "us91_bradley", at = ["Z12"] },
+  { unit = "us91_bradley", at = ["T14"] },
+  { unit = "us91_abrams", at = ["AA12"] },
+  { unit = "us91_abrams", at = ["A12"], turn = 4 },
+  { unit = "us91_apache", at = ["A12"], turn = 4 },
+]
+works = [
+  { kind = "shelter", at = ["AB12", "S12"] },
+]
+
+[[objectives]]
+name.fr = "La butte"
+at = "AB12"
+
+[[objectives]]
+name.fr = "Le poste"
+at = "S11"

@@ -1,0 +1,66 @@
+# Combat imaginaire : 1954, une colonne en retraite.
+name.fr = "La colonne"
+briefing.fr = "Été 1954. La colonne se replie par la route des hauts plateaux, camions et canons compris. L'ennemi est de chaque côté. Vos légionnaires tiennent le hameau et la hauteur le temps que tout passe : gardez-en au moins un."
+map = "route"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Régiments viêt-minh"
+nation = "viet_minh"
+team = 1
+control = "computer"
+units = [
+  { unit = "vm_leader", at = ["L14"] },
+  { unit = "vm_leader", at = ["AD6"] },
+  { unit = "vm_regulars", at = ["M15", "M15", "M14", "M14"] },
+  { unit = "vm_regulars", at = ["AD6", "AD5", "AD5"] },
+  { unit = "vm_guerrillas", at = ["L6", "L6"] },
+  { unit = "vm_volunteers", at = ["N14"] },
+  { unit = "vm_volunteers", at = ["AC7"] },
+  { unit = "vm_machine_gun", at = ["N16"] },
+  { unit = "vm_machine_gun", at = ["AD4"] },
+  { unit = "vm_recoilless", at = ["G4"] },
+  { unit = "vm_bazooka", at = ["M13"] },
+  { unit = "vm_mortar", at = ["P19"] },
+  { unit = "vm_regulars", at = ["Q1", "Q1", "Q1"], turn = 4 },
+  { unit = "vm_regulars", at = ["AH17", "AH17", "AH17"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Arrière-garde"
+nation = "french_union"
+team = 2
+control = "human"
+air = [{ aircraft = "bearcat", count = 2, turn = 3 }]
+units = [
+  { unit = "fic_legion_leader", at = ["V9"] },
+  { unit = "fic_para_leader", at = ["Y5"] },
+  { unit = "fic_legion", at = ["V9", "V8", "V8"] },
+  { unit = "fic_legion", at = ["T8"] },
+  { unit = "fic_paras", at = ["Y5", "Y4"] },
+  { unit = "fic_legion_machine_gun", at = ["U8"] },
+  { unit = "fic_para_machine_gun", at = ["Y4"] },
+  { unit = "fic_legion_engineers", at = ["R9"] },
+  { unit = "fic_legion_mortar", at = ["Y12"] },
+  { unit = "fic_howitzer", at = ["AA12"] },
+  { unit = "fic_bazooka", at = ["S9"] },
+  { unit = "fic_halftrack", at = ["U10"] },
+  { unit = "fic_chaffee", at = ["W10"] },
+  { unit = "fic_para_sniper", at = ["X5"] },
+  { unit = "fic_chaffee", at = ["A11"], turn = 4 },
+  { unit = "fic_legion", at = ["A11", "A11"], turn = 4 },
+]
+works = [
+  { kind = "shelter", at = ["V9", "Y5"] },
+  { kind = "wire", at = ["P9", "Q9", "AA6"] },
+  { kind = "mines", at = ["O10"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "V9"
+
+[[objectives]]
+name.fr = "La hauteur"
+at = "Y5"

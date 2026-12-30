@@ -1,0 +1,66 @@
+# Combat imaginaire : février 1991, la première nuit.
+name.fr = "Le remblai"
+briefing.fr = "Février 1991, deux heures du matin. Un long remblai de sable, des barbelés et des mines, puis une position enterrée. Vos lunettes voient dans le noir et les siennes non. Le génie ouvre deux passages, les Abrams suivent. Tout doit être fini à l'aube."
+map = "berm91"
+turns = 11
+night = 7
+attacker = 1
+
+[[sides]]
+name.fr = "Américains"
+nation = "us_1991"
+team = 1
+control = "human"
+air = [{ aircraft = "warthog", count = 2, turn = 7 }]
+units = [
+  { unit = "us91_leader", at = ["I12"] },
+  { unit = "us91_leader", at = ["J8"] },
+  { unit = "us91_rifles", at = ["I12", "I11", "I11"] },
+  { unit = "us91_rifles", at = ["J8", "J7", "J7"] },
+  { unit = "us91_machine_gun", at = ["J12"] },
+  { unit = "us91_dragon", at = ["J10"] },
+  { unit = "us91_engineers", at = ["L12", "L12"] },
+  { unit = "us91_sniper", at = ["L9"] },
+  { unit = "us91_mortar", at = ["D12"] },
+  { unit = "us91_bradley", at = ["H12", "H12"] },
+  { unit = "us91_abrams", at = ["H10"] },
+  { unit = "us91_abrams", at = ["H14"] },
+  { unit = "us91_apache", at = ["A12"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Garnison irakienne"
+nation = "iraq_1991"
+team = 2
+control = "computer"
+flares = 3
+units = [
+  { unit = "irq91_leader", at = ["S11"] },
+  { unit = "irq91_leader", at = ["AB12"] },
+  { unit = "irq91_rifles", at = ["S11", "S10", "S10", "S12"] },
+  { unit = "irq91_rifles", at = ["S14", "S14"] },
+  { unit = "irq91_rifles", at = ["AB12", "AB11"] },
+  { unit = "irq91_machine_gun", at = ["S9"] },
+  { unit = "irq91_machine_gun", at = ["T13"] },
+  { unit = "irq91_rpg", at = ["R12", "R12"] },
+  { unit = "irq91_antitank_gun", at = ["Z12"] },
+  { unit = "irq91_mortar", at = ["AF9"] },
+  { unit = "irq91_shilka", at = ["AA15"] },
+  { unit = "irq91_t55", at = ["W12", "W12"] },
+  { unit = "irq91_bmp1", at = ["AC13"] },
+  { unit = "irq91_guard", at = ["AJ12", "AJ12"], turn = 5 },
+  { unit = "irq91_t55", at = ["AJ12"], turn = 5 },
+]
+works = [
+  { kind = "wire", at = ["P9", "P10", "P11", "P13", "P14", "P15"] },
+  { kind = "mines", at = ["O10", "O12", "O14"] },
+  { kind = "shelter", at = ["S11", "AB12"] },
+]
+
+[[objectives]]
+name.fr = "Le poste"
+at = "S11"
+
+[[objectives]]
+name.fr = "La butte"
+at = "AB12"

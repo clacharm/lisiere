@@ -1,6 +1,6 @@
 ---
 nom: Lisière
-resume: Jeu de plateau tactique au tour par tour sur la Seconde Guerre mondiale et le Vietnam, pour Mac et Linux.
+resume: Jeu de plateau tactique au tour par tour de 1940 aux années 2000, pour Mac et Linux.
 categorie: application de bureau
 etat: en développement
 niveau: 3
@@ -67,11 +67,17 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : huit campagnes dans l'ordre des conflits, équipes de vétérans, pièges à pied et trois batailles de plus (21 en tout).
 
-**En cours** (à relire) : Indochine 1946-1954 (Légion, parachutistes, Viêt-Minh) et deux campagnes de plus au Vietnam : 11 campagnes et 28 batailles en tout.
+**Aussi fait** : Indochine 1946-1954 (Légion, parachutistes, Viêt-Minh), campagnes dans l'ordre et page « Batailles », conseil de l'ordinateur, astuces, mission à relire, liste des troupes triée.
+
+**Aussi fait** : campagnes de quatre ou cinq batailles : 10 campagnes et 50 batailles en tout. Entre ordinateurs de niveau normal et sans vétérans, le camp du joueur gagne 60 à 90 % de 40 parties dans chacune des 22 nouvelles.
+
+**Aussi fait** : cartes jusqu'à 200 × 200 cases, vue qui cadre les attaques ennemies (pas encore vue en jeu), 270 pions redessinés et leur document (`docs/PIONS.html`), livret du jeu en PDF (`docs/livret`, bookai).
+
+**En cours** : trois très grandes batailles, traduction anglaise du jeu et du README.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : autres guerres récentes (Afghanistan, Koweït), puis API pour une IA extérieure.
+**Reste à faire** : API pour une IA extérieure, vue en 3D, essai sous Fedora, autres batailles entre les époques.
 
 ## Technique
 

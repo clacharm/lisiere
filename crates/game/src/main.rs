@@ -1,5 +1,6 @@
 //! The window of the game: shows a scenario, its map and its units.
 
+mod advice;
 mod bar;
 mod board;
 mod draft;
@@ -19,6 +20,8 @@ mod sky;
 mod sound;
 mod store;
 mod texts;
+mod tiles;
+mod tips;
 mod troops;
 mod ui;
 mod view;
@@ -108,6 +111,9 @@ struct Arguments {
     /// Ouvre les réglages dès le départ
     #[arg(long, hide = true)]
     reglages: bool,
+    /// Demande conseil dès le départ, pour essayer l'affichage
+    #[arg(long, hide = true)]
+    conseil: bool,
     /// Ouvre la liste des troupes dès le départ
     #[arg(long, hide = true)]
     troupes: bool,
@@ -154,6 +160,8 @@ pub struct Game {
     pub sounds: sound::Queue,
     /// What the last order or phase caused, line by line.
     pub news: Vec<play::News>,
+    /// What the player has been advised to do.
+    pub advice: Option<advice::Advice>,
     /// The raids that have just struck, until the window shows them.
     pub raids: Vec<Raid>,
 }
@@ -179,6 +187,7 @@ impl Game {
             level: Level::default(),
             sounds: sound::Queue::default(),
             news: Vec::new(),
+            advice: None,
             raids: Vec::new(),
         }
     }
@@ -382,6 +391,7 @@ fn main() -> AppExit {
     .insert_resource(draft)
     .insert_resource(ui::Opened {
         troops: arguments.troupes,
+        sort: ui::Sort::default(),
         page: arguments
             .aide
             .then_some(ui::Page::Help)
@@ -394,6 +404,7 @@ fn main() -> AppExit {
             .map(|unit| game.battle.units[*unit].kind.clone()),
     })
     .insert_resource(selection)
+    .insert_resource(advice::Adviser::asking(arguments.conseil))
     .insert_resource(game)
     .init_resource::<play::Tracer>()
     .add_observer(ui::flash)
@@ -407,7 +418,12 @@ fn main() -> AppExit {
     .insert_resource(view::Pointed {
         hovered,
         chosen: None,
-        focus: arguments.focus.as_deref().and_then(parse_position),
+        focus: arguments
+            .focus
+            .as_deref()
+            .and_then(parse_position)
+            .map(view::Goal::at),
+        followed: None,
         frozen: hovered.is_some(),
     })
     .add_systems(
@@ -443,9 +459,13 @@ fn main() -> AppExit {
                 .chain(),
             (board::finish_map, view::fit).chain(),
             view::navigate,
-            view::focus,
+            (view::focus, view::come_back, tiles::lay).chain(),
             view::point,
-            play::act.run_if(no_page).run_if(editor::not_editing),
+            (
+                play::act.run_if(no_page).run_if(editor::not_editing),
+                advice::serve,
+            )
+                .chain(),
             (
                 editor::draw,
                 editor::follow_recipe,
@@ -471,7 +491,7 @@ fn main() -> AppExit {
             )
                 .run_if(resource_changed::<Game>),
             view::highlight,
-            play::outline_chosen,
+            (play::outline_chosen, advice::draw),
             (play::flash, sky::take_off, sky::fly, sky::drift).chain(),
             (
                 menu::keep.run_if(resource_changed::<Game>),
@@ -480,7 +500,7 @@ fn main() -> AppExit {
                 panel::follow,
                 bar::follow.run_if(resource_changed::<Game>),
                 troops::follow,
-                (troops::scroll, panel::fit, panel::scroll),
+                (troops::scroll, troops::reveal, panel::fit, panel::scroll).chain(),
                 sound::keys,
                 sound::play,
                 pages::follow,

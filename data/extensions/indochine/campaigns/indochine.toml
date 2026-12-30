@@ -1,5 +1,5 @@
 # Voir data/campaigns/may1940.toml.
-name.fr = "De la route à la cuvette"
+name.fr = "De la route à la colonne"
 year = 1950
-briefing.fr = "De 1950 à 1954, avec la Légion et les parachutistes : rouvrir une route, tenir un poste toute une nuit, puis un camp retranché."
-battles = ["route", "post", "basin"]
+briefing.fr = "De 1950 à 1954, avec la Légion et les parachutistes : rouvrir une route, tenir un poste toute une nuit, frapper des dépôts dans la jungle, garder un camp retranché, puis couvrir la dernière colonne."
+battles = ["route", "post", "depot", "basin", "column"]

@@ -1,0 +1,97 @@
+# Combat imaginaire : août 1944, une percée sur cinq kilomètres.
+name.fr = "La percée"
+briefing.fr = "Août 1944. Le front a craqué, et la route est ouverte sur cinq kilomètres. Vos camions et vos semi-chenillés foncent vers la rivière : le village du carrefour d'abord, le pont ensuite, puis l'autre rive. Restez sur la route pour aller vite, mais descendez avant d'être à portée. Il y a loin d'un combat à l'autre : ne laissez pas vos fantassins à pied derrière."
+map = "breakout44"
+turns = 36
+attacker = 1
+
+[[sides]]
+name.fr = "Colonne américaine"
+nation = "usa"
+team = 1
+control = "human"
+air = [{ aircraft = "thunderbolt", count = 2, turn = 3 }, { aircraft = "havoc", count = 2, turn = 6 }, { aircraft = "thunderbolt", count = 2, turn = 9 }, { aircraft = "havoc", count = 2, turn = 13 }]
+units = [
+  { unit = "us_truck", at = ["R31", "R30", "R32"] },
+  { unit = "us_assault", at = ["R31", "R31", "R30", "R30"], aboard = true },
+  { unit = "us_leader", at = ["R32"], aboard = true },
+  { unit = "us_machine_gun", at = ["R32"], aboard = true },
+  { unit = "us_halftrack", at = ["S34", "R33", "T34", "T32", "S36", "Q35", "U33", "U35"] },
+  { unit = "us_assault", at = ["S34", "S34", "R33", "R33", "T34", "T34", "T32", "T32"], aboard = true },
+  { unit = "us_support", at = ["S36", "S36", "Q35", "Q35"], aboard = true },
+  { unit = "us_bazooka", at = ["U33", "U33", "U35"], aboard = true },
+  { unit = "us_bazooka", at = ["U32", "U32", "U34"] },
+  { unit = "us_engineers", at = ["U35"], aboard = true },
+  { unit = "us_sherman", at = ["T31", "T31", "S31", "S31", "U31", "U31", "V32", "V32", "T30"] },
+  { unit = "us_leader", at = ["Q29"] },
+  { unit = "us_flankers", at = ["U30", "U30", "U29", "U29"] },
+  { unit = "us_truck", at = ["R37", "R36"] },
+  { unit = "us_assault", at = ["R37", "R37", "R36", "R36"], aboard = true },
+  { unit = "us_support", at = ["Q29", "Q28", "Q28"] },
+  { unit = "us_mortar", at = ["R35", "R35", "R34", "R34"] },
+  { unit = "us_sniper", at = ["V31"] },
+  { unit = "us_tank_destroyer", at = ["T30", "Q32", "Q32", "R29", "R29", "T29", "T29"] },
+  { unit = "us_machine_gun", at = ["Q31", "Q31", "Q30"] },
+  { unit = "us_antitank_gun", at = ["Q33"] },
+  { unit = "us_truck", at = ["A45", "B44", "B42"], turn = 3 },
+  { unit = "us_assault", at = ["A45", "A45", "B44", "B44"], aboard = true, turn = 3 },
+  { unit = "us_support", at = ["B42", "B42"], aboard = true, turn = 3 },
+  { unit = "us_sherman", at = ["A43", "A43", "A43", "C43", "C43"], turn = 3 },
+  { unit = "us_tank_destroyer", at = ["C43", "C44", "C44", "C44"], turn = 3 },
+  { unit = "us_bazooka", at = ["A44", "A44", "A44"], turn = 3 },
+  { unit = "us_halftrack", at = ["A45", "B44", "B42", "C44"], turn = 6 },
+  { unit = "us_assault", at = ["A45", "A45", "B44", "B44", "B42", "B42", "C44", "C44"], aboard = true, turn = 6 },
+  { unit = "us_sherman", at = ["B42", "B42", "B42", "B44"], turn = 7 },
+]
+
+[[sides]]
+name.fr = "Arrière-garde allemande"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["AR30"] },
+  { unit = "german_leader", at = ["BE28"] },
+  { unit = "german_leader", at = ["BQ24"] },
+  { unit = "german_late_assault", at = ["AR30", "AR29", "AR29", "AR31"] },
+  { unit = "german_late_support", at = ["AS29", "AS29"] },
+  { unit = "german_late_machine_gun", at = ["AP29", "AP29"] },
+  { unit = "german_panzerfaust", at = ["AM30", "AM30"] },
+  { unit = "german_late_antitank_gun", at = ["AU31"] },
+  { unit = "german_sniper", at = ["AJ31"] },
+  { unit = "german_late_panzer4", at = ["AW30", "AW30"] },
+  { unit = "german_mortar", at = ["BA28"] },
+  { unit = "german_late_assault", at = ["BE28", "BE27", "BE27", "BE29"] },
+  { unit = "german_late_support", at = ["BE29", "BE30"] },
+  { unit = "german_late_machine_gun", at = ["BD29", "BD29"] },
+  { unit = "german_panzerschreck", at = ["BE26", "BE26"] },
+  { unit = "german_late_antitank_gun", at = ["BE30"] },
+  { unit = "german_panther", at = ["BJ27", "BJ27"] },
+  { unit = "german_late_assault", at = ["BQ24", "BQ23", "BQ23", "BQ25"] },
+  { unit = "german_late_support", at = ["BQ22", "BQ22"] },
+  { unit = "german_late_machine_gun", at = ["BO24", "BO24"] },
+  { unit = "german_mortar", at = ["BU21"] },
+  { unit = "german_flak", at = ["BR25"] },
+  { unit = "german_tiger", at = ["BU22"] },
+  { unit = "german_late_assault", at = ["CV28", "CV28", "CV28", "CV27"], turn = 6 },
+  { unit = "german_late_panzer4", at = ["CV28", "CV28", "CV28"], turn = 8 },
+  { unit = "german_panther", at = ["CV36", "CV36"], turn = 11 },
+  { unit = "german_late_assault", at = ["CV36", "CV36", "CV36", "CV35"], turn = 12 },
+]
+works = [
+  { kind = "mines", at = ["AH32", "AJ30", "BB30", "BI27"] },
+  { kind = "wire", at = ["AL29", "AL30", "AL31", "BC29", "BC30"] },
+  { kind = "shelter", at = ["AR30", "BE28", "BQ24"] },
+]
+
+[[objectives]]
+name.fr = "Le village du carrefour"
+at = "AR30"
+
+[[objectives]]
+name.fr = "Le bourg du pont"
+at = "BE28"
+
+[[objectives]]
+name.fr = "L'autre rive"
+at = "BQ24"

@@ -1,5 +1,0 @@
-# Voir data/campaigns/may1940.toml.
-name.fr = "La ville et le canal"
-year = 1968
-briefing.fr = "1968 et 1969, avec les Américains : reprendre une vieille ville, puis passer un canal du delta."
-battles = ["citadel", "delta"]
