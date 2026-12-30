@@ -17,7 +17,7 @@ use crate::figures::CARD;
 use crate::layout::{RADIUS, centre};
 use crate::sound::Sound;
 use crate::view::Pointed;
-use crate::{Fonts, Game, board, texts};
+use crate::{Fonts, Game, board, sky, texts};
 
 /// Speed of a counter on the map, in units of the board per second.
 const SPEED: f32 = 420.0;
@@ -309,11 +309,9 @@ fn end_phase(game: &mut Game) {
         return;
     };
     for raid in raids {
-        game.sounds.play(Sound::Dive);
-        game.sounds.play_after(1.1, Sound::Blast);
-        game.bombed = Some(raid.fell);
         let news = texts::raid(game, &raid);
         tell(game, news);
+        game.raids.push(raid);
     }
     for unit in rallied {
         let unit = &game.battle.units[unit];
@@ -553,13 +551,6 @@ fn show(carried: Carried, tracer: &mut Tracer, counters: &mut Query<&mut Counter
     }
 }
 
-/// Shows where bombs have just fallen.
-fn show_bombs(game: &mut Game, tracer: &mut Tracer) {
-    if let Some(hex) = game.bombed.take() {
-        tracer.0 = Some((hex, hex, FLASH));
-    }
-}
-
 /// Carries out one order of the computer.
 fn computer_step(game: &mut Game, order: Order) -> Carried {
     // Without an order that works, the phase ends: the battle always goes on.
@@ -588,6 +579,7 @@ pub fn play_computer(
     (mut waited, mut plan, mut number): (Local<f32>, Local<Plan>, Local<u32>),
     mut tracer: ResMut<Tracer>,
     mut counters: Query<&mut Counter>,
+    flying: Query<(), sky::Busy>,
 ) {
     if *number != game.number {
         // What was thought for another battle is worth nothing here.
@@ -596,6 +588,10 @@ pub fn play_computer(
     }
     if player_acts(&game) || game.battle.is_over() {
         *waited = 0.0;
+        return;
+    }
+    // The aircraft are worth a look: the computer waits for them.
+    if !flying.is_empty() || !game.raids.is_empty() {
         return;
     }
     if counters.iter().all(|counter| counter.way.is_empty()) {
@@ -617,7 +613,6 @@ pub fn play_computer(
             }
             let carried = computer_step(&mut game, order);
             show(carried, &mut tracer, &mut counters);
-            show_bombs(&mut game, &mut tracer);
             Plan::Nothing
         }
         unchanged => unchanged,
@@ -681,7 +676,6 @@ pub fn act(
         game.news.clear();
         end_phase(game);
         next_decision(game);
-        show_bombs(game, &mut tracer);
         *selection = Selection::default();
         return;
     }
@@ -924,6 +918,17 @@ pub fn preview(
             },
         )
     });
+    if let (Some(support), Some(_)) = (selection.support, &label) {
+        // Every hexagon that the bombs would hit.
+        for hex in game.battle.run(&game.data, support, hex) {
+            draw(
+                RegularPolygon::new(RADIUS - 0.5, 6).into(),
+                FORBIDDEN.with_alpha(0.35),
+                Transform::from_translation(centre(hex).extend(6.2))
+                    .with_rotation(Quat::from_rotation_z(std::f32::consts::FRAC_PI_6)),
+            );
+        }
+    }
     let Some(label) = label else {
         let flat = Quat::from_rotation_z(std::f32::consts::FRAC_PI_6);
         draw(
@@ -1115,11 +1120,13 @@ pub fn show_ready(
         .battle
         .air
         .iter()
-        .filter(|support| support.side == game.viewer && !support.gone);
+        .enumerate()
+        .filter(|(_, support)| support.side == game.viewer && !support.gone);
     let ring = meshes.add(Annulus::new(25.0, 29.0));
     let bar = meshes.add(Rectangle::new(14.0, 4.0));
     let red = materials.add(FORBIDDEN);
-    for at in sent.filter_map(|support| support.sent).map(centre) {
+    let runs = sent.filter_map(|(number, support)| Some(game.battle.run(&game.data, number, support.sent?)));
+    for at in runs.flatten().map(centre) {
         commands.spawn((
             Mesh2d(ring.clone()),
             MeshMaterial2d(red.clone()),
@@ -1618,6 +1625,7 @@ mod tests {
             side: game.viewer,
             turn: 1,
             sent: None,
+            toward: 0,
             gone: false,
         }];
         while game.battle.clock.phase != Phase::PrepFire {
@@ -1631,7 +1639,7 @@ mod tests {
         carry_out(&mut game, Order::Strike { support: 0, at }).expect("allowed");
         assert_eq!(game.news.len(), 1);
         assert_eq!(next_support(&game), None);
-        while game.bombed.is_none() {
+        while game.raids.is_empty() {
             end_phase(&mut game);
         }
         assert_eq!(game.battle.clock.phase, Phase::AdvancingFire);

@@ -89,6 +89,11 @@ La barge de débarquement emporte 2 unités à pied ou canons ; la barge à char
 
 Si une barge coule, ses passagers perdent des hommes et gagnent la plage voisine. Loin du bord, tous sont perdus, et un véhicule à bord coule toujours avec elle.
 
+## Navires
+<!-- pour : navire -->
+
+Un navire de guerre reste sur l'eau profonde. Ses canons portent très loin, par-dessus les obstacles, sur une case qu'un des siens voit. Comme les armes lourdes, il ne tire pas pendant un tour où il a bougé.
+
 ## Sapeurs
 <!-- pour : sapeur -->
 
@@ -156,6 +161,8 @@ Les barbelés coûtent 3 points de plus à pied, 1 en véhicule, et arrêtent l'
 <!-- pour : général -->
 
 Certains scénarios donnent des avions. On en demande un pendant son tir, sur une case que ses hommes voient. Il frappe après le mouvement, peut dévier d'une case, et n'épargne personne, amis compris.
+
+Un chasseur mitraille 1 case. Un bombardier en touche 2 ou 3 en ligne, en s'éloignant de l'ami le plus proche : elles s'affichent en rouge avant de cliquer.
 
 ## Renforts
 <!-- pour : général -->

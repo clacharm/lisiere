@@ -6,15 +6,16 @@ use crate::hex::Hex;
 use crate::map::Ground;
 
 impl Ground {
-    /// Movement points for a boat: deep water, and the shores where it runs aground.
-    pub(crate) fn sail(self) -> Option<u8> {
-        (self.foot.is_none() || self.landing).then_some(1)
+    /// Movement points for a boat: deep water and, for those that land units, the shores where
+    /// they run aground.
+    pub(crate) fn sail(self, lands: bool) -> Option<u8> {
+        (self.foot.is_none() || lands && self.landing).then_some(1)
     }
 
     /// Movement points for one type of unit.
     pub(crate) fn enter(self, unit: &Unit) -> Option<u8> {
         if unit.boat {
-            self.sail()
+            self.sail(unit.carries > 0)
         } else {
             self.cost(unit.is_vehicle())
         }
@@ -148,6 +149,31 @@ mod tests {
         scenario.put_unit(1, "german_leader", 1, "H8");
         scenario.toggle_objective("La crête", "H7");
         (data, scenario)
+    }
+
+    #[test]
+    fn warships_stay_at_sea_and_fire_from_far_away() {
+        let (data, mut scenario) = landing();
+        scenario.put_unit(0, "us_destroyer", 1, "G1");
+        scenario.put_unit(1, "german_late_assault", 1, "G8");
+        assert!(data.scenario_problems(&scenario).is_empty());
+        let mut battle = Battle::new(&data, &scenario, 3);
+        let ship = (0..battle.units.len()).find(|unit| battle.units[*unit].kind == "us_destroyer");
+        let ship = ship.expect("a ship");
+        let foe = at("G8");
+        for unit in &mut battle.units {
+            unit.spotted = true;
+        }
+        assert!(!battle.fits(&data, &[ship], at("G5")), "it would run aground");
+        go_on(&data, &mut battle, |battle| battle.clock.phase == Phase::PrepFire);
+        assert_eq!(
+            battle.aim(&data, &[ship], foe).map(|shot| shot.is_empty()),
+            Ok(false)
+        );
+
+        let mut aground = scenario.clone();
+        aground.put_unit(0, "us_destroyer", 1, "A5");
+        assert!(!data.scenario_problems(&aground).is_empty());
     }
 
     fn go_on(data: &GameData, battle: &mut Battle, done: impl Fn(&Battle) -> bool) {

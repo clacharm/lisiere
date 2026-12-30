@@ -5,7 +5,7 @@
 # fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones.
 # weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts", "gunners",
 #   "sniper", "mortar", "gun", "leader", "rocket",
-#   "lighttank", "tank", "armouredcar", "truck", "halftrack", "barge", "tankbarge" ou "engineers".
+#   "lighttank", "tank", "armouredcar", "truck", "halftrack", "barge", "tankbarge", "ship" ou "engineers".
 # stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
 # Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
 #   indirect : tire par-dessus les obstacles, si une unité de son camp voit la cible. nearest : portée au plus court.
@@ -15,7 +15,7 @@
 #   armour : pour les véhicules, blindage de face (front), de flanc et d'arrière (side), un cran par centimètre environ.
 #     Un blindage de 0 (camion) arrête aussi mal une balle qu'un obus.
 #   carries : pour les véhicules, unités à pied ou canons transportés, 2 au plus.
-#   boat : une barge, qui ne va que sur l'eau profonde et les terrains où l'on s'échoue (landing). ferry : elle porte aussi des véhicules.
+#   boat : ne va que sur l'eau profonde et, avec carries, sur les terrains où l'on s'échoue (landing). ferry : elle porte aussi des véhicules.
 #   engineer : repère les mines voisines, dégage mines et barbelés.
 #   charges : chaque ouvrage construit ou détruit en prend une. Sans engineer, elles ne servent qu'à détruire.
 #     open, dans stealth : se cache aussi à découvert, avec cette chance d'être repérée à chaque tour.
@@ -1335,6 +1335,43 @@ armour = { front = 1, side = 1 }
 carries = 2
 boat = true
 ferry = true
+
+# Navires de guerre : ils restent au large et tirent là où un homme à terre voit l'ennemi.
+[us_destroyer]
+name.fr = "Destroyer"
+nation = "usa"
+weapon = "bombardment"
+figures = "ship"
+strength = 2
+counted = "weapons"
+fire = 4
+range = 30
+nearest = 4
+pierce = 4
+morale = 9
+movement = 2
+indirect = true
+heavy = true
+armour = { front = 9, side = 9 }
+boat = true
+
+[us_cruiser]
+name.fr = "Croiseur"
+nation = "usa"
+weapon = "bombardment"
+figures = "ship"
+strength = 3
+counted = "weapons"
+fire = 6
+range = 45
+nearest = 6
+pierce = 6
+morale = 9
+movement = 2
+indirect = true
+heavy = true
+armour = { front = 14, side = 14 }
+boat = true
 
 # Commandos : peu nombreux, cachés partout, avec des explosifs.
 [german_commando]

@@ -4,7 +4,10 @@
 
 - Barges de débarquement et barges à chars américaines : elles traversent l'eau, s'échouent sur le sable et débarquent hommes ou véhicules. Dans un scénario, une unité placée en mer est à bord de la barge de sa case, renforts compris.
 - Contre-tireur américain.
-- Dixième scénario, « La plage aux deux sorties » : un débarquement en cinq vagues, sur une carte de 34 × 26.
+- Navires de guerre américains : destroyer et croiseur restent au large et tirent très loin, là où un homme voit l'ennemi.
+- Les bombardiers touchent 2 ou 3 cases en ligne, montrées avant le clic ; les chasseurs en mitraillent une. Nouveaux avions : A-20 Havoc et Junkers 88.
+- Les avions passent au-dessus de la carte, et chaque frappe montre ses explosions et ses pertes. Quand deux avions frappaient ensemble, seul le dernier impact s'affichait.
+- Dixième scénario, « La plage aux deux sorties » : un débarquement en cinq vagues, appuyé par des navires, des chasseurs et des bombardiers, sur une carte de 34 × 26.
 - Chargement : la carte s'affiche tout de suite, un peu floue, puis se précise pendant que l'on joue. Elle se peint aussi trois à quatre fois plus vite.
 - Éditeurs : onglets « Carte » et « Scénario » pour passer de l'un à l'autre sans rien perdre. Ce qui n'a plus sa place quand la carte change est déplacé au plus près, et le jeu le dit. « Enregistrer » garde les deux, chacun dans son fichier.
 - Éditeurs : bouton « Enregistrer », qui confirme et dit où retrouver la carte ou le scénario. L'enregistrement automatique reste.

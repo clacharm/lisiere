@@ -223,6 +223,8 @@ pub enum Figures {
     Barge,
     /// A larger one, with a tank on board.
     TankBarge,
+    /// A warship: turrets, bridge and funnel.
+    Ship,
     /// A man kneeling with a mine detector, and another one running.
     Engineers,
 }
@@ -363,6 +365,9 @@ pub struct Aircraft {
     pub pierce: u8,
     /// Its chance to strike next door, in percent.
     pub drift: u8,
+    /// How many hexagons it hits in a row: one for a fighter, more for a bomber.
+    #[serde(default = "one")]
+    pub hexes: u8,
 }
 
 /// Who gives the orders.
@@ -830,9 +835,13 @@ impl GameData {
                             let unit = self.units.get(&placement.unit);
                             let boat = unit.is_some_and(|unit| unit.boat);
                             let sea = map.ground(hex).is_some_and(|ground| ground.foot.is_none());
-                            if boat && map.ground(hex).is_some_and(|ground| ground.sail().is_none()) {
+                            if boat
+                                && map.ground(hex).is_some_and(|ground| {
+                                    ground.sail(unit.is_some_and(|unit| unit.carries > 0)).is_none()
+                                })
+                            {
                                 messages.push(format!(
-                                    "{name} : une barge ne va que sur l'eau ou une plage, pas en {position}"
+                                    "{name} : un navire ne va que sur l'eau, et une barge aussi sur la plage : pas en {position}"
                                 ));
                             }
                             // At sea, they come aboard a boat.
@@ -946,11 +955,8 @@ fn check_units(
                 ),
             );
         }
-        if unit.boat && unit.carries == 0 || unit.ferry && !unit.boat {
-            problems.add(
-                "units.toml",
-                format!("{key} : boat demande carries, et ferry demande boat"),
-            );
+        if unit.ferry && (!unit.boat || unit.carries == 0) {
+            problems.add("units.toml", format!("{key} : ferry demande boat et carries"));
         }
         if !(1..=10).contains(&unit.morale) {
             problems.add(

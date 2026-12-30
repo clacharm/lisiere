@@ -17,6 +17,8 @@ pub struct Support {
     pub turn: u32,
     /// Where it has been sent. It cannot be called again.
     pub sent: Option<Hex>,
+    /// The way it flies then: a side of the hexagon. See [`Hex::neighbours`].
+    pub toward: u8,
     /// Whether it has struck.
     pub gone: bool,
 }
@@ -28,8 +30,10 @@ pub struct Raid {
     pub support: usize,
     /// Where it was sent.
     pub aimed: Hex,
-    /// Where its bombs fell: there, or next door.
-    pub fell: Hex,
+    /// The way it flew.
+    pub toward: u8,
+    /// Where its bombs fell: from there, or from next door, and straight on.
+    pub fell: Vec<Hex>,
     /// What happened to those who were there, friends included. Nothing is told of the hidden
     /// enemies it has missed.
     pub impacts: Vec<Impact>,
@@ -73,7 +77,40 @@ impl Battle {
         Ok(())
     }
 
-    /// What an aircraft threatens in a hexagon, among the units that `side` sees there. Friends too.
+    /// The way an aircraft would fly over a hexagon: straight on from the nearest friend, so that
+    /// the next bombs fall farther.
+    pub(crate) fn heading(&self, support: usize, at: Hex) -> u8 {
+        let team = self.teams[self.air[support].side];
+        let friends = (0..self.units.len()).filter(|unit| {
+            let there = &self.units[*unit];
+            self.team(*unit) == team && there.state != State::Lost && there.hex != at
+        });
+        let nearest = friends
+            .map(|unit| self.units[unit].hex)
+            .min_by_key(|hex| (hex.distance(at), hex.q, hex.r));
+        nearest.map_or(0, |from| from.direction(at))
+    }
+
+    /// The hexagons that an aircraft hits when it aims at one: as many as it has bombs.
+    #[must_use]
+    pub fn run(&self, data: &GameData, support: usize, at: Hex) -> Vec<Hex> {
+        let Some(sent) = self.air.get(support) else {
+            return Vec::new();
+        };
+        let toward = sent
+            .sent
+            .map_or_else(|| self.heading(support, at), |_| sent.toward);
+        let bombs = data
+            .aircraft
+            .get(&sent.aircraft)
+            .map_or(1, |aircraft| aircraft.hexes);
+        let line = std::iter::successors(Some(at), |hex| hex.neighbours().nth(toward.into()));
+        line.take(bombs.into())
+            .filter(|hex| data.maps[&self.map].terrain(*hex).is_some())
+            .collect()
+    }
+
+    /// What an aircraft threatens when it aims at a hexagon, among the units that `side` sees there. Friends too.
     #[must_use]
     pub fn under_bombs(&self, data: &GameData, support: usize, at: Hex, side: usize) -> Vec<Threat> {
         let Some(aircraft) = self
@@ -84,7 +121,8 @@ impl Battle {
             return Vec::new();
         };
         let seen = |unit: &usize| self.sees(side, &self.units[*unit]);
-        let mut threats = self.bombed(data, aircraft, at);
+        let run = self.run(data, support, at).into_iter();
+        let mut threats: Vec<Threat> = run.flat_map(|hex| self.bombed(data, aircraft, hex)).collect();
         threats.retain(|threat| seen(&threat.unit));
         threats
     }
@@ -144,7 +182,13 @@ impl Battle {
             }
             let side = self.clock.active;
             let mut impacts = Vec::new();
-            for threat in self.bombed(data, aircraft, fell) {
+            let toward = self.air[number].toward;
+            let fell = self.run(data, number, fell);
+            let threats: Vec<Threat> = fell
+                .iter()
+                .flat_map(|hex| self.bombed(data, aircraft, *hex))
+                .collect();
+            for threat in threats {
                 for impact in self.suffer(data, threat) {
                     self.units[impact.unit].spotted |= impact.losses > 0;
                     if self.sees(side, &self.units[impact.unit]) {
@@ -155,6 +199,7 @@ impl Battle {
             raids.push(Raid {
                 support: number,
                 aimed,
+                toward,
                 fell,
                 impacts,
             });
@@ -181,6 +226,7 @@ mod tests {
             fire: 60,
             pierce: 6,
             drift,
+            hexes: 1,
         };
         data.aircraft.insert("bomber".into(), bomber);
         let mut battle = Battle::new(&data, &data.scenarios["farm"], seed);
@@ -189,6 +235,7 @@ mod tests {
             side: 0,
             turn: 1,
             sent: None,
+            toward: 0,
             gone: false,
         });
         battle.apply(&data, Order::EndPhase).expect("rally is over");
@@ -230,7 +277,7 @@ mod tests {
         battle.apply(&data, call.clone()).expect("called");
         assert_eq!(battle.apply(&data, call), Err(Refusal::NoAircraft), "only once");
         let raids = strike(&data, &mut battle);
-        assert_eq!((raids.len(), raids[0].fell), (1, hex));
+        assert_eq!((raids.len(), raids[0].fell.clone()), (1, vec![hex]));
         assert!(raids[0].impacts.iter().any(|impact| impact.unit == enemy));
         assert!(battle.air[0].gone);
         assert!(battle.raids(&data).is_empty(), "it does not come back");
@@ -265,13 +312,49 @@ mod tests {
                 .apply(&data, Order::Strike { support: 0, at: hex })
                 .expect("called");
             let raids = strike(&data, &mut battle);
-            assert_eq!(raids[0].fell.distance(hex), 1);
+            assert_eq!(raids[0].fell[0].distance(hex), 1);
             hurt |= raids[0]
                 .impacts
                 .iter()
                 .any(|impact| battle.units[impact.unit].side == 0 && impact.losses > 0);
         }
         assert!(hurt, "friends are next door");
+    }
+
+    #[test]
+    fn bombers_hit_several_hexagons_in_a_row() {
+        let (mut data, mut battle) = calling(0, 3);
+        data.aircraft.get_mut("bomber").expect("bomber").hexes = 3;
+        let (enemy, _) = target(&mut battle);
+        // Next to a friend, and far enough from the edge of the map.
+        let hex = battle.units[0]
+            .hex
+            .neighbours()
+            .find(|hex| battle.run(&data, 0, *hex).len() == 3);
+        let hex = hex.expect("room for three bombs");
+        battle.units[enemy].hex = hex;
+        let line = battle.run(&data, 0, hex);
+        assert_eq!(line[0], hex);
+        for pair in line.windows(2) {
+            assert_eq!(pair[0].distance(pair[1]), 1);
+        }
+        // Another enemy, behind the first one.
+        let other = (0..battle.units.len())
+            .find(|unit| *unit != enemy && battle.units[*unit].side == 1)
+            .expect("another enemy");
+        battle.units[other].hex = line[1];
+        battle.units[other].spotted = true;
+        let threatened = battle.under_bombs(&data, 0, hex, 0);
+        assert!(
+            [enemy, other]
+                .iter()
+                .all(|unit| threatened.iter().any(|threat| threat.unit == *unit))
+        );
+        let call = Order::Strike { support: 0, at: hex };
+        battle.apply(&data, call).expect("called");
+        let raids = strike(&data, &mut battle);
+        assert_eq!(raids[0].fell, line, "as announced");
+        assert!(raids[0].impacts.iter().any(|impact| impact.unit == other));
     }
 
     #[test]

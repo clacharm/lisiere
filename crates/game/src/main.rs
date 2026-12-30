@@ -14,6 +14,7 @@ mod panel;
 mod play;
 mod rulebook;
 mod scenery;
+mod sky;
 mod sound;
 mod store;
 mod texts;
@@ -28,10 +29,10 @@ use std::path::{Path, PathBuf};
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
 use clap::Parser;
+use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{Battle, Order, choose};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{GameData, Scenario};
-use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{Map, parse_position};
 use lisiere_rules::save::{Save, Stage};
 use lisiere_rules::turn::Phase;
@@ -152,8 +153,8 @@ pub struct Game {
     pub sounds: sound::Queue,
     /// What the last order or phase caused, line by line.
     pub news: Vec<play::News>,
-    /// Where bombs have just fallen, until the window shows it.
-    pub bombed: Option<Hex>,
+    /// The raids that have just struck, until the window shows them.
+    pub raids: Vec<Raid>,
 }
 
 impl Game {
@@ -177,7 +178,7 @@ impl Game {
             level: Level::default(),
             sounds: sound::Queue::default(),
             news: Vec::new(),
-            bombed: None,
+            raids: Vec::new(),
         }
     }
 
@@ -469,7 +470,7 @@ fn main() -> AppExit {
                 .run_if(resource_changed::<Game>),
             view::highlight,
             play::outline_chosen,
-            play::flash,
+            (play::flash, sky::take_off, sky::fly, sky::drift).chain(),
             (
                 menu::keep.run_if(resource_changed::<Game>),
                 pages::scroll,
