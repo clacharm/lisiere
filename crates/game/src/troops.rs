@@ -309,6 +309,7 @@ fn pick(game: &Game, selection: &mut Selection, pointed: &mut Pointed, number: u
     }
     pointed.chosen = Some(unit.hex);
     pointed.focus = Some(unit.hex);
+    pointed.wide = false;
     let group = game.battle.group(number);
     selection.choose(game, group.clone(), group);
 }

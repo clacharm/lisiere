@@ -35,7 +35,7 @@ const BROKEN: Color = Color::srgb(1.0, 0.55, 0.5);
 /// Seconds between two orders of the computer.
 const COMPUTER_PACE: f32 = 1.1;
 /// Threads that a far-sighted computer uses.
-const THINKING: usize = 4;
+pub const THINKING: usize = 4;
 /// Lines of news kept.
 const NEWS_LINES: usize = 3;
 /// How long a shot stays visible, in seconds.

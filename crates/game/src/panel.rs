@@ -12,6 +12,7 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
 
+use crate::advice::{self, Adviser};
 use crate::draft::{self, Draft};
 use crate::editor::{self, Editor, Samples, Tab};
 use crate::menu::{self, Menu};
@@ -303,6 +304,14 @@ fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
     }
 }
 
+/// The button that shows the objectives again.
+fn mission(pen: &Pen) -> impl Bundle + use<> {
+    (
+        pen.button(texts::MISSION, false),
+        observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.turn(Page::Mission)),
+    )
+}
+
 fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection) {
     if game.battle.units.is_empty() {
         body.spawn(pen.plain(texts::MAP_ALONE, 15.0, INK));
@@ -339,6 +348,7 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Sel
     if !play::player_acts(game) {
         body.spawn(pen.plain(texts::WAIT, 15.0, INK));
         body.spawn(pen.plain(held, 13.0, FADED));
+        body.spawn(mission(pen));
         return;
     }
     body.spawn(pen.bold(texts::todo(phase), 15.0, INK));
@@ -347,6 +357,23 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Sel
     night(body, pen, game, selection);
     aircraft(body, pen, game, selection);
     body.spawn(pen.plain(held, 13.0, FADED));
+    body.spawn(row(6.0)).with_children(|line| {
+        line.spawn(mission(pen));
+        line.spawn((
+            pen.button(texts::ADVICE, false),
+            observe(|_: On<Activate>, mut adviser: ResMut<Adviser>| adviser.asked = true),
+        ));
+        line.spawn((
+            pen.button(texts::TIPS, false),
+            observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.turn(Page::Tips)),
+        ));
+    });
+    if let Some(advice) = advice::current(game) {
+        body.spawn(pen.bold(advice.text.clone(), 13.0, GREEN));
+        if let Some(why) = advice.why {
+            body.spawn(pen.plain(why, 12.0, INK));
+        }
+    }
     body.spawn((
         Button,
         Node {
@@ -711,6 +738,7 @@ mod tests {
                 medium: Handle::default(),
             })
             .insert_resource(Pointed {
+                wide: false,
                 hovered: parse_position("G5"),
                 chosen: None,
                 focus: None,
@@ -860,6 +888,15 @@ mod tests {
         app.world_mut().resource_mut::<Opened>().page = Some(Page::Drafts);
         app.update();
         assert_eq!(count(&mut app, texts::NO_OWN_SCENARIO), 1);
+    }
+
+    #[test]
+    fn the_mission_can_be_read_again() {
+        let mut app = app();
+        press(&mut app, KeyCode::KeyO);
+        assert_eq!(count(&mut app, &texts::duty(true, 6)), 1);
+        press(&mut app, KeyCode::KeyO);
+        assert_eq!(count(&mut app, &texts::duty(true, 6)), 0);
     }
 
     #[test]

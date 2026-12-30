@@ -21,6 +21,8 @@ pub struct Pointed {
     pub chosen: Option<Hex>,
     /// Where the camera is going.
     pub focus: Option<Hex>,
+    /// Whether it goes there without coming closer.
+    pub wide: bool,
     /// Set to ignore the real cursor, when capturing an image.
     pub frozen: bool,
 }
@@ -204,13 +206,15 @@ pub fn focus(
     };
     let share = 1.0 - (-8.0 * time.delta_secs()).exp();
     let scale = projection.scale;
-    projection.scale += (scale.min(CLOSE) - scale) * share;
+    let close = if pointed.wide { scale } else { scale.min(CLOSE) };
+    projection.scale += (close - scale) * share;
     let to = centre(hex) + beside(&opened) * projection.scale;
     let at = place.translation.truncate();
     let next = at + (to - at) * share;
     place.translation = next.extend(place.translation.z);
-    if next.distance(to) < 0.5 && projection.scale - scale.min(CLOSE) < 0.005 {
+    if next.distance(to) < 0.5 && projection.scale - close < 0.005 {
         pointed.focus = None;
+        pointed.wide = false;
     }
 }
 

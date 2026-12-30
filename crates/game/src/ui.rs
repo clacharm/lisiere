@@ -61,6 +61,10 @@ pub enum Page {
     Drafts,
     Settings,
     Help,
+    /// What the battle is about, and its objectives.
+    Mission,
+    /// How to use the troops.
+    Tips,
     /// The rules, all of them or those of a unit.
     Rules,
 }
@@ -75,6 +79,8 @@ impl Page {
             "parties" => Some(Self::Saves),
             "cartes" => Some(Self::Maps),
             "composer" => Some(Self::Drafts),
+            "mission" => Some(Self::Mission),
+            "astuces" => Some(Self::Tips),
             "regles" => Some(Self::Rules),
             _ => None,
         }
@@ -143,6 +149,12 @@ pub fn keys(
     }
     if keys.just_pressed(KeyCode::F2) {
         opened.turn(Page::Settings);
+    }
+    if keys.just_pressed(KeyCode::KeyO) && game.playing && game.editing.is_none() {
+        opened.turn(Page::Mission);
+    }
+    if keys.just_pressed(KeyCode::KeyI) && game.playing && game.editing.is_none() {
+        opened.turn(Page::Tips);
     }
     if keys.just_pressed(KeyCode::F10) {
         opened.turn(Page::Home);

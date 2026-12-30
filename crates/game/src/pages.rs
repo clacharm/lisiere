@@ -4,12 +4,14 @@ use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::computer::Level;
+use lisiere_rules::map::parse_position;
 
 use crate::menu::{self, Menu};
 use crate::rulebook::{self, Line};
 use crate::sound::{Sound, Volume};
-use crate::ui::{FADED, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
-use crate::{Fonts, Game, board, draft, editor, scenery, texts};
+use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
+use crate::view::Pointed;
+use crate::{Fonts, Game, board, draft, editor, scenery, texts, tips};
 
 pub fn build(mut commands: Commands) {
     commands.spawn((
@@ -139,6 +141,8 @@ pub fn follow(
                                 Page::Drafts => texts::DRAFTS,
                                 Page::Settings => texts::SETTINGS,
                                 Page::Help => texts::HELP_TITLE,
+                                Page::Mission => texts::MISSION,
+                                Page::Tips => texts::TIPS,
                                 Page::Rules => texts::RULES,
                             };
                             line.spawn(pen.title(title, 24.0));
@@ -174,6 +178,8 @@ pub fn follow(
                         Page::Drafts => draft::list(body, &pen, &game, &menu),
                         Page::Settings => settings(body, &pen, &game, &volume),
                         Page::Help => help(body, &pen),
+                        Page::Mission => mission(body, &pen, &game),
+                        Page::Tips => tips::page(body, &pen, &game),
                         Page::Rules => rules(body, &pen, &game, opened.rules.as_deref()),
                     });
                 });
@@ -264,6 +270,44 @@ fn rules(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, kind: Option<&
                 }
             }
         }
+    }
+}
+
+/// What the battle is about. A click on an objective shows it.
+fn mission(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
+    let own = game.battle.teams[game.viewer];
+    let attacks = own == game.battle.attacker;
+    body.spawn(pen.bold(game.scenario.name.fr.clone(), 17.0, INK));
+    body.spawn(pen.plain(game.scenario.briefing.fr.clone(), 14.0, INK));
+    body.spawn(pen.bold(texts::duty(attacks, game.battle.turns), 14.0, INK));
+    body.spawn(pen.plain(
+        texts::turns_left(game.battle.clock.turn, game.battle.turns),
+        13.0,
+        FADED,
+    ));
+    for objective in &game.scenario.objectives {
+        let Some(hex) = parse_position(&objective.at) else {
+            continue;
+        };
+        let held = game.battle.objectives.contains(&(hex, Some(own)));
+        body.spawn(spread()).with_children(|line| {
+            line.spawn(pen.bold(
+                texts::objective(&objective.name.fr, held),
+                14.0,
+                if held { GREEN } else { INK },
+            ));
+            line.spawn((
+                pen.button(&texts::show(&objective.at), false),
+                observe(
+                    move |_: On<Activate>, mut opened: ResMut<Opened>, mut pointed: ResMut<Pointed>| {
+                        opened.page = None;
+                        pointed.chosen = Some(hex);
+                        pointed.focus = Some(hex);
+                        pointed.wide = false;
+                    },
+                ),
+            ));
+        });
     }
 }
 

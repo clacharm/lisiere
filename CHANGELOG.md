@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Bouton « Conseil » (touche C) : le meilleur ordre que trouve l'ordinateur au niveau difficile, sans rien savoir de plus que vous, avec les unités déjà choisies, une flèche sur la carte et l'astuce qui l'explique.
+- Page « Astuces » (touche I) : les meilleures troupes contre chaque ennemi en vue, et à quoi sert chacune des vôtres.
+- Bouton « Mission » (touche O) : relire la présentation de la bataille, ce qu'il faut tenir et jusqu'à quand. « Voir » montre un objectif sur la carte.
 - « Mes troupes » : l'unité choisie sur la carte est mise en évidence et amenée à l'écran, ses voisines de case sont cerclées d'orange. Un nouveau tri, « À jouer d'abord », place en haut celles qui peuvent encore agir.
 - Campagnes en deux temps : d'abord le conflit, puis ses batailles. Elles se jouent dans l'ordre : une victoire ouvre la suivante.
 - « Nouvelle partie » s'appelle « Batailles » : chaque bataille s'y joue seule, dans l'ordre et dans le camp de son choix. Elles y sont rangées par date.
