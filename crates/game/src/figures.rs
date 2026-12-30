@@ -1,9 +1,16 @@
-//! Draws the counters: a card, soldiers seen from the side and the mark of their nation.
+//! Draws the counters: a card, its figures seen from the side and the mark of their nation.
+
+mod machines;
+mod men;
+mod shapes;
 
 use bevy::math::{Vec2, Vec3};
-use lisiere_rules::data::{Emblem, Figures};
+use lisiere_rules::data::{Color, Emblem, Figures, Headgear, Model, Nation, Unit};
 
-use crate::noise::{fade, smooth, to_segment};
+use self::machines::Machine;
+use self::men::{Held, Palette, Pose};
+use self::shapes::{INK, Scene, Style};
+use crate::noise::{fade, smooth};
 
 /// Pixels per unit of the board.
 const DETAIL: f32 = 4.0;
@@ -11,243 +18,55 @@ const DETAIL: f32 = 4.0;
 pub const SIDE: f32 = 64.0;
 /// Side of the card.
 pub const CARD: f32 = 54.0;
+/// Where the figures stand.
+const GROUND: f32 = -9.8;
+/// Top of the band where the values are printed.
+const BAND: f32 = -11.2;
+/// The mark of the nation, and the plate under the number of men: centre and half of the size.
+const MARK: Vec2 = Vec2::new(-19.5, 19.5);
+const PLATE: (Vec2, Vec2) = (Vec2::new(18.8, 19.6), Vec2::new(6.2, 4.7));
 
-const INK: Vec3 = Vec3::new(0.13, 0.13, 0.11);
+/// What a counter shows.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Look {
+    /// Colour of the card.
+    pub color: Vec3,
+    pub emblem: Emblem,
+    pub figures: Figures,
+    pub model: Option<Model>,
+    pub headgear: Headgear,
+    /// Berets of this colour, in place of the headgear.
+    pub beret: Option<Vec3>,
+    /// Colour of the uniforms and of the vehicles.
+    pub uniform: Vec3,
+}
 
-/// A limb: two ends and a thickness, from the feet of the soldier.
-type Limb = (f32, f32, f32, f32, f32);
-
-/// Running, rifle in hand.
-const RUNNING: [Limb; 14] = [
-    (0.6, 17.0, 0.8, 17.0, 1.9),
-    (0.4, 18.0, 0.6, 18.0, 2.5),
-    (-2.2, 17.4, 3.3, 17.2, 0.55),
-    (0.1, 13.2, -0.9, 8.6, 2.0),
-    (-2.9, 13.0, -3.3, 10.2, 1.4),
-    (-0.4, 7.6, 2.9, 5.2, 1.35),
-    (2.9, 5.2, 2.2, 0.8, 1.05),
-    (2.2, 0.6, 3.7, 0.5, 0.65),
-    (-1.0, 7.6, -2.3, 4.0, 1.35),
-    (-2.3, 4.0, -5.4, 2.4, 1.05),
-    (-5.4, 2.4, -5.9, 1.2, 0.65),
-    (0.5, 13.0, 2.4, 9.8, 0.95),
-    (2.4, 9.8, 5.0, 10.8, 0.8),
-    (-1.6, 8.7, 9.2, 12.3, 0.5),
-];
-
-/// Standing, firing from the shoulder.
-const FIRING: [Limb; 13] = [
-    (0.6, 17.3, 0.8, 17.3, 1.9),
-    (0.4, 18.3, 0.6, 18.3, 2.5),
-    (-2.2, 17.7, 3.3, 17.5, 0.55),
-    (-0.2, 13.4, -0.4, 8.6, 2.0),
-    (-2.9, 13.0, -3.0, 10.2, 1.3),
-    (0.2, 7.8, 2.0, 4.2, 1.35),
-    (2.0, 4.2, 2.4, 0.8, 1.05),
-    (2.4, 0.6, 3.8, 0.5, 0.65),
-    (-0.8, 7.8, -2.4, 4.2, 1.35),
-    (-2.4, 4.2, -3.6, 0.7, 1.05),
-    (0.4, 13.6, 3.0, 12.6, 0.95),
-    (3.0, 12.6, 5.4, 15.0, 0.8),
-    (0.6, 14.8, 11.5, 15.6, 0.5),
-];
-
-/// Kneeling, looking through binoculars.
-const WATCHING: [Limb; 11] = [
-    (0.6, 13.0, 0.8, 13.0, 1.9),
-    (0.4, 14.0, 0.6, 14.0, 2.5),
-    (-2.2, 13.4, 3.3, 13.2, 0.55),
-    (0.0, 9.4, -0.8, 5.0, 2.0),
-    (-2.8, 9.0, -3.2, 6.2, 1.3),
-    (-0.4, 4.4, 3.4, 4.2, 1.35),
-    (3.4, 4.2, 3.2, 0.7, 1.05),
-    (-0.8, 4.2, -1.2, 1.0, 1.35),
-    (-1.2, 0.9, -5.4, 0.7, 0.95),
-    (0.5, 9.4, 3.6, 9.6, 0.95),
-    (3.6, 9.6, 3.6, 12.6, 0.8),
-];
-
-/// Lying behind a machine gun on its bipod.
-const LYING: [Limb; 9] = [
-    (2.4, 5.0, 2.6, 5.0, 1.8),
-    (2.0, 6.0, 2.2, 6.0, 2.4),
-    (-0.4, 5.4, 4.9, 5.2, 0.55),
-    (0.8, 3.0, -4.4, 2.0, 1.7),
-    (-4.4, 1.9, -11.0, 1.1, 1.1),
-    (1.2, 2.8, 5.0, 3.0, 0.85),
-    (4.2, 4.0, 12.4, 4.8, 0.75),
-    (9.6, 4.4, 8.4, 0.5, 0.35),
-    (9.6, 4.4, 10.8, 0.5, 0.35),
-];
-
-/// A mortar: its tube, its legs and its plate.
-const MORTAR: [Limb; 4] = [
-    (-3.0, 1.6, 4.6, 13.0, 1.35),
-    (3.0, 9.6, 6.4, 0.6, 0.5),
-    (3.0, 9.6, 3.4, 0.6, 0.5),
-    (-5.4, 0.7, -1.2, 0.7, 0.8),
-];
-
-/// A light gun: barrel, shield, wheel and trail.
-const GUN: [Limb; 6] = [
-    (-2.0, 6.4, 13.6, 7.6, 0.75),
-    (12.6, 7.5, 13.6, 7.6, 1.1),
-    (0.6, 3.4, 1.8, 11.4, 0.8),
-    (-3.0, 6.0, 1.0, 6.4, 1.5),
-    (-0.6, 3.4, -0.6, 3.4, 3.3),
-    (-1.0, 4.6, -11.0, 0.9, 0.85),
-];
-
-/// A tank seen from the side: tracks, hull, turret and gun.
-const TANK: [Limb; 7] = [
-    (-10.5, 2.8, 10.5, 2.8, 2.8),
-    (-8.5, 6.6, 9.0, 6.6, 2.0),
-    (9.0, 6.6, 12.0, 4.8, 1.2),
-    (-3.6, 10.6, 2.4, 10.6, 2.4),
-    (-1.4, 13.2, 0.6, 13.2, 1.0),
-    (2.0, 10.8, 15.0, 11.4, 0.7),
-    (14.0, 11.4, 15.0, 11.4, 1.0),
-];
-
-/// A smaller one, with a short gun.
-const LIGHT_TANK: [Limb; 6] = [
-    (-8.0, 2.8, 8.0, 2.8, 2.8),
-    (-6.0, 6.6, 6.0, 6.6, 1.9),
-    (6.0, 6.6, 9.0, 4.8, 1.1),
-    (-2.6, 10.2, 1.2, 10.2, 2.2),
-    (-1.2, 12.6, 0.0, 12.6, 0.9),
-    (1.0, 10.4, 9.0, 10.8, 0.6),
-];
-
-/// An armoured car: two wheels, a sloped body and a small turret.
-const ARMOURED_CAR: [Limb; 7] = [
-    (-6.6, 2.7, -6.6, 2.7, 2.7),
-    (6.4, 2.7, 6.4, 2.7, 2.7),
-    (-8.5, 5.8, 8.8, 5.6, 1.5),
-    (-6.2, 7.8, 5.0, 7.8, 1.6),
-    (-2.8, 11.0, 1.0, 11.0, 1.8),
-    (1.0, 11.0, 10.5, 11.4, 0.55),
-    (-4.0, 9.6, -5.4, 16.0, 0.25),
-];
-
-/// A truck: two wheels, a bonnet, a cab and a cover over the back.
-const TRUCK: [Limb; 9] = [
-    (-7.0, 2.6, -7.0, 2.6, 2.6),
-    (7.4, 2.6, 7.4, 2.6, 2.6),
-    (-11.0, 5.2, 11.4, 5.2, 0.9),
-    (-10.0, 8.0, 1.0, 8.0, 2.2),
-    (-9.6, 12.0, 0.6, 12.0, 2.6),
-    (4.4, 7.4, 4.4, 11.6, 1.5),
-    (3.4, 13.2, 5.6, 13.2, 0.7),
-    (7.0, 7.4, 10.6, 7.0, 1.6),
-    (10.8, 5.4, 11.6, 5.4, 1.0),
-];
-
-/// A half-track: a wheel in front, tracks behind, and a machine gun above the open body.
-const HALF_TRACK: [Limb; 8] = [
-    (-8.4, 2.6, 1.0, 2.6, 2.6),
-    (8.6, 2.5, 8.6, 2.5, 2.5),
-    (-10.6, 6.6, 6.0, 6.4, 1.5),
-    (-10.6, 8.8, 3.4, 8.8, 1.4),
-    (3.4, 8.8, 5.2, 7.2, 1.3),
-    (6.0, 6.6, 11.2, 5.6, 1.4),
-    (0.4, 10.0, 0.4, 12.2, 0.5),
-    (-2.4, 12.6, 6.4, 13.2, 0.6),
-];
-
-/// A landing craft on the water: hull, side, ramp, helmets above the edge, and the helmsman behind.
-const BARGE: [Limb; 10] = [
-    (-9.6, 3.4, 9.4, 3.4, 1.7),
-    (-10.6, 6.6, 10.4, 6.8, 1.6),
-    (9.6, 4.0, 13.2, 9.6, 0.9),
-    (-9.6, 8.6, -9.6, 11.6, 1.7),
-    (-9.6, 14.4, -9.6, 14.4, 1.5),
-    (-4.2, 9.8, -4.2, 9.8, 1.5),
-    (0.0, 9.8, 0.0, 9.8, 1.5),
-    (4.2, 9.8, 4.2, 9.8, 1.5),
-    (-15.0, 0.6, -5.0, 0.6, 0.35),
-    (1.0, 0.6, 14.0, 0.6, 0.35),
-];
-
-/// A larger one, with a tank above its edge.
-const TANK_BARGE: [Limb; 9] = [
-    (-11.0, 3.2, 10.6, 3.2, 1.9),
-    (-12.0, 6.4, 11.6, 6.6, 1.5),
-    (11.0, 4.0, 14.2, 9.8, 0.9),
-    (-11.0, 8.4, -11.0, 13.6, 1.6),
-    (-5.4, 9.4, 5.0, 9.4, 1.4),
-    (-2.6, 12.2, 1.6, 12.2, 1.6),
-    (1.6, 12.4, 10.0, 12.8, 0.6),
-    (-15.0, 0.4, -6.0, 0.4, 0.35),
-    (0.0, 0.4, 14.6, 0.4, 0.35),
-];
-
-/// A light gun that points at the sky: two barrels, mount, feet, shield and a gunner.
-const FLAK: [Limb; 9] = [
-    (-1.0, 6.4, 7.6, 16.6, 0.6),
-    (0.8, 5.4, 9.4, 15.6, 0.6),
-    (-2.6, 4.6, 0.8, 7.2, 1.5),
-    (-0.6, 5.0, -0.6, 2.0, 1.2),
-    (-7.6, 0.9, 7.0, 0.9, 0.9),
-    (3.4, 5.2, -0.8, 10.6, 0.6),
-    (-6.8, 9.6, -6.8, 9.6, 1.9),
-    (-7.6, 7.0, -8.0, 3.6, 1.5),
-    (-6.8, 6.8, -2.6, 5.6, 0.8),
-];
-
-/// A warship from the side: hull, turrets and their guns, bridge, funnel, mast.
-const SHIP: [Limb; 12] = [
-    (-12.6, 3.6, 12.0, 3.6, 1.5),
-    (-13.4, 5.4, 14.6, 5.8, 1.0),
-    (6.6, 7.4, 8.4, 7.4, 1.4),
-    (8.4, 7.8, 13.0, 9.0, 0.5),
-    (-9.4, 7.4, -7.6, 7.4, 1.4),
-    (-9.4, 7.8, -13.8, 9.0, 0.5),
-    (1.6, 7.6, 1.6, 12.4, 1.9),
-    (-3.6, 7.4, -3.9, 12.0, 1.3),
-    (1.4, 12.4, 1.2, 18.6, 0.4),
-    (-0.8, 16.0, 3.2, 16.0, 0.35),
-    (-15.0, 1.0, -5.0, 1.0, 0.35),
-    (0.0, 1.0, 14.6, 1.0, 0.35),
-];
-
-/// A helicopter from the side: cabin, tail, its small rotor, mast, blades and skids.
-const HELICOPTER: [Limb; 9] = [
-    (-3.4, 7.6, 5.4, 7.2, 3.0),
-    (-4.6, 9.0, -14.0, 10.6, 0.9),
-    (-14.0, 10.6, -15.2, 14.0, 0.8),
-    (0.4, 10.0, 0.4, 13.6, 0.8),
-    (-13.6, 14.2, 14.6, 14.2, 0.45),
-    (-2.6, 4.8, -3.2, 2.2, 0.35),
-    (3.6, 4.6, 4.2, 2.2, 0.35),
-    (-6.0, 1.9, 7.4, 1.9, 0.5),
-    (7.4, 1.9, 8.8, 2.9, 0.4),
-];
-
-/// A mine detector: its handle and its plate on the ground. Goes with a man looking down.
-const DETECTOR: [Limb; 2] = [(3.4, 9.4, 11.0, 1.2, 0.55), (9.0, 0.8, 13.4, 0.8, 0.8)];
-
-/// A tube on the shoulder, and the arm that holds it. Goes with a kneeling man.
-const LAUNCHER: [Limb; 3] = [
-    (-6.5, 10.6, 11.5, 12.2, 0.95),
-    (0.5, 9.2, 4.6, 8.6, 0.95),
-    (4.6, 8.6, 5.2, 11.4, 0.7),
-];
-
-/// The men, among all these figures.
-const MEN: [&[Limb]; 4] = [&RUNNING, &FIRING, &WATCHING, &LYING];
-
-/// Binoculars, lighter work than a rifle.
-const BINOCULARS: Limb = (3.0, 13.0, 5.0, 13.1, 0.85);
+impl Look {
+    /// The counter of a type of unit.
+    pub fn of(kind: &Unit, nation: &Nation) -> Self {
+        let shade = |color: Color| Vec3::from_array(color.rgb.map(f32::from)) / 255.0;
+        let color = shade(nation.color);
+        Self {
+            color,
+            emblem: nation.emblem,
+            figures: kind.figures,
+            model: kind.model,
+            headgear: kind.headgear.unwrap_or(nation.headgear),
+            beret: kind.beret.map(shade),
+            uniform: kind.uniform.or(nation.uniform).map_or(color * 0.42, shade),
+        }
+    }
+}
 
 /// The picture of a counter: its side in pixels, then red, green, blue and opacity.
-pub fn counter(color: Vec3, emblem: Emblem, figures: (Figures, Option<Vec3>)) -> (u32, Vec<u8>) {
+pub fn counter(look: &Look) -> (u32, Vec<u8>) {
     let side = (SIDE * DETAIL) as u32;
-    let mut pixels = Vec::new();
+    let scene = scene(look);
+    let mut pixels = Vec::with_capacity((side * side * 4) as usize);
     for row in 0..side {
         for column in 0..side {
             let point = Vec2::new(column as f32 + 0.5, side as f32 - row as f32 - 0.5) / DETAIL - SIDE / 2.0;
-            let (shade, opacity) = paint(point, color, emblem, figures);
+            let (shade, opacity) = paint(point, look, &scene);
             let [red, green, blue] = (shade.clamp(Vec3::ZERO, Vec3::ONE) * 255.0)
                 .to_array()
                 .map(|part| part as u8);
@@ -257,31 +76,36 @@ pub fn counter(color: Vec3, emblem: Emblem, figures: (Figures, Option<Vec3>)) ->
     (side, pixels)
 }
 
-fn paint(point: Vec2, color: Vec3, emblem: Emblem, (figures, beret): (Figures, Option<Vec3>)) -> (Vec3, f32) {
+fn paint(point: Vec2, look: &Look, scene: &Scene) -> (Vec3, f32) {
     let edge = card(point);
     let shadow = 0.5 * fade(2.5, -2.5, card(point - Vec2::new(2.2, -2.8)));
     let solid = fade(0.15, -0.15, edge);
+    if solid <= 0.0 {
+        return (Vec3::ZERO, shadow);
+    }
+    let color = look.color;
+    // Paper: a fine grain, fibres that run across, and more light towards the top.
     let grain = smooth(point * 3.0, 5) - 0.5;
-    let mut shade = color * (1.0 + 0.05 * grain);
+    let fibre = smooth(point * Vec2::new(0.6, 7.0), 7) - 0.5;
+    let mut shade = color * (1.0 + 0.05 * grain + 0.035 * fibre + 0.05 * point.y / CARD);
+    let (pale, dark) = (color.lerp(Vec3::ONE, 0.55), color * 0.58);
+    let line = |far: f32| 0.6 * fade(0.24, 0.06, far.abs());
+    // The band of the values, and a thin frame around the card.
+    shade = shade.lerp(pale, 0.5 * fade(BAND + 0.15, BAND - 0.15, point.y));
+    shade = shade.lerp(dark, line(point.y - BAND));
+    let plate = box_far(point - PLATE.0, PLATE.1, 1.6);
+    shade = shade.lerp(dark, line(edge + 1.9) * fade(-0.3, 0.3, plate));
+    shade = shade.lerp(pale, 0.5 * fade(0.15, -0.15, plate));
+    shade = shade.lerp(dark, line(plate));
     // The thickness of the cardboard: lit above and on the left, dark below and on the right.
-    let rim = fade(-1.4, -0.6, edge);
-    let lit = if point.y - point.x > 0.0 { 1.18 } else { 0.62 };
+    let rim = fade(-1.3, -0.5, edge);
+    let lit = if point.y - point.x > 0.0 { 1.2 } else { 0.6 };
     shade = shade.lerp(color * lit, rim);
 
-    let part = if beret.is_some() {
-        Part::Bareheaded
-    } else {
-        Part::Helmeted
-    };
-    let far = outline(point, figures, part);
-    shade = shade.lerp(color * 1.25, 0.8 * fade(1.1, 0.4, far));
-    shade = shade.lerp(INK, fade(0.12, -0.12, far));
-    if let Some(beret) = beret {
-        let far = outline(point, figures, Part::Berets);
-        shade = shade.lerp(INK, fade(0.45, 0.25, far));
-        shade = shade.lerp(beret, fade(0.12, -0.12, far));
+    if scene.outside(point) < 1.3 {
+        shade = scene.over(point, shade);
     }
-    shade = mark(point - Vec2::new(-19.5, 19.5), emblem, shade);
+    shade = mark(point - MARK, look.emblem, shade);
     // The shadow only shows beside the card.
     let opacity = solid + shadow * (1.0 - solid);
     (shade * (solid / opacity.max(1e-3)), opacity)
@@ -289,78 +113,110 @@ fn paint(point: Vec2, color: Vec3, emblem: Emblem, (figures, beret): (Figures, O
 
 /// Distance to the edge of the card, negative inside.
 fn card(point: Vec2) -> f32 {
-    let corner = 3.0;
-    let far = point.abs() - (CARD / 2.0 - corner);
+    box_far(point, Vec2::splat(CARD / 2.0), 3.0)
+}
+
+/// Distance to a box with round corners, negative inside.
+fn box_far(point: Vec2, half: Vec2, corner: f32) -> f32 {
+    let far = point.abs() - (half - corner);
     far.max(Vec2::ZERO).length() + far.max_element().min(0.0) - corner
 }
 
-/// What is drawn of the soldiers.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Part {
-    Helmeted,
-    /// Without the helmets, for those who wear berets.
-    Bareheaded,
-    /// Only the berets.
-    Berets,
-}
-
-/// Distance to a part of the soldiers, negative inside.
-fn outline(point: Vec2, figures: Figures, part: Part) -> f32 {
-    let figure = |limbs: &[Limb], x: f32, y: f32, scale: f32| {
-        let local = (point - Vec2::new(x, y)) / scale;
-        let far = |(ax, ay, bx, by, thick): &Limb| {
-            to_segment(local, Vec2::new(*ax, *ay), Vec2::new(*bx, *by)) - thick
-        };
-        // A man begins with his head, then his helmet and its edge.
-        let head = MEN.contains(&limbs).then(|| limbs[1]);
-        let nearest =
-            match (part, head) {
-                (Part::Helmeted, _) | (Part::Bareheaded, None) => {
-                    limbs.iter().map(far).fold(f32::MAX, f32::min)
-                }
-                (Part::Bareheaded, Some(_)) => {
-                    let rest = limbs.iter().take(1).chain(&limbs[3..]);
-                    rest.map(far).fold(f32::MAX, f32::min)
-                }
-                (Part::Berets, None) => f32::MAX,
-                // Flat, and falling behind the head.
-                (Part::Berets, Some((x, y, ..))) => far(&(x - 2.0, y + 0.3, x + 1.6, y + 0.9, 1.35))
-                    .min(far(&(x - 2.9, y - 0.7, x - 1.8, y + 0.2, 1.1))),
-            };
-        nearest * scale
+/// The figures of a counter.
+fn scene(look: &Look) -> Scene {
+    use lisiere_rules::data::Model as M;
+    let palette = Palette::new(look.uniform, look.headgear, look.beret);
+    let mut scene = Scene::default();
+    let man = |scene: &mut Scene, (x, scale): (f32, f32), pose: &Pose, held: &Held| {
+        scene.stand(x, GROUND, scale);
+        scene.man(pose, &palette, held);
     };
-    match figures {
-        Figures::Scouts => figure(&RUNNING, -7.0, -8.0, 1.25)
-            .min(figure(&WATCHING, 11.0, -8.0, 1.25))
-            .min(figure(&[BINOCULARS], 11.0, -8.0, 1.25)),
-        Figures::Squad => figure(&RUNNING, -13.0, -7.0, 1.12)
-            .min(figure(&FIRING, 1.5, -5.0, 1.12))
-            .min(figure(&RUNNING, 14.0, -9.0, 1.12)),
-        Figures::Gunners => figure(&WATCHING, -9.0, -3.5, 1.15)
-            .min(figure(&[BINOCULARS], -9.0, -3.5, 1.15))
-            .min(figure(&LYING, 8.0, -9.0, 1.2)),
-        Figures::Sniper => figure(&LYING, 0.0, -7.0, 1.6),
-        Figures::Mortar => figure(&WATCHING, -11.0, -7.0, 1.15)
-            .min(figure(&[BINOCULARS], -11.0, -7.0, 1.15))
-            .min(figure(&MORTAR, 9.0, -7.0, 1.4)),
-        Figures::Rocket => figure(&WATCHING, -13.0, -8.0, 1.05)
-            .min(figure(&WATCHING, 4.0, -8.0, 1.35).min(figure(&LAUNCHER, 4.0, -8.0, 1.35))),
-        Figures::Gun => figure(&GUN, -2.0, -7.0, 1.55),
-        Figures::Tank => figure(&TANK, -1.5, -8.0, 1.4),
-        Figures::LightTank => figure(&LIGHT_TANK, 0.0, -8.0, 1.5),
-        Figures::ArmouredCar => figure(&ARMOURED_CAR, 0.0, -8.0, 1.55),
-        Figures::Truck => figure(&TRUCK, 0.0, -8.0, 1.5),
-        Figures::HalfTrack => figure(&HALF_TRACK, 0.0, -8.0, 1.5),
-        Figures::Barge => figure(&BARGE, 0.0, -8.0, 1.45),
-        Figures::TankBarge => figure(&TANK_BARGE, 0.0, -8.0, 1.45),
-        Figures::Flak => figure(&FLAK, 2.0, -8.0, 1.5),
-        Figures::Helicopter => figure(&HELICOPTER, 0.0, -9.0, 1.45),
-        Figures::Ship => figure(&SHIP, 0.0, -9.0, 1.4),
-        Figures::Engineers => figure(&RUNNING, -12.5, -8.0, 1.12)
-            .min(figure(&WATCHING, 5.0, -8.0, 1.3))
-            .min(figure(&DETECTOR, 5.0, -8.0, 1.3)),
-        Figures::Leader => figure(&WATCHING, -1.0, -8.0, 1.75).min(figure(&[BINOCULARS], -1.0, -8.0, 1.75)),
+    let machine = Machine::of(look.figures, look.model);
+    match (look.figures, look.model) {
+        (Figures::Squad, _) => {
+            man(&mut scene, (-15.0, 1.22), &men::RUNNING, men::RIFLE_RUNNING);
+            man(&mut scene, (-0.5, 1.32), &men::FIRING, men::RIFLE_FIRING);
+            man(&mut scene, (11.5, 1.25), &men::AIMING, men::RIFLE_AIMING);
+        }
+        (Figures::Scouts, _) => {
+            man(&mut scene, (-9.0, 1.45), &men::RUNNING, men::RIFLE_RUNNING);
+            man(&mut scene, (11.0, 1.45), &men::WATCHING, men::BINOCULARS);
+        }
+        (Figures::Gunners, Some(M::Grenadiers)) => {
+            man(&mut scene, (-9.0, 1.32), &men::FIRING, men::LAUNCHER_FIRING);
+            man(&mut scene, (9.0, 1.3), &men::AIMING, men::LAUNCHER_AIMING);
+        }
+        (Figures::Gunners, Some(M::HeavyRifle)) => {
+            man(&mut scene, (4.0, 1.25), &men::LYING, men::HEAVY_RIFLE);
+            man(&mut scene, (-15.0, 1.2), &men::WATCHING, men::BINOCULARS);
+        }
+        (Figures::Gunners, Some(M::Tripod)) => man(&mut scene, (-10.0, 1.4), &men::TENDING, &[]),
+        (Figures::Gunners, _) => {
+            man(&mut scene, (7.0, 1.3), &men::LYING, men::LIGHT_MACHINE_GUN);
+            man(&mut scene, (-14.0, 1.3), &men::WATCHING, men::BINOCULARS);
+        }
+        (Figures::Sniper, model) => {
+            // He hides in front of a bush.
+            scene.stand(-12.0, GROUND, 1.0);
+            let bush = [
+                (-6.0, 2.6, 2.8, -1.0, 4.4, 3.6),
+                (-1.0, 4.4, 3.6, 4.0, 3.0, 2.6),
+                (-9.0, 1.6, 1.8, 7.0, 1.6, 1.8),
+            ];
+            scene.limbs(Vec3::new(0.36, 0.45, 0.26), Style::Solid, &bush);
+            if model == Some(M::HeavyRifle) {
+                man(&mut scene, (-4.5, 1.45), &men::LYING, men::HEAVY_RIFLE);
+            } else {
+                man(&mut scene, (-2.0, 1.7), &men::LYING, men::SCOPED_RIFLE);
+            }
+        }
+        (Figures::Rocket, Some(M::Missile)) => man(&mut scene, (-9.0, 1.35), &men::TENDING, &[]),
+        (Figures::Rocket, Some(M::Stinger)) => {
+            man(&mut scene, (13.5, 1.1), &men::WATCHING, men::BINOCULARS);
+            man(&mut scene, (-3.0, 1.4), &men::SKYWARD, men::STINGER);
+        }
+        (Figures::Rocket, model) => {
+            let tube = match model {
+                Some(M::Panzerfaust) => men::PANZERFAUST,
+                Some(M::Rpg) => men::RPG,
+                Some(M::Javelin) => men::JAVELIN,
+                _ => men::BAZOOKA,
+            };
+            man(&mut scene, (-15.0, 1.15), &men::TENDING, &[]);
+            man(&mut scene, (4.0, 1.5), &men::SHOULDERING, tube);
+        }
+        (Figures::Engineers, _) => {
+            man(&mut scene, (-14.0, 1.25), &men::RUNNING, men::RIFLE_RUNNING);
+            man(&mut scene, (2.0, 1.38), &men::SWEEPING, men::DETECTOR);
+        }
+        (Figures::Leader, _) => {
+            man(&mut scene, (14.0, 1.1), &men::WATCHING, men::BINOCULARS);
+            // The aerial of his radio.
+            scene.limbs(men::STEEL, Style::Solid, &[(-1.8, 10.6, 0.2, -3.0, 17.6, 0.14)]);
+            man(&mut scene, (-4.0, 1.6), &men::LEADING, men::FIELD_GLASSES);
+        }
+        (Figures::Mortar, _) => man(&mut scene, (-8.0, 1.35), &men::LOADING, &[]),
+        (Figures::Gun, _) => man(&mut scene, (-14.0, 1.2), &men::TENDING, &[]),
+        (Figures::Flak, Some(M::Dshk)) => man(&mut scene, (-6.0, 1.3), &men::SERVING, &[]),
+        (Figures::Flak, Some(M::Shilka)) => {}
+        (Figures::Flak, _) => man(&mut scene, (-11.0, 1.3), &men::TENDING, &[]),
+        _ => {}
     }
+    // Those who serve a weapon are behind it. A vehicle is drawn taller than it is, to fill its card.
+    if let Some(machine) = machine.filter(|_| !matches!(look.model, Some(M::HeavyRifle | M::Grenadiers))) {
+        let (lift, tall) = match look.figures {
+            Figures::Helicopter => (0.8, 1.12),
+            Figures::Gun | Figures::Mortar | Figures::Gunners | Figures::Rocket => (0.0, 1.0),
+            Figures::Flak if look.model != Some(M::Shilka) => (0.0, 1.0),
+            _ => (0.0, 1.25),
+        };
+        if look.figures == Figures::Helicopter {
+            scene.stand(0.0, GROUND, 1.0);
+            scene.limbs(INK, Style::Soft, &[(-11.0, 0.0, 0.3, 11.0, 0.0, 0.3)]);
+        }
+        scene.machine(machine, GROUND + lift, tall, &palette);
+    }
+    scene
 }
 
 fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
@@ -468,10 +324,31 @@ fn star(point: Vec2, size: f32, color: Vec3, under: Vec3) -> Vec3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lisiere_rules::data::GameData;
+
+    fn plain(figures: Figures, beret: Option<Vec3>) -> Look {
+        Look {
+            color: Vec3::splat(0.7),
+            emblem: Emblem::Cross,
+            figures,
+            model: None,
+            headgear: Headgear::Helmet,
+            beret,
+            uniform: Vec3::splat(0.3),
+        }
+    }
+
+    /// Every counter of the game.
+    fn looks() -> Vec<(String, Look)> {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let look = |(key, kind): (&String, &Unit)| (key.clone(), Look::of(kind, &data.nations[&kind.nation]));
+        data.units.iter().map(look).collect()
+    }
 
     #[test]
     fn a_counter_is_solid_inside_and_clear_outside() {
-        let (side, pixels) = counter(Vec3::splat(0.7), Emblem::Cross, (Figures::Squad, None));
+        let (side, pixels) = counter(&plain(Figures::Squad, None));
         let opacity = |x: u32, y: u32| pixels[((y * side + x) * 4 + 3) as usize];
         assert_eq!(pixels.len(), (side * side * 4) as usize);
         assert_eq!(opacity(side / 2, side / 2), 255);
@@ -489,15 +366,15 @@ mod tests {
             Figures::Sniper,
         ] {
             let greens = |beret| {
-                let (_, pixels) = counter(Vec3::splat(0.7), Emblem::Cross, (figures, beret));
+                let (_, pixels) = counter(&plain(figures, beret));
                 let green = |pixel: &&[u8]| pixel[1] > 200 && pixel[0] < 40;
                 pixels.chunks(4).filter(green).count()
             };
             assert_eq!(greens(None), 0);
             assert!(greens(Some(green)) > 100, "{figures:?}");
         }
-        let far = outline(Vec2::ZERO, Figures::Tank, Part::Berets);
-        assert!(far > SIDE, "nobody to be seen in a tank");
+        let tank = |beret| counter(&plain(Figures::Tank, beret));
+        assert_eq!(tank(None), tank(Some(green)), "nobody to be seen in a tank");
     }
 
     #[test]
@@ -510,37 +387,66 @@ mod tests {
     }
 
     #[test]
-    fn soldiers_stay_on_their_card() {
-        for figures in [
-            Figures::Squad,
-            Figures::Scouts,
-            Figures::Gunners,
-            Figures::Sniper,
-            Figures::Mortar,
-            Figures::Gun,
-            Figures::Leader,
-            Figures::Rocket,
-            Figures::Tank,
-            Figures::LightTank,
-            Figures::ArmouredCar,
-            Figures::Truck,
-            Figures::HalfTrack,
-            Figures::Barge,
-            Figures::TankBarge,
-            Figures::Flak,
-            Figures::Ship,
-            Figures::Helicopter,
-            Figures::Engineers,
-        ] {
-            for step in -320..=320i16 {
-                let along = f32::from(step) / 10.0;
-                for point in [Vec2::new(along, CARD / 2.0), Vec2::new(CARD / 2.0, along)] {
-                    for part in [Part::Helmeted, Part::Berets] {
-                        assert!(outline(point, figures, part) > 0.0);
-                        assert!(outline(-point, figures, part) > 0.0);
-                    }
+    fn figures_stay_on_their_card_and_clear_of_what_is_printed() {
+        let mut wrong = Vec::new();
+        for (key, look) in looks() {
+            let scene = scene(&look);
+            let mut clear = |point: Vec2, place: &str| {
+                if scene.far(point) <= 0.0
+                    && wrong
+                        .last()
+                        .is_none_or(|last| last != &(key.clone(), place.into()))
+                {
+                    wrong.push((key.clone(), place.to_string()));
                 }
+            };
+            for step in -270..=270i16 {
+                let along = f32::from(step) / 10.0;
+                for point in [
+                    Vec2::new(along, CARD / 2.0 - 1.5),
+                    Vec2::new(CARD / 2.0 - 1.5, along),
+                ] {
+                    clear(point, "the edge");
+                    clear(-point, "the edge");
+                }
+                // The values, below the band; the mark and the number of men, in the corners.
+                clear(Vec2::new(along, BAND - 1.0), "the band");
+                let turn = Vec2::from_angle(along);
+                clear(MARK + turn * 5.0, "the mark");
+                clear(PLATE.0 + turn * PLATE.1 * 0.9, "the number of men");
             }
         }
+        assert!(wrong.is_empty(), "{wrong:?}");
+    }
+
+    #[test]
+    fn two_units_of_an_army_never_share_a_counter() {
+        let looks = looks();
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        for (index, (key, look)) in looks.iter().enumerate() {
+            for (other, same) in &looks[..index] {
+                let twins = look == same && data.units[key].name != data.units[other].name;
+                assert!(!twins, "{key} and {other} look the same");
+            }
+        }
+    }
+
+    /// Writes every counter of the game as raw pictures, for `scripts/pions.py`:
+    /// `LISIERE_PIONS=<folder> cargo test -p lisiere -- --ignored every_counter`.
+    #[test]
+    #[ignore = "writes files, for the booklet of counters"]
+    fn every_counter_can_be_painted() {
+        let target = std::env::var_os("LISIERE_PIONS").map(std::path::PathBuf::from);
+        let looks = looks();
+        let start = std::time::Instant::now();
+        for (key, look) in &looks {
+            let (side, pixels) = counter(look);
+            assert_eq!(pixels.len(), (side * side * 4) as usize, "{key}");
+            if let Some(target) = &target {
+                std::fs::write(target.join(format!("{key}.rgba")), pixels).expect("a folder to write in");
+            }
+        }
+        println!("{} counters in {:?}", looks.len(), start.elapsed());
     }
 }

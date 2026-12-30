@@ -3,18 +3,26 @@
 name.fr = "États-Unis"
 color = "#a3ab82"
 emblem = "star"
+headgear = "helmet"
+uniform = "#4f5b37"
 
 [south_vietnam]
 name.fr = "Sud-Vietnam"
 color = "#c9b878"
 emblem = "stripes"
+headgear = "helmet"
+uniform = "#55603a"
 
 [north_vietnam]
 name.fr = "Nord-Vietnam"
-color = "#a9b795"
+color = "#8fb5a2"
 emblem = "goldstar"
+headgear = "pith"
+uniform = "#5f6a3e"
 
 [viet_cong]
 name.fr = "Viêt-Cong"
 color = "#9c9a94"
 emblem = "halfstar"
+headgear = "conical"
+uniform = "#2c2c30"

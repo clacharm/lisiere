@@ -2,8 +2,12 @@
 name.fr = "États-Unis (années 2000)"
 color = "#c2b594"
 emblem = "star"
+headgear = "modern"
+uniform = "#6c6853"
 
 [insurgents]
 name.fr = "Insurgés afghans"
 color = "#9d9384"
 emblem = "darkbars"
+headgear = "turban"
+uniform = "#5e574a"
