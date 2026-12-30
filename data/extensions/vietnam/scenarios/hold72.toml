@@ -1,12 +1,15 @@
 # Combat imaginaire : été 1972, un bourg à garder.
 name.fr = "Le bourg sous les bombes"
+name.en = "The town under the bombs"
 briefing.fr = "Été 1972. Le bourg est à vous, et le Sud veut le reprendre avec ses meilleures troupes. Ses avions sont partout : dispersez-vous, cachez-vous, et laissez venir ses blindés à portée de lance-roquettes. Gardez le bourg ou la colline."
+briefing.en = "Summer 1972. The town is yours, and the South wants to take it back with its best troops. Its aircraft are everywhere: spread out, hide, and let its armour come within rocket-launcher range. Keep the town or the hill."
 map = "crossing72"
 turns = 11
 attacker = 1
 
 [[sides]]
 name.fr = "Division sud-vietnamienne"
+name.en = "South Vietnamese division"
 nation = "south_vietnam"
 team = 1
 control = "computer"
@@ -29,6 +32,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison nord-vietnamienne"
+name.en = "North Vietnamese garrison"
 nation = "north_vietnam"
 team = 2
 control = "human"
@@ -58,8 +62,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le bourg"
+name.en = "The town"
 at = "W10"
 
 [[objectives]]
 name.fr = "La colline"
+name.en = "The hill"
 at = "AD6"

@@ -1,5 +1,7 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "Tempête dans les sables"
+name.en = "Storm in the sands"
 year = 1991
 briefing.fr = "Février 1991, avec les Américains : passer le remblai de nuit, prendre le carrefour, poursuivre la Garde républicaine, puis tenir devant sa dernière contre-attaque."
+briefing.en = "February 1991, with the Americans: cross the berm at night, take the crossroads, pursue the Republican Guard, then hold against its last counter-attack."
 battles = ["berm91", "sands", "pursuit", "ridge91"]

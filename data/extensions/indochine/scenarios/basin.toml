@@ -1,12 +1,15 @@
 # Combat imaginaire de 1954 : un camp retranché dans une cuvette.
 name.fr = "La cuvette"
+name.en = "The basin"
 briefing.fr = "Printemps 1954. Légionnaires et parachutistes tiennent un camp au fond d'une cuvette : trois points d'appui sur des buttes, et l'ennemi sur toutes les hauteurs. Ses canons enterrés sont presque impossibles à voir et ses pièces antiaériennes guettent vos avions. Il lui faut les trois points d'appui : gardez-en un seul, et le camp tient encore."
+briefing.en = "Spring 1954. Legionnaires and paratroopers hold a camp at the bottom of a basin: three strongpoints on knolls, and the enemy on every height. His dug-in guns are almost impossible to see and his anti-aircraft guns lie in wait for your aircraft. He needs all three strongpoints: keep just one, and the camp still holds."
 map = "basin"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Divisions viêt-minh"
+name.en = "Viet Minh divisions"
 nation = "viet_minh"
 team = 1
 control = "computer"
@@ -30,6 +33,7 @@ units = [
 
 [[sides]]
 name.fr = "Camp retranché"
+name.en = "Entrenched camp"
 nation = "french_union"
 team = 2
 control = "human"
@@ -62,12 +66,15 @@ works = [
 
 [[objectives]]
 name.fr = "La butte de l'ouest"
+name.en = "The western knoll"
 at = "M9"
 
 [[objectives]]
 name.fr = "La butte de l'est"
+name.en = "The eastern knoll"
 at = "Y9"
 
 [[objectives]]
 name.fr = "La butte du sud"
+name.en = "The southern knoll"
 at = "S17"

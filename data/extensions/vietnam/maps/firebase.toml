@@ -1,5 +1,6 @@
 # Une base sur une butte dégagée, au milieu de la jungle, avec une piste vers le sud.
 name.fr = "La base de la butte"
+name.en = "The base on the knoll"
 grid = '''
 jjjjj.jjjjjjjjjjjjjjjj.jjjjj..jj
 j.jjjjjjjjjjjjjjj.jjjjjjjjjjjjjj

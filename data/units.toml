@@ -28,6 +28,7 @@
 # France, infanterie : nombreuse.
 [french_assault]
 name.fr = "Équipe d'assaut"
+name.en = "Assault team"
 nation = "france"
 weapon = "rifles"
 figures = "squad"
@@ -39,6 +40,7 @@ movement = 6
 
 [french_flankers]
 name.fr = "Équipe de voltige"
+name.en = "Rifle team"
 nation = "france"
 weapon = "rifles"
 figures = "scouts"
@@ -51,6 +53,7 @@ reconnaissance = true
 
 [french_support]
 name.fr = "Équipe d'appui"
+name.en = "Support team"
 nation = "france"
 weapon = "rifles"
 figures = "gunners"
@@ -62,6 +65,7 @@ movement = 4
 
 [french_machine_gun]
 name.fr = "Mitrailleuse"
+name.en = "Machine gun"
 nation = "france"
 weapon = "machinegun"
 figures = "gunners"
@@ -75,6 +79,7 @@ movement = 4
 # France, corps franc : volontaires pour les coups de main, peu nombreux mais redoutables.
 [french_raider_assault]
 name.fr = "Corps franc, assaut"
+name.en = "Raiders, assault"
 nation = "france"
 weapon = "rifles"
 figures = "squad"
@@ -89,6 +94,7 @@ charges = 2
 # Armes silencieuses : tirer la trahit moins.
 [french_raider_flankers]
 name.fr = "Corps franc, voltige"
+name.en = "Raiders, rifles"
 nation = "france"
 weapon = "rifles"
 figures = "scouts"
@@ -103,6 +109,7 @@ charges = 1
 
 [french_raider_support]
 name.fr = "Corps franc, appui"
+name.en = "Raiders, support"
 nation = "france"
 weapon = "rifles"
 figures = "gunners"
@@ -116,6 +123,7 @@ charges = 1
 
 [french_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "france"
 weapon = "rifles"
 figures = "sniper"
@@ -132,6 +140,7 @@ stealth = { quiet = 10, firing = 35 }
 # Allemagne, infanterie.
 [german_assault]
 name.fr = "Équipe d'assaut"
+name.en = "Assault team"
 nation = "germany"
 weapon = "rifles"
 figures = "squad"
@@ -143,6 +152,7 @@ movement = 6
 
 [german_flankers]
 name.fr = "Équipe de voltige"
+name.en = "Rifle team"
 nation = "germany"
 weapon = "rifles"
 figures = "scouts"
@@ -155,6 +165,7 @@ reconnaissance = true
 
 [german_support]
 name.fr = "Équipe d'appui"
+name.en = "Support team"
 nation = "germany"
 weapon = "rifles"
 figures = "gunners"
@@ -166,6 +177,7 @@ movement = 4
 
 [german_machine_gun]
 name.fr = "Mitrailleuse"
+name.en = "Machine gun"
 nation = "germany"
 weapon = "machinegun"
 figures = "gunners"
@@ -178,6 +190,7 @@ movement = 4
 
 [german_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "germany"
 weapon = "rifles"
 figures = "sniper"
@@ -194,6 +207,7 @@ stealth = { quiet = 10, firing = 35 }
 # France, commandement et appui lourd.
 [french_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "france"
 weapon = "rifles"
 figures = "leader"
@@ -206,6 +220,7 @@ leader = true
 
 [french_mortar]
 name.fr = "Mortier"
+name.en = "Mortar"
 nation = "france"
 weapon = "bombardment"
 figures = "mortar"
@@ -222,6 +237,7 @@ heavy = true
 
 [french_infantry_gun]
 name.fr = "Canon d'infanterie"
+name.en = "Infantry gun"
 nation = "france"
 weapon = "bombardment"
 figures = "gun"
@@ -237,6 +253,7 @@ heavy = true
 # Peu d'éclats : redoutable contre un mur ou un blindé, moins contre des hommes.
 [french_antitank_gun]
 name.fr = "Canon antichar"
+name.en = "Anti-tank gun"
 nation = "france"
 weapon = "rifles"
 figures = "gun"
@@ -253,6 +270,7 @@ piercing = true
 # Fusil lourd : une balle par tour, très loin, à travers l'abri ; la détonation le trahit.
 [french_countersniper]
 name.fr = "Contre-tireur"
+name.en = "Counter-sniper"
 nation = "france"
 weapon = "rifles"
 figures = "sniper"
@@ -270,6 +288,7 @@ stealth = { quiet = 10, firing = 95 }
 # Allemagne, commandement et appui lourd.
 [german_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "germany"
 weapon = "rifles"
 figures = "leader"
@@ -282,6 +301,7 @@ leader = true
 
 [german_mortar]
 name.fr = "Mortier"
+name.en = "Mortar"
 nation = "germany"
 weapon = "bombardment"
 figures = "mortar"
@@ -298,6 +318,7 @@ heavy = true
 
 [german_infantry_gun]
 name.fr = "Canon d'infanterie"
+name.en = "Infantry gun"
 nation = "germany"
 weapon = "bombardment"
 figures = "gun"
@@ -313,6 +334,7 @@ heavy = true
 # Peu d'éclats : redoutable contre un mur ou un blindé, moins contre des hommes.
 [german_antitank_gun]
 name.fr = "Canon antichar"
+name.en = "Anti-tank gun"
 nation = "germany"
 weapon = "rifles"
 figures = "gun"
@@ -329,6 +351,7 @@ piercing = true
 # Fusil lourd : une balle par tour, très loin, à travers l'abri ; la détonation le trahit.
 [german_countersniper]
 name.fr = "Contre-tireur"
+name.en = "Counter-sniper"
 nation = "germany"
 weapon = "rifles"
 figures = "sniper"
@@ -346,6 +369,7 @@ stealth = { quiet = 10, firing = 95 }
 # France, blindés : bien protégés, peu mobiles.
 [french_somua]
 name.fr = "Char Somua S35"
+name.en = "Somua S35 tank"
 nation = "france"
 weapon = "machinegun"
 figures = "tank"
@@ -360,6 +384,7 @@ armour = { front = 5, side = 3 }
 
 [french_hotchkiss]
 name.fr = "Char Hotchkiss H35"
+name.en = "Hotchkiss H35 tank"
 nation = "france"
 weapon = "machinegun"
 figures = "lighttank"
@@ -374,6 +399,7 @@ armour = { front = 4, side = 3 }
 
 [french_panhard]
 name.fr = "Automitrailleuse Panhard"
+name.en = "Panhard armoured car"
 nation = "france"
 weapon = "machinegun"
 figures = "armouredcar"
@@ -390,6 +416,7 @@ reconnaissance = true
 # Allemagne, blindés : plus rapides, moins protégés.
 [german_panzer2]
 name.fr = "Panzer II"
+name.en = "Panzer II"
 nation = "germany"
 weapon = "machinegun"
 figures = "lighttank"
@@ -404,6 +431,7 @@ armour = { front = 3, side = 1 }
 
 [german_panzer3]
 name.fr = "Panzer III"
+name.en = "Panzer III"
 nation = "germany"
 weapon = "machinegun"
 figures = "tank"
@@ -418,6 +446,7 @@ armour = { front = 3, side = 2 }
 
 [german_panzer4]
 name.fr = "Panzer IV"
+name.en = "Panzer IV"
 nation = "germany"
 weapon = "bombardment"
 figures = "tank"
@@ -432,6 +461,7 @@ armour = { front = 3, side = 2 }
 
 [german_armoured_car]
 name.fr = "Automitrailleuse Sd.Kfz. 222"
+name.en = "Sd.Kfz. 222 armoured car"
 nation = "germany"
 weapon = "machinegun"
 figures = "armouredcar"
@@ -448,6 +478,7 @@ reconnaissance = true
 # États-Unis, 1942-1945 : fusils semi-automatiques, beaucoup de feu, un bazooka contre les blindés.
 [us_assault]
 name.fr = "Équipe d'assaut"
+name.en = "Assault team"
 nation = "usa"
 weapon = "rifles"
 figures = "squad"
@@ -459,6 +490,7 @@ movement = 6
 
 [us_flankers]
 name.fr = "Équipe de voltige"
+name.en = "Rifle team"
 nation = "usa"
 weapon = "rifles"
 figures = "scouts"
@@ -471,6 +503,7 @@ reconnaissance = true
 
 [us_support]
 name.fr = "Équipe d'appui"
+name.en = "Support team"
 nation = "usa"
 weapon = "rifles"
 figures = "gunners"
@@ -482,6 +515,7 @@ movement = 5
 
 [us_machine_gun]
 name.fr = "Mitrailleuse"
+name.en = "Machine gun"
 nation = "usa"
 weapon = "machinegun"
 figures = "gunners"
@@ -495,6 +529,7 @@ movement = 4
 # Lance-roquettes à pied : portée très courte, peu d'effet sur des hommes.
 [us_bazooka]
 name.fr = "Bazooka"
+name.en = "Bazooka"
 nation = "usa"
 weapon = "rifles"
 figures = "rocket"
@@ -508,6 +543,7 @@ movement = 6
 
 [us_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "usa"
 weapon = "rifles"
 figures = "leader"
@@ -520,6 +556,7 @@ leader = true
 
 [us_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "usa"
 weapon = "rifles"
 figures = "sniper"
@@ -536,6 +573,7 @@ stealth = { quiet = 10, firing = 35 }
 # Un tireur au fusil lourd, qui traque les tireurs ennemis.
 [us_countersniper]
 name.fr = "Contre-tireur"
+name.en = "Counter-sniper"
 nation = "usa"
 weapon = "rifles"
 figures = "sniper"
@@ -552,6 +590,7 @@ stealth = { quiet = 10, firing = 95 }
 
 [us_mortar]
 name.fr = "Mortier"
+name.en = "Mortar"
 nation = "usa"
 weapon = "bombardment"
 figures = "mortar"
@@ -568,6 +607,7 @@ heavy = true
 
 [us_antitank_gun]
 name.fr = "Canon antichar de 57"
+name.en = "57 mm anti-tank gun"
 nation = "usa"
 weapon = "rifles"
 figures = "gun"
@@ -583,6 +623,7 @@ piercing = true
 
 [us_sherman]
 name.fr = "Char Sherman"
+name.en = "Sherman tank"
 nation = "usa"
 weapon = "bombardment"
 figures = "tank"
@@ -597,6 +638,7 @@ armour = { front = 7, side = 4 }
 
 [us_stuart]
 name.fr = "Char léger Stuart"
+name.en = "Stuart light tank"
 nation = "usa"
 weapon = "machinegun"
 figures = "lighttank"
@@ -613,6 +655,7 @@ reconnaissance = true
 # Chasseur de chars : il perce loin, mais se protège mal.
 [us_tank_destroyer]
 name.fr = "Chasseur de chars M10"
+name.en = "M10 tank destroyer"
 nation = "usa"
 weapon = "rifles"
 figures = "tank"
@@ -628,6 +671,7 @@ piercing = true
 
 [us_armoured_car]
 name.fr = "Automitrailleuse M8"
+name.en = "M8 armoured car"
 nation = "usa"
 weapon = "machinegun"
 figures = "armouredcar"
@@ -644,6 +688,7 @@ reconnaissance = true
 # Allemagne, 1942-1945. Voltige, tireurs, mortier et chef de section : ceux de 1940.
 [german_late_assault]
 name.fr = "Grenadiers, assaut"
+name.en = "Grenadiers, assault"
 nation = "germany"
 weapon = "rifles"
 figures = "squad"
@@ -655,6 +700,7 @@ movement = 6
 
 [german_late_support]
 name.fr = "Grenadiers, appui"
+name.en = "Grenadiers, support"
 nation = "germany"
 weapon = "rifles"
 figures = "gunners"
@@ -666,6 +712,7 @@ movement = 4
 
 [german_late_machine_gun]
 name.fr = "Mitrailleuse MG 42"
+name.en = "MG 42 machine gun"
 nation = "germany"
 weapon = "machinegun"
 figures = "gunners"
@@ -679,6 +726,7 @@ movement = 4
 # 1943 : presque à bout portant, mais aucun blindage n'y résiste.
 [german_panzerfaust]
 name.fr = "Panzerfaust"
+name.en = "Panzerfaust"
 nation = "germany"
 weapon = "rifles"
 figures = "rocket"
@@ -693,6 +741,7 @@ movement = 6
 # 1943 : plus loin que le Panzerfaust, plus lourd à porter.
 [german_panzerschreck]
 name.fr = "Panzerschreck"
+name.en = "Panzerschreck"
 nation = "germany"
 weapon = "rifles"
 figures = "rocket"
@@ -706,6 +755,7 @@ movement = 5
 
 [german_late_antitank_gun]
 name.fr = "Canon antichar de 75"
+name.en = "75 mm anti-tank gun"
 nation = "germany"
 weapon = "rifles"
 figures = "gun"
@@ -721,6 +771,7 @@ piercing = true
 
 [german_late_panzer4]
 name.fr = "Panzer IV, canon long"
+name.en = "Panzer IV, long gun"
 nation = "germany"
 weapon = "bombardment"
 figures = "tank"
@@ -735,6 +786,7 @@ armour = { front = 8, side = 3 }
 
 [german_panther]
 name.fr = "Panther"
+name.en = "Panther"
 nation = "germany"
 weapon = "bombardment"
 figures = "tank"
@@ -749,6 +801,7 @@ armour = { front = 12, side = 5 }
 
 [german_tiger]
 name.fr = "Tigre"
+name.en = "Tiger"
 nation = "germany"
 weapon = "bombardment"
 figures = "tank"
@@ -764,6 +817,7 @@ armour = { front = 10, side = 8 }
 # Union soviétique, 1942-1945 : pistolets-mitrailleurs pour l'assaut, beaucoup d'artillerie, des chars solides.
 [soviet_assault]
 name.fr = "Équipe d'assaut"
+name.en = "Assault team"
 nation = "soviet"
 weapon = "rifles"
 figures = "squad"
@@ -775,6 +829,7 @@ movement = 7
 
 [soviet_flankers]
 name.fr = "Équipe de voltige"
+name.en = "Rifle team"
 nation = "soviet"
 weapon = "rifles"
 figures = "scouts"
@@ -787,6 +842,7 @@ reconnaissance = true
 
 [soviet_support]
 name.fr = "Équipe d'appui"
+name.en = "Support team"
 nation = "soviet"
 weapon = "rifles"
 figures = "gunners"
@@ -798,6 +854,7 @@ movement = 4
 
 [soviet_machine_gun]
 name.fr = "Mitrailleuse Maxim"
+name.en = "Maxim machine gun"
 nation = "soviet"
 weapon = "machinegun"
 figures = "gunners"
@@ -811,6 +868,7 @@ movement = 3
 # Long fusil servi par deux hommes : bon contre les flancs, inutile contre un char lourd.
 [soviet_antitank_rifle]
 name.fr = "Fusil antichar"
+name.en = "Anti-tank rifle"
 nation = "soviet"
 weapon = "rifles"
 figures = "gunners"
@@ -825,6 +883,7 @@ piercing = true
 
 [soviet_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "soviet"
 weapon = "rifles"
 figures = "leader"
@@ -837,6 +896,7 @@ leader = true
 
 [soviet_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "soviet"
 weapon = "rifles"
 figures = "sniper"
@@ -852,6 +912,7 @@ stealth = { quiet = 10, firing = 35 }
 
 [soviet_mortar]
 name.fr = "Mortier de 82"
+name.en = "82 mm mortar"
 nation = "soviet"
 weapon = "bombardment"
 figures = "mortar"
@@ -868,6 +929,7 @@ heavy = true
 
 [soviet_antitank_gun]
 name.fr = "Canon antichar de 45"
+name.en = "45 mm anti-tank gun"
 nation = "soviet"
 weapon = "rifles"
 figures = "gun"
@@ -884,6 +946,7 @@ piercing = true
 # Canon de campagne, contre les hommes comme contre les chars.
 [soviet_field_gun]
 name.fr = "Canon de 76"
+name.en = "76 mm gun"
 nation = "soviet"
 weapon = "bombardment"
 figures = "gun"
@@ -898,6 +961,7 @@ heavy = true
 
 [soviet_t34]
 name.fr = "Char T-34"
+name.en = "T-34 tank"
 nation = "soviet"
 weapon = "bombardment"
 figures = "tank"
@@ -912,6 +976,7 @@ armour = { front = 8, side = 6 }
 
 [soviet_kv1]
 name.fr = "Char lourd KV-1"
+name.en = "KV-1 heavy tank"
 nation = "soviet"
 weapon = "bombardment"
 figures = "tank"
@@ -926,6 +991,7 @@ armour = { front = 10, side = 8 }
 
 [soviet_t70]
 name.fr = "Char léger T-70"
+name.en = "T-70 light tank"
 nation = "soviet"
 weapon = "machinegun"
 figures = "lighttank"
@@ -941,6 +1007,7 @@ reconnaissance = true
 
 [soviet_armoured_car]
 name.fr = "Automitrailleuse BA-64"
+name.en = "BA-64 armoured car"
 nation = "soviet"
 weapon = "machinegun"
 figures = "armouredcar"
@@ -957,6 +1024,7 @@ reconnaissance = true
 # Italie, 1940-1943 : infanterie légère, bersagliers rapides, chars peu protégés.
 [italian_assault]
 name.fr = "Équipe d'assaut"
+name.en = "Assault team"
 nation = "italy"
 weapon = "rifles"
 figures = "squad"
@@ -968,6 +1036,7 @@ movement = 6
 
 [italian_flankers]
 name.fr = "Équipe de voltige"
+name.en = "Rifle team"
 nation = "italy"
 weapon = "rifles"
 figures = "scouts"
@@ -980,6 +1049,7 @@ reconnaissance = true
 
 [italian_support]
 name.fr = "Équipe d'appui"
+name.en = "Support team"
 nation = "italy"
 weapon = "rifles"
 figures = "gunners"
@@ -992,6 +1062,7 @@ movement = 5
 # Troupe d'élite, rapide.
 [italian_bersaglieri]
 name.fr = "Bersagliers"
+name.en = "Bersaglieri"
 nation = "italy"
 weapon = "rifles"
 figures = "squad"
@@ -1003,6 +1074,7 @@ movement = 8
 
 [italian_machine_gun]
 name.fr = "Mitrailleuse Breda"
+name.en = "Breda machine gun"
 nation = "italy"
 weapon = "machinegun"
 figures = "gunners"
@@ -1015,6 +1087,7 @@ movement = 4
 
 [italian_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "italy"
 weapon = "rifles"
 figures = "leader"
@@ -1027,6 +1100,7 @@ leader = true
 
 [italian_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "italy"
 weapon = "rifles"
 figures = "sniper"
@@ -1042,6 +1116,7 @@ stealth = { quiet = 10, firing = 35 }
 
 [italian_mortar]
 name.fr = "Mortier de 81"
+name.en = "81 mm mortar"
 nation = "italy"
 weapon = "bombardment"
 figures = "mortar"
@@ -1059,6 +1134,7 @@ heavy = true
 # Petit canon sans bouclier, facile à déplacer.
 [italian_antitank_gun]
 name.fr = "Canon de 47"
+name.en = "47 mm gun"
 nation = "italy"
 weapon = "rifles"
 figures = "gun"
@@ -1074,6 +1150,7 @@ piercing = true
 
 [italian_m14]
 name.fr = "Char M14/41"
+name.en = "M14/41 tank"
 nation = "italy"
 weapon = "machinegun"
 figures = "tank"
@@ -1089,6 +1166,7 @@ armour = { front = 4, side = 3 }
 # Deux mitrailleuses sous une tôle mince.
 [italian_l3]
 name.fr = "Chenillette L3"
+name.en = "L3 tankette"
 nation = "italy"
 weapon = "machinegun"
 figures = "lighttank"
@@ -1103,6 +1181,7 @@ armour = { front = 1, side = 1 }
 
 [italian_semovente]
 name.fr = "Canon automoteur de 75"
+name.en = "75 mm self-propelled gun"
 nation = "italy"
 weapon = "bombardment"
 figures = "tank"
@@ -1117,6 +1196,7 @@ armour = { front = 5, side = 3 }
 
 [italian_armoured_car]
 name.fr = "Automitrailleuse AB 41"
+name.en = "AB 41 armoured car"
 nation = "italy"
 weapon = "machinegun"
 figures = "armouredcar"
@@ -1133,6 +1213,7 @@ reconnaissance = true
 # Génie : charges et grenades de près, contre les abris et les blindages minces.
 [french_engineers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "france"
 weapon = "rifles"
 figures = "engineers"
@@ -1148,6 +1229,7 @@ charges = 3
 
 [german_engineers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "germany"
 weapon = "rifles"
 figures = "engineers"
@@ -1163,6 +1245,7 @@ charges = 3
 
 [us_engineers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "usa"
 weapon = "rifles"
 figures = "engineers"
@@ -1178,6 +1261,7 @@ charges = 3
 
 [soviet_engineers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "soviet"
 weapon = "rifles"
 figures = "engineers"
@@ -1193,6 +1277,7 @@ charges = 3
 
 [italian_engineers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "italy"
 weapon = "rifles"
 figures = "engineers"
@@ -1209,6 +1294,7 @@ charges = 3
 # Transport : le camion n'a ni arme ni blindage. strength : nombre de véhicules.
 [french_truck]
 name.fr = "Camion"
+name.en = "Truck"
 nation = "france"
 weapon = "rifles"
 figures = "truck"
@@ -1223,6 +1309,7 @@ carries = 2
 
 [german_truck]
 name.fr = "Camion"
+name.en = "Truck"
 nation = "germany"
 weapon = "rifles"
 figures = "truck"
@@ -1237,6 +1324,7 @@ carries = 2
 
 [us_truck]
 name.fr = "Camion"
+name.en = "Truck"
 nation = "usa"
 weapon = "rifles"
 figures = "truck"
@@ -1251,6 +1339,7 @@ carries = 2
 
 [soviet_truck]
 name.fr = "Camion"
+name.en = "Truck"
 nation = "soviet"
 weapon = "rifles"
 figures = "truck"
@@ -1265,6 +1354,7 @@ carries = 2
 
 [italian_truck]
 name.fr = "Camion"
+name.en = "Truck"
 nation = "italy"
 weapon = "rifles"
 figures = "truck"
@@ -1280,6 +1370,7 @@ carries = 2
 # Semi-chenillés : les balles ne les percent pas, une mitrailleuse couvre le débarquement.
 [us_halftrack]
 name.fr = "Semi-chenillé M3"
+name.en = "M3 half-track"
 nation = "usa"
 weapon = "machinegun"
 figures = "halftrack"
@@ -1294,6 +1385,7 @@ carries = 2
 
 [german_halftrack]
 name.fr = "Semi-chenillé Sd.Kfz. 251"
+name.en = "Sd.Kfz. 251 half-track"
 nation = "germany"
 weapon = "machinegun"
 figures = "halftrack"
@@ -1309,6 +1401,7 @@ carries = 2
 # Barges : elles traversent l'eau profonde et s'échouent sur le sable.
 [us_barge]
 name.fr = "Barge de débarquement"
+name.en = "Landing craft"
 nation = "usa"
 weapon = "machinegun"
 figures = "barge"
@@ -1324,6 +1417,7 @@ boat = true
 
 [us_tank_barge]
 name.fr = "Barge à chars"
+name.en = "Tank landing craft"
 nation = "usa"
 weapon = "machinegun"
 figures = "tankbarge"
@@ -1341,6 +1435,7 @@ ferry = true
 # Navires de guerre : ils restent au large et tirent là où un homme à terre voit l'ennemi.
 [us_destroyer]
 name.fr = "Destroyer"
+name.en = "Destroyer"
 nation = "usa"
 weapon = "bombardment"
 figures = "ship"
@@ -1360,6 +1455,7 @@ flak = { range = 6, chance = 25 }
 
 [us_cruiser]
 name.fr = "Croiseur"
+name.en = "Cruiser"
 nation = "usa"
 weapon = "bombardment"
 figures = "ship"
@@ -1380,6 +1476,7 @@ flak = { range = 8, chance = 35 }
 # Commandos : peu nombreux, cachés partout, avec des explosifs.
 [german_commando]
 name.fr = "Commando"
+name.en = "Commando"
 nation = "germany"
 weapon = "rifles"
 figures = "scouts"
@@ -1393,6 +1490,7 @@ charges = 2
 
 [us_commando]
 name.fr = "Commando"
+name.en = "Commando"
 nation = "usa"
 weapon = "rifles"
 figures = "scouts"
@@ -1406,6 +1504,7 @@ charges = 2
 
 [soviet_commando]
 name.fr = "Commando"
+name.en = "Commando"
 nation = "soviet"
 weapon = "rifles"
 figures = "scouts"
@@ -1419,6 +1518,7 @@ charges = 2
 
 [italian_commando]
 name.fr = "Commando"
+name.en = "Commando"
 nation = "italy"
 weapon = "rifles"
 figures = "scouts"
@@ -1433,6 +1533,7 @@ charges = 2
 # Pièces antiaériennes légères : elles tirent aussi au sol.
 [french_flak]
 name.fr = "Canon antiaérien de 25"
+name.en = "25 mm anti-aircraft gun"
 nation = "france"
 weapon = "machinegun"
 figures = "flak"
@@ -1448,6 +1549,7 @@ flak = { range = 8, chance = 30 }
 
 [german_flak]
 name.fr = "Canon antiaérien de 20"
+name.en = "20 mm anti-aircraft gun"
 nation = "germany"
 weapon = "machinegun"
 figures = "flak"
@@ -1463,6 +1565,7 @@ flak = { range = 8, chance = 35 }
 
 [us_flak]
 name.fr = "Canon antiaérien de 40"
+name.en = "40 mm anti-aircraft gun"
 nation = "usa"
 weapon = "machinegun"
 figures = "flak"
@@ -1478,6 +1581,7 @@ flak = { range = 10, chance = 35 }
 
 [soviet_flak]
 name.fr = "Canon antiaérien de 37"
+name.en = "37 mm anti-aircraft gun"
 nation = "soviet"
 weapon = "machinegun"
 figures = "flak"
@@ -1493,6 +1597,7 @@ flak = { range = 9, chance = 30 }
 
 [italian_flak]
 name.fr = "Canon antiaérien de 20"
+name.en = "20 mm anti-aircraft gun"
 nation = "italy"
 weapon = "machinegun"
 figures = "flak"
@@ -1508,6 +1613,7 @@ flak = { range = 8, chance = 30 }
 
 [british_flak]
 name.fr = "Canon antiaérien de 40"
+name.en = "40 mm anti-aircraft gun"
 nation = "britain"
 weapon = "machinegun"
 figures = "flak"
@@ -1524,6 +1630,7 @@ flak = { range = 10, chance = 35 }
 # Quatre mitrailleuses sur un semi-chenillé : il suit les chars.
 [us_flak_halftrack]
 name.fr = "Semi-chenillé antiaérien M16"
+name.en = "M16 anti-aircraft half-track"
 nation = "usa"
 weapon = "machinegun"
 figures = "halftrack"
@@ -1539,6 +1646,7 @@ flak = { range = 6, chance = 30 }
 # Royaume-Uni, 1942-1945.
 [british_assault]
 name.fr = "Équipe d'assaut"
+name.en = "Assault team"
 nation = "britain"
 weapon = "rifles"
 figures = "squad"
@@ -1550,6 +1658,7 @@ movement = 6
 
 [british_flankers]
 name.fr = "Équipe de voltige"
+name.en = "Rifle team"
 nation = "britain"
 weapon = "rifles"
 figures = "scouts"
@@ -1562,6 +1671,7 @@ reconnaissance = true
 
 [british_support]
 name.fr = "Équipe d'appui Bren"
+name.en = "Bren support team"
 nation = "britain"
 weapon = "rifles"
 figures = "gunners"
@@ -1573,6 +1683,7 @@ movement = 5
 
 [british_machine_gun]
 name.fr = "Mitrailleuse Vickers"
+name.en = "Vickers machine gun"
 nation = "britain"
 weapon = "machinegun"
 figures = "gunners"
@@ -1585,6 +1696,7 @@ movement = 3
 
 [british_piat]
 name.fr = "PIAT"
+name.en = "PIAT"
 nation = "britain"
 weapon = "rifles"
 figures = "rocket"
@@ -1598,6 +1710,7 @@ movement = 6
 
 [british_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "britain"
 weapon = "rifles"
 figures = "leader"
@@ -1610,6 +1723,7 @@ leader = true
 
 [british_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "britain"
 weapon = "rifles"
 figures = "sniper"
@@ -1625,6 +1739,7 @@ stealth = { quiet = 10, firing = 35 }
 
 [british_countersniper]
 name.fr = "Contre-tireur"
+name.en = "Counter-sniper"
 nation = "britain"
 weapon = "rifles"
 figures = "sniper"
@@ -1641,6 +1756,7 @@ stealth = { quiet = 10, firing = 95 }
 
 [british_mortar]
 name.fr = "Mortier de 3 pouces"
+name.en = "3-inch mortar"
 nation = "britain"
 weapon = "bombardment"
 figures = "mortar"
@@ -1657,6 +1773,7 @@ heavy = true
 
 [british_antitank_gun]
 name.fr = "Canon antichar de 6 livres"
+name.en = "6-pounder anti-tank gun"
 nation = "britain"
 weapon = "rifles"
 figures = "gun"
@@ -1672,6 +1789,7 @@ piercing = true
 
 [british_heavy_antitank_gun]
 name.fr = "Canon antichar de 17 livres"
+name.en = "17-pounder anti-tank gun"
 nation = "britain"
 weapon = "rifles"
 figures = "gun"
@@ -1687,6 +1805,7 @@ piercing = true
 
 [british_field_gun]
 name.fr = "Canon de 25 livres"
+name.en = "25-pounder gun"
 nation = "britain"
 weapon = "bombardment"
 figures = "gun"
@@ -1701,6 +1820,7 @@ heavy = true
 
 [british_sherman]
 name.fr = "Char Sherman"
+name.en = "Sherman tank"
 nation = "britain"
 weapon = "bombardment"
 figures = "tank"
@@ -1716,6 +1836,7 @@ armour = { front = 7, side = 4 }
 # Un Sherman au canon de 17 livres : il perce les chars lourds.
 [british_firefly]
 name.fr = "Sherman Firefly"
+name.en = "Sherman Firefly"
 nation = "britain"
 weapon = "rifles"
 figures = "tank"
@@ -1731,6 +1852,7 @@ piercing = true
 
 [british_cromwell]
 name.fr = "Char Cromwell"
+name.en = "Cromwell tank"
 nation = "britain"
 weapon = "bombardment"
 figures = "tank"
@@ -1746,6 +1868,7 @@ armour = { front = 6, side = 4 }
 # Lent et très blindé, avec l'infanterie.
 [british_churchill]
 name.fr = "Char Churchill"
+name.en = "Churchill tank"
 nation = "britain"
 weapon = "bombardment"
 figures = "tank"
@@ -1760,6 +1883,7 @@ armour = { front = 10, side = 7 }
 
 [british_armoured_car]
 name.fr = "Automitrailleuse Daimler"
+name.en = "Daimler armoured car"
 nation = "britain"
 weapon = "machinegun"
 figures = "armouredcar"
@@ -1775,6 +1899,7 @@ reconnaissance = true
 
 [british_engineers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "britain"
 weapon = "rifles"
 figures = "engineers"
@@ -1790,6 +1915,7 @@ charges = 3
 
 [british_truck]
 name.fr = "Camion"
+name.en = "Truck"
 nation = "britain"
 weapon = "rifles"
 figures = "truck"
@@ -1804,6 +1930,7 @@ carries = 2
 
 [british_carrier]
 name.fr = "Chenillette Bren Carrier"
+name.en = "Bren Carrier"
 nation = "britain"
 weapon = "machinegun"
 figures = "halftrack"
@@ -1818,6 +1945,7 @@ carries = 1
 
 [british_commando]
 name.fr = "Commando"
+name.en = "Commando"
 nation = "britain"
 weapon = "rifles"
 figures = "scouts"
@@ -1831,6 +1959,7 @@ charges = 2
 
 [british_barge]
 name.fr = "Barge de débarquement"
+name.en = "Landing craft"
 nation = "britain"
 weapon = "machinegun"
 figures = "barge"
@@ -1846,6 +1975,7 @@ boat = true
 
 [british_tank_barge]
 name.fr = "Barge à chars"
+name.en = "Tank landing craft"
 nation = "britain"
 weapon = "machinegun"
 figures = "tankbarge"
@@ -1862,6 +1992,7 @@ ferry = true
 
 [british_destroyer]
 name.fr = "Destroyer"
+name.en = "Destroyer"
 nation = "britain"
 weapon = "bombardment"
 figures = "ship"
@@ -1881,6 +2012,7 @@ flak = { range = 6, chance = 25 }
 
 [british_cruiser]
 name.fr = "Croiseur"
+name.en = "Cruiser"
 nation = "britain"
 weapon = "bombardment"
 figures = "ship"

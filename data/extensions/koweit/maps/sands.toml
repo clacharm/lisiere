@@ -1,5 +1,6 @@
 # Un désert presque plat, une route, un village au carrefour et un dépôt de carburant.
 name.fr = "Le carrefour des sables"
+name.en = "The crossroads in the sands"
 # Terre sèche au lieu d'herbe, et maisons en terre.
 arid = true
 grid = '''

@@ -1,12 +1,15 @@
 # Combat imaginaire : années 2000, les grottes du col.
 name.fr = "Les grottes"
+name.en = "The caves"
 briefing.fr = "Années 2000. Les chefs du réseau se cachent en montagne, autour d'un vieux col que d'autres soldats ont tenu avant vous. L'altitude gêne les hélicoptères, les tireurs sont au-dessus. Prenez la crête, puis le hameau."
+briefing.en = "The 2000s. The leaders of the network are hiding in the mountains, around an old pass that other soldiers held before you. The altitude hampers the helicopters, the marksmen are above you. Take the ridge, then the hamlet."
 map = "pass"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Section des années 2000"
+name.en = "Platoon of the 2000s"
 nation = "us_modern"
 team = 1
 control = "human"
@@ -32,6 +35,7 @@ units = [
 
 [[sides]]
 name.fr = "Insurgés"
+name.en = "Insurgents"
 nation = "insurgents"
 team = 2
 control = "computer"
@@ -62,8 +66,10 @@ works = [
 
 [[objectives]]
 name.fr = "La crête"
+name.en = "The ridge"
 at = "Q8"
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "W12"

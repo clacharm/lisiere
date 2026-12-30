@@ -1,5 +1,6 @@
 # Une vieille ville serrée derrière ses murs, au bord d'un fleuve.
 name.fr = "La vieille ville"
+name.en = "The old city"
 grid = '''
 ...............=..............
 ...............=..............

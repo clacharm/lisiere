@@ -1,12 +1,15 @@
 # Combat de rues imaginaire, automne 1942 : les Allemands attaquent, des blindés soviétiques arrivent.
 name.fr = "Le faubourg"
+name.en = "The suburb"
 briefing.fr = "Automne 1942. Les Allemands entrent dans un faubourg et veulent la gare et l'usine. Les Soviétiques tiennent maison par maison, en attendant deux T-34. Des Stukas tournent au-dessus de la ville."
+briefing.en = "Autumn 1942. The Germans enter a suburb and want the station and the factory. The Soviets hold house by house, waiting for two T-34s. Stukas circle above the city."
 map = "ruins"
 turns = 9
 attacker = 1
 
 [[sides]]
 name.fr = "Groupe d'assaut allemand"
+name.en = "German assault group"
 nation = "germany"
 team = 1
 control = "computer"
@@ -29,6 +32,7 @@ units = [
 
 [[sides]]
 name.fr = "Défenseurs du faubourg"
+name.en = "Defenders of the suburb"
 nation = "soviet"
 team = 2
 control = "human"
@@ -50,8 +54,10 @@ units = [
 
 [[objectives]]
 name.fr = "La gare"
+name.en = "The station"
 at = "M7"
 
 [[objectives]]
 name.fr = "L'usine"
+name.en = "The factory"
 at = "R10"

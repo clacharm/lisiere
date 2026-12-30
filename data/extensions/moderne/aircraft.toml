@@ -1,6 +1,7 @@
 # Voir data/aircraft.toml.
 [thunderbolt2]
 name.fr = "A-10 Thunderbolt II"
+name.en = "A-10 Thunderbolt II"
 fire = 24
 pierce = 14
 drift = 10

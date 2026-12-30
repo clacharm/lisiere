@@ -1,6 +1,8 @@
 # Combat imaginaire : années 2000, une nuit au poste.
 name.fr = "La nuit au marché"
+name.en = "Night at the market"
 briefing.fr = "La nuit suivante. Le marché est à vous, et ils reviennent de toutes les rues à la fois. Vos lunettes voient à quatorze cases, les leurs non : laissez-les entrer dans la lumière des autres et tirez les premiers. Tenez le marché ou le poste de police."
+briefing.en = "The following night. The market is yours, and they come back from every street at once. Your goggles see fourteen hexes away, theirs do not: let them walk into other people's light and fire first. Hold the market or the police station."
 map = "town03"
 turns = 10
 night = 8
@@ -8,6 +10,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Insurgés"
+name.en = "Insurgents"
 nation = "insurgents"
 team = 1
 control = "computer"
@@ -34,6 +37,7 @@ units = [
 
 [[sides]]
 name.fr = "Compagnie des années 2000"
+name.en = "Company of the 2000s"
 nation = "us_modern"
 team = 2
 control = "human"
@@ -62,8 +66,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le marché"
+name.en = "The market"
 at = "P11"
 
 [[objectives]]
 name.fr = "Le poste de police"
+name.en = "The police station"
 at = "U6"

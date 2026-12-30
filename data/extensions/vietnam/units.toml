@@ -4,6 +4,7 @@
 
 [vn_us_rifles]
 name.fr = "Équipe de fusiliers"
+name.en = "Fire team"
 nation = "us_vietnam"
 weapon = "rifles"
 figures = "squad"
@@ -15,6 +16,7 @@ movement = 6
 
 [vn_us_machine_gun]
 name.fr = "Mitrailleuse M60"
+name.en = "M60 machine gun"
 nation = "us_vietnam"
 weapon = "machinegun"
 figures = "gunners"
@@ -27,6 +29,7 @@ movement = 5
 
 [vn_us_grenadiers]
 name.fr = "Grenadiers M79"
+name.en = "M79 grenadiers"
 nation = "us_vietnam"
 weapon = "rifles"
 figures = "gunners"
@@ -40,6 +43,7 @@ piercing = true
 
 [vn_us_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "us_vietnam"
 weapon = "rifles"
 figures = "leader"
@@ -52,6 +56,7 @@ leader = true
 
 [vn_us_mortar]
 name.fr = "Mortier de 81"
+name.en = "81 mm mortar"
 nation = "us_vietnam"
 weapon = "bombardment"
 figures = "mortar"
@@ -68,6 +73,7 @@ heavy = true
 
 [vn_us_m113]
 name.fr = "Transport M113"
+name.en = "M113 carrier"
 nation = "us_vietnam"
 weapon = "machinegun"
 figures = "halftrack"
@@ -82,6 +88,7 @@ carries = 2
 
 [arvn_rifles]
 name.fr = "Équipe de fusiliers"
+name.en = "Fire team"
 nation = "south_vietnam"
 weapon = "rifles"
 figures = "squad"
@@ -93,6 +100,7 @@ movement = 6
 
 [arvn_machine_gun]
 name.fr = "Mitrailleuse M60"
+name.en = "M60 machine gun"
 nation = "south_vietnam"
 weapon = "machinegun"
 figures = "gunners"
@@ -105,6 +113,7 @@ movement = 5
 
 [arvn_grenadiers]
 name.fr = "Grenadiers M79"
+name.en = "M79 grenadiers"
 nation = "south_vietnam"
 weapon = "rifles"
 figures = "gunners"
@@ -118,6 +127,7 @@ piercing = true
 
 [arvn_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "south_vietnam"
 weapon = "rifles"
 figures = "leader"
@@ -130,6 +140,7 @@ leader = true
 
 [arvn_mortar]
 name.fr = "Mortier de 81"
+name.en = "81 mm mortar"
 nation = "south_vietnam"
 weapon = "bombardment"
 figures = "mortar"
@@ -146,6 +157,7 @@ heavy = true
 
 [arvn_m113]
 name.fr = "Transport M113"
+name.en = "M113 carrier"
 nation = "south_vietnam"
 weapon = "machinegun"
 figures = "halftrack"
@@ -160,6 +172,7 @@ carries = 2
 
 [vn_us_scouts]
 name.fr = "Éclaireurs"
+name.en = "Scouts"
 nation = "us_vietnam"
 weapon = "rifles"
 figures = "scouts"
@@ -173,6 +186,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [vn_us_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "us_vietnam"
 weapon = "rifles"
 figures = "sniper"
@@ -187,6 +201,7 @@ stealth = { quiet = 10, firing = 35 }
 
 [vn_us_engineers]
 name.fr = "Rats de tunnel"
+name.en = "Tunnel rats"
 nation = "us_vietnam"
 weapon = "rifles"
 figures = "engineers"
@@ -202,6 +217,7 @@ charges = 3
 
 [vn_us_recoilless]
 name.fr = "Canon sans recul de 106"
+name.en = "106 mm recoilless rifle"
 nation = "us_vietnam"
 weapon = "rifles"
 figures = "gun"
@@ -217,6 +233,7 @@ piercing = true
 
 [vn_us_m48]
 name.fr = "Char M48 Patton"
+name.en = "M48 Patton tank"
 nation = "us_vietnam"
 weapon = "bombardment"
 figures = "tank"
@@ -231,6 +248,7 @@ armour = { front = 11, side = 7 }
 
 [vn_us_huey]
 name.fr = "Hélicoptère Huey"
+name.en = "Huey helicopter"
 nation = "us_vietnam"
 weapon = "machinegun"
 figures = "helicopter"
@@ -246,6 +264,7 @@ flies = true
 
 [vn_us_gunship]
 name.fr = "Huey armé"
+name.en = "Huey gunship"
 nation = "us_vietnam"
 weapon = "machinegun"
 figures = "helicopter"
@@ -261,6 +280,7 @@ flies = true
 
 [arvn_rangers]
 name.fr = "Rangers"
+name.en = "Rangers"
 nation = "south_vietnam"
 weapon = "rifles"
 figures = "scouts"
@@ -273,6 +293,7 @@ reconnaissance = true
 
 [nva_rifles]
 name.fr = "Équipe AK-47"
+name.en = "AK-47 team"
 nation = "north_vietnam"
 weapon = "rifles"
 figures = "squad"
@@ -285,6 +306,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [nva_support]
 name.fr = "Équipe d'appui RPD"
+name.en = "RPD support team"
 nation = "north_vietnam"
 weapon = "rifles"
 figures = "gunners"
@@ -297,6 +319,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [nva_machine_gun]
 name.fr = "Mitrailleuse"
+name.en = "Machine gun"
 nation = "north_vietnam"
 weapon = "machinegun"
 figures = "gunners"
@@ -310,6 +333,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [nva_rpg]
 name.fr = "Lance-roquettes RPG-7"
+name.en = "RPG-7 rocket launcher"
 nation = "north_vietnam"
 weapon = "rifles"
 figures = "rocket"
@@ -324,6 +348,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [nva_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "north_vietnam"
 weapon = "rifles"
 figures = "leader"
@@ -337,6 +362,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [nva_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "north_vietnam"
 weapon = "rifles"
 figures = "sniper"
@@ -351,6 +377,7 @@ stealth = { quiet = 10, firing = 35 }
 
 [nva_mortar]
 name.fr = "Mortier de 82"
+name.en = "82 mm mortar"
 nation = "north_vietnam"
 weapon = "bombardment"
 figures = "mortar"
@@ -367,6 +394,7 @@ heavy = true
 
 [nva_heavy_machine_gun]
 name.fr = "Mitrailleuse de 12,7"
+name.en = "12.7 mm machine gun"
 nation = "north_vietnam"
 weapon = "machinegun"
 figures = "flak"
@@ -383,6 +411,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [nva_sappers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "north_vietnam"
 weapon = "rifles"
 figures = "engineers"
@@ -399,6 +428,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [nva_t54]
 name.fr = "Char T-54"
+name.en = "T-54 tank"
 nation = "north_vietnam"
 weapon = "bombardment"
 figures = "tank"
@@ -413,6 +443,7 @@ armour = { front = 11, side = 6 }
 
 [vc_guerrillas]
 name.fr = "Guérilleros"
+name.en = "Guerrillas"
 nation = "viet_cong"
 weapon = "rifles"
 figures = "scouts"
@@ -425,6 +456,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [vc_machine_gun]
 name.fr = "Mitrailleuse"
+name.en = "Machine gun"
 nation = "viet_cong"
 weapon = "machinegun"
 figures = "gunners"
@@ -438,6 +470,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [vc_rpg]
 name.fr = "Lance-roquettes B-40"
+name.en = "B-40 rocket launcher"
 nation = "viet_cong"
 weapon = "rifles"
 figures = "rocket"
@@ -452,6 +485,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [vc_leader]
 name.fr = "Chef de cellule"
+name.en = "Cell leader"
 nation = "viet_cong"
 weapon = "rifles"
 figures = "leader"
@@ -465,6 +499,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [vc_sniper]
 name.fr = "Tireur isolé"
+name.en = "Lone sniper"
 nation = "viet_cong"
 weapon = "rifles"
 figures = "sniper"
@@ -479,6 +514,7 @@ stealth = { quiet = 10, firing = 35 }
 
 [vc_mortar]
 name.fr = "Mortier de 60"
+name.en = "60 mm mortar"
 nation = "viet_cong"
 weapon = "bombardment"
 figures = "mortar"
@@ -495,6 +531,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [vc_heavy_machine_gun]
 name.fr = "Mitrailleuse de 12,7"
+name.en = "12.7 mm machine gun"
 nation = "viet_cong"
 weapon = "machinegun"
 figures = "flak"
@@ -511,6 +548,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [vc_sappers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "viet_cong"
 weapon = "rifles"
 figures = "scouts"

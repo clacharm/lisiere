@@ -1,12 +1,15 @@
 # Bataille inventée : en 1944, une porte s'ouvre près d'un village, et des soldats de 1967 en sortent.
 name.fr = "La porte"
+name.en = "The gate"
 briefing.fr = "Été 1944. Dans un champ près du village, l'air se met à tourner et une porte s'ouvre. Il en sort des soldats américains qui, un instant plus tôt, marchaient dans la jungle de 1967. Chaque tour en amène d'autres, puis des hélicoptères et un char Patton. La garnison allemande n'a jamais rien vu de tel."
+briefing.en = "Summer 1944. In a field near the village, the air starts to spin and a gate opens. Out of it come American soldiers who, a moment earlier, were walking in the jungle of 1967. Each turn brings more of them, then helicopters and a Patton tank. The German garrison has never seen anything like it."
 map = "gate"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Américains de 1967"
+name.en = "Americans of 1967"
 nation = "us_vietnam"
 team = 1
 control = "human"
@@ -34,6 +37,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison de 1944"
+name.en = "Garrison of 1944"
 nation = "germany"
 team = 2
 control = "computer"
@@ -56,8 +60,10 @@ units = [
 
 [[objectives]]
 name.fr = "La mairie"
+name.en = "The town hall"
 at = "P9"
 
 [[objectives]]
 name.fr = "L'école"
+name.en = "The school"
 at = "R11"

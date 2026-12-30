@@ -1,5 +1,6 @@
 # Un bourg au croisement de deux routes, devant une colline.
 name.fr = "Le bourg de la route"
+name.en = "The town on the road"
 grid = '''
 ...j.j.....jjjj........=.....jjj..
 .jjjjj....jjjjj........=....jjjjjj

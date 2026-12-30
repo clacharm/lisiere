@@ -1,6 +1,8 @@
 # Combat imaginaire : 1987, un convoi arrêté.
 name.fr = "Le convoi"
+name.en = "The convoy"
 briefing.fr = "Hiver 1987. Le convoi est bloqué entre les deux villages, le pont devant lui est miné et la nuit tombe. Formez le cercle, tenez un des deux villages, et attendez les hélicoptères de l'aube, au tour 7."
+briefing.en = "Winter 1987. The convoy is stuck between the two villages, the bridge ahead of it is mined and night is falling. Form a ring, hold one of the two villages, and wait for the helicopters at dawn, on turn 7."
 map = "valley86"
 turns = 11
 night = 6
@@ -8,6 +10,7 @@ attacker = 2
 
 [[sides]]
 name.fr = "Garde du convoi"
+name.en = "Convoy escort"
 nation = "soviet_afghan"
 team = 1
 control = "human"
@@ -38,6 +41,7 @@ works = [
 
 [[sides]]
 name.fr = "Moudjahidines"
+name.en = "Mujahideen"
 nation = "mujahideen"
 team = 2
 control = "computer"
@@ -62,8 +66,10 @@ units = [
 
 [[objectives]]
 name.fr = "Le village de l'ouest"
+name.en = "The western village"
 at = "M9"
 
 [[objectives]]
 name.fr = "Le village de l'est"
+name.en = "The eastern village"
 at = "Z8"

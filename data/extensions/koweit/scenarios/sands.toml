@@ -1,6 +1,8 @@
 # Combat imaginaire de février 1991 : une percée dans le désert, commencée avant l'aube.
 name.fr = "Tempête sur le carrefour"
+name.en = "Storm over the crossroads"
 briefing.fr = "Février 1991, quelque part dans le désert. Avant l'aube, vos chars Abrams percent une ligne de barbelés et de mines vers un carrefour tenu par l'armée irakienne ; au sud, un escadron français vous couvre. Vos viseurs voient à quatorze cases dans le noir, les leurs à trois. Le jour se lève au tour 4 : c'est alors que les T-72 de la Garde contre-attaquent."
+briefing.en = "February 1991, somewhere in the desert. Before dawn, your Abrams tanks break through a line of wire and mines towards a crossroads held by the Iraqi army; to the south, a French squadron covers you. Your sights see fourteen hexes away in the dark, theirs three. Day breaks on turn 4: that is when the T-72s of the Guard counter-attack."
 map = "sands"
 turns = 11
 night = 3
@@ -8,6 +10,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Américains"
+name.en = "Americans"
 nation = "us_1991"
 team = 1
 control = "human"
@@ -26,6 +29,7 @@ units = [
 
 [[sides]]
 name.fr = "Escadron français"
+name.en = "French squadron"
 nation = "france_1991"
 team = 1
 control = "computer"
@@ -40,6 +44,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison irakienne"
+name.en = "Iraqi garrison"
 nation = "iraq_1991"
 team = 2
 control = "computer"
@@ -68,8 +73,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le carrefour"
+name.en = "The crossroads"
 at = "Z11"
 
 [[objectives]]
 name.fr = "Le dépôt de carburant"
+name.en = "The fuel depot"
 at = "S7"

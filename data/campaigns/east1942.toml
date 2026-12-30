@@ -1,5 +1,7 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "Du faubourg à la rivière"
+name.en = "From the suburb to the river"
 year = 1942
 briefing.fr = "De l'automne 1942 à l'automne 1943, avec les Soviétiques : tenir un faubourg, le reprendre de nuit, libérer la steppe, passer la rivière et garder l'autre rive."
+briefing.en = "From autumn 1942 to autumn 1943, with the Soviets: hold a suburb, take it back at night, free the steppe, cross the river and keep the other bank."
 battles = ["ruins", "station", "steppe", "crossing", "bridgehead"]

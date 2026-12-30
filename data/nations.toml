@@ -2,30 +2,36 @@
 # "redstar" (étoile rouge) ou "tricolour" (trois bandes).
 [france]
 name.fr = "France"
+name.en = "France"
 color = "#9fbcd2"
 emblem = "roundel"
 
 [germany]
 name.fr = "Allemagne"
+name.en = "Germany"
 color = "#b9bda0"
 emblem = "cross"
 
 [usa]
 name.fr = "États-Unis"
+name.en = "United States"
 color = "#a9ad7c"
 emblem = "star"
 
 [soviet]
 name.fr = "Union soviétique"
+name.en = "Soviet Union"
 color = "#c9a888"
 emblem = "redstar"
 
 [italy]
 name.fr = "Italie"
+name.en = "Italy"
 color = "#a9bfae"
 emblem = "tricolour"
 
 [britain]
 name.fr = "Royaume-Uni"
+name.en = "United Kingdom"
 color = "#d3c08c"
 emblem = "redroundel"

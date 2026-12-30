@@ -1,12 +1,15 @@
 # Combat imaginaire de l'automne 1943 : ouvrages et commandos.
 name.fr = "Le passage de la rivière"
+name.en = "The river crossing"
 briefing.fr = "Automne 1943. Les Soviétiques arrivent de l'est et veulent le village de l'autre rive. Un seul pont, et un gué plus au sud. Les sapeurs allemands peuvent faire sauter le pont ; les sapeurs soviétiques savent le réparer, ou en construire un autre. Un commando a déjà passé la rivière pour s'en prendre aux canons."
+briefing.en = "Autumn 1943. The Soviets come from the east and want the village on the other bank. A single bridge, and a ford further south. The German engineers can blow up the bridge; the Soviet engineers know how to repair it, or how to build another. A commando has already crossed the river to go for the guns."
 map = "crossing"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Avant-garde soviétique"
+name.en = "Soviet vanguard"
 nation = "soviet"
 team = 1
 control = "human"
@@ -26,6 +29,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison allemande"
+name.en = "German garrison"
 nation = "germany"
 team = 2
 control = "computer"
@@ -48,8 +52,10 @@ works = [
 
 [[objectives]]
 name.fr = "L'entrée du village"
+name.en = "The edge of the village"
 at = "O9"
 
 [[objectives]]
 name.fr = "La ferme"
+name.en = "The farm"
 at = "L10"

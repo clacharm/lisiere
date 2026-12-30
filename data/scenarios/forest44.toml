@@ -1,6 +1,8 @@
 # Combat imaginaire : décembre 1944, un carrefour en forêt.
 name.fr = "Le carrefour dans la forêt"
+name.en = "The crossroads in the forest"
 briefing.fr = "Décembre 1944. L'attaque sort de la forêt au petit matin, là où personne ne l'attendait. Votre compagnie tient un carrefour de rien du tout, mais toutes les routes y passent. Il fait encore nuit pour trois tours. Tenez le hameau ou la route du nord ; des chars montent du sud."
+briefing.en = "December 1944. The attack comes out of the forest in the early morning, where nobody expected it. Your company holds a crossroads of no importance, but every road goes through it. It is still dark for three turns. Hold the hamlet or the north road; tanks are coming up from the south."
 map = "forest44"
 turns = 11
 night = 3
@@ -8,6 +10,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Groupe de combat allemand"
+name.en = "German Kampfgruppe"
 nation = "germany"
 team = 1
 control = "computer"
@@ -32,6 +35,7 @@ units = [
 
 [[sides]]
 name.fr = "Compagnie américaine"
+name.en = "American company"
 nation = "usa"
 team = 2
 control = "human"
@@ -65,8 +69,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "R12"
 
 [[objectives]]
 name.fr = "La route du nord"
+name.en = "The north road"
 at = "Q8"

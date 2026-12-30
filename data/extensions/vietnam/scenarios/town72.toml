@@ -1,12 +1,15 @@
 # Combat imaginaire de 1972 : des chars nord-vietnamiens contre un bourg tenu par les Sud-Vietnamiens.
 name.fr = "Le bourg de la route"
+name.en = "The town on the road"
 briefing.fr = "Printemps 1972. Pour la première fois, vos chars attaquent en plein jour. Le bourg tient le croisement de deux routes, et la colline derrière lui domine tout. Avancez vite : les avions ennemis viendront, et votre mitrailleuse lourde ne les arrêtera pas tous."
+briefing.en = "Spring 1972. For the first time, your tanks attack in broad daylight. The town holds the junction of two roads, and the hill behind it overlooks everything. Advance fast: enemy aircraft will come, and your heavy machine gun will not stop them all."
 map = "crossing72"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Division nord-vietnamienne"
+name.en = "North Vietnamese division"
 nation = "north_vietnam"
 team = 1
 control = "human"
@@ -29,6 +32,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison du bourg"
+name.en = "Garrison of the town"
 nation = "south_vietnam"
 team = 2
 control = "computer"
@@ -57,8 +61,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le bourg"
+name.en = "The town"
 at = "W10"
 
 [[objectives]]
 name.fr = "La colline"
+name.en = "The hill"
 at = "AD6"

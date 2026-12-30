@@ -1,5 +1,7 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "De la route à la colonne"
+name.en = "From the road to the column"
 year = 1950
 briefing.fr = "De 1950 à 1954, avec la Légion et les parachutistes : rouvrir une route, tenir un poste toute une nuit, frapper des dépôts dans la jungle, garder un camp retranché, puis couvrir la dernière colonne."
+briefing.en = "From 1950 to 1954, with the Legion and the paratroopers: reopen a road, hold a post all night, strike depots in the jungle, keep an entrenched camp, then cover the last column."
 battles = ["route", "post", "depot", "basin", "column"]

@@ -1,5 +1,6 @@
 # Trois collines, un hameau au milieu et une ferme sur la route de l'est.
 name.fr = "Les collines du soir"
+name.en = "The evening hills"
 grid = '''
 ....b...........................
 ...bbbb..............b.b........

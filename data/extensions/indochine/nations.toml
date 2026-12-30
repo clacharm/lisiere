@@ -1,10 +1,12 @@
 # Voir data/nations.toml.
 [french_union]
 name.fr = "Union française"
+name.en = "French Union"
 color = "#a7b9a0"
 emblem = "roundel"
 
 [viet_minh]
 name.fr = "Viêt-Minh"
+name.en = "Viet Minh"
 color = "#a8a07c"
 emblem = "goldstar"

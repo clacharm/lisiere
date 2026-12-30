@@ -1,12 +1,15 @@
 # Combat imaginaire : années 2000, une ville basse.
 name.fr = "La ville du marché"
+name.en = "The market town"
 briefing.fr = "Années 2000. Une ville basse, des rues où deux voitures ne se croisent pas, et un marché au milieu. Avancez de maison en maison, jamais au milieu de la rue : les bombes artisanales y sont. Un Abrams suit, mais il ne peut pas entrer dans les ruelles."
+briefing.en = "The 2000s. A low town, streets where two cars cannot pass each other, and a market in the middle. Advance from house to house, never down the middle of the street: that is where the home-made bombs are. An Abrams follows, but it cannot enter the alleys."
 map = "town03"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie des années 2000"
+name.en = "Company of the 2000s"
 nation = "us_modern"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Insurgés"
+name.en = "Insurgents"
 nation = "insurgents"
 team = 2
 control = "computer"
@@ -59,8 +63,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le marché"
+name.en = "The market"
 at = "P11"
 
 [[objectives]]
 name.fr = "Le poste de police"
+name.en = "The police station"
 at = "U6"

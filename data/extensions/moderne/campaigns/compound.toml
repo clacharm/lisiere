@@ -1,5 +1,7 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "Le hameau et la ville"
+name.en = "The hamlet and the town"
 year = 2003
 briefing.fr = "Années 2000, avec une compagnie américaine : un raid avant l'aube, une longue journée à tenir, une ville et sa nuit, puis les grottes de la montagne."
+briefing.en = "The 2000s, with an American company: a raid before dawn, a long day to hold, a town and its night, then the caves in the mountain."
 battles = ["compound", "compound_hold", "market", "night03", "caves"]

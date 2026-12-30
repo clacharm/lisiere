@@ -1,6 +1,8 @@
 # Combat imaginaire : 1971, une base prise de nuit.
 name.fr = "La base de la frontière"
+name.en = "The border base"
 briefing.fr = "Début 1971. Une base sud-vietnamienne domine la piste qui vous nourrit. Vos sapeurs sont déjà dans les barbelés. Il fait nuit pendant sept tours : au jour, ses avions reviendront. Prenez le poste de commandement et la batterie."
+briefing.en = "Early 1971. A South Vietnamese base overlooks the track that feeds you. Your engineers are already in the wire. It is dark for seven turns: by day, its aircraft will be back. Take the command post and the battery."
 map = "firebase"
 turns = 11
 night = 7
@@ -8,6 +10,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Régiment nord-vietnamien"
+name.en = "North Vietnamese regiment"
 nation = "north_vietnam"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison sud-vietnamienne"
+name.en = "South Vietnamese garrison"
 nation = "south_vietnam"
 team = 2
 control = "computer"
@@ -59,8 +63,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le poste de commandement"
+name.en = "The command post"
 at = "Q12"
 
 [[objectives]]
 name.fr = "La batterie"
+name.en = "The battery"
 at = "S13"

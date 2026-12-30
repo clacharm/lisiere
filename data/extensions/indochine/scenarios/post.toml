@@ -1,6 +1,8 @@
 # Combat imaginaire de 1952 : un poste attaqué la nuit, au milieu des rizières.
 name.fr = "Le poste des rizières"
+name.en = "The post in the rice paddies"
 briefing.fr = "1952, dans le delta. La Légion tient le poste depuis des mois, et cette nuit l'ennemi est décidé à le prendre. Il arrive des hameaux et de la jungle, ses volontaires aux explosifs en tête. Tenez la tour ou le carrefour jusqu'au bout. L'aube se lève au tour 7 : des parachutistes, un peloton de chars et des avions arrivent avec elle."
+briefing.en = "1952, in the delta. The Legion has held the post for months, and tonight the enemy is determined to take it. He comes from the hamlets and the jungle, his volunteers with explosives in the lead. Hold the tower or the crossroads to the end. Dawn breaks on turn 7: paratroopers, a platoon of tanks and aircraft arrive with it."
 map = "post"
 turns = 10
 night = 6
@@ -8,6 +10,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Assaillants"
+name.en = "Attackers"
 nation = "viet_minh"
 team = 1
 control = "computer"
@@ -33,6 +36,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison du poste"
+name.en = "Garrison of the post"
 nation = "french_union"
 team = 2
 control = "human"
@@ -63,8 +67,10 @@ works = [
 
 [[objectives]]
 name.fr = "La tour"
+name.en = "The tower"
 at = "P10"
 
 [[objectives]]
 name.fr = "Le carrefour"
+name.en = "The crossroads"
 at = "P13"

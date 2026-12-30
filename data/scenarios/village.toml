@@ -1,12 +1,15 @@
 # Combat imaginaire, sur une carte moyenne, avec l'appui lourd.
 name.fr = "Le village du carrefour"
+name.en = "The crossroads village"
 briefing.fr = "Mai 1940. Une compagnie française contre-attaque pour reprendre un village et son carrefour. Mortiers et canons appuient les deux camps."
+briefing.en = "May 1940. A French company counter-attacks to take back a village and its crossroads. Mortars and guns support both sides."
 map = "village"
 turns = 9
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie française"
+name.en = "French company"
 nation = "france"
 team = 1
 control = "human"
@@ -27,6 +30,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison allemande"
+name.en = "German garrison"
 nation = "germany"
 team = 2
 control = "computer"
@@ -44,8 +48,10 @@ units = [
 
 [[objectives]]
 name.fr = "La mairie"
+name.en = "The town hall"
 at = "P9"
 
 [[objectives]]
 name.fr = "L'école"
+name.en = "The school"
 at = "R11"

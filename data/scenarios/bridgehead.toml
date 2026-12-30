@@ -1,12 +1,15 @@
 # Combat imaginaire : automne 1943, une tête de pont.
 name.fr = "La tête de pont"
+name.en = "The bridgehead"
 briefing.fr = "Automne 1943, le lendemain. Vous êtes passés, et l'ennemi veut vous rejeter à l'eau avant que vos chars lourds ne suivent. Tenez le village ou l'église : tant qu'un des deux est à vous, la rivière est franchie."
+briefing.en = "Autumn 1943, the next day. You are across, and the enemy wants to throw you back into the water before your heavy tanks follow. Hold the village or the church: as long as one of them is yours, the river is crossed."
 map = "crossing"
 turns = 11
 attacker = 1
 
 [[sides]]
 name.fr = "Contre-attaque allemande"
+name.en = "German counter-attack"
 nation = "germany"
 team = 1
 control = "computer"
@@ -30,6 +33,7 @@ units = [
 
 [[sides]]
 name.fr = "Tête de pont soviétique"
+name.en = "Soviet bridgehead"
 nation = "soviet"
 team = 2
 control = "human"
@@ -61,8 +65,10 @@ works = [
 
 [[objectives]]
 name.fr = "L'église"
+name.en = "The church"
 at = "O9"
 
 [[objectives]]
 name.fr = "Le village"
+name.en = "The village"
 at = "L10"

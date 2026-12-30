@@ -1,12 +1,15 @@
 # Combat imaginaire : 1969, une colline à prendre.
 name.fr = "La colline sans nom"
+name.en = "The hill with no name"
 briefing.fr = "Printemps 1969. Une colline de plus, avec un numéro pour tout nom, et des abris jusqu'au sommet. Votre compagnie part des clairières du bas. L'épaule de l'est couvre toute la pente : prenez-la d'abord, ou vous monterez sous son feu. Deux Phantom et des hélicoptères armés attendent un appel."
+briefing.en = "Spring 1969. One more hill, with a number for a name, and bunkers all the way to the summit. Your company starts from the clearings below. The eastern shoulder covers the whole slope: take it first, or you will climb under its fire. Two Phantoms and gunships are waiting for a call."
 map = "hill69"
 turns = 13
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie américaine"
+name.en = "American company"
 nation = "us_vietnam"
 team = 1
 control = "human"
@@ -34,6 +37,7 @@ units = [
 
 [[sides]]
 name.fr = "Bataillon nord-vietnamien"
+name.en = "North Vietnamese battalion"
 nation = "north_vietnam"
 team = 2
 control = "computer"
@@ -61,8 +65,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le sommet"
+name.en = "The summit"
 at = "P9"
 
 [[objectives]]
 name.fr = "L'épaule de l'est"
+name.en = "The eastern shoulder"
 at = "Y14"

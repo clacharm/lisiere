@@ -1,12 +1,15 @@
 # Combat imaginaire de 1969 : un canal à passer, deux hameaux à prendre.
 name.fr = "Le canal"
+name.en = "The canal"
 briefing.fr = "1969, dans le delta. Deux hameaux de l'autre côté du canal servent de dépôts à l'ennemi. Un seul pont, sans doute préparé, et un gué plus à l'est. Les rizières n'offrent aucun abri : traversez-les vite, sous le feu de vos mitrailleuses. L'ennemi circule sous terre d'un hameau à l'autre et les diguettes sont piégées."
+briefing.en = "1969, in the delta. Two hamlets on the other side of the canal serve as depots for the enemy. A single bridge, no doubt prepared, and a ford further east. The rice paddies offer no cover: cross them fast, under the fire of your machine guns. The enemy moves underground from one hamlet to the other and the dykes are trapped."
 map = "delta"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie américaine"
+name.en = "American company"
 nation = "us_vietnam"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Viêt-Cong"
+name.en = "Viet Cong"
 nation = "viet_cong"
 team = 2
 control = "computer"
@@ -63,8 +67,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le grand hameau"
+name.en = "The large hamlet"
 at = "V18"
 
 [[objectives]]
 name.fr = "Le hameau de l'ouest"
+name.en = "The western hamlet"
 at = "J19"

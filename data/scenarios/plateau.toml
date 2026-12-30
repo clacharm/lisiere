@@ -1,12 +1,15 @@
 # Combat imaginaire, sur une grande carte : les premiers blindés. Cette fois, le joueur défend.
 name.fr = "Les chars sur le plateau"
+name.en = "Tanks on the plateau"
 briefing.fr = "Mai 1940. Des blindés allemands débouchent sur le plateau et foncent vers le carrefour. Une compagnie française, deux canons antichars et quelques chars doivent les arrêter. Un second échelon allemand suit par la route ; des secours français arrivent par l'est."
+briefing.en = "May 1940. German armour bursts onto the plateau and races for the crossroads. A French company, two anti-tank guns and a few tanks must stop it. A second German echelon follows by road; French help is coming from the east."
 map = "plateau"
 turns = 10
 attacker = 2
 
 [[sides]]
 name.fr = "Groupement allemand"
+name.en = "German battle group"
 nation = "germany"
 team = 2
 control = "computer"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Compagnie française"
+name.en = "French company"
 nation = "france"
 team = 1
 control = "human"
@@ -53,8 +57,10 @@ units = [
 
 [[objectives]]
 name.fr = "La ferme du plateau"
+name.en = "The farm on the plateau"
 at = "M11"
 
 [[objectives]]
 name.fr = "Le carrefour"
+name.en = "The crossroads"
 at = "X12"
