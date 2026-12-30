@@ -1,5 +1,7 @@
 # Lisière
 
+*[English version](README.en.md)*
+
 Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat, pendant la Seconde Guerre mondiale, avec une extension sur le Vietnam. Pour Mac et Linux, libre et gratuit.
 
 ![La page d'accueil : à l'aube, une colonne de soldats suit un char au bord d'un bois](docs/images/accueil.jpg)
