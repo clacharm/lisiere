@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Combat de nuit : `night` dans un scénario donne le nombre de tours de nuit. On ne voit qu'à 3 cases, un tir trahit celui qui tire, et la carte s'assombrit là où personne ne voit. Des fusées éclairantes (`flares`, touche F ou bouton) éclairent une zone. L'éditeur de scénarios règle les deux.
+- Quatorzième scénario, « La base dans la nuit » : une base américaine attaquée de trois côtés, avec les secours à l'aube.
 - Extensions : une autre guerre tient dans un dossier `data/extensions/<nom>/`, avec les mêmes fichiers que le jeu. Ses camps, unités, terrains, cartes et batailles s'ajoutent à ceux du jeu sans rien remplacer. Dans le menu, un bouton par guerre filtre les batailles, les campagnes et l'éditeur de scénarios.
 - « Entre les époques » : des armées de guerres différentes peuvent se battre. L'éditeur de scénarios propose les camps de toutes les époques, et le terrain « Porte dimensionnelle » peut servir d'arrivée aux renforts. Première bataille, « La porte » : des Américains de 1967 face à une garnison allemande de 1944.
 - Première extension, le Vietnam : Américains, Sud-Vietnamiens, Nord-Vietnamiens et Viêt-Cong, 38 unités, Skyraider et Phantom ; jungle, rizières et paillotes.

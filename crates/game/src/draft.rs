@@ -779,6 +779,14 @@ fn battle(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft
             draft.attempt(game, |next| next.turns = stepped(next.turns, more, TURNS));
         },
     );
+    knob(
+        body,
+        pen,
+        (texts::NIGHT_TURNS, game.scenario.night),
+        |draft, game, more| {
+            draft.attempt(game, |next| next.night = counted(next.night, more, next.turns));
+        },
+    );
     body.spawn(spread()).with_children(|line| {
         line.spawn(pen.plain(texts::BRIEFING, 13.0, INK));
         line.spawn((
@@ -960,6 +968,15 @@ fn arrivals(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
     }
 }
 
+/// One more or one less, from none to `most`.
+fn counted(now: u32, more: bool, most: u32) -> u32 {
+    if more {
+        (now + 1).min(most)
+    } else {
+        now.saturating_sub(1)
+    }
+}
+
 /// The aircraft of the war that a side comes from.
 fn planes(game: &Game, side: usize) -> impl Iterator<Item = (&String, &Aircraft)> {
     let side = game.scenario.sides.get(side);
@@ -972,6 +989,22 @@ fn planes(game: &Game, side: usize) -> impl Iterator<Item = (&String, &Aircraft)
 fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
     which_side(body, pen, game, draft);
     let side = draft.side;
+    if game.scenario.night > 0
+        && let Some(camp) = game.scenario.sides.get(side)
+    {
+        knob(
+            body,
+            pen,
+            (texts::FLARES, camp.flares.into()),
+            move |draft, game, more| {
+                draft.attempt(game, |next| {
+                    if let Some(camp) = next.sides.get_mut(side) {
+                        camp.flares = counted(camp.flares.into(), more, AIRCRAFT.into()) as u8;
+                    }
+                });
+            },
+        );
+    }
     // The list of aircraft does not change: their ranks name them.
     let key = move |game: &Game, rank: usize| {
         planes(game, side)

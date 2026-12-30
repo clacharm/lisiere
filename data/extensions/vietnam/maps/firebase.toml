@@ -1,0 +1,54 @@
+# Une base sur une butte dégagée, au milieu de la jungle, avec une piste vers le sud.
+name.fr = "La base de la butte"
+grid = '''
+jjjjj.jjjjjjjjjjjjjjjj.jjjjj..jj
+j.jjjjjjjjjjjjjjj.jjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjj.jjjj.jjjjjjjjjjjjjj.pppjjj
+jjj....jjjjjjjj.jjjjjjjjjpppppjj
+jjj.....jjjjjj......jjjjjpppppjj
+j.jj...jjjj.j.......jjjjjppppp.j
+jjjjjjjjjjj...........jjjjpppjjj
+jjjjjjjjjj.............jjjjjj.jj
+j.jjjjjjjj......h......jjjjjj.j.
+..j.jjjjj......h........jjj..jjj
+jjjjjjjjj........h.....jjjj.j.jj
+jj.j.jjjj...=========..jjjjjjjjj
+jjjjj.jjj.......=......jjjjjjjjj
+jj.jjjjjjj......=......jjjjjjjjj
+jjjjj.jjjjj.....=.....jjjjjjjjjj
+jj.jpppjjjjjjj..=....jjjjjjjjjjj
+jjjpppppjjjjjjj.=.jjjjjjjj....jj
+j.jpppppjjjjjjjj=jjjjjjjj.....jj
+.jjppppp.jj.jjjj=jjjjjjjj.....jj
+j.jjpppjjjj.j.jj=.jjj..jj.....jj
+jjjjjjjjjjjjjjjj=jj.j.jjj....jj.
+jj.jjjjjjjjjjjjj=jjjjjjj.j.jj.j.
+jjjjjjjjjjjjjjjj=jjjj.jjjjjjjjjj
+'''
+heights = '''
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000011100000000000000
+00000000000001111111000000000000
+00000000000001111111000000000000
+00000000000001111111000000000000
+00000000000001111111000000000000
+00000000000000111110000000000000
+00000000000000001000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+'''

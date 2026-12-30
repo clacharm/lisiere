@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::battle::{Battle, Ranging, Refusal, State};
 use crate::data::{Counted, GameData, Unit};
 use crate::hex::Hex;
+use crate::night::NIGHT_SIGHT;
 use crate::turn::Phase;
 
 /// How much each point of cover protects, compared with a point of morale.
@@ -168,6 +169,14 @@ impl Battle {
     /// between two hexagons, one of them being clear is enough.
     #[must_use]
     pub fn in_sight(&self, data: &GameData, from: Hex, to: Hex) -> bool {
+        if self.is_dark() && from.distance(to) > NIGHT_SIGHT && !self.is_lit(to) {
+            return false;
+        }
+        self.clear_view(data, from, to)
+    }
+
+    /// The same by day, or if it were lit.
+    pub(crate) fn clear_view(&self, data: &GameData, from: Hex, to: Hex) -> bool {
         let map = &data.maps[&self.map];
         map.sight(from, to).unwrap_or_else(|| {
             let ends = [from, to].map(|hex| (hex, map.level(hex)));
@@ -398,6 +407,9 @@ impl Battle {
                 && !self.units[*unit].spotted
             {
                 self.units[*unit].spotted = self.dice.succeeds(stealth.firing);
+            } else {
+                // The flash gives it away, even at night.
+                self.units[*unit].spotted = true;
             }
         }
         threats
@@ -488,7 +500,12 @@ impl Battle {
     /// were spotted may disappear.
     pub(crate) fn search(&mut self, data: &GameData) {
         for unit in 0..self.units.len() {
-            if self.units[unit].state == State::Lost || !self.can_hide(data, unit) {
+            if self.units[unit].state == State::Lost || !self.fades(data, unit) {
+                continue;
+            }
+            if !self.can_hide(data, unit) {
+                // Only the night hides it.
+                self.units[unit].spotted = self.watched(data, unit).is_some();
                 continue;
             }
             let bare = self.cover(data, self.units[unit].hex) == 0;

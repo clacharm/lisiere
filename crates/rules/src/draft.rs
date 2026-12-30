@@ -32,6 +32,7 @@ impl ScenarioSide {
             } else {
                 Control::Computer
             },
+            flares: 0,
             units: Vec::new(),
             air: Vec::new(),
             works: Vec::new(),
@@ -50,6 +51,7 @@ impl Scenario {
             briefing: french(""),
             map: map.into(),
             turns: 10,
+            night: 0,
             attacker: 1,
             sides: sides
                 .map(|(team, (name, nation))| ScenarioSide::empty(name, nation, team))

@@ -237,6 +237,33 @@ pub fn scroll(
     }
 }
 
+/// Whether it is night, until when, and the flares left.
+fn night(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection) {
+    if !game.battle.is_dark() {
+        return;
+    }
+    body.spawn(pen.bold(texts::night_until(game.battle.night), 13.0, INK));
+    let left = game.battle.flares[game.viewer];
+    if play::can_light(game) {
+        let text = if selection.flare {
+            texts::CANCEL.into()
+        } else {
+            texts::flare(left)
+        };
+        if selection.flare {
+            body.spawn(pen.bold(texts::LIGHTING, 14.0, INK));
+        }
+        body.spawn((
+            pen.button(&text, selection.flare),
+            observe(
+                |_: On<Activate>, game: Res<Game>, mut selection: ResMut<Selection>| selection.light(&game),
+            ),
+        ));
+    } else if left > 0 {
+        body.spawn(pen.plain(texts::flares_left(left), 12.0, FADED));
+    }
+}
+
 /// The aircraft that the player can call, or will be able to.
 fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Selection) {
     let kind = |support: usize| &game.data.aircraft[&game.battle.air[support].aircraft];
@@ -314,6 +341,7 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Sel
     body.spawn(pen.bold(texts::todo(phase), 15.0, INK));
     let ready = play::ready(game).values().map(Vec::len).sum();
     body.spawn(pen.plain(texts::ready(ready, phase), 13.0, GREEN));
+    night(body, pen, game, selection);
     aircraft(body, pen, game, selection);
     body.spawn(pen.plain(held, 13.0, FADED));
     body.spawn((
@@ -611,6 +639,10 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
         let unit = play::rallying(selection, &pile)?;
         let chance = game.battle.rally_chance(&game.data, unit).ok()?;
         return Some((texts::rally(chance), true));
+    }
+    if selection.flare {
+        let refusal = game.battle.can_light(&game.data, hex).err()?;
+        return Some((texts::forbidden(refusal), false));
     }
     if let Some(support) = selection.support {
         let refusal = game.battle.can_call(&game.data, support, hex).err()?;

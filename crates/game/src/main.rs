@@ -8,6 +8,7 @@ mod figures;
 mod ground;
 mod layout;
 mod menu;
+mod night;
 mod noise;
 mod pages;
 mod panel;
@@ -465,6 +466,7 @@ fn main() -> AppExit {
                 board::count_men,
                 board::show_facing,
                 works::show,
+                night::fall,
                 board::draw_changes,
             )
                 .run_if(resource_changed::<Game>),

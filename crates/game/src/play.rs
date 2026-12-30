@@ -10,6 +10,7 @@ use lisiere_rules::data::Control;
 use lisiere_rules::fire::{Impact, Threat};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
+use lisiere_rules::night::FLARE_LIGHT;
 use lisiere_rules::turn::Phase;
 
 use crate::board::PILE_STEP;
@@ -17,7 +18,7 @@ use crate::figures::CARD;
 use crate::layout::{RADIUS, centre};
 use crate::sound::Sound;
 use crate::view::Pointed;
-use crate::{Fonts, Game, board, sky, texts};
+use crate::{Fonts, Game, board, night, sky, texts};
 
 /// Speed of a counter on the map, in units of the board per second.
 const SPEED: f32 = 420.0;
@@ -50,6 +51,8 @@ pub struct Selection {
     pub targets: BTreeMap<Hex, (Vec<usize>, Vec<Threat>)>,
     /// The aircraft about to be sent somewhere, instead of units.
     pub support: Option<usize>,
+    /// A flare about to be fired, instead of units.
+    pub flare: bool,
     /// What the chosen units are about to build or to blow up.
     pub task: Option<Task>,
     /// Where the aircraft or this work can go.
@@ -94,6 +97,14 @@ impl Selection {
         };
     }
 
+    /// Gets a flare ready, or gives up.
+    pub fn light(&mut self, game: &Game) {
+        *self = Self {
+            flare: can_light(game) && !self.flare,
+            ..default()
+        };
+    }
+
     /// Gets some work ready: the next click says where. Asked again, gives up.
     pub fn plan(&mut self, game: &Game, task: Task) {
         let again = self.task == Some(task);
@@ -109,6 +120,7 @@ impl Selection {
     /// Gets some units of a pile ready to move.
     pub fn choose(&mut self, game: &Game, pile: Vec<usize>, units: Vec<usize>) {
         self.support = None;
+        self.flare = false;
         self.task = None;
         self.marks.clear();
         self.reach = game.battle.reach(&game.data, &units).unwrap_or_default();
@@ -264,6 +276,16 @@ pub fn next_support(game: &Game) -> Option<usize> {
         .flatten()
 }
 
+/// Whether the player can fire a flare now.
+pub fn can_light(game: &Game) -> bool {
+    let acting = game.battle.clock.acting;
+    let units = game.battle.units.iter().filter(|unit| unit.side == acting);
+    player_acts(game)
+        && units
+            .into_iter()
+            .any(|unit| game.battle.can_light(&game.data, unit.hex).is_ok())
+}
+
 /// The hexagons with known enemies where an aircraft can be sent.
 fn marks(game: &Game, support: usize) -> Vec<Hex> {
     let own = game.battle.teams[game.battle.clock.acting];
@@ -285,7 +307,11 @@ pub fn next_decision(game: &mut Game) {
     while !game.battle.is_over() {
         if player_acts(game) {
             let aircraft = next_support(game).is_some_and(|support| !marks(game, support).is_empty());
-            if game.battle.clock.phase == Phase::Movement || aircraft || !ready(game).is_empty() {
+            if game.battle.clock.phase == Phase::Movement
+                || aircraft
+                || can_light(game)
+                || !ready(game).is_empty()
+            {
                 game.viewer = game.battle.clock.acting;
                 return;
             }
@@ -298,6 +324,7 @@ pub fn next_decision(game: &mut Game) {
 
 /// Leaves the phase, and tells which units have rallied and who has won the close combats.
 fn end_phase(game: &mut Game) {
+    let dark = game.battle.is_dark();
     let Ok(Event::PhaseBegan {
         rallied,
         fights,
@@ -308,6 +335,9 @@ fn end_phase(game: &mut Game) {
     else {
         return;
     };
+    if dark && !game.battle.is_dark() {
+        tell(game, texts::dawn());
+    }
     for raid in raids {
         let news = texts::raid(game, &raid);
         tell(game, news);
@@ -393,7 +423,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         | Order::Clear { unit, .. }
         | Order::Work { unit, .. }
         | Order::Alight { carrier: unit } => game.battle.units.get(*unit)?.hex,
-        Order::Strike { at, .. } => *at,
+        Order::Strike { at, .. } | Order::Flare { at } => *at,
         Order::EndPhase => return None,
     };
     let mut carried = Carried::default();
@@ -532,6 +562,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
                 tell(game, news);
             }
         }
+        Event::Lit { at } => tell(game, texts::lit(at, own)),
         Event::Turned { .. } | Event::Regrouped { .. } | Event::PhaseBegan { .. } | Event::Over => {}
     }
     Some(carried)
@@ -683,6 +714,10 @@ pub fn act(
         selection.call(&game);
         return;
     }
+    if keys.just_pressed(KeyCode::KeyF) {
+        selection.light(&game);
+        return;
+    }
     if keys.just_pressed(KeyCode::Escape) {
         *selection = Selection::default();
         return;
@@ -714,6 +749,16 @@ pub fn act(
     else {
         return;
     };
+    if selection.flare {
+        if game.battle.can_light(&game.data, hex).is_ok() {
+            game.news.clear();
+            carry_out(&mut game, Order::Flare { at: hex });
+            // What it shows may give something to do; otherwise the phase goes on.
+            next_decision(&mut game);
+            *selection = Selection::default();
+        }
+        return;
+    }
     if let Some(support) = selection.support {
         if game.battle.can_call(&game.data, support, hex).is_ok() {
             game.news.clear();
@@ -870,13 +915,14 @@ pub fn preview(
     let reach = &selection.reach;
     // The hexagon of the pile itself is neither possible nor forbidden.
     let own = selection.units.first().map(|unit| game.battle.units[*unit].hex);
-    // An aircraft comes from outside the map.
-    let Some(own) = own.or(selection.support.map(|_| hex)) else {
+    // An aircraft comes from outside the map, and a flare from anywhere.
+    let away = selection.support.is_some() || selection.flare;
+    let Some(own) = own.or(away.then_some(hex)) else {
         return;
     };
     let firing = !texts::on_foot(game.battle.clock.phase);
     // When firing, only the hexagons with enemies matter.
-    if selection.support.is_none()
+    if !away
         && (hex == own
             || firing && game.battle.aim(&game.data, &selection.units, hex) == Err(Refusal::NoTarget))
     {
@@ -898,10 +944,14 @@ pub fn preview(
         let best = threats.iter().map(|threat| threat.chance).max();
         allowed.then(|| best.map_or_else(|| "?".into(), |best| format!("{best}%")))
     });
+    let flare = selection.flare.then(|| {
+        let allowed = game.battle.can_light(&game.data, hex).is_ok();
+        allowed.then(|| "*".to_owned())
+    });
     let work = selection
         .task
         .map(|task| worker(&game, &selection, task, hex).map(|(_, chance)| format!("{chance}%")));
-    let label = bombs.or(work).unwrap_or_else(|| {
+    let label = bombs.or(flare).or(work).unwrap_or_else(|| {
         target.map_or_else(
             || {
                 let enemies = game.battle.seen_at(game.viewer, hex);
@@ -929,6 +979,21 @@ pub fn preview(
             );
         }
     }
+    if selection.flare && label.is_some() {
+        // All that it would light up.
+        for (hex, _) in game
+            .map()
+            .hexes()
+            .filter(|(other, _)| other.distance(hex) <= FLARE_LIGHT)
+        {
+            draw(
+                RegularPolygon::new(RADIUS - 0.5, 6).into(),
+                night::FLAME.with_alpha(0.35),
+                Transform::from_translation(centre(hex).extend(6.2))
+                    .with_rotation(Quat::from_rotation_z(std::f32::consts::FRAC_PI_6)),
+            );
+        }
+    }
     let Some(label) = label else {
         let flat = Quat::from_rotation_z(std::f32::consts::FRAC_PI_6);
         draw(
@@ -946,7 +1011,7 @@ pub fn preview(
         }
         return;
     };
-    let way = if target.is_some() || selection.support.is_some() {
+    let way = if target.is_some() || away {
         vec![own, hex]
     } else {
         reach.path(hex)
@@ -965,7 +1030,7 @@ pub fn preview(
         }
     }
     // Chances need more room than costs.
-    let size = if target.is_some() || selection.support.is_some() || selection.task.is_some() {
+    let size = if target.is_some() || away || selection.task.is_some() {
         1.35
     } else {
         1.0

@@ -65,7 +65,7 @@ pub fn played_by(scenario: &Scenario, player: usize) -> Scenario {
 
 /// A number that changes with anything in the battle.
 fn mark(battle: &Battle) -> u64 {
-    let all = format!(
+    let mut all = format!(
         "{:?}{:?}{:?}{:?}{:?}{:?}{:?}{:?}{:?}{:?}{:?}",
         battle.units,
         battle.air,
@@ -79,6 +79,9 @@ fn mark(battle: &Battle) -> u64 {
         battle.turns,
         battle.attacker
     );
+    if battle.night > 0 {
+        all += &format!("{:?}{:?}{:?}", battle.night, battle.flares, battle.burning);
+    }
     // FNV-1a: the same everywhere, unlike the hashes of the standard library.
     all.bytes().fold(0xcbf2_9ce4_8422_2325, |sum, byte| {
         (sum ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
