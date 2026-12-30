@@ -2,3 +2,8 @@
 name.fr = "États-Unis (années 2000)"
 color = "#c2b594"
 emblem = "star"
+
+[insurgents]
+name.fr = "Insurgés afghans"
+color = "#9d9384"
+emblem = "darkbars"

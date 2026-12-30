@@ -1,0 +1,58 @@
+# Combat imaginaire des années 2000 : un raid héliporté sur un hameau, commencé la nuit et fini au jour.
+name.fr = "Raid avant l'aube"
+briefing.fr = "Années 2000, dans un hameau afghan imaginaire. Deux Black Hawk vous déposent dans le noir. Vos lunettes voient à quatorze cases, l'ennemi à trois : profitez-en, car le jour se lève au tour 6 et les collines se réveilleront. Prenez la grande cour et la cache d'armes. Les chemins sont minés."
+map = "compound"
+turns = 10
+night = 5
+attacker = 1
+
+[[sides]]
+name.fr = "Section des années 2000"
+nation = "us_modern"
+team = 1
+control = "human"
+air = [{ aircraft = "thunderbolt2", turn = 6 }]
+units = [
+  { unit = "us_modern_blackhawk", at = ["D19", "Z19"] },
+  { unit = "us_modern_leader", at = ["N19"] },
+  { unit = "us_modern_rifles", at = ["D19", "Z19"], aboard = true },
+  { unit = "us_modern_minimi", at = ["D19", "Z19"], aboard = true },
+  { unit = "us_modern_scouts", at = ["M19"] },
+  { unit = "us_modern_sniper", at = ["O19"] },
+  { unit = "us_modern_engineers", at = ["N19"] },
+  { unit = "us_modern_rifles", at = ["N19", "P19", "M19", "O19"] },
+  # Le reste de la section, par la piste.
+  { unit = "us_modern_humvee", at = ["A16", "B16"], turn = 2 },
+  { unit = "us_modern_grenadiers", at = ["A17"], turn = 3 },
+  { unit = "us_modern_apache", at = ["O22"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Insurgés"
+nation = "insurgents"
+team = 2
+control = "computer"
+units = [
+  { unit = "ins_leader", at = ["O10"] },
+  { unit = "ins_fighters", at = ["O10", "Q11", "N14", "R14"] },
+  { unit = "ins_machine_gun", at = ["Q13", "O12"] },
+  { unit = "ins_rpg", at = ["R14", "N11"] },
+  { unit = "ins_sniper", at = ["V12"] },
+  { unit = "ins_mortar", at = ["P7"] },
+  { unit = "ins_heavy_machine_gun", at = ["J5"] },
+  { unit = "ins_sappers", at = ["J12"] },
+  # À l'aube, les hommes des collines.
+  { unit = "ins_fighters", at = ["R1"], turn = 6 },
+  { unit = "ins_rpg", at = ["R1"], turn = 6 },
+]
+works = [
+  { kind = "mines", at = ["P14", "M15", "S15"] },
+]
+
+[[objectives]]
+name.fr = "La grande cour"
+at = "O10"
+
+[[objectives]]
+name.fr = "La cache d'armes"
+at = "R14"

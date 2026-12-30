@@ -67,6 +67,8 @@ pub enum Emblem {
     Stripes,
     /// Green, white and red bars.
     Tricolour,
+    /// Black, red and green bars.
+    DarkBars,
 }
 
 /// A country taking part in the war.

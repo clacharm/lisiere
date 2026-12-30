@@ -195,3 +195,118 @@ night_vision = true
 pierce = 16
 armour = { front = 2, side = 2 }
 flies = true
+
+[ins_fighters]
+name.fr = "Combattants"
+nation = "insurgents"
+weapon = "rifles"
+figures = "scouts"
+strength = 8
+fire = 10
+range = 4
+morale = 7
+movement = 7
+stealth = { quiet = 20, firing = 50 }
+
+[ins_machine_gun]
+name.fr = "Mitrailleuse PKM"
+nation = "insurgents"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 10
+morale = 7
+movement = 5
+stealth = { quiet = 30, firing = 70 }
+
+[ins_rpg]
+name.fr = "Lance-roquettes RPG-7"
+nation = "insurgents"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 5
+morale = 7
+movement = 7
+pierce = 18
+stealth = { quiet = 20, firing = 50 }
+
+[ins_leader]
+name.fr = "Chef de groupe"
+nation = "insurgents"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 9
+movement = 8
+leader = true
+stealth = { quiet = 20, firing = 50 }
+
+[ins_sniper]
+name.fr = "Tireur au SVD"
+nation = "insurgents"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 12
+range = 14
+morale = 8
+movement = 6
+shots = [1, 2]
+worst = 2
+precise = true
+stealth = { quiet = 10, firing = 40 }
+
+[ins_mortar]
+name.fr = "Mortier de 82"
+nation = "insurgents"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 20
+morale = 7
+movement = 3
+nearest = 3
+pierce = 1
+indirect = true
+heavy = true
+
+[ins_heavy_machine_gun]
+name.fr = "Mitrailleuse DShK"
+nation = "insurgents"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 14
+morale = 7
+movement = 2
+pierce = 2
+heavy = true
+flak = { range = 6, chance = 20 }
+stealth = { quiet = 35, firing = 75 }
+
+[ins_sappers]
+name.fr = "Poseurs de mines"
+nation = "insurgents"
+weapon = "rifles"
+figures = "engineers"
+strength = 6
+fire = 8
+range = 2
+morale = 7
+movement = 7
+pierce = 4
+piercing = true
+engineer = true
+charges = 4
+stealth = { quiet = 20, firing = 50 }

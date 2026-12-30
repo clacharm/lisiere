@@ -1,0 +1,7 @@
+# Voir data/aircraft.toml.
+[su25]
+name.fr = "Su-25"
+fire = 22
+pierce = 10
+drift = 12
+hexes = 2

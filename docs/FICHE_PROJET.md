@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.0.1
-prochaine_etape: Autres guerres récentes (Afghanistan, Koweït), à cadrer.
+prochaine_etape: Koweït 1991.
 verifie_le: 2026-12-30
 ---
 
@@ -59,7 +59,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : dossiers d'extension et première extension, le Vietnam (hélicoptères, tunnels, napalm, jungle, 38 unités), avec un douzième scénario, « La vallée aux clairières », où l'attaque gagne 88 % de 100 parties entre ordinateurs. Aussi : batailles entre les époques, avec un treizième scénario, « La porte ». Le nouveau choix de la guerre dans le menu n'a pas encore été vu à l'écran.
 
-**En cours** (à relire) : combat de nuit, fusées éclairantes et quatorzième scénario, « La base dans la nuit » ; armée américaine des années 2000 et quinzième scénario, « La porte, la nuit ».
+**Aussi fait** : combat de nuit, fusées éclairantes et quatorzième scénario, « La base dans la nuit » ; armée américaine des années 2000 et quinzième scénario, « La porte, la nuit ».
+
+**En cours** (à relire) : Afghanistan 1979-1989 et années 2000, avec les scénarios « Le col de la piste » et « Raid avant l'aube ».
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
