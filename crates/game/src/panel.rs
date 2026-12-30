@@ -798,9 +798,22 @@ mod tests {
             2,
             "the panel and the list"
         );
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let campaign = GameData::load(&folder).expect("data").campaigns["may1940"].clone();
+        let campaign = lisiere_rules::data::Campaign {
+            battles: vec!["farm".into(), "farm".into()],
+            ..campaign
+        };
+        let mut game = app.world_mut().resource_mut::<Game>();
+        game.data.campaigns.insert("test".into(), campaign);
         app.world_mut().resource_mut::<Opened>().page = Some(Page::Battles);
         press(&mut app, KeyCode::ShiftLeft);
         assert_eq!(count(&mut app, texts::CHOOSE_WAR), 0);
+        assert_eq!(
+            count(&mut app, &texts::locked(1)),
+            1,
+            "only the first battle is open"
+        );
         press(&mut app, KeyCode::Escape);
         assert_eq!(count(&mut app, texts::CHOOSE_WAR), 1, "back to the wars");
         app.world_mut().resource_mut::<Opened>().page = Some(Page::Saves);

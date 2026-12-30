@@ -1000,7 +1000,8 @@ pub const MENU: &str = "Menu";
 pub const BACK: &str = "Retour";
 pub const GO_ON: &str = "Continuer";
 pub const RESUME: &str = "Reprendre la partie";
-pub const NEW_GAME: &str = "Nouvelle partie";
+pub const NEW_GAME: &str = "Batailles";
+pub const ANY_ORDER: &str = "Chaque bataille se joue seule, dans l'ordre et dans le camp de votre choix.";
 pub const CAMPAIGNS: &str = "Campagnes";
 pub const SAVES: &str = "Parties sauvegardées";
 pub const LOAD: &str = "Charger";
@@ -1174,10 +1175,15 @@ pub fn campaigns(campaigns: usize, battles: usize, won: usize) -> String {
     )
 }
 
+/// Why a battle of a campaign cannot be played yet.
+pub fn locked(before: usize) -> String {
+    format!("après la bataille {before}")
+}
+
 pub const CHOOSE_WAR: &str = "Choisissez un conflit.";
 
 pub fn starts(year: u16) -> String {
     year.to_string()
 }
 
-pub const VETERANS: &str = "Toutes les batailles sont ouvertes. Gagnées dans l'ordre, elles vous donnent des vétérans : les équipes qui gardent la moitié de leurs hommes reviennent complétées, avec un meilleur moral et un meilleur tir.";
+pub const VETERANS: &str = "Une victoire ouvre la bataille suivante. Les équipes qui gardent la moitié de leurs hommes reviennent complétées, avec un meilleur moral et un meilleur tir.";

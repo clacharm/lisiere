@@ -42,7 +42,7 @@ scripts/installer.sh
 
 Sur Mac, il crée `/Applications/Lisière.app` ; sous Linux, `~/.local/bin/lisiere` et une entrée dans le menu (pas encore essayé). Le relancer met le jeu à jour, sans toucher aux parties sauvegardées. La première compilation prend plusieurs minutes.
 
-Le menu propose une nouvelle partie (scénario et camp au choix), des campagnes, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. Pour une campagne, on choisit d'abord le conflit, puis la bataille : toutes sont ouvertes. Une victoire propose la suivante, où reviennent les équipes devenues vétéranes.
+Le menu propose des batailles seules (dans l'ordre et dans le camp de son choix), des campagnes, les parties sauvegardées et les réglages. Pendant une bataille, F10 ou le bouton « Menu » y revient, et F5 sauvegarde. La partie en cours est aussi gardée toute seule après chaque ordre : fermer la fenêtre ne perd rien. Pour une campagne, on choisit d'abord le conflit, puis on joue ses batailles dans l'ordre. Une victoire ouvre la suivante, où reviennent les équipes devenues vétéranes.
 
 Les parties sont dans `~/Library/Application Support/lisiere` sur Mac et `~/.local/share/lisiere` sous Linux ; `--parties` choisit un autre dossier. Une partie sauvegardée avec d'autres règles ou un scénario modifié depuis est refusée avec un message, et son fichier reste en place.
 
@@ -80,7 +80,7 @@ Dans les phases de tir, choisir une unité ou une pile entoure les ennemis à po
 
 Menu, « Éditeur de scénarios » : on part d'une carte, la sienne ou celle du jeu, ou d'une copie d'un scénario du jeu (`cargo run -- --composer village`). Des onglets règlent la bataille (nom, présentation, nombre de tours), les camps (2 à 4, nation, équipe, qui attaque), les unités et leur tour d'arrivée, les obstacles, les avions et les objectifs. Unités, obstacles et objectifs se posent d'un clic sur la carte ; ce qui est impossible est refusé avec la raison. Cmd + Z (Ctrl + Z sous Linux) annule. L'onglet « Bataille » dit ce qui manque encore, puis propose d'essayer.
 
-Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistrés à chaque changement. Ils apparaissent en tête de « Nouvelle partie ». Une partie commencée avant une modification de son scénario peut être refusée.
+Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistrés à chaque changement. Ils apparaissent en tête de « Batailles ». Une partie commencée avant une modification de son scénario peut être refusée.
 
 ## Créer une carte ou un scénario à la main
 

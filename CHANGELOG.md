@@ -2,7 +2,8 @@
 
 ## Non publié
 
-- Campagnes en deux temps : d'abord le conflit, puis ses batailles. Toutes sont ouvertes ; les gagner dans l'ordre donne des vétérans.
+- Campagnes en deux temps : d'abord le conflit, puis ses batailles. Elles se jouent dans l'ordre : une victoire ouvre la suivante.
+- « Nouvelle partie » s'appelle « Batailles » : chaque bataille s'y joue seule, dans l'ordre et dans le camp de son choix. Elles y sont rangées par date.
 - Extension « Indochine 1946-1954 » : la Légion au béret vert et les parachutistes au béret rouge, avec des armes de l'après-guerre, contre le Viêt-Minh. Trois batailles et leur campagne : une route, un poste la nuit, un camp dans une cuvette.
 - Vietnam : deux campagnes de plus, « La ville et le canal » avec les Américains (1968-1969) et « La route du sud » avec les Nord-Vietnamiens (1972-1975), soit quatre batailles.
 - `beret`, dans la description d'une unité : la couleur des bérets dessinés sur son pion à la place des casques.
