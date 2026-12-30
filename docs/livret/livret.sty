@@ -48,3 +48,7 @@
 \newcommand{\unite}[4]{\par\needspace{7\baselineskip}\noindent
   \begin{minipage}[t]{25mm}\vspace{0pt}\includegraphics[width=24mm]{#1}\end{minipage}\hfill
   \begin{minipage}[t]{\dimexpr\linewidth-29mm}\vspace{0pt}{\bfseries\large #2}\par\vspace{1pt}{\small\color{kaki}#3}\par\vspace{3pt}#4\end{minipage}\par\vspace{11pt}}
+% Un terrain : image, nom, valeurs, remarque.
+\newcommand{\terrain}[4]{\par\needspace{8\baselineskip}\noindent
+  \begin{minipage}[c]{36mm}\centering\includegraphics[height=29mm]{#1}\end{minipage}\hfill
+  \begin{minipage}[c]{\dimexpr\linewidth-41mm}{\bfseries\large #2}\par\vspace{1pt}{\small\color{kaki}#3}\par\vspace{3pt}#4\end{minipage}\par\vspace{5pt}}

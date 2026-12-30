@@ -2,7 +2,10 @@
 """Écrit les chapitres du livret tirés du jeu : règles, terrains, batailles et unités.
 
 À lancer depuis la racine du projet, puis `bookai compile` dans docs/livret.
-Les images des pions viennent de docs/pions/nouveaux ; un pion sans image est signalé.
+Avec un dossier en argument, range d'abord les exemples de terrain que le jeu y a peints (il faut alors Pillow) :
+    LISIERE_TERRAINS=<dossier> cargo test -p lisiere -- --ignored every_terrain
+    uv run --no-project --with pillow scripts/livret.py <dossier>
+Les images des pions viennent de docs/pions/apres ; un pion sans image est signalé.
 """
 
 import re
@@ -13,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = ROOT / "docs/livret/chapitres"
-COUNTERS = ROOT / "docs/pions/nouveaux"
+COUNTERS = ROOT / "docs/pions/apres"
 WARNING = "% Écrit par scripts/livret.py : ne pas modifier à la main.\n"
 SPECIAL = {
     "\\": r"\textbackslash{}",
@@ -82,19 +85,54 @@ def table(name: str) -> dict:
     return {key: value for file in files if file.exists() for key, value in load(file).items()}
 
 
+def pictures(folder: Path) -> None:
+    """Range les exemples de terrain que le jeu a peints : largeur, hauteur, puis les pixels."""
+    from PIL import Image  # seulement ici : le reste n'en a pas besoin
+
+    target = ROOT / "docs/livret/images/terrains"
+    target.mkdir(parents=True, exist_ok=True)
+    for file in sorted(folder.glob("*.rgba")):
+        content = file.read_bytes()
+        size = tuple(int.from_bytes(content[place : place + 4], "little") for place in (0, 4))
+        Image.frombytes("RGBA", size, content[8:]).save(target / f"{file.stem}.png", optimize=True)
+
+
+# Ce que le tableau ne dit pas, par terrain.
+REMARKS = {
+    "open": "On y avance vite, mais rien n’y protège.",
+    "road": "Le terrain le plus rapide, surtout pour les véhicules.",
+    "field": "Les blés cachent un peu, sans arrêter la vue.",
+    "wood": "Le chemin de l’infanterie : à l’abri et hors de vue.",
+    "house": "Le meilleur abri. C’est là qu’on tient un objectif.",
+    "water": "Seuls les barges et les navires y vont.",
+    "bridge": "Un passage étroit, que des sapeurs peuvent détruire ou réparer.",
+    "ford": "On traverse l’eau à pied, lentement et à découvert.",
+    "rocks": "Un très bon abri, long à atteindre et fermé aux véhicules.",
+    "sand": "Il ralentit les hommes. Les barges s’y échouent pour débarquer.",
+    "gate": "Dans les batailles entre les époques, des renforts en sortent.",
+    "jungle": "On n’y voit rien et on y avance mal ; l’ennemi s’y cache.",
+    "paddy": "À découvert et dans l’eau : traversez vite, ou évitez.",
+    "hut": "Un abri léger, qui cache mieux qu’il ne protège.",
+}
+
+
 def terrains() -> str:
     lines = [
         r"\chapter{Les terrains}",
-        r"L’abri protège des tirs. Les points sont ceux du mouvement ; un tiret veut dire que l’unité ne passe pas.",
-        r"\begin{center}\begin{tabular}{@{}lcccl@{}}\toprule",
-        r"\textbf{Terrain} & \textbf{Abri} & \textbf{À pied} & \textbf{Véhicule} & \textbf{Vue}\\\midrule",
+        "Chaque image montre une case et ses voisines, comme sur la carte. L’abri protège des tirs. "
+        "Les points sont ceux du mouvement pour entrer sur la case.\\par\\medskip",
     ]
-    for terrain in table("terrains.toml").values():
+    for key, terrain in table("terrains.toml").items():
         foot, wheels = terrain["movement"], terrain.get("vehicles", terrain["movement"])
-        sight = "arrêtée" if terrain["blocks_sight"] else "libre"
-        cells = [tex(terrain["name"]["fr"]), terrain["cover"], foot or "—", wheels or "—", sight]
-        lines.append(" & ".join(map(str, cells)) + r"\\")
-    return "\n".join([*lines, r"\bottomrule\end{tabular}\end{center}"]) + "\n"
+        cost = [
+            f"{who} : {points} point{'s' if points > 1 else ''}" if points else f"{who} : interdit"
+            for who, points in (("à pied", foot), ("véhicules", wheels))
+        ]
+        sight = "bloque la vue" if terrain["blocks_sight"] else "laisse voir au loin"
+        facts = ", ".join([f"abri {terrain['cover']}" if terrain["cover"] else "aucun abri", *cost, sight])
+        name, remark = tex(terrain["name"]["fr"]), REMARKS.get(key, "")
+        lines.append(rf"\terrain{{images/terrains/{key}.png}}{{{name}}}{{{tex(facts)}}}{{{remark}}}")
+    return "\n".join(lines) + "\n"
 
 
 def battles() -> str:
@@ -142,7 +180,8 @@ def units() -> tuple[str, list[str]]:
     nations, missing = table("nations.toml"), []
     lines = [
         r"\chapter{Les troupes}",
-        "Les armées sont rangées par époque. Pour chaque unité : ses valeurs, ses points forts, ses points faibles et la façon de s’en servir.",
+        "Les armées sont rangées par époque. Pour chaque unité : ses valeurs, ses points forts, "
+        "ses points faibles et la façon de s’en servir.",
     ]
     for key, name, _, folder in folders():
         file = folder / "units.toml"
@@ -163,7 +202,7 @@ def units() -> tuple[str, list[str]]:
                 if unit_key not in texts["unites"] or not picture.exists():
                     missing.append(unit_key)
                     continue
-                path = f"../pions/nouveaux/{unit_key}.png"
+                path = f"../pions/apres/{unit_key}.png"
                 lines.append(
                     rf"\unite{{{path}}}{{{tex(unit['name']['fr'])}}}{{{tex(values(unit))}}}{{{tex(texts['unites'][unit_key])}}}"
                 )
@@ -171,6 +210,8 @@ def units() -> tuple[str, list[str]]:
 
 
 def main() -> int:
+    if len(sys.argv) > 1:
+        pictures(Path(sys.argv[1]))
     for name, make in (("regles", rules), ("terrains", terrains), ("batailles", battles)):
         write(name, make())
     if not (ROOT / "docs/pions/textes.toml").exists():

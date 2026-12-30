@@ -1186,6 +1186,7 @@ mod tests {
     use crate::map::parse_position;
     use std::collections::HashMap;
     use std::path::Path;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     fn load(folder: &str) -> GameData {
         GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join(folder)).expect("data folder")
@@ -1243,36 +1244,45 @@ mod tests {
         }
     }
 
+    /// Plays a whole battle between computers, and checks that every order is allowed.
+    fn play_by_the_rules(data: &GameData, key: &str, seed: u64) {
+        let mut battle = Battle::new(data, &data.scenarios[key], seed);
+        for _ in 0..50_000 {
+            if battle.is_over() {
+                break;
+            }
+            let order = battle.decide(data, Level::ALL[seed as usize % 2]);
+            assert!(battle.apply(data, order.clone()).is_ok(), "{key}: {order:?}");
+        }
+        assert!(battle.attackers_won().is_some(), "{key} never ends");
+        let gave = |wanted: fn(&Order) -> bool| battle.orders.iter().any(wanted);
+        assert!(gave(|order| matches!(order, Order::Fire { .. })), "{key}");
+        assert!(gave(|order| matches!(order, Order::Move { .. })), "{key}");
+    }
+
     #[test]
     fn the_computer_plays_whole_battles_by_the_rules() {
         for folder in ["tests/data", "../../data"] {
             let data = load(folder);
-            for (key, scenario) in &data.scenarios {
-                for seed in 0..5 {
-                    let mut battle = Battle::new(&data, scenario, seed);
-                    for _ in 0..5_000 {
-                        if battle.is_over() {
-                            break;
+            // A very large battle has thousands of orders: once for each level is enough.
+            let games: Vec<(&String, u64)> = data
+                .scenarios
+                .iter()
+                .flat_map(|(key, scenario)| {
+                    let (width, height) = data.maps[&scenario.map].size();
+                    (0..if width * height > 4_000 { 2 } else { 5 }).map(move |seed| (key, seed))
+                })
+                .collect();
+            let next = AtomicUsize::new(0);
+            std::thread::scope(|scope| {
+                for _ in 0..3 {
+                    scope.spawn(|| {
+                        while let Some((key, seed)) = games.get(next.fetch_add(1, Ordering::Relaxed)) {
+                            play_by_the_rules(&data, key, *seed);
                         }
-                        let level = Level::ALL[seed as usize % 2];
-                        let order = battle.decide(&data, level);
-                        assert!(battle.apply(&data, order.clone()).is_ok(), "{key}: {order:?}");
-                    }
-                    assert!(battle.attackers_won().is_some(), "{key} never ends");
-                    assert!(
-                        battle
-                            .orders
-                            .iter()
-                            .any(|order| matches!(order, Order::Fire { .. }))
-                    );
-                    assert!(
-                        battle
-                            .orders
-                            .iter()
-                            .any(|order| matches!(order, Order::Move { .. }))
-                    );
+                    });
                 }
-            }
+            });
         }
     }
 
