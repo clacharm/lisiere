@@ -5,7 +5,7 @@
 # fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones.
 # weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts", "gunners",
 #   "sniper", "mortar", "gun", "leader", "rocket",
-#   "lighttank", "tank", "armouredcar", "truck", "halftrack", "barge", "tankbarge", "ship" ou "engineers".
+#   "lighttank", "tank", "armouredcar", "truck", "halftrack", "barge", "tankbarge", "flak", "ship" ou "engineers".
 # stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
 # Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
 #   indirect : tire par-dessus les obstacles, si une unité de son camp voit la cible. nearest : portée au plus court.
@@ -16,6 +16,7 @@
 #     Un blindage de 0 (camion) arrête aussi mal une balle qu'un obus.
 #   carries : pour les véhicules, unités à pied ou canons transportés, 2 au plus.
 #   boat : ne va que sur l'eau profonde et, avec carries, sur les terrains où l'on s'échoue (landing). ferry : elle porte aussi des véhicules.
+#   flak : tire sur les avions ennemis qui frappent à range cases au plus, et en abat un avec chance sur 100. Une fois par phase.
 #   engineer : repère les mines voisines, dégage mines et barbelés.
 #   charges : chaque ouvrage construit ou détruit en prend une. Sans engineer, elles ne servent qu'à détruire.
 #     open, dans stealth : se cache aussi à découvert, avec cette chance d'être repérée à chaque tour.
@@ -1354,6 +1355,7 @@ indirect = true
 heavy = true
 armour = { front = 9, side = 9 }
 boat = true
+flak = { range = 6, chance = 25 }
 
 [us_cruiser]
 name.fr = "Croiseur"
@@ -1372,6 +1374,7 @@ indirect = true
 heavy = true
 armour = { front = 14, side = 14 }
 boat = true
+flak = { range = 8, chance = 35 }
 
 # Commandos : peu nombreux, cachés partout, avec des explosifs.
 [german_commando]
@@ -1425,3 +1428,471 @@ morale = 8
 movement = 8
 stealth = { quiet = 40, firing = 60, open = 65 }
 charges = 2
+
+# Pièces antiaériennes légères : elles tirent aussi au sol.
+[french_flak]
+name.fr = "Canon antiaérien de 25"
+nation = "france"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 12
+pierce = 3
+morale = 6
+movement = 2
+heavy = true
+flak = { range = 8, chance = 30 }
+
+[german_flak]
+name.fr = "Canon antiaérien de 20"
+nation = "germany"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 12
+pierce = 2
+morale = 6
+movement = 2
+heavy = true
+flak = { range = 8, chance = 35 }
+
+[us_flak]
+name.fr = "Canon antiaérien de 40"
+nation = "usa"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 14
+pierce = 3
+morale = 6
+movement = 2
+heavy = true
+flak = { range = 10, chance = 35 }
+
+[soviet_flak]
+name.fr = "Canon antiaérien de 37"
+nation = "soviet"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 14
+pierce = 3
+morale = 6
+movement = 2
+heavy = true
+flak = { range = 9, chance = 30 }
+
+[italian_flak]
+name.fr = "Canon antiaérien de 20"
+nation = "italy"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 12
+pierce = 2
+morale = 6
+movement = 2
+heavy = true
+flak = { range = 8, chance = 30 }
+
+[british_flak]
+name.fr = "Canon antiaérien de 40"
+nation = "britain"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 14
+pierce = 3
+morale = 6
+movement = 2
+heavy = true
+flak = { range = 10, chance = 35 }
+
+# Quatre mitrailleuses sur un semi-chenillé : il suit les chars.
+[us_flak_halftrack]
+name.fr = "Semi-chenillé antiaérien M16"
+nation = "usa"
+weapon = "machinegun"
+figures = "halftrack"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 8
+morale = 6
+movement = 13
+armour = { front = 1, side = 1 }
+flak = { range = 6, chance = 30 }
+
+# Royaume-Uni, 1942-1945.
+[british_assault]
+name.fr = "Équipe d'assaut"
+nation = "britain"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 7
+range = 4
+morale = 6
+movement = 6
+
+[british_flankers]
+name.fr = "Équipe de voltige"
+nation = "britain"
+weapon = "rifles"
+figures = "scouts"
+strength = 10
+fire = 5
+range = 4
+morale = 6
+movement = 8
+reconnaissance = true
+
+[british_support]
+name.fr = "Équipe d'appui Bren"
+nation = "britain"
+weapon = "rifles"
+figures = "gunners"
+strength = 10
+fire = 8
+range = 6
+morale = 7
+movement = 5
+
+[british_machine_gun]
+name.fr = "Mitrailleuse Vickers"
+nation = "britain"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 10
+morale = 6
+movement = 3
+
+[british_piat]
+name.fr = "PIAT"
+nation = "britain"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 7
+range = 2
+pierce = 9
+morale = 6
+movement = 6
+
+[british_leader]
+name.fr = "Chef de section"
+nation = "britain"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 9
+movement = 8
+leader = true
+
+[british_sniper]
+name.fr = "Tireur d'élite"
+nation = "britain"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 12
+range = 12
+morale = 8
+movement = 5
+shots = [1, 3]
+worst = 3
+precise = true
+stealth = { quiet = 10, firing = 35 }
+
+[british_countersniper]
+name.fr = "Contre-tireur"
+nation = "britain"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 14
+range = 18
+pierce = 1
+morale = 8
+movement = 3
+worst = 2
+precise = true
+piercing = true
+stealth = { quiet = 10, firing = 95 }
+
+[british_mortar]
+name.fr = "Mortier de 3 pouces"
+nation = "britain"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 18
+nearest = 3
+pierce = 1
+morale = 6
+movement = 3
+indirect = true
+heavy = true
+
+[british_antitank_gun]
+name.fr = "Canon antichar de 6 livres"
+nation = "britain"
+weapon = "rifles"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 6
+range = 18
+pierce = 8
+morale = 6
+movement = 3
+heavy = true
+piercing = true
+
+[british_heavy_antitank_gun]
+name.fr = "Canon antichar de 17 livres"
+nation = "britain"
+weapon = "rifles"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 6
+range = 20
+pierce = 12
+morale = 6
+movement = 1
+heavy = true
+piercing = true
+
+[british_field_gun]
+name.fr = "Canon de 25 livres"
+nation = "britain"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 20
+pierce = 8
+morale = 6
+movement = 2
+heavy = true
+
+[british_sherman]
+name.fr = "Char Sherman"
+nation = "britain"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 16
+pierce = 7
+morale = 7
+movement = 12
+armour = { front = 7, side = 4 }
+
+# Un Sherman au canon de 17 livres : il perce les chars lourds.
+[british_firefly]
+name.fr = "Sherman Firefly"
+nation = "britain"
+weapon = "rifles"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 7
+range = 18
+pierce = 11
+morale = 7
+movement = 12
+armour = { front = 7, side = 4 }
+piercing = true
+
+[british_cromwell]
+name.fr = "Char Cromwell"
+nation = "britain"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 16
+pierce = 7
+morale = 7
+movement = 15
+armour = { front = 6, side = 4 }
+
+# Lent et très blindé, avec l'infanterie.
+[british_churchill]
+name.fr = "Char Churchill"
+nation = "britain"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 10
+range = 16
+pierce = 7
+morale = 8
+movement = 7
+armour = { front = 10, side = 7 }
+
+[british_armoured_car]
+name.fr = "Automitrailleuse Daimler"
+nation = "britain"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 3
+counted = "weapons"
+fire = 6
+range = 14
+pierce = 5
+morale = 6
+movement = 16
+armour = { front = 2, side = 1 }
+reconnaissance = true
+
+[british_engineers]
+name.fr = "Sapeurs"
+nation = "britain"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 7
+range = 2
+pierce = 3
+morale = 7
+movement = 6
+piercing = true
+engineer = true
+charges = 3
+
+[british_truck]
+name.fr = "Camion"
+nation = "britain"
+weapon = "rifles"
+figures = "truck"
+strength = 2
+counted = "weapons"
+fire = 0
+range = 0
+morale = 5
+movement = 16
+armour = { front = 0, side = 0 }
+carries = 2
+
+[british_carrier]
+name.fr = "Chenillette Bren Carrier"
+nation = "britain"
+weapon = "machinegun"
+figures = "halftrack"
+strength = 2
+counted = "weapons"
+fire = 5
+range = 6
+morale = 6
+movement = 14
+armour = { front = 1, side = 1 }
+carries = 1
+
+[british_commando]
+name.fr = "Commando"
+nation = "britain"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 6
+range = 4
+morale = 8
+movement = 8
+stealth = { quiet = 40, firing = 60, open = 65 }
+charges = 2
+
+[british_barge]
+name.fr = "Barge de débarquement"
+nation = "britain"
+weapon = "machinegun"
+figures = "barge"
+strength = 2
+counted = "weapons"
+fire = 4
+range = 6
+morale = 7
+movement = 7
+armour = { front = 1, side = 1 }
+carries = 2
+boat = true
+
+[british_tank_barge]
+name.fr = "Barge à chars"
+nation = "britain"
+weapon = "machinegun"
+figures = "tankbarge"
+strength = 3
+counted = "weapons"
+fire = 4
+range = 6
+morale = 7
+movement = 6
+armour = { front = 1, side = 1 }
+carries = 2
+boat = true
+ferry = true
+
+[british_destroyer]
+name.fr = "Destroyer"
+nation = "britain"
+weapon = "bombardment"
+figures = "ship"
+strength = 2
+counted = "weapons"
+fire = 4
+range = 30
+nearest = 4
+pierce = 4
+morale = 9
+movement = 2
+indirect = true
+heavy = true
+armour = { front = 9, side = 9 }
+boat = true
+flak = { range = 6, chance = 25 }
+
+[british_cruiser]
+name.fr = "Croiseur"
+nation = "britain"
+weapon = "bombardment"
+figures = "ship"
+strength = 3
+counted = "weapons"
+fire = 6
+range = 45
+nearest = 6
+pierce = 6
+morale = 9
+movement = 2
+indirect = true
+heavy = true
+armour = { front = 14, side = 14 }
+boat = true
+flak = { range = 8, chance = 35 }

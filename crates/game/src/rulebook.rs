@@ -35,6 +35,7 @@ pub fn traits(unit: &Unit) -> Vec<&'static str> {
         ("transport", unit.carries > 0 || !vehicle),
         ("barge", unit.boat && unit.carries > 0),
         ("navire", unit.boat && unit.carries == 0),
+        ("antiaérienne", unit.flak.is_some()),
         ("sapeur", unit.engineer),
         ("charges", unit.charges > 0),
         ("équipe", team),

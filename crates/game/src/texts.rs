@@ -5,7 +5,7 @@ use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Refusal, State};
 use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Aircraft, Armour, Landscape, Obstacle, Terrain, Unit};
+use lisiere_rules::data::{Aircraft, Armour, Flak, Landscape, Obstacle, Terrain, Unit};
 use lisiere_rules::fire::Impact;
 use lisiere_rules::generator::Kind;
 use lisiere_rules::hex::Hex;
@@ -41,7 +41,7 @@ pub const HELP: &[(&str, &str)] = &[
     ),
     (
         "Appui aérien",
-        "Pendant le tir : V ou le bouton, puis une case que vos hommes voient. Un chasseur mitraille 1 case, un bombardier en touche 2 ou 3 en ligne. Il frappe après votre mouvement, peut dévier d'une case, et n'épargne pas vos troupes.",
+        "Pendant le tir : V ou le bouton, puis une case que vos hommes voient. Un chasseur mitraille 1 case, un bombardier en touche 2 ou 3 en ligne. Il frappe après votre mouvement, peut dévier d'une case, et n'épargne pas vos troupes. Une pièce antiaérienne ennemie peut l'abattre : chacune ne tire que sur un avion par tour.",
     ),
     (
         "Rallier",
@@ -559,6 +559,14 @@ pub fn toll(game: &Game, raid: &Raid) -> (String, Color) {
         Color::srgb(0.70, 0.16, 0.12),
         Color::srgb(0.25, 0.24, 0.21),
     );
+    if raid.downed {
+        let own = game.battle.teams[game.battle.air[raid.support].side] == game.battle.teams[game.viewer];
+        return if own {
+            ("Avion abattu".into(), red)
+        } else {
+            ("Avion ennemi abattu".into(), green)
+        };
+    }
     match raid_losses(game, raid) {
         (0, 0) if raid.fell.first() == Some(&raid.aimed) => ("Aucun effet visible".into(), grey),
         (0, 0) => ("Tombé à côté".into(), grey),
@@ -573,6 +581,18 @@ pub fn raid(game: &Game, raid: &Raid) -> News {
     let team = game.battle.teams[game.viewer];
     let own = game.battle.teams[support.side] == team;
     let name = &game.data.aircraft[&support.aircraft].name.fr;
+    if raid.downed {
+        let aimed = position_name(raid.aimed).unwrap_or_default();
+        return News {
+            what: if own {
+                format!("{name}, vers {aimed}")
+            } else {
+                format!("Avion ennemi, {name}, vers {aimed}")
+            },
+            effect: "Abattu avant de frapper".into(),
+            tone: if own { Tone::Bad } else { Tone::Good },
+        };
+    }
     let places: Vec<String> = raid.fell.iter().filter_map(|hex| position_name(*hex)).collect();
     let place = places.join(", ");
     let what = match (own, raid.fell.first() == Some(&raid.aimed)) {
@@ -635,6 +655,15 @@ pub fn armour(armour: Armour) -> String {
 
 pub fn pierce(pierce: u8) -> String {
     format!("Perce un blindage de {pierce} une fois sur deux")
+}
+
+pub fn flak(flak: Flak) -> String {
+    format!("Antiaérien : {} % à {} cases au plus", flak.chance, flak.range)
+}
+
+/// What the known guns could do to an aircraft.
+pub fn flak_risk(risk: u8) -> String {
+    format!("Défense antiaérienne : {risk} % d'être abattu")
 }
 
 pub const BOARD: &str = "Embarquer (E)";
@@ -880,16 +909,20 @@ pub const AIMING: &str = "Cliquez sur la case à bombarder.";
 pub const FRIENDS_THERE: &str = "Vos troupes sont là !";
 
 pub fn call(aircraft: &Aircraft, count: usize) -> String {
-    let more = if count > 1 {
+    format!("Appeler : {}{} (V)", aircraft.name.fr, times(count))
+}
+
+/// How many there are, when there are several.
+fn times(count: usize) -> String {
+    if count > 1 {
         format!(" × {count}")
     } else {
         String::new()
-    };
-    format!("Appeler : {}{more} (V)", aircraft.name.fr)
+    }
 }
 
-pub fn expected_aircraft(aircraft: &Aircraft, turn: u32) -> String {
-    format!("{} : à partir du tour {turn}", aircraft.name.fr)
+pub fn expected_aircraft(aircraft: &Aircraft, count: usize, turn: u32) -> String {
+    format!("{}{} : à partir du tour {turn}", aircraft.name.fr, times(count))
 }
 
 pub fn drift(aircraft: &Aircraft) -> String {

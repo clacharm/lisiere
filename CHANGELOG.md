@@ -2,6 +2,9 @@
 
 ## Non publié
 
+- Défense antiaérienne : une pièce abat parfois l'avion ennemi qui frappe à sa portée. Chacune ne tire que sur un avion par phase. Le risque connu s'affiche avant l'appel, et l'avion touché tombe sous les yeux du joueur. Une pièce par armée, un semi-chenillé M16, et les navires de guerre.
+- Armée britannique, 1942-1945 : infanterie, PIAT, canons de 6, 17 et 25 livres, Cromwell, Churchill, Sherman Firefly, chenillette, commandos, barges et navires ; Typhoon et Mosquito.
+- Onzième scénario, « La crête aux canons », sur une carte de 34 × 24.
 - Barges de débarquement et barges à chars américaines : elles traversent l'eau, s'échouent sur le sable et débarquent hommes ou véhicules. Dans un scénario, une unité placée en mer est à bord de la barge de sa case, renforts compris.
 - Contre-tireur américain.
 - Navires de guerre américains : destroyer et croiseur restent au large et tirent très loin, là où un homme voit l'ennemi.

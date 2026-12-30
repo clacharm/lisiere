@@ -500,7 +500,8 @@ impl Battle {
         let calls = hexes.into_iter().filter_map(|at| {
             self.can_call(data, support, at).ok()?;
             let around: f32 = at.neighbours().map(worth).sum();
-            let value = worth(at) * (1.0 - drift) + around * drift / 6.0;
+            let through = 1.0 - f32::from(self.flak_risk(data, support, at)) / 100.0;
+            let value = through * (worth(at) * (1.0 - drift) + around * drift / 6.0);
             // An aircraft only comes once: better wait for a good target.
             (bold || late || value > WORTH_A_CALL).then_some((value, Order::Strike { support, at }))
         });

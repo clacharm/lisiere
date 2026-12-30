@@ -1,4 +1,4 @@
-# Les nations. `color` : la couleur des pions. emblem : leur marque, "roundel" (cocarde), "cross" (croix droite), "star" (étoile blanche),
+# Les nations. `color` : la couleur des pions. emblem : leur marque, "roundel" (cocarde), "redroundel" (cocarde au centre rouge), "cross" (croix droite), "star" (étoile blanche),
 # "redstar" (étoile rouge) ou "tricolour" (trois bandes).
 [france]
 name.fr = "France"
@@ -24,3 +24,8 @@ emblem = "redstar"
 name.fr = "Italie"
 color = "#a9bfae"
 emblem = "tricolour"
+
+[britain]
+name.fr = "Royaume-Uni"
+color = "#d3c08c"
+emblem = "redroundel"

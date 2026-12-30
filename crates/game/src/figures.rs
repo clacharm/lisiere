@@ -182,6 +182,19 @@ const TANK_BARGE: [Limb; 9] = [
     (0.0, 0.4, 14.6, 0.4, 0.35),
 ];
 
+/// A light gun that points at the sky: two barrels, mount, feet, shield and a gunner.
+const FLAK: [Limb; 9] = [
+    (-1.0, 6.4, 7.6, 16.6, 0.6),
+    (0.8, 5.4, 9.4, 15.6, 0.6),
+    (-2.6, 4.6, 0.8, 7.2, 1.5),
+    (-0.6, 5.0, -0.6, 2.0, 1.2),
+    (-7.6, 0.9, 7.0, 0.9, 0.9),
+    (3.4, 5.2, -0.8, 10.6, 0.6),
+    (-6.8, 9.6, -6.8, 9.6, 1.9),
+    (-7.6, 7.0, -8.0, 3.6, 1.5),
+    (-6.8, 6.8, -2.6, 5.6, 0.8),
+];
+
 /// A warship from the side: hull, turrets and their guns, bridge, funnel, mast.
 const SHIP: [Limb; 12] = [
     (-12.6, 3.6, 12.0, 3.6, 1.5),
@@ -291,6 +304,7 @@ pub fn soldiers(point: Vec2, figures: Figures) -> f32 {
         Figures::HalfTrack => figure(&HALF_TRACK, 0.0, -8.0, 1.5),
         Figures::Barge => figure(&BARGE, 0.0, -8.0, 1.45),
         Figures::TankBarge => figure(&TANK_BARGE, 0.0, -8.0, 1.45),
+        Figures::Flak => figure(&FLAK, 2.0, -8.0, 1.5),
         Figures::Ship => figure(&SHIP, 0.0, -9.0, 1.4),
         Figures::Engineers => figure(&RUNNING, -12.5, -8.0, 1.12)
             .min(figure(&WATCHING, 5.0, -8.0, 1.3))
@@ -307,6 +321,11 @@ fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
             let red = disc(4.6, Vec3::new(0.72, 0.16, 0.15), under);
             let white = disc(3.1, Vec3::splat(0.95), red);
             disc(1.6, Vec3::new(0.13, 0.24, 0.5), white)
+        }
+        Emblem::RedRoundel => {
+            let blue = disc(4.8, Vec3::new(0.13, 0.22, 0.48), under);
+            let white = disc(3.3, Vec3::splat(0.95), blue);
+            disc(1.8, Vec3::new(0.74, 0.14, 0.15), white)
         }
         Emblem::Star => star(point, 5.2, Vec3::splat(0.97), under),
         Emblem::RedStar => star(
@@ -395,6 +414,7 @@ mod tests {
             Figures::HalfTrack,
             Figures::Barge,
             Figures::TankBarge,
+            Figures::Flak,
             Figures::Ship,
             Figures::Engineers,
         ] {

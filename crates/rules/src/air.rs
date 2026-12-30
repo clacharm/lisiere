@@ -32,7 +32,12 @@ pub struct Raid {
     pub aimed: Hex,
     /// The way it flew.
     pub toward: u8,
-    /// Where its bombs fell: from there, or from next door, and straight on.
+    /// The units that fired at it.
+    pub flak: Vec<usize>,
+    /// Whether they have shot it down, before it could strike.
+    pub downed: bool,
+    /// Where its bombs fell: from there, or from next door, and straight on. Nowhere if it was
+    /// shot down.
     pub fell: Vec<Hex>,
     /// What happened to those who were there, friends included. Nothing is told of the hidden
     /// enemies it has missed.
@@ -110,6 +115,34 @@ impl Battle {
             .collect()
     }
 
+    /// The units that can fire at the aircraft that a side sends over a hexagon: enemies steady
+    /// enough, near enough, and off their vehicle.
+    fn flak(&self, data: &GameData, side: usize, at: Hex) -> impl Iterator<Item = (usize, u8)> {
+        let team = self.teams[side];
+        (0..self.units.len()).filter_map(move |unit| {
+            let there = &self.units[unit];
+            let flak = data.units[&there.kind].flak?;
+            let ready = self.team(unit) != team && there.state == State::Good && there.aboard.is_none();
+            (ready && there.hex.distance(at) <= flak.range.into()).then_some((unit, flak.chance))
+        })
+    }
+
+    /// The chance that an aircraft is shot down over a hexagon, in percent, as far as its side
+    /// knows.
+    #[must_use]
+    pub fn flak_risk(&self, data: &GameData, support: usize, at: Hex) -> u8 {
+        let Some(support) = self.air.get(support) else {
+            return 0;
+        };
+        let known = self
+            .flak(data, support.side, at)
+            .filter(|(unit, _)| self.sees(support.side, &self.units[*unit]));
+        let through = known.fold(100, |left: u32, (_, chance)| {
+            left * u32::from(100 - chance.min(100)) / 100
+        });
+        u8::try_from(100 - through).unwrap_or(100)
+    }
+
     /// What an aircraft threatens when it aims at a hexagon, among the units that `side` sees there. Friends too.
     #[must_use]
     pub fn under_bombs(&self, data: &GameData, support: usize, at: Hex, side: usize) -> Vec<Threat> {
@@ -158,6 +191,8 @@ impl Battle {
     /// The aircraft of the active side strike where they were sent.
     pub(crate) fn raids(&mut self, data: &GameData) -> Vec<Raid> {
         let mut raids = Vec::new();
+        // Each gun fires at one aircraft: the others go through.
+        let mut busy = Vec::new();
         for number in 0..self.air.len() {
             let support = &self.air[number];
             let Some(aimed) = support
@@ -168,6 +203,34 @@ impl Battle {
             };
             let aircraft = &data.aircraft[&support.aircraft];
             self.air[number].gone = true;
+            let side = self.clock.active;
+            let guns: Vec<_> = self
+                .flak(data, side, aimed)
+                .filter(|(unit, _)| !busy.contains(unit))
+                .collect();
+            let mut flak = Vec::new();
+            let mut downed = false;
+            for (unit, chance) in guns {
+                flak.push(unit);
+                self.units[unit].spotted = true;
+                downed = self.dice.succeeds(chance);
+                if downed {
+                    break;
+                }
+            }
+            busy.extend(&flak);
+            if downed {
+                raids.push(Raid {
+                    support: number,
+                    aimed,
+                    toward: self.air[number].toward,
+                    flak,
+                    downed,
+                    fell: Vec::new(),
+                    impacts: Vec::new(),
+                });
+                continue;
+            }
             let mut fell = aimed;
             if self.dice.succeeds(aircraft.drift) {
                 let map = &data.maps[&self.map];
@@ -180,7 +243,6 @@ impl Battle {
                     .copied()
                     .unwrap_or(aimed);
             }
-            let side = self.clock.active;
             let mut impacts = Vec::new();
             let toward = self.air[number].toward;
             let fell = self.run(data, number, fell);
@@ -200,6 +262,8 @@ impl Battle {
                 support: number,
                 aimed,
                 toward,
+                flak,
+                downed,
                 fell,
                 impacts,
             });
@@ -355,6 +419,62 @@ mod tests {
         let raids = strike(&data, &mut battle);
         assert_eq!(raids[0].fell, line, "as announced");
         assert!(raids[0].impacts.iter().any(|impact| impact.unit == other));
+    }
+
+    #[test]
+    fn flak_stops_one_aircraft_and_lets_the_next_one_through() {
+        let (mut data, mut battle) = calling(0, 3);
+        let (enemy, hex) = target(&mut battle);
+        // Every enemy of this type could fire: only this one stays.
+        let kind = battle.units[enemy].kind.clone();
+        for unit in 0..battle.units.len() {
+            if unit != enemy && battle.units[unit].kind == kind {
+                battle.units[unit].state = State::Lost;
+            }
+        }
+        assert_eq!(battle.flak_risk(&data, 0, hex), 0);
+        let gun = data.units.get_mut(&kind).expect("its type");
+        gun.flak = Some(crate::data::Flak {
+            range: 5,
+            chance: 100,
+        });
+        assert_eq!(battle.flak_risk(&data, 0, hex), 100);
+        let second = battle.air[0].clone();
+        battle.air.push(second);
+        for support in 0..2 {
+            let call = Order::Strike { support, at: hex };
+            battle.apply(&data, call).expect("called");
+        }
+        let mut shaken = battle.clone();
+        shaken.units[enemy].state = State::Broken;
+        let raids = strike(&data, &mut battle);
+        assert_eq!((raids[0].downed, raids[0].flak.clone()), (true, vec![enemy]));
+        assert!(raids[0].fell.is_empty() && raids[0].impacts.is_empty());
+        assert!(!raids[1].downed && !raids[1].fell.is_empty(), "the gun had fired");
+        assert!(
+            strike(&data, &mut shaken).iter().all(|raid| raid.flak.is_empty()),
+            "nobody at the gun"
+        );
+    }
+
+    #[test]
+    fn flak_only_covers_its_range() {
+        let (mut data, mut battle) = calling(0, 3);
+        let (enemy, hex) = target(&mut battle);
+        let kind = battle.units[enemy].kind.clone();
+        data.units.get_mut(&kind).expect("its type").flak = Some(crate::data::Flak { range: 0, chance: 50 });
+        for unit in 0..battle.units.len() {
+            if unit != enemy && battle.units[unit].kind == kind {
+                battle.units[unit].state = State::Lost;
+            }
+        }
+        assert_eq!(battle.flak_risk(&data, 0, hex), 50);
+        let away = hex.neighbours().next().expect("a neighbour");
+        assert_eq!(battle.flak_risk(&data, 0, away), 0);
+        battle.units[enemy].spotted = false;
+        if !battle.sees(0, &battle.units[enemy]) {
+            assert_eq!(battle.flak_risk(&data, 0, hex), 0, "not known");
+        }
     }
 
     #[test]

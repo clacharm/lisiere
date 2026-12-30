@@ -164,6 +164,13 @@ Certains scénarios donnent des avions. On en demande un pendant son tir, sur un
 
 Un chasseur mitraille 1 case. Un bombardier en touche 2 ou 3 en ligne, en s'éloignant de l'ami le plus proche : elles s'affichent en rouge avant de cliquer.
 
+## Défense antiaérienne
+<!-- pour : antiaérienne -->
+
+Une pièce antiaérienne tire sur l'avion ennemi qui frappe à sa portée. Si elle l'abat, il ne frappe pas. Le risque connu s'affiche avant d'appeler l'avion.
+
+Chaque pièce ne tire que sur un avion par phase : plusieurs avions ensemble ont plus de chances de passer. Démoralisée, ou à bord d'un véhicule, elle ne tire pas. Quand elle tire, elle est repérée.
+
 ## Renforts
 <!-- pour : général -->
 
