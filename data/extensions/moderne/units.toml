@@ -1,0 +1,197 @@
+# Voir data/units.toml. Valeurs propres à Lisière, provisoires jusqu'aux premières parties d'essai.
+# Une case fait 50 m. night_vision : voit à 14 cases la nuit.
+
+[us_modern_rifles]
+name.fr = "Fusils d'assaut M16A4"
+nation = "us_modern"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 14
+range = 7
+morale = 8
+movement = 6
+night_vision = true
+
+[us_modern_minimi]
+name.fr = "Minimi"
+nation = "us_modern"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 16
+range = 11
+morale = 8
+movement = 6
+night_vision = true
+
+[us_modern_scouts]
+name.fr = "Éclaireurs"
+nation = "us_modern"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 11
+range = 7
+morale = 8
+movement = 8
+night_vision = true
+reconnaissance = true
+stealth = { quiet = 40, firing = 80 }
+
+[us_modern_grenadiers]
+name.fr = "Lance-grenades M32"
+nation = "us_modern"
+weapon = "bombardment"
+figures = "gunners"
+strength = 4
+fire = 14
+range = 7
+morale = 8
+movement = 6
+night_vision = true
+pierce = 4
+piercing = true
+
+[us_modern_leader]
+name.fr = "Chef de section"
+nation = "us_modern"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 3
+range = 7
+morale = 9
+movement = 8
+night_vision = true
+leader = true
+
+[us_modern_sniper]
+name.fr = "Tireur McMillan 12,7"
+nation = "us_modern"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 16
+range = 24
+morale = 9
+movement = 5
+night_vision = true
+shots = [1, 2]
+worst = 3
+precise = true
+piercing = true
+pierce = 3
+stealth = { quiet = 10, firing = 40 }
+
+[us_modern_engineers]
+name.fr = "Sapeurs"
+nation = "us_modern"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 11
+range = 6
+morale = 8
+movement = 6
+night_vision = true
+pierce = 4
+piercing = true
+engineer = true
+charges = 4
+
+[us_modern_javelin]
+name.fr = "Missile Javelin"
+nation = "us_modern"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 24
+morale = 8
+movement = 5
+night_vision = true
+pierce = 30
+nearest = 2
+
+[us_modern_mortar]
+name.fr = "Mortier de 81"
+nation = "us_modern"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 24
+morale = 8
+movement = 3
+night_vision = true
+nearest = 3
+pierce = 2
+indirect = true
+heavy = true
+
+[us_modern_humvee]
+name.fr = "Humvee"
+nation = "us_modern"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 16
+morale = 8
+movement = 18
+night_vision = true
+pierce = 3
+armour = { front = 1, side = 1 }
+carries = 1
+
+[us_modern_abrams]
+name.fr = "Char M1 Abrams"
+nation = "us_modern"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 18
+range = 30
+morale = 9
+movement = 14
+night_vision = true
+pierce = 30
+armour = { front = 30, side = 12 }
+
+[us_modern_blackhawk]
+name.fr = "Hélicoptère Black Hawk"
+nation = "us_modern"
+weapon = "machinegun"
+figures = "helicopter"
+strength = 2
+counted = "weapons"
+fire = 12
+range = 10
+morale = 8
+movement = 30
+night_vision = true
+armour = { front = 1, side = 1 }
+carries = 2
+flies = true
+
+[us_modern_apache]
+name.fr = "Hélicoptère Apache"
+nation = "us_modern"
+weapon = "machinegun"
+figures = "helicopter"
+strength = 2
+counted = "weapons"
+fire = 20
+range = 20
+morale = 9
+movement = 28
+night_vision = true
+pierce = 16
+armour = { front = 2, side = 2 }
+flies = true

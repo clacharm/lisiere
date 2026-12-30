@@ -130,6 +130,11 @@ pub enum Order {
         /// The hexagon aimed at.
         at: Hex,
     },
+    /// Lights up a place at night.
+    Flare {
+        /// Where it bursts.
+        at: Hex,
+    },
     /// A broken unit tries to recover.
     Rally {
         /// The broken unit.
@@ -230,6 +235,11 @@ pub enum Event {
         /// The hexagon aimed at.
         at: Hex,
     },
+    /// A flare burns over a hexagon.
+    Lit {
+        /// Where.
+        at: Hex,
+    },
     /// A broken unit has tried to recover.
     Rallied {
         /// The unit.
@@ -291,6 +301,9 @@ pub enum Refusal {
     /// Only broken units retreat or rally.
     #[error("cette unité n'est pas démoralisée")]
     Steady,
+    /// No flare, or no use for it now.
+    #[error("pas de fusée éclairante à tirer maintenant")]
+    NoFlare,
     /// Units only rally at the beginning of their turn.
     #[error("on ne se rallie qu'au début de son tour")]
     NotRallying,
@@ -502,6 +515,12 @@ pub struct Battle {
     pub arrivals: Vec<Arrival>,
     /// The aircraft of every side.
     pub air: Vec<Support>,
+    /// How many turns are at night, from the first one.
+    pub night: u32,
+    /// The flares left to each side.
+    pub flares: Vec<u8>,
+    /// The flares that burn, and for how many player turns.
+    pub burning: Vec<(Hex, u8)>,
     /// Wire and mines.
     pub works: Vec<Work>,
     /// Bridges built, and those destroyed: the terrains that the map no longer tells.
@@ -587,6 +606,9 @@ impl Battle {
                     std::iter::repeat_n(support, usize::from(air.count))
                 })
                 .collect(),
+            night: scenario.night,
+            flares: scenario.sides.iter().map(|side| side.flares).collect(),
+            burning: Vec::new(),
             works: scenario
                 .sides
                 .iter()
@@ -620,7 +642,7 @@ impl Battle {
             battle.face_enemy(unit);
         }
         for unit in 0..battle.units.len() {
-            battle.units[unit].spotted = !battle.can_hide(data, unit);
+            battle.units[unit].spotted = !battle.fades(data, unit);
         }
         battle.uncover(data);
         battle.occupy(data);
@@ -664,7 +686,7 @@ impl Battle {
             };
             let number = self.units.len();
             self.units.push(BattleUnit { hex, ..arrival.unit });
-            self.units[number].spotted = !self.can_hide(data, number);
+            self.units[number].spotted = !self.fades(data, number);
             self.face_enemy(number);
             arrived.push(number);
             for unit in crew.into_iter().filter_map(|rank| expected[rank].take()) {
@@ -1110,6 +1132,11 @@ impl Battle {
                     at: *at,
                 }
             }
+            Order::Flare { at } => {
+                self.can_light(data, *at)?;
+                self.light(data, *at);
+                Event::Lit { at: *at }
+            }
             Order::Rally { unit } => {
                 let chance = self.rally_chance(data, *unit)?;
                 Event::Rallied {
@@ -1216,6 +1243,7 @@ impl Battle {
                     }
                 }
                 if new_player {
+                    self.burn_down();
                     self.search(data);
                 }
                 if self.is_over() {

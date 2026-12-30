@@ -378,7 +378,12 @@ pub fn wars(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     if game.data.eras.is_empty() {
         return;
     }
-    let others = game.data.eras.iter();
+    // An extension may only bring armies, for the battles between wars.
+    let known = |key: &str| {
+        let mut scenarios = game.data.scenarios.values();
+        scenarios.any(|scenario| game.data.era(scenario) == Some(key))
+    };
+    let others = game.data.eras.iter().filter(|(key, _)| known(key));
     let others = others.map(|(key, era)| (Some(key.clone()), era.name.fr.as_str()));
     body.spawn(row(8.0)).with_children(|line| {
         for (era, name) in std::iter::once((None, texts::FIRST_ERA)).chain(others) {

@@ -46,8 +46,12 @@ units = [
   { unit = "german_mortar", at = ["V10", "V10"] },
   { unit = "german_sniper", at = ["N6"] },
   { unit = "german_flak", at = ["R7"] },
+  { unit = "german_late_antitank_gun", at = ["S11"] },
+  { unit = "german_late_support", at = ["N13", "V9"] },
   { unit = "german_late_panzer4", at = ["Z10"], turn = 4 },
   { unit = "german_late_assault", at = ["Z10", "Z10"], turn = 4 },
+  { unit = "german_panther", at = ["Z10"], turn = 6 },
+  { unit = "german_late_assault", at = ["Z10", "Z10"], turn = 6 },
 ]
 
 [[objectives]]

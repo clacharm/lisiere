@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.0.1
-prochaine_etape: Seconde bataille du Vietnam, la défense d'une base la nuit.
+prochaine_etape: Autres guerres récentes (Afghanistan, Koweït), à cadrer.
 verifie_le: 2026-12-30
 ---
 
@@ -57,11 +57,13 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : défense antiaérienne, armée britannique et onzième scénario, « La crête aux canons », où l'attaque gagne 79 % de 100 parties entre ordinateurs.
 
-**En cours** (à relire) : dossiers d'extension et première extension, le Vietnam (hélicoptères, tunnels, napalm, jungle, 38 unités), avec un douzième scénario, « La vallée aux clairières », où l'attaque gagne 88 % de 100 parties entre ordinateurs. Aussi : batailles entre les époques, avec un treizième scénario, « La porte ». Le nouveau choix de la guerre dans le menu n'a pas encore été vu à l'écran.
+**Aussi fait** : dossiers d'extension et première extension, le Vietnam (hélicoptères, tunnels, napalm, jungle, 38 unités), avec un douzième scénario, « La vallée aux clairières », où l'attaque gagne 88 % de 100 parties entre ordinateurs. Aussi : batailles entre les époques, avec un treizième scénario, « La porte ». Le nouveau choix de la guerre dans le menu n'a pas encore été vu à l'écran.
+
+**En cours** (à relire) : combat de nuit, fusées éclairantes et quatorzième scénario, « La base dans la nuit » ; armée américaine des années 2000 et quinzième scénario, « La porte, la nuit ».
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : seconde bataille du Vietnam, autres guerres récentes (Afghanistan, Koweït), puis API pour une IA extérieure.
+**Reste à faire** : autres guerres récentes (Afghanistan, Koweït), puis API pour une IA extérieure.
 
 ## Technique
 

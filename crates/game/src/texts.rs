@@ -44,6 +44,10 @@ pub const HELP: &[(&str, &str)] = &[
         "Pendant le tir : V ou le bouton, puis une case que vos hommes voient. Un chasseur mitraille 1 case, un bombardier en touche 2 ou 3 en ligne. Il frappe après votre mouvement, peut dévier d'une case, et n'épargne pas vos troupes. Une pièce antiaérienne ennemie peut l'abattre : chacune ne tire que sur un avion par tour.",
     ),
     (
+        "Nuit",
+        "On ne voit qu'à 3 cases, mais un tir trahit celui qui tire. F ou le bouton, pendant un tir : une fusée éclaire une case et tout ce qui est à 2 cases.",
+    ),
+    (
         "Rallier",
         "Au début du tour, clic sur l'unité démoralisée. Un camarade valide sur la case aide, un chef encore plus.",
     ),
@@ -198,6 +202,8 @@ pub const PUT_GOALS: &str = "Un clic sur la carte pose un objectif ; un second c
 pub const NO_GOAL: &str = "Aucun objectif.";
 pub const ARRIVAL: &str = "Tour d'arrivée";
 pub const FROM_TURN: &str = "à partir du tour";
+pub const NIGHT_TURNS: &str = "Tours de nuit";
+pub const FLARES: &str = "Fusées éclairantes";
 
 /// What has just been saved.
 pub fn saved(map: Option<&str>, scenario: Option<&str>) -> String {
@@ -915,6 +921,38 @@ pub fn reinforcements(units: usize, place: &str, friends: bool) -> News {
 pub const CANCEL: &str = "Annuler (Échap)";
 pub const AIMING: &str = "Cliquez sur la case à bombarder.";
 pub const FRIENDS_THERE: &str = "Vos troupes sont là !";
+
+pub fn night_until(turn: u32) -> String {
+    format!("Nuit jusqu'à la fin du tour {turn} : on voit à 3 cases")
+}
+
+pub fn flare(left: u8) -> String {
+    format!("Fusée éclairante{} (F)", times(left.into()))
+}
+
+pub fn flares_left(left: u8) -> String {
+    format!("Fusées éclairantes : {left}")
+}
+
+pub const NIGHT_VISION: &str = "Lunettes de nuit : voit à 14 cases";
+pub const LIGHTING: &str = "Cliquez sur la case à éclairer.";
+
+pub fn lit(at: Hex, own: bool) -> News {
+    let place = position_name(at).unwrap_or_default();
+    News {
+        what: "Fusée éclairante".into(),
+        effect: format!("La zone de {place} est éclairée jusqu'à la fin du prochain tour de joueur."),
+        tone: if own { Tone::Good } else { Tone::Neutral },
+    }
+}
+
+pub fn dawn() -> News {
+    News {
+        what: "L'aube".into(),
+        effect: "Le jour se lève : on voit de nouveau loin.".into(),
+        tone: Tone::Neutral,
+    }
+}
 
 pub fn call(aircraft: &Aircraft, count: usize) -> String {
     format!("Appeler : {}{} (V)", aircraft.name.fr, times(count))

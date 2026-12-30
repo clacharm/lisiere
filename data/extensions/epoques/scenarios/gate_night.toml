@@ -1,0 +1,54 @@
+# Bataille inventée : une section des années 2000 sort de la porte en pleine nuit de 1944.
+name.fr = "La porte, la nuit"
+briefing.fr = "Hiver 1944, une nuit sans lune. La porte s'ouvre de nouveau, et cette fois ce sont des soldats des années 2000. Ils sont peu nombreux, mais leurs lunettes voient à quatorze cases quand la garnison n'en voit que trois, et leur tireur au fusil de 12,7 porte à plus d'un kilomètre. Attention aux fusées éclairantes, et aux éclairs de vos propres tirs."
+map = "gate"
+turns = 10
+night = 10
+attacker = 1
+
+[[sides]]
+name.fr = "Section des années 2000"
+nation = "us_modern"
+team = 1
+control = "human"
+units = [
+  { unit = "us_modern_leader", at = ["D8"] },
+  { unit = "us_modern_rifles", at = ["D8", "D7", "D9"] },
+  { unit = "us_modern_minimi", at = ["D8", "D7"] },
+  { unit = "us_modern_grenadiers", at = ["D9"] },
+  { unit = "us_modern_sniper", at = ["E8"] },
+  { unit = "us_modern_javelin", at = ["D8"], turn = 2 },
+  { unit = "us_modern_scouts", at = ["D8"], turn = 2 },
+  { unit = "us_modern_humvee", at = ["D8"], turn = 3 },
+  { unit = "us_modern_rifles", at = ["D8", "D7"], turn = 3 },
+  { unit = "us_modern_abrams", at = ["D8"], turn = 3 },
+  { unit = "us_modern_apache", at = ["D9"], turn = 5 },
+  { unit = "us_modern_humvee", at = ["D7"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Garnison de 1944"
+nation = "germany"
+team = 2
+control = "computer"
+flares = 4
+units = [
+  { unit = "german_leader", at = ["R9", "P9"] },
+  { unit = "german_late_assault", at = ["P9", "R11", "P11"] },
+  { unit = "german_late_support", at = ["P9", "R11"] },
+  { unit = "german_late_machine_gun", at = ["O9", "R13"] },
+  { unit = "german_panzerschreck", at = ["P11"] },
+  { unit = "german_mortar", at = ["V10"] },
+  { unit = "german_sniper", at = ["N6"] },
+  { unit = "german_late_panzer4", at = ["S10"] },
+  { unit = "german_panther", at = ["Z10"], turn = 4 },
+  { unit = "german_late_assault", at = ["Z10"], turn = 4 },
+]
+
+[[objectives]]
+name.fr = "La mairie"
+at = "P9"
+
+[[objectives]]
+name.fr = "L'école"
+at = "R11"

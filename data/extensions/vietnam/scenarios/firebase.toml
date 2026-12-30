@@ -1,0 +1,70 @@
+# Combat imaginaire de 1968 : une base isolée attaquée la nuit, de trois côtés.
+# night : tours de nuit depuis le début. flares : fusées éclairantes d'un camp.
+name.fr = "La base dans la nuit"
+briefing.fr = "1968, une base américaine sur une butte, en pleine jungle. Il fait nuit noire : on ne voit qu'à trois cases, et l'ennemi approche de partout. Vos fusées éclairent une zone, mais elles sont comptées. Tenez le poste de commandement ou la batterie jusqu'au bout ; à l'aube, au tour 8, les avions et les hélicoptères arrivent."
+map = "firebase"
+turns = 10
+night = 7
+attacker = 1
+
+[[sides]]
+name.fr = "Assaillants"
+nation = "north_vietnam"
+team = 1
+control = "computer"
+units = [
+  # Au nord-ouest.
+  { unit = "nva_leader", at = ["H8"] },
+  { unit = "nva_rifles", at = ["H8", "I7", "H9"] },
+  { unit = "nva_sappers", at = ["I8"] },
+  { unit = "nva_support", at = ["I8"] },
+  # À l'est.
+  { unit = "nva_leader", at = ["Z12"] },
+  { unit = "nva_rifles", at = ["Z12", "Z11", "Z14"] },
+  { unit = "nva_sappers", at = ["Y13"] },
+  { unit = "nva_rpg", at = ["Y13"] },
+  { unit = "nva_machine_gun", at = ["Z11"] },
+  # Au sud.
+  { unit = "nva_rifles", at = ["O21", "S21"] },
+  { unit = "nva_sappers", at = ["P20"] },
+  # Un mortier, loin dans la jungle.
+  { unit = "nva_mortar", at = ["E6"] },
+  # Deux autres vagues.
+  { unit = "nva_rifles", at = ["H8"], turn = 3 },
+  { unit = "nva_support", at = ["Z12"], turn = 3 },
+  { unit = "nva_support", at = ["Q23"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Garnison de la base"
+nation = "us_vietnam"
+team = 2
+control = "human"
+flares = 6
+air = [{ aircraft = "skyraider", count = 2, turn = 8 }, { aircraft = "phantom", turn = 8 }]
+units = [
+  { unit = "vn_us_leader", at = ["Q12", "S13"] },
+  { unit = "vn_us_rifles", at = ["Q12", "M11", "U11", "M14", "T15", "S13", "Q8", "Q16"] },
+  { unit = "vn_us_machine_gun", at = ["M11", "U11", "Q16", "Q8", "T13"] },
+  { unit = "vn_us_grenadiers", at = ["Q12", "S13"] },
+  { unit = "vn_us_mortar", at = ["R12", "R12"] },
+  { unit = "vn_us_recoilless", at = ["O13"] },
+  { unit = "vn_us_scouts", at = ["Q8"] },
+  # À l'aube.
+  { unit = "vn_us_gunship", at = ["P24"], turn = 8 },
+  { unit = "vn_us_huey", at = ["Q24"], turn = 8 },
+  { unit = "vn_us_rifles", at = ["Q24", "Q24"], turn = 8, aboard = true },
+]
+works = [
+  { kind = "wire", at = ["K9", "K10", "K11", "K12", "K13", "W9", "W10", "W11", "W12", "W13", "N18", "O18", "R18"] },
+  { kind = "mines", at = ["L8", "V8", "P18"] },
+  { kind = "shelter", at = ["M11", "U11", "Q8", "Q16", "Q12", "S13"] },
+]
+
+[[objectives]]
+name.fr = "Le poste de commandement"
+at = "Q12"
+
+[[objectives]]
+name.fr = "La batterie"
+at = "S13"

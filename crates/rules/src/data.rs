@@ -383,6 +383,9 @@ pub struct Unit {
     /// For vehicles: whether it sails. It only goes on deep water, and aground where it can land.
     #[serde(default)]
     pub boat: bool,
+    /// Whether it sees far at night, with goggles or thermal sights.
+    #[serde(default)]
+    pub night_vision: bool,
     /// For vehicles: whether it flies over everything. It only takes and lands units in clearings.
     #[serde(default)]
     pub flies: bool,
@@ -468,6 +471,16 @@ pub struct Placement {
     pub aboard: bool,
 }
 
+#[allow(clippy::trivially_copy_pass_by_ref)] // as serde asks
+const fn is_zero(count: &u8) -> bool {
+    *count == 0
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // as serde asks
+const fn no_turn(turns: &u32) -> bool {
+    *turns == 0
+}
+
 const fn first_turn() -> u32 {
     1
 }
@@ -526,6 +539,9 @@ pub struct ScenarioSide {
     pub team: u8,
     /// Who gives the orders.
     pub control: Control,
+    /// Flares it can fire at night.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub flares: u8,
     /// Units at the start, and reinforcements.
     pub units: Vec<Placement>,
     /// Aircraft it can call.
@@ -558,6 +574,9 @@ pub struct Scenario {
     pub map: String,
     /// Number of turns.
     pub turns: u32,
+    /// How many of them are at night, from the first one.
+    #[serde(default, skip_serializing_if = "no_turn")]
+    pub night: u32,
     /// The team that must hold every objective at the end. Otherwise its enemies win.
     pub attacker: u8,
     /// Sides, in playing order.

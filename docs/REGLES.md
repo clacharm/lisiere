@@ -187,6 +187,21 @@ Une pièce antiaérienne tire sur l'avion ennemi qui frappe à sa portée. Si el
 
 Chaque pièce ne tire que sur un avion par phase : plusieurs avions ensemble ont plus de chances de passer. Démoralisée, ou à bord d'un véhicule, elle ne tire pas. Quand elle tire, elle est repérée.
 
+## Nuit
+<!-- pour : général -->
+
+Certaines batailles commencent la nuit. On ne voit alors qu'à 3 cases, et l'infanterie ennemie reste invisible au-delà. Les moteurs s'entendent : les véhicules restent toujours repérés.
+
+- **Tirer trahit** : la case d'une unité qui vient de tirer se voit de loin, comme en plein jour.
+- **Fusée éclairante** : pendant son tir ou le tir de défense, à 12 cases au plus d'une unité valide. Elle éclaire sa case et tout ce qui est à 2 cases, jusqu'à la fin du tour de joueur suivant. Elle éclaire aussi vos hommes s'ils sont dessous.
+- **Lunettes de nuit** : les armées modernes voient à 14 cases dans le noir, et les autres ne les voient pas.
+- **Aube** : à partir d'un tour prévu, on voit de nouveau loin.
+
+## Lunettes de nuit
+<!-- pour : nocturne -->
+
+La nuit, l'unité voit et tire jusqu'à 14 cases, là où les autres ne voient qu'à 3. Ceux qui sont sur sa case en profitent. Mais son tir la trahit, comme tout le monde.
+
 ## Renforts
 <!-- pour : général -->
 
@@ -209,6 +224,9 @@ Pour changer une option, il suffit de dire laquelle. Les valeurs du code sont da
 | Jonction : tir, par équipe ajoutée | +10 % | `fire.rs`, `JOINED_FIRE` |
 | Tir vers le bas | +10 % | `fire.rs`, `HIGH_FIRE` |
 | Montée, par niveau | +1 point à pied, +2 en véhicule | `map.rs`, `CLIMB` |
+| Vue la nuit | 3 cases | `night.rs`, `NIGHT_SIGHT` |
+| Vue avec des lunettes de nuit | 14 cases | `night.rs`, `NIGHT_VISION` |
+| Lumière d'une fusée | 2 cases autour | `night.rs`, `FLARE_LIGHT` |
 | Hauteur la plus grande | 3 | `map.rs`, `HIGHEST` |
 | Hauteur d'un bois, d'une maison, de rochers | 1 niveau | `map.rs`, `top` |
 | Chef : tir | +15 % | `fire.rs`, `LED_FIRE` |

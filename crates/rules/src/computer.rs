@@ -11,6 +11,7 @@ use crate::building::Task;
 use crate::data::{GameData, Obstacle};
 use crate::fire::{Dice, Threat};
 use crate::hex::Hex;
+use crate::night::FLARE_LIGHT;
 use crate::turn::Phase;
 
 /// What the computer cares about.
@@ -99,6 +100,10 @@ const CLOSE: u32 = 8;
 const DETOUR: u32 = 8;
 /// Helicopters land so far from the known enemies, if they can.
 const SAFE: u32 = 5;
+/// The value of a flare: before any shot.
+const LIGHT: f32 = 50.0;
+/// How far from an objective the enemy is looked for at night.
+const WATCH: u32 = 4;
 /// Empty, they wait so far from them. Armed ones fire from half of it.
 const AWAY: u32 = 12;
 /// Value of getting on, of getting off and of clearing the way: before most of the moves.
@@ -513,6 +518,54 @@ impl Battle {
         calls.collect()
     }
 
+    /// Where a flare would help: over enemies that nobody sees well, or else in front of an
+    /// objective to keep, where they may be coming.
+    fn lights(&self, data: &GameData, attacking: bool) -> Ideas {
+        if !self.is_dark() || self.flares[self.clock.acting] == 0 || !self.burning.is_empty() {
+            return Vec::new();
+        }
+        let side = self.clock.acting;
+        let eyes: Vec<Hex> = self
+            .units
+            .iter()
+            .filter(|unit| unit.side == side && unit.state == State::Good)
+            .map(|unit| unit.hex)
+            .collect();
+        // Light is wasted where trees or hills hide everything.
+        let dim = |hex: &Hex| {
+            !self.observed(data, *hex)
+                && self.can_light(data, *hex).is_ok()
+                && eyes.iter().any(|eye| self.clear_view(data, *eye, *hex))
+        };
+        let hexes = self.known_enemies().map(|enemy| self.units[enemy].hex);
+        let known: Vec<Hex> = hexes.filter(dim).collect();
+        let near = |hex: &Hex| {
+            known
+                .iter()
+                .filter(|other| other.distance(*hex) <= FLARE_LIGHT)
+                .count()
+        };
+        let best = known.iter().copied().max_by_key(|hex| (near(hex), *hex));
+        let best = best.or_else(|| {
+            let watching = !attacking && self.clock.phase == Phase::DefensiveFire;
+            let ring = |goal: Hex| {
+                data.maps[&self.map]
+                    .hexes()
+                    .filter(move |(hex, _)| hex.distance(goal) == WATCH)
+            };
+            let own = self.objectives.iter().filter(|_| watching);
+            let around: Vec<Hex> = own
+                .flat_map(|(goal, _)| ring(*goal))
+                .map(|(hex, _)| hex)
+                .filter(dim)
+                .collect();
+            // Another place each turn.
+            let rank = self.clock.turn as usize * around.len() * 3 / 8;
+            around.get(rank % around.len().max(1)).copied()
+        });
+        best.map(|at| (LIGHT, Order::Flare { at })).into_iter().collect()
+    }
+
     /// The firepower that a shot should cost to a unit.
     fn damage(&self, data: &GameData, threat: &Threat) -> f32 {
         let kind = &data.units[&self.units[threat.unit].kind];
@@ -533,6 +586,7 @@ impl Battle {
         } else {
             Vec::new()
         };
+        ideas.extend(self.lights(data, attacking));
         let busy = self.busy(data, &goals, attacking);
         for (from, mut pile) in self.piles() {
             pile.retain(|unit| !busy.contains(unit));
