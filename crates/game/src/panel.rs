@@ -738,10 +738,10 @@ mod tests {
                 medium: Handle::default(),
             })
             .insert_resource(Pointed {
-                wide: false,
                 hovered: parse_position("G5"),
                 chosen: None,
                 focus: None,
+                followed: None,
                 frozen: true,
             })
             .init_resource::<Selection>()

@@ -327,7 +327,17 @@ pub const YES: &str = "Oui";
 pub const NO: &str = "Non";
 
 pub fn map_size(width: usize, height: usize) -> String {
-    format!("{width} × {height} cases")
+    // A hexagon is about 50 m wide.
+    let across = |hexes: usize| {
+        format!("{:.1}", hexes as f32 / 20.0)
+            .replace(".0", "")
+            .replace('.', ",")
+    };
+    format!(
+        "{width} × {height} cases, soit {} × {} km",
+        across(width),
+        across(height)
+    )
 }
 
 pub const fn country(landscape: Landscape) -> &'static str {

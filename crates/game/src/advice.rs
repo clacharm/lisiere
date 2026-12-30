@@ -11,10 +11,10 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::parse_position;
 use lisiere_rules::turn::Phase;
 
-use crate::layout::{centre, hex_at};
+use crate::layout::centre;
 use crate::play::{Selection, THINKING, player_acts};
 use crate::ui::Opened;
-use crate::view::Pointed;
+use crate::view::{Goal, Pointed};
 use crate::{Game, texts, tips};
 
 /// What to do next, and where.
@@ -117,12 +117,10 @@ fn tell(game: &mut Game, selection: &mut Selection, pointed: &mut Pointed, order
         selection.choose(game, units.clone(), units);
     }
     let text = texts::advice(game, selection, order, goal(game, from, to));
-    // Both ends in sight, as far as possible.
-    let middle = from
-        .zip(to)
-        .map(|(from, to)| hex_at(centre(from).midpoint(centre(to))));
-    pointed.focus = middle.or(from).or(to).or(pointed.focus);
-    pointed.wide = true;
+    // Both ends in sight.
+    if let Some((one, other)) = from.or(to).zip(to.or(from)) {
+        pointed.focus = Some(Goal::Between(one, other));
+    }
     game.advice = Some(Advice {
         text,
         why: tips::why(game, selection, order),

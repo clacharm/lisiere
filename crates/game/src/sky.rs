@@ -5,7 +5,9 @@ use lisiere_rules::air::Raid;
 
 use crate::layout::centre;
 use crate::sound::Sound;
-use crate::{Fonts, Game, board, texts};
+use crate::ui::Opened;
+use crate::view::{Goal, Pointed};
+use crate::{Fonts, Game, board, texts, view};
 
 /// Speed of an aircraft, in units of the board per second.
 const SPEED: f32 = 620.0;
@@ -79,11 +81,20 @@ pub fn take_off(
     fonts: Res<Fonts>,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
+    (mut pointed, opened): (ResMut<Pointed>, Res<Opened>),
+    camera: Single<(&Transform, &Projection), With<Camera2d>>,
 ) {
     if game.raids.is_empty() {
         return;
     }
     let raids = std::mem::take(&mut game.raids);
+    // An enemy aircraft on its way deserves a look.
+    let enemy = |raid: &&Raid| {
+        game.battle.teams[game.battle.air[raid.support].side] != game.battle.teams[game.viewer]
+    };
+    if let Some(raid) = raids.iter().find(enemy) {
+        view::follow(&mut pointed, Goal::at(raid.aimed), &opened, *camera);
+    }
     for (rank, raid) in (0u8..).zip(&raids) {
         let wait = APART * f32::from(rank);
         game.sounds.play_after(wait, Sound::Dive);

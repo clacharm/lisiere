@@ -15,7 +15,7 @@ use crate::ui::{
     FADED, GREEN, INK, LINE, ORANGE, Opened, PAPER, Pen, RED, SHEET, Slot, Sort, TAKEN, column, refill, row,
     spread,
 };
-use crate::view::Pointed;
+use crate::view::{Goal, Pointed};
 use crate::{Fonts, Game, bar, texts};
 
 /// Width of the panel, in logical pixels.
@@ -308,8 +308,7 @@ fn pick(game: &Game, selection: &mut Selection, pointed: &mut Pointed, number: u
         return;
     }
     pointed.chosen = Some(unit.hex);
-    pointed.focus = Some(unit.hex);
-    pointed.wide = false;
+    pointed.focus = Some(Goal::at(unit.hex));
     let group = game.battle.group(number);
     selection.choose(game, group.clone(), group);
 }
@@ -499,7 +498,7 @@ mod tests {
         // Even in the rally phase, when it has nothing to do.
         pick(&game, &mut selection, &mut pointed, 1);
         assert_eq!(selection.units, [1]);
-        assert_eq!(pointed.focus, Some(game.battle.units[1].hex));
+        assert_eq!(pointed.focus, Some(Goal::at(game.battle.units[1].hex)));
         game.battle.units[2].state = State::Lost;
         pick(&game, &mut selection, &mut pointed, 2);
         assert_eq!(selection.units, [1], "the dead stay where they are");

@@ -10,7 +10,7 @@ use crate::menu::{self, Menu};
 use crate::rulebook::{self, Line};
 use crate::sound::{Sound, Volume};
 use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
-use crate::view::Pointed;
+use crate::view::{Goal, Pointed};
 use crate::{Fonts, Game, board, draft, editor, scenery, texts, tips};
 
 pub fn build(mut commands: Commands) {
@@ -302,8 +302,7 @@ fn mission(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
                     move |_: On<Activate>, mut opened: ResMut<Opened>, mut pointed: ResMut<Pointed>| {
                         opened.page = None;
                         pointed.chosen = Some(hex);
-                        pointed.focus = Some(hex);
-                        pointed.wide = false;
+                        pointed.focus = Some(Goal::at(hex));
                     },
                 ),
             ));

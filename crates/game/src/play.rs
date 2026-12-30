@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::thread::{self, JoinHandle};
 
 use bevy::prelude::*;
-use lisiere_rules::battle::{Event, Order, Reach, Refusal, State};
+use lisiere_rules::battle::{BattleUnit, Event, Order, Reach, Refusal, State};
 use lisiere_rules::building::Task;
 use lisiere_rules::data::Control;
 use lisiere_rules::data::Obstacle;
@@ -19,8 +19,9 @@ use crate::board::PILE_STEP;
 use crate::figures::CARD;
 use crate::layout::{RADIUS, centre};
 use crate::sound::Sound;
-use crate::view::Pointed;
-use crate::{Fonts, Game, board, night, sky, texts};
+use crate::ui::Opened;
+use crate::view::{Goal, Pointed};
+use crate::{Fonts, Game, board, night, sky, texts, view};
 
 /// Speed of a counter on the map, in units of the board per second.
 const SPEED: f32 = 420.0;
@@ -597,6 +598,30 @@ fn computer_step(game: &mut Game, order: Order) -> Carried {
     carried
 }
 
+/// Where to look before an order of the enemy: its attacks on the units of the player. Someone who
+/// fires without being seen is not given away.
+fn attack(game: &Game, order: &Order) -> Option<Goal> {
+    let battle = &game.battle;
+    let (units, at) = match order {
+        Order::Fire { units, at } => (units, *at),
+        Order::Move { units, to } if battle.clock.phase == Phase::Advance => (units, *to),
+        _ => return None,
+    };
+    let own = battle.teams[game.viewer];
+    let hurt =
+        |unit: &BattleUnit| unit.hex == at && unit.state != State::Lost && battle.teams[unit.side] == own;
+    let first = &battle.units[*units.first()?];
+    if battle.teams[first.side] == own || !battle.units.iter().any(hurt) {
+        return None;
+    }
+    let from = if battle.sees(game.viewer, first) {
+        first.hex
+    } else {
+        at
+    };
+    Some(Goal::Between(from, at))
+}
+
 /// Where the computer is with its next order.
 #[derive(Debug, Default)]
 pub enum Plan {
@@ -605,6 +630,8 @@ pub enum Plan {
     /// It thinks apart, so that the window never freezes.
     Thinking(JoinHandle<Order>),
     Ready(Order),
+    /// The camera is on its way to an attack.
+    Shown(Order),
 }
 
 /// Lets the computer play, slowly enough to be followed.
@@ -613,8 +640,9 @@ pub fn play_computer(
     time: Res<Time>,
     (mut waited, mut plan, mut number): (Local<f32>, Local<Plan>, Local<u32>),
     mut tracer: ResMut<Tracer>,
-    mut counters: Query<&mut Counter>,
-    flying: Query<(), sky::Busy>,
+    (mut counters, flying): (Query<&mut Counter>, Query<(), sky::Busy>),
+    (mut pointed, opened): (ResMut<Pointed>, Res<Opened>),
+    camera: Single<(&Transform, &Projection), With<Camera2d>>,
 ) {
     if *number != game.number {
         // What was thought for another battle is worth nothing here.
@@ -641,8 +669,15 @@ pub fn play_computer(
         Plan::Thinking(thought) if thought.is_finished() => {
             Plan::Ready(thought.join().unwrap_or(Order::EndPhase))
         }
+        Plan::Ready(order) if *waited >= COMPUTER_PACE && attack(&game, &order).is_some() => {
+            if let Some(goal) = attack(&game, &order) {
+                view::follow(&mut pointed, goal, &opened, *camera);
+            }
+            Plan::Shown(order)
+        }
+        Plan::Shown(order) if pointed.focus.is_some() => Plan::Shown(order),
         // Nothing to look at: no need to wait.
-        Plan::Ready(order) if order == Order::EndPhase || *waited >= COMPUTER_PACE => {
+        Plan::Ready(order) | Plan::Shown(order) if order == Order::EndPhase || *waited >= COMPUTER_PACE => {
             if order != Order::EndPhase {
                 *waited = 0.0;
             }
@@ -1635,7 +1670,12 @@ mod tests {
     #[test]
     fn the_computer_thinks_apart_then_plays() {
         let mut app = app();
-        app.init_resource::<Time>().add_systems(Update, play_computer);
+        app.init_resource::<Time>()
+            .init_resource::<Pointed>()
+            .init_resource::<Opened>()
+            .add_systems(Update, (play_computer, view::focus).chain());
+        app.world_mut().spawn(Window::default());
+        app.world_mut().spawn(Camera2d);
         let mut game = app.world_mut().resource_mut::<Game>();
         game.level = Level::Easy;
         while player_acts(&game) {
@@ -1655,6 +1695,41 @@ mod tests {
             thread::sleep(Duration::from_millis(5));
         }
         panic!("the computer never gives the turn back");
+    }
+
+    #[test]
+    fn only_attacks_on_the_player_are_shown() {
+        let mut app = app();
+        let game = &mut *app.world_mut().resource_mut::<Game>();
+        while player_acts(game) || game.battle.clock.phase != Phase::PrepFire {
+            end_phase(game);
+        }
+        let of = |game: &Game, side| {
+            let mut units = (0..).zip(&game.battle.units);
+            units.find(|(_, unit)| unit.side == side).expect("a unit").0
+        };
+        let (own, enemy) = (of(game, game.viewer), of(game, 1 - game.viewer));
+        let (at, from) = (game.battle.units[own].hex, game.battle.units[enemy].hex);
+        let fire = |units: Vec<usize>, at| Order::Fire { units, at };
+        game.battle.units[enemy].spotted = true;
+        let shown = attack(game, &fire(vec![enemy], at));
+        let both = Goal::Between(from, at);
+        assert!(shown == Some(both) || shown == Some(Goal::at(at)), "{shown:?}");
+        assert_eq!(
+            attack(game, &fire(vec![enemy], from)),
+            None,
+            "nobody of ours there"
+        );
+        assert_eq!(attack(game, &fire(vec![own], at)), None, "not an enemy");
+        game.battle.units[enemy].spotted = false;
+        if !game.battle.sees(game.viewer, &game.battle.units[enemy]) {
+            assert_eq!(
+                attack(game, &fire(vec![enemy], at)),
+                Some(Goal::at(at)),
+                "a secret"
+            );
+        }
+        assert_eq!(attack(game, &Order::EndPhase), None);
     }
 
     #[test]

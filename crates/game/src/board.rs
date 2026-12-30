@@ -149,16 +149,29 @@ pub fn draw_map(
         Transform::from_translation(picture.place.center().extend(0.0)),
         Printed,
     ));
-    for (hex, key) in game.map().hexes() {
+    // On the largest maps, they come with the details.
+    if !ground::is_large(game.map()) {
+        commands
+            .spawn((Transform::default(), Visibility::default(), Printed))
+            .with_children(|names| write_names(names, &game, &fonts, Vec2::ZERO, |_| true));
+    }
+}
+
+/// Writes the names of the hexagons whose centres are `here`, on something that stands at `origin`.
+pub fn write_names(
+    on: &mut ChildSpawnerCommands,
+    game: &Game,
+    fonts: &Fonts,
+    origin: Vec2,
+    here: impl Fn(&Vec2) -> bool,
+) {
+    for (hex, key) in game.map().hexes().filter(|(hex, _)| here(&centre(*hex))) {
         let drawing = game.data.terrains[key].drawing;
         let wooded = matches!(drawing, Some(Drawing::Trees | Drawing::Jungle));
         let color = if wooded { PALE } else { INK };
         if let Some(name) = position_name(hex) {
-            let at = centre(hex).extend(5.0) + Vec3::Y * (INNER_RADIUS - 8.0);
-            commands.spawn((
-                text(name, &fonts.medium, 8.5, color.with_alpha(0.85), at),
-                Printed,
-            ));
+            let at = (centre(hex) - origin).extend(5.0) + Vec3::Y * (INNER_RADIUS - 8.0);
+            on.spawn(text(name, &fonts.medium, 8.5, color.with_alpha(0.85), at));
         }
     }
 }

@@ -20,6 +20,7 @@ mod sky;
 mod sound;
 mod store;
 mod texts;
+mod tiles;
 mod tips;
 mod troops;
 mod ui;
@@ -415,10 +416,14 @@ fn main() -> AppExit {
         ..default()
     })
     .insert_resource(view::Pointed {
-        wide: false,
         hovered,
         chosen: None,
-        focus: arguments.focus.as_deref().and_then(parse_position),
+        focus: arguments
+            .focus
+            .as_deref()
+            .and_then(parse_position)
+            .map(view::Goal::at),
+        followed: None,
         frozen: hovered.is_some(),
     })
     .add_systems(
@@ -454,7 +459,7 @@ fn main() -> AppExit {
                 .chain(),
             (board::finish_map, view::fit).chain(),
             view::navigate,
-            view::focus,
+            (view::focus, view::come_back, tiles::lay).chain(),
             view::point,
             (
                 play::act.run_if(no_page).run_if(editor::not_editing),
