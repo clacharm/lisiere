@@ -26,7 +26,7 @@ pub struct Barrier;
 
 /// The picture of each obstacle, painted once.
 #[derive(Debug, Default)]
-pub struct Pictures(Option<[Handle<Image>; 3]>);
+pub struct Pictures(Option<[Handle<Image>; 4]>);
 
 /// Puts the known obstacles on the board, and takes away those that are gone.
 pub fn show(
@@ -39,8 +39,14 @@ pub fn show(
     for entity in &shown {
         commands.entity(entity).despawn();
     }
-    let [wire, mines, shelter] = pictures.0.get_or_insert_with(|| {
-        [Obstacle::Wire, Obstacle::Mines, Obstacle::Shelter].map(|kind| {
+    let [wire, mines, shelter, tunnel] = pictures.0.get_or_insert_with(|| {
+        [
+            Obstacle::Wire,
+            Obstacle::Mines,
+            Obstacle::Shelter,
+            Obstacle::Tunnel,
+        ]
+        .map(|kind| {
             let (side, pixels) = picture(kind);
             images.add(board::image(side, side, pixels))
         })
@@ -53,6 +59,7 @@ pub fn show(
             Obstacle::Wire => (wire.clone(), 3.0),
             Obstacle::Mines => (mines.clone(), 3.1),
             Obstacle::Shelter => (shelter.clone(), 2.9),
+            Obstacle::Tunnel => (tunnel.clone(), 3.2),
         };
         commands.spawn((
             Sprite {
@@ -77,6 +84,7 @@ fn picture(kind: Obstacle) -> (u32, Vec<u8>) {
                 Obstacle::Wire => wire(point),
                 Obstacle::Mines => mines(point),
                 Obstacle::Shelter => shelter(point),
+                Obstacle::Tunnel => tunnel(point),
             };
             pixels.extend((shade * 255.0).to_array().map(|part| part as u8));
             pixels.push((opacity * 255.0) as u8);
@@ -140,6 +148,25 @@ fn shelter(point: Vec2) -> (Vec3, f32) {
     }
 }
 
+/// A dark hole in the ground framed with logs, below on the left, with its lid of branches.
+fn tunnel(point: Vec2) -> (Vec3, f32) {
+    let local = point - Vec2::new(-24.0, -27.0);
+    let far = local.abs() - Vec2::new(8.0, 5.5);
+    let hole = far.max_element();
+    let solid = fade(0.4, -0.2, hole - 2.6);
+    let bark = 0.8 + 0.35 * fade(1.6, 0.4, hole.max(0.0)) * (local.x * 1.7).sin().abs();
+    let logs = Vec3::new(0.5, 0.37, 0.22) * bark;
+    let ladder = to_segment(local, Vec2::new(-2.4, -5.0), Vec2::new(-1.2, 5.0))
+        .min(to_segment(local, Vec2::new(2.4, -5.0), Vec2::new(1.2, 5.0)))
+        .min(
+            ((local.y + 0.6).rem_euclid(3.0) - 1.5)
+                .abs()
+                .max(local.x.abs() - 2.0),
+        );
+    let inside = Vec3::splat(0.05).lerp(logs, 0.75 * fade(0.8, 0.3, ladder));
+    (logs.lerp(inside, fade(0.2, -0.2, hole)), solid)
+}
+
 /// Discs in the ground, and a red sign.
 fn mines(point: Vec2) -> (Vec3, f32) {
     let discs = [
@@ -172,7 +199,7 @@ mod tests {
 
     #[test]
     fn obstacles_leave_the_counters_readable() {
-        for paint in [wire, mines, shelter] {
+        for paint in [wire, mines, shelter, tunnel] {
             assert!(paint(Vec2::ZERO).1 < 0.01, "clear in the middle");
             let row = |y: f32| (-300..300).map(move |x: i16| Vec2::new(f32::from(x) / 10.0, y));
             let drawn = (-39..39).flat_map(|y: i16| row(f32::from(y)));

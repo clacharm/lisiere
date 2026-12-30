@@ -1,0 +1,33 @@
+# Voir data/terrains.toml. Dessins de plus : "jungle", "paddy" (rizière) et "hut" (paillote).
+[jungle]
+name.fr = "Jungle"
+landscapes = ["jungle"]
+symbol = "j"
+color = "#3c6130"
+drawing = "jungle"
+movement = 3
+vehicles = 0
+cover = 3
+blocks_sight = true
+
+[paddy]
+name.fr = "Rizière"
+landscapes = ["jungle"]
+symbol = "p"
+color = "#7fa06a"
+drawing = "paddy"
+movement = 2
+vehicles = 4
+cover = 0
+blocks_sight = false
+
+[hut]
+name.fr = "Paillote"
+landscapes = ["jungle"]
+symbol = "h"
+color = "#b39a62"
+drawing = "hut"
+movement = 1
+vehicles = 0
+cover = 1
+blocks_sight = true

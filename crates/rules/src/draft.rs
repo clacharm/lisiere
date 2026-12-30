@@ -110,13 +110,16 @@ impl Scenario {
         let Some(camp) = self.sides.get_mut(side) else {
             return;
         };
-        let same = |placement: &&mut Placement| placement.unit == unit && placement.turn == turn;
+        let same = |placement: &&mut Placement| {
+            placement.unit == unit && placement.turn == turn && !placement.aboard
+        };
         match camp.units.iter_mut().find(same) {
             Some(placement) => placement.at.push(at.into()),
             None => camp.units.push(Placement {
                 unit: unit.into(),
                 at: vec![at.into()],
                 turn,
+                aboard: false,
             }),
         }
     }
@@ -266,7 +269,11 @@ impl GameData {
         scenario.objectives.clear();
         let mut count = (0, 0);
         // Boats first: their passengers come aboard.
-        let boat = |placement: &Placement| self.units.get(&placement.unit).is_some_and(|unit| unit.boat);
+        let boat = |placement: &Placement| {
+            self.units
+                .get(&placement.unit)
+                .is_some_and(|unit| unit.carries > 0)
+        };
         for (number, side) in old.sides.iter().enumerate() {
             for (rank, placement) in side.units.iter().enumerate().filter(|(_, unit)| boat(unit)) {
                 for at in &placement.at {

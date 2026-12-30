@@ -175,7 +175,12 @@ impl Battle {
                 .armour
                 .map_or(100, |armour| pierced(aircraft.pierce, armour.side));
             let received = u32::from(aircraft.fire) * effect;
-            let cover = u32::from(self.cover(data, at));
+            let sheltered = !aircraft.napalm && !kind.flies;
+            let cover = if sheltered {
+                u32::from(self.cover(data, at))
+            } else {
+                0
+            };
             (received > 0).then(|| Threat {
                 unit,
                 chance: chance(received, u32::from(self.morale(data, unit)) + cover),
@@ -291,6 +296,8 @@ mod tests {
             pierce: 6,
             drift,
             hexes: 1,
+            napalm: false,
+            era: None,
         };
         data.aircraft.insert("bomber".into(), bomber);
         let mut battle = Battle::new(&data, &data.scenarios["farm"], seed);
@@ -383,6 +390,24 @@ mod tests {
                 .any(|impact| battle.units[impact.unit].side == 0 && impact.losses > 0);
         }
         assert!(hurt, "friends are next door");
+    }
+
+    #[test]
+    fn no_cover_protects_from_napalm() {
+        let (mut data, mut battle) = calling(0, 3);
+        let (enemy, _) = target(&mut battle);
+        let woods = data.maps[&battle.map].hexes().map(|(hex, _)| hex);
+        let woods = woods.filter(|hex| battle.cover(&data, *hex) > 1);
+        let wood = woods.max_by_key(|hex| battle.cover(&data, *hex)).expect("cover");
+        battle.units[enemy].hex = wood;
+        let chance = |data: &GameData| {
+            let threats = battle.under_bombs(data, 0, wood, 0);
+            let threat = threats.iter().find(|threat| threat.unit == enemy);
+            threat.expect("an enemy in sight").chance
+        };
+        let plain = chance(&data);
+        data.aircraft.get_mut("bomber").expect("bomber").napalm = true;
+        assert!(chance(&data) > plain);
     }
 
     #[test]

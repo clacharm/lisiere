@@ -54,6 +54,8 @@ pub struct Menu {
     pub maps: Vec<(PathBuf, Result<String, String>)>,
     /// The scenarios of the player: their keys, and what they hold or why they cannot be read.
     pub scenarios: Vec<(String, Result<Scenario, String>)>,
+    /// The war shown: the key of an extension, or none for the Second World War.
+    pub era: Option<String>,
     /// The file about to be deleted.
     sure: Option<PathBuf>,
     /// What went well, or not.
@@ -64,6 +66,11 @@ impl Menu {
     /// A menu with something to do as soon as the window opens.
     pub fn asking(asked: Option<Request>) -> Self {
         Self { asked, ..default() }
+    }
+
+    /// Whether a scenario is about the war shown.
+    pub fn shows(&self, game: &Game, scenario: &Scenario) -> bool {
+        game.data.era(scenario) == self.era.as_deref()
     }
 
     /// Whether the player has already asked to delete this file.
@@ -249,6 +256,7 @@ pub fn serve(
         }
         Request::DeleteMap(path) => menu.sure = Some(path),
         Request::Draft(source) => {
+            draft.era.clone_from(&menu.era);
             if let Err(why) = draft.open(&mut game, &store, &source) {
                 menu.said = Some((why, false));
             }
@@ -365,9 +373,27 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     body.spawn(pen.plain(texts::VERSION, 12.0, FADED));
 }
 
-/// Every scenario, with a button for each side.
+/// The wars to choose from, when there is an extension.
+pub fn wars(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
+    if game.data.eras.is_empty() {
+        return;
+    }
+    let others = game.data.eras.iter();
+    let others = others.map(|(key, era)| (Some(key.clone()), era.name.fr.as_str()));
+    body.spawn(row(8.0)).with_children(|line| {
+        for (era, name) in std::iter::once((None, texts::FIRST_ERA)).chain(others) {
+            line.spawn((
+                pen.button(name, menu.era == era),
+                observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.era.clone_from(&era)),
+            ));
+        }
+    });
+}
+
+/// Every scenario of a war, with a button for each side.
 pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     said(body, pen, menu);
+    wars(body, pen, game, menu);
     body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
     let own = menu.scenarios.iter();
     let own = own.filter_map(|(key, scenario)| Some((key, scenario.as_ref().ok()?)));
@@ -377,7 +403,8 @@ pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
         .scenarios
         .iter()
         .filter(|(key, _)| !key.starts_with(OWN));
-    for (key, scenario) in own.chain(of_the_game) {
+    let all = own.chain(of_the_game);
+    for (key, scenario) in all.filter(|(_, scenario)| menu.shows(game, scenario)) {
         body.spawn(sheet()).with_children(|card| {
             card.spawn(pen.bold(scenario.name.fr.clone(), 17.0, INK));
             card.spawn(pen.plain(scenario.briefing.fr.clone(), 13.0, INK));
@@ -402,8 +429,16 @@ pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
 
 /// The campaigns: battles won, the one to play, and those to come.
 pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
+    wars(body, pen, game, menu);
     body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
     for (key, campaign) in &game.data.campaigns {
+        let first = campaign
+            .battles
+            .first()
+            .and_then(|key| game.data.scenarios.get(key));
+        if !first.is_some_and(|scenario| menu.shows(game, scenario)) {
+            continue;
+        }
         let won = menu.won.get(key).copied().unwrap_or(0);
         body.spawn(sheet()).with_children(|card| {
             card.spawn(pen.bold(campaign.name.fr.clone(), 17.0, INK));
@@ -554,6 +589,27 @@ mod tests {
         let last = game(&app).battle.clone();
         asks(&mut app, Request::Resume);
         assert_eq!(game(&app).battle, last);
+    }
+
+    #[test]
+    fn each_war_only_shows_its_own_battles() {
+        let app = app("wars");
+        let game = game(&app);
+        let mut menu = Menu::default();
+        let shown = |menu: &Menu, key: &str| menu.shows(game, &game.data.scenarios[key]);
+        assert!(shown(&menu, "farm") && !shown(&menu, "valley"));
+        menu.era = Some("vietnam".into());
+        assert!(shown(&menu, "valley") && !shown(&menu, "farm"));
+    }
+
+    #[test]
+    fn a_new_scenario_begins_with_the_nations_of_the_war_shown() {
+        let mut app = app("war_draft");
+        app.world_mut().resource_mut::<Menu>().era = Some("vietnam".into());
+        asks(&mut app, Request::Draft(draft::Source::On("valley".into())));
+        let game = game(&app);
+        assert_eq!(game.editing, Some(Editing::Scenario));
+        assert_eq!(game.data.era(&game.scenario), Some("vietnam"));
     }
 
     #[test]

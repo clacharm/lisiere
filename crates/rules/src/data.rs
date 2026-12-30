@@ -2,6 +2,7 @@
 //!
 //! Every problem found is reported, with its file, so that an author can fix them all at once.
 
+use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::{fmt, fs, io};
@@ -15,6 +16,11 @@ use crate::map::{Map, parse_position};
 
 /// The file of the aircraft.
 const AIRCRAFT: &str = "aircraft.toml";
+
+/// Holds the extensions, a folder each.
+const EXTENSIONS: &str = "extensions";
+/// Presents an extension.
+const EXTENSION: &str = "extension.toml";
 
 /// Something wrong in a data file.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -51,6 +57,12 @@ pub enum Emblem {
     /// Blue, white and red rings, the red one in the middle.
     #[serde(rename = "redroundel")]
     RedRoundel,
+    /// A yellow star on red.
+    GoldStar,
+    /// A yellow star on red and blue.
+    HalfStar,
+    /// Three red stripes on yellow.
+    Stripes,
     /// Green, white and red bars.
     Tricolour,
 }
@@ -65,6 +77,18 @@ pub struct Nation {
     pub color: Color,
     /// Mark on the counters.
     pub emblem: Emblem,
+    /// Key of the extension it comes from.
+    #[serde(skip)]
+    pub era: Option<String>,
+}
+
+/// Another war, in its own folder: nations, units, terrains, maps and battles that are added to
+/// those of the game.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Era {
+    /// Shown to the player.
+    pub name: Text,
 }
 
 /// A colour, written `#rrggbb`.
@@ -116,6 +140,12 @@ pub enum Drawing {
     Rocks,
     /// Sand.
     Sand,
+    /// Thick trees.
+    Jungle,
+    /// Flooded fields between dikes.
+    Paddy,
+    /// A house of straw.
+    Hut,
 }
 
 /// A type of country, to find terrains when drawing maps.
@@ -132,11 +162,20 @@ pub enum Landscape {
     Sea,
     /// Streets.
     Town,
+    /// Jungle and paddies.
+    Jungle,
 }
 
 impl Landscape {
     /// All of them.
-    pub const ALL: [Self; 5] = [Self::Europe, Self::Desert, Self::Mountain, Self::Sea, Self::Town];
+    pub const ALL: [Self; 6] = [
+        Self::Europe,
+        Self::Desert,
+        Self::Mountain,
+        Self::Sea,
+        Self::Town,
+        Self::Jungle,
+    ];
 }
 
 /// What covers a hexagon.
@@ -228,6 +267,8 @@ pub enum Figures {
     TankBarge,
     /// Light guns that look up.
     Flak,
+    /// A helicopter.
+    Helicopter,
     /// A warship: turrets, bridge and funnel.
     Ship,
     /// A man kneeling with a mine detector, and another one running.
@@ -338,6 +379,9 @@ pub struct Unit {
     /// For vehicles: whether it sails. It only goes on deep water, and aground where it can land.
     #[serde(default)]
     pub boat: bool,
+    /// For vehicles: whether it flies over everything. It only takes and lands units in clearings.
+    #[serde(default)]
+    pub flies: bool,
     /// For boats: whether it also carries vehicles.
     #[serde(default)]
     pub ferry: bool,
@@ -385,6 +429,12 @@ pub struct Aircraft {
     /// How many hexagons it hits in a row: one for a fighter, more for a bomber.
     #[serde(default = "one")]
     pub hexes: u8,
+    /// Whether no cover protects from it.
+    #[serde(default)]
+    pub napalm: bool,
+    /// Key of the extension it comes from.
+    #[serde(skip)]
+    pub era: Option<String>,
 }
 
 /// Who gives the orders.
@@ -409,6 +459,9 @@ pub struct Placement {
     /// there from the start.
     #[serde(default = "first_turn")]
     pub turn: u32,
+    /// Whether they start in a vehicle of the same hexagon. At sea, they always do.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub aboard: bool,
 }
 
 const fn first_turn() -> u32 {
@@ -443,6 +496,8 @@ pub enum Obstacle {
     Mines,
     /// Trenches and sandbags: cover for whoever is there.
     Shelter,
+    /// The entrance of a tunnel, that the enemy has to find. It leads to the others.
+    Tunnel,
 }
 
 /// Obstacles laid before the battle.
@@ -557,6 +612,8 @@ pub struct GameData {
     pub units: BTreeMap<String, Unit>,
     /// Aircraft types.
     pub aircraft: BTreeMap<String, Aircraft>,
+    /// The extensions found.
+    pub eras: BTreeMap<String, Era>,
     /// Maps.
     pub maps: BTreeMap<String, Map>,
     /// Scenarios.
@@ -624,6 +681,27 @@ impl GameData {
                 Err(error) => problems.add(subfolder, format!("dossier illisible ({error})")),
             }
         }
+        let extensions = folder.join(EXTENSIONS);
+        for era in subfolders(&extensions) {
+            for part in ["", "maps", "scenarios", "campaigns"] {
+                let inside = extensions.join(&era).join(part);
+                if inside.is_dir() {
+                    let part = if part.is_empty() {
+                        String::new()
+                    } else {
+                        format!("{part}/")
+                    };
+                    match toml_files(&inside) {
+                        Ok(found) => names.extend(
+                            found
+                                .into_iter()
+                                .map(|name| format!("{EXTENSIONS}/{era}/{part}{name}")),
+                        ),
+                        Err(error) => problems.add(&era, format!("dossier illisible ({error})")),
+                    }
+                }
+            }
+        }
         for name in names {
             match fs::read_to_string(folder.join(&name)) {
                 Ok(text) => {
@@ -645,18 +723,65 @@ impl GameData {
     /// Every problem found.
     pub fn parse(files: &BTreeMap<String, String>) -> Result<Self, Vec<Problem>> {
         let mut problems = Problems::default();
-        let nations = problems.table(files, "nations.toml");
-        let terrains = problems.table(files, "terrains.toml");
-        let fire = problems.table(files, "fire.toml");
-        let units = problems.table(files, "units.toml");
-        let aircraft = if files.contains_key(AIRCRAFT) {
+        let mut nations: BTreeMap<String, Nation> = problems.table(files, "nations.toml");
+        let mut terrains = problems.table(files, "terrains.toml");
+        let mut fire = problems.table(files, "fire.toml");
+        let mut units = problems.table(files, "units.toml");
+        let mut aircraft = if files.contains_key(AIRCRAFT) {
             problems.table(files, AIRCRAFT)
         } else {
             BTreeMap::new()
         };
-        let map_files: BTreeMap<String, MapFile> = problems.folder(files, "maps/");
-        let scenarios = problems.folder(files, "scenarios/");
-        let campaigns: BTreeMap<String, Campaign> = problems.folder(files, "campaigns/");
+        let mut map_files: BTreeMap<String, MapFile> = problems.folder(files, "maps/");
+        let mut scenarios = problems.folder(files, "scenarios/");
+        let mut campaigns: BTreeMap<String, Campaign> = problems.folder(files, "campaigns/");
+        let mut eras: BTreeMap<String, Era> = BTreeMap::new();
+        for path in files.keys() {
+            let inside = path
+                .strip_prefix(EXTENSIONS)
+                .and_then(|path| path.strip_prefix('/'));
+            let Some((key, _)) = inside.and_then(|path| path.split_once('/')) else {
+                continue;
+            };
+            if eras.contains_key(key) {
+                continue;
+            }
+            let from = format!("{EXTENSIONS}/{key}/");
+            let Some(era) = files
+                .get(&format!("{from}{EXTENSION}"))
+                .and_then(|text| problems.read(&format!("{from}{EXTENSION}"), text))
+            else {
+                // Said once, whatever the number of files.
+                if problems.0.iter().all(|problem| !problem.file.starts_with(&from)) {
+                    problems.add(&format!("{from}{EXTENSION}"), "fichier absent");
+                }
+                continue;
+            };
+            eras.insert(key.to_owned(), era);
+            let mut own = BTreeMap::new();
+            problems.join(files, &format!("{from}nations.toml"), &mut own);
+            for nation in own.values_mut() {
+                let nation: &mut Nation = nation;
+                nation.era = Some(key.to_owned());
+            }
+            problems.merge(&format!("{from}nations.toml"), own, &mut nations);
+            problems.join(files, &format!("{from}terrains.toml"), &mut terrains);
+            problems.join(files, &format!("{from}fire.toml"), &mut fire);
+            problems.join(files, &format!("{from}units.toml"), &mut units);
+            let mut own = BTreeMap::new();
+            problems.join(files, &format!("{from}{AIRCRAFT}"), &mut own);
+            for plane in own.values_mut() {
+                let plane: &mut Aircraft = plane;
+                plane.era = Some(key.to_owned());
+            }
+            problems.merge(&format!("{from}{AIRCRAFT}"), own, &mut aircraft);
+            let found = problems.folder(files, &format!("{from}maps/"));
+            problems.merge(&format!("{from}maps"), found, &mut map_files);
+            let found = problems.folder(files, &format!("{from}scenarios/"));
+            problems.merge(&format!("{from}scenarios"), found, &mut scenarios);
+            let found = problems.folder(files, &format!("{from}campaigns/"));
+            problems.merge(&format!("{from}campaigns"), found, &mut campaigns);
+        }
         // A file that cannot be read would make every reference to it look wrong.
         if !problems.0.is_empty() {
             return Err(problems.0);
@@ -694,6 +819,7 @@ impl GameData {
             fire,
             units,
             aircraft,
+            eras,
             maps,
             scenarios,
             campaigns,
@@ -726,6 +852,13 @@ impl GameData {
         } else {
             Err(problems.0)
         }
+    }
+
+    /// The extension that a scenario belongs to, as its first side does.
+    #[must_use]
+    pub fn era(&self, scenario: &Scenario) -> Option<&str> {
+        let nation = self.nations.get(&scenario.sides.first()?.nation)?;
+        nation.era.as_deref()
     }
 
     /// Reads a map file from another folder, with the terrains of this one.
@@ -777,7 +910,7 @@ impl GameData {
         let mut berths: HashMap<_, Berths> = HashMap::new();
         for (number, side) in scenario.sides.iter().enumerate() {
             for placement in &side.units {
-                let Some(boat) = self.units.get(&placement.unit).filter(|unit| unit.boat) else {
+                let Some(boat) = self.units.get(&placement.unit).filter(|unit| unit.carries > 0) else {
                     continue;
                 };
                 for hex in placement
@@ -866,12 +999,18 @@ impl GameData {
                                 let there = berths.get_mut(&(hex, placement.turn, number))?;
                                 there.take(unit?)
                             };
-                            if sea && !boat && aboard().is_none() {
+                            let flies = unit.is_some_and(|unit| unit.flies);
+                            if placement.aboard && !sea && aboard().is_none() {
+                                messages.push(format!(
+                                    "{name} : en {position}, aucun véhicule n'a de place à bord"
+                                ));
+                            }
+                            if sea && !boat && !flies && aboard().is_none() {
                                 messages.push(format!(
                                     "{name} : {position} est dans l'eau, il faut d'abord une barge avec de la place"
                                 ));
                             }
-                            let vehicle = !boat && !sea && unit.is_some_and(Unit::is_vehicle);
+                            let vehicle = !boat && !flies && !sea && unit.is_some_and(Unit::is_vehicle);
                             if vehicle && map.ground(hex).is_some_and(|ground| ground.vehicles.is_none()) {
                                 messages.push(format!("{name} : aucun véhicule ne peut être en {position}"));
                             }
@@ -978,6 +1117,9 @@ fn check_units(
         if unit.ferry && (!unit.boat || unit.carries == 0) {
             problems.add("units.toml", format!("{key} : ferry demande boat et carries"));
         }
+        if unit.flies && (!unit.is_vehicle() || unit.boat) {
+            problems.add("units.toml", format!("{key} : flies demande armour, sans boat"));
+        }
         if !(1..=10).contains(&unit.morale) {
             problems.add(
                 "units.toml",
@@ -985,6 +1127,18 @@ fn check_units(
             );
         }
     }
+}
+
+/// The folders inside another one, if there is one.
+fn subfolders(folder: &Path) -> Vec<String> {
+    let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+    let folders = entries.filter(|entry| entry.path().is_dir());
+    let mut names: Vec<String> = folders
+        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| !name.starts_with('.'))
+        .collect();
+    names.sort();
+    names
 }
 
 fn toml_files(folder: &Path) -> io::Result<Vec<String>> {
@@ -1020,6 +1174,33 @@ impl Problems {
             return BTreeMap::new();
         };
         self.read(name, text).unwrap_or_default()
+    }
+
+    /// Adds a table of an extension, if it has one, to that of the game.
+    fn join<T: DeserializeOwned>(
+        &mut self,
+        files: &BTreeMap<String, String>,
+        name: &str,
+        all: &mut BTreeMap<String, T>,
+    ) {
+        if files.contains_key(name) {
+            let own = self.table(files, name);
+            self.merge(name, own, all);
+        }
+    }
+
+    /// Adds things of an extension to those of the game. Nothing can be replaced.
+    fn merge<T>(&mut self, name: &str, own: BTreeMap<String, T>, all: &mut BTreeMap<String, T>) {
+        for (key, value) in own {
+            match all.entry(key) {
+                Entry::Occupied(known) => {
+                    self.add(name, format!("{} existe déjà dans le jeu", known.key()));
+                }
+                Entry::Vacant(free) => {
+                    free.insert(value);
+                }
+            }
+        }
     }
 
     /// The files of a folder, by name without `.toml`.
@@ -1095,6 +1276,49 @@ mod tests {
         assert!(data.units["french_scout_squad"].reconnaissance);
         let hex = parse_position(&scenario.objectives[0].at).expect("position");
         assert_eq!(data.maps["farm"].terrain(hex), Some("house"));
+    }
+
+    #[test]
+    fn an_extension_adds_to_the_game_and_replaces_nothing() {
+        let nation = "[NAME]\nname.fr = \"Ailleurs\"\ncolor = \"#a3ab82\"\nemblem = \"star\"\n";
+        let mut files = files();
+        let mut add = |name: &str, text: &str| files.insert(format!("extensions/other/{name}"), text.into());
+        add("extension.toml", "name.fr = \"Une autre guerre\"");
+        add("nations.toml", &nation.replace("NAME", "elsewhere"));
+        let own = fs::read_to_string(folder().join("scenarios/farm.toml")).expect("farm");
+        let french = own.replacen("nation = \"france\"", "nation = \"elsewhere\"", 1);
+        assert_ne!(own, french);
+        let data = GameData::parse(&files).expect("sound");
+        assert_eq!(data.eras["other"].name.fr, "Une autre guerre");
+        assert_eq!(data.nations["elsewhere"].era.as_deref(), Some("other"));
+        assert_eq!(data.nations["france"].era, None);
+        assert_eq!(data.era(&data.scenarios["farm"]), None);
+        let scenario: Scenario = toml::from_str(&french).expect("a scenario");
+        assert_eq!(data.era(&scenario), Some("other"));
+
+        // The same key twice, then an extension without its name.
+        files.insert(
+            "extensions/other/nations.toml".into(),
+            nation.replace("NAME", "france"),
+        );
+        let found = GameData::parse(&files).expect_err("twice");
+        assert!(found[0].message.contains("france existe déjà"), "{found:?}");
+        files.remove("extensions/other/extension.toml");
+        let found = GameData::parse(&files).expect_err("no name");
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].file, "extensions/other/extension.toml");
+    }
+
+    #[test]
+    fn passengers_from_the_start_need_a_vehicle_with_room() {
+        let data = GameData::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"));
+        let data = data.expect("sound");
+        let mut scenario = data.scenarios["valley"].clone();
+        assert!(data.scenario_problems(&scenario).is_empty());
+        let huey = |placement: &Placement| placement.unit == "vn_us_huey";
+        scenario.sides[0].units.retain(|placement| !huey(placement));
+        let found = data.scenario_problems(&scenario);
+        assert!(found[0].contains("aucun véhicule n'a de place"), "{found:?}");
     }
 
     #[test]

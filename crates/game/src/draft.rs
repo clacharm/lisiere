@@ -8,13 +8,13 @@ use bevy::input::keyboard::KeyboardInput;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::battle::Battle;
-use lisiere_rules::data::{Obstacle, Scenario};
+use lisiere_rules::data::{Aircraft, Nation, Obstacle, Scenario};
 use lisiere_rules::draft::SIDES;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
 
 use crate::editor::{NAME, Typed, line, of_the_game, wrapped, write};
-use crate::menu::{Menu, Request, ask, said};
+use crate::menu::{Menu, Request, ask, said, wars};
 use crate::play::{News, Tone};
 use crate::store::{OWN, Store, own_key};
 use crate::ui::{FADED, INK, Opened, Pen, RED, column, grid, row, sheet, spread};
@@ -30,7 +30,12 @@ const TURNS: u32 = 40;
 const AIRCRAFT: u8 = 9;
 /// Mistakes listed at once.
 const LISTED: usize = 5;
-const OBSTACLES: [Obstacle; 3] = [Obstacle::Wire, Obstacle::Mines, Obstacle::Shelter];
+const OBSTACLES: [Obstacle; 4] = [
+    Obstacle::Wire,
+    Obstacle::Mines,
+    Obstacle::Shelter,
+    Obstacle::Tunnel,
+];
 
 /// What the panel offers.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -133,6 +138,8 @@ pub struct Draft {
     key: Option<String>,
     /// Something is not written yet.
     unsaved: bool,
+    /// The war of the scenarios begun from nothing, as the menu shows it.
+    pub era: Option<String>,
     /// The scenario, while its map is being edited.
     parked: Option<Scenario>,
     stroke: Option<Stroke>,
@@ -151,6 +158,7 @@ impl Default for Draft {
             past: Vec::new(),
             key: None,
             unsaved: false,
+            era: None,
             parked: None,
             stroke: None,
         }
@@ -174,10 +182,15 @@ impl Draft {
     /// # Errors
     /// What to tell the player.
     pub fn open(&mut self, game: &mut Game, store: &Store, source: &Source) -> Result<(), String> {
-        let mut fresh = Self::default();
+        let mut fresh = Self {
+            era: self.era.clone(),
+            ..default()
+        };
         let scenario = match source {
             Source::On(map) => {
-                let mut nations = game.data.nations.keys().map(String::as_str);
+                let of_the_war = |(_, nation): &(&String, &Nation)| nation.era == self.era;
+                let nations = game.data.nations.iter().filter(of_the_war);
+                let mut nations = nations.map(|(key, _)| key.as_str());
                 let (Some(first), Some(second)) = (nations.next(), nations.next()) else {
                     return Err(texts::NO_SCENARIO.into());
                 };
@@ -818,7 +831,9 @@ fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
     });
     body.spawn(pen.plain(texts::NATION, 12.0, FADED));
     body.spawn(wrapped()).with_children(|line| {
-        for (key, nation) in &game.data.nations {
+        let era = game.data.era(&game.scenario);
+        let nations = game.data.nations.iter();
+        for (key, nation) in nations.filter(|(_, nation)| nation.era.as_deref() == era) {
             let key = key.clone();
             line.spawn((
                 pen.button(&nation.name.fr, side.nation == key),
@@ -935,12 +950,23 @@ fn arrivals(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
     }
 }
 
+/// The aircraft of the war that the scenario is about.
+fn planes(game: &Game) -> impl Iterator<Item = (&String, &Aircraft)> {
+    let era = game.data.era(&game.scenario);
+    let all = game.data.aircraft.iter();
+    all.filter(move |(_, aircraft)| aircraft.era.as_deref() == era)
+}
+
 fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
     which_side(body, pen, game, draft);
     let side = draft.side;
     // The list of aircraft does not change: their ranks name them.
-    let key = |game: &Game, rank: usize| game.data.aircraft.keys().nth(rank).cloned().unwrap_or_default();
-    for (rank, (name, aircraft)) in game.data.aircraft.iter().enumerate() {
+    let key = |game: &Game, rank: usize| {
+        planes(game)
+            .nth(rank)
+            .map_or_else(String::new, |(key, _)| key.clone())
+    };
+    for (rank, (name, aircraft)) in planes(game).enumerate() {
         let (count, turn) = game.scenario.air(side, name);
         knob(
             body,
@@ -975,6 +1001,7 @@ fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
 /// copy.
 pub fn list(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     said(body, pen, menu);
+    wars(body, pen, game, menu);
     body.spawn(pen.bold(texts::MY_SCENARIOS, 15.0, INK));
     if menu.scenarios.is_empty() {
         body.spawn(pen.plain(texts::NO_OWN_SCENARIO, 14.0, FADED));
@@ -1013,7 +1040,8 @@ pub fn list(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     body.spawn(pen.bold(texts::GAME_SCENARIOS, 15.0, INK));
     body.spawn(wrapped()).with_children(|line| {
         let scenarios = game.data.scenarios.iter();
-        for (key, scenario) in scenarios.filter(|(key, _)| !key.starts_with(OWN)) {
+        let shown = |key: &str, scenario: &Scenario| !key.starts_with(OWN) && menu.shows(game, scenario);
+        for (key, scenario) in scenarios.filter(|(key, scenario)| shown(key, scenario)) {
             line.spawn((
                 pen.button(&scenario.name.fr, false),
                 ask(Request::Draft(Source::Game(key.clone()))),

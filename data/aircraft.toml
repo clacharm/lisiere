@@ -4,6 +4,7 @@
 # pierce : blindage percé une fois sur deux, compté sur le flanc, car les bombes tombent d'en haut.
 # drift : chance sur 100 que l'attaque tombe sur une case voisine.
 # hexes : cases touchées, en ligne, en s'éloignant de l'ami le plus proche. 1 : un chasseur, qui mitraille. 2 ou 3 : un bombardier.
+# napalm = true : aucun abri n'en protège.
 [stuka]
 name.fr = "Stuka"
 fire = 16

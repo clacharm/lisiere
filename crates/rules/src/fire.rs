@@ -280,13 +280,16 @@ impl Battle {
             let front = self.shows_front(target, from);
             let received: u32 = shares
                 .iter()
+                // Shells that fall from the sky miss what flies.
+                .filter(|(shooter, _)| !kind.flies || !shooter.indirect)
                 .map(|(shooter, share)| share * shooter.effect(kind, front) / 100)
                 .sum();
             if received == 0 {
                 return None;
             }
             let morale = u32::from(self.morale(data, target));
-            let cover = if alone && self.exposed(target) { 0 } else { cover };
+            let bare = kind.flies || alone && self.exposed(target);
+            let cover = if bare { 0 } else { cover };
             let worst = match kind.counted {
                 Counted::Men => data.units[&self.units[units[0]].kind]
                     .worst

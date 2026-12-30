@@ -2,6 +2,13 @@
 
 ## Non publié
 
+- Extensions : une autre guerre tient dans un dossier `data/extensions/<nom>/`, avec les mêmes fichiers que le jeu. Ses camps, unités, terrains, cartes et batailles s'ajoutent à ceux du jeu sans rien remplacer. Dans le menu, un bouton par guerre filtre les batailles, les campagnes et l'éditeur de scénarios.
+- Première extension, le Vietnam : Américains, Sud-Vietnamiens, Nord-Vietnamiens et Viêt-Cong, 38 unités, Skyraider et Phantom ; jungle, rizières et paillotes.
+- Hélicoptères : ils survolent tout, prennent et déposent des troupes dans les clairières, et ne craignent pas les mortiers. L'ordinateur s'en sert : il dépose, revient chercher les autres, puis se met à l'abri.
+- Tunnels : un camp passe d'une entrée cachée à une autre. L'ennemi les découvre en s'arrêtant dessus ou avec ses sapeurs, qui les détruisent.
+- Napalm : aucun abri n'en protège.
+- Dans un scénario, `aboard = true` place des unités dans un véhicule de leur case, au départ ou en renfort.
+- Douzième scénario, « La vallée aux clairières » : un héliportage sur une carte de 34 × 24.
 - Défense antiaérienne : une pièce abat parfois l'avion ennemi qui frappe à sa portée. Chacune ne tire que sur un avion par phase. Le risque connu s'affiche avant l'appel, et l'avion touché tombe sous les yeux du joueur. Une pièce par armée, un semi-chenillé M16, et les navires de guerre.
 - Armée britannique, 1942-1945 : infanterie, PIAT, canons de 6, 17 et 25 livres, Cromwell, Churchill, Sherman Firefly, chenillette, commandos, barges et navires ; Typhoon et Mosquito.
 - Onzième scénario, « La crête aux canons », sur une carte de 34 × 24.

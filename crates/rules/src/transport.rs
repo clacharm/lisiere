@@ -6,6 +6,7 @@
 use crate::battle::{Battle, LED_MOVEMENT, Refusal, State};
 use crate::data::{Counted, GameData};
 use crate::fire::Impact;
+use crate::hex::Hex;
 use crate::turn::Phase;
 
 /// Chance to lose a gun with the vehicle that tows it, in percent.
@@ -44,9 +45,14 @@ impl Battle {
             return Err(Refusal::NotCarrier);
         }
         // Ferries take vehicles too, but nothing that is already loaded.
-        let loaded = |unit: &usize| self.is_boat(data, *unit) || self.passengers(*unit).next().is_some();
+        let loaded = |unit: &usize| {
+            self.is_boat(data, *unit) || self.fly(data, &[*unit]) || self.passengers(*unit).next().is_some()
+        };
         if self.with_vehicle(data, units) && !vehicle.ferry || units.iter().any(loaded) {
             return Err(Refusal::NotPassengers);
+        }
+        if !self.has_landed(data, carrier) {
+            return Err(Refusal::NoClearing);
         }
         self.whole(units)?;
         if units.iter().any(|unit| self.units[*unit].shots > 0) {
@@ -80,10 +86,24 @@ impl Battle {
         if self.passengers(carrier).next().is_none() {
             return Err(Refusal::Empty);
         }
+        if !self.has_landed(data, carrier) {
+            return Err(Refusal::NoClearing);
+        }
         if !self.can_stand(data, carrier) {
             return Err(Refusal::AtSea);
         }
         Ok(())
+    }
+
+    /// Whether a carrier is on the ground, or could be: helicopters need a place without trees.
+    pub(crate) fn has_landed(&self, data: &GameData, carrier: usize) -> bool {
+        !self.fly(data, &[carrier]) || self.is_clearing(data, self.units[carrier].hex)
+    }
+
+    /// Whether a helicopter can land in a hexagon.
+    pub(crate) fn is_clearing(&self, data: &GameData, hex: Hex) -> bool {
+        let ground = self.ground(data, hex);
+        ground.is_some_and(|ground| ground.foot.is_some() && ground.vehicles.is_some())
     }
 
     /// Units get on, or off. Either takes them the rest of their movement.
@@ -144,7 +164,6 @@ mod tests {
     use crate::battle::{Event, Order};
     use crate::data::{Armour, Figures};
     use crate::fire::{Dice, Threat};
-    use crate::hex::Hex;
     use crate::map::parse_position;
     use std::path::Path;
 
@@ -174,6 +193,70 @@ mod tests {
             battle.apply(&data, Order::EndPhase).expect("next phase");
         }
         (data, battle)
+    }
+
+    /// The valley at the first movement, with a helicopter, its two passengers, and nobody else
+    /// but an enemy far away.
+    fn flying() -> (GameData, Battle, usize, Vec<usize>) {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let mut battle = Battle::new(&data, &data.scenarios["valley"], 1);
+        let huey = battle.units.iter().position(|unit| unit.kind == "vn_us_huey");
+        let huey = huey.expect("a helicopter");
+        let riders: Vec<usize> = battle.passengers(huey).collect();
+        assert_eq!(riders.len(), 2, "aboard from the start");
+        let last = battle.units.len() - 1;
+        for (number, unit) in battle.units.iter_mut().enumerate() {
+            if number != huey && number != last && !riders.contains(&number) {
+                unit.state = State::Lost;
+            }
+        }
+        battle.units[last].hex = at("G4");
+        while battle.clock.phase != Phase::Movement {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        (data, battle, huey, riders)
+    }
+
+    #[test]
+    fn a_helicopter_flies_over_everything_and_lands_in_clearings() {
+        let (data, mut battle, huey, riders) = flying();
+        let last = battle.units.len() - 1;
+        let from = battle.units[huey].hex;
+        battle.units[last].spotted = true;
+        // Jungle on the way: one point for each hexagon, whatever the ground.
+        battle.apply(&data, go(huey, "J13")).expect("over the jungle");
+        let far = u32::from(battle.units[huey].spent);
+        assert_eq!(far, from.distance(at("J13")));
+        let off = Order::Alight { carrier: huey };
+        assert_eq!(battle.apply(&data, off.clone()), Err(Refusal::NoClearing));
+        assert!(battle.apply(&data, go(huey, "G4")).is_err(), "not on enemies");
+        battle.apply(&data, go(huey, "G9")).expect("a clearing");
+        battle.apply(&data, off).expect("landed");
+        assert!(battle.passengers(huey).next().is_none());
+        assert_eq!(battle.units[riders[0]].hex, at("G9"));
+    }
+
+    #[test]
+    fn nobody_holds_the_ground_from_a_helicopter() {
+        let (data, mut battle, huey, _) = flying();
+        let last = battle.units.len() - 1;
+        battle.units[last].hex = at("A1");
+        let goal = at("G4");
+        let holder = battle
+            .objectives
+            .iter()
+            .find(|(hex, _)| *hex == goal)
+            .expect("goal")
+            .1;
+        battle.apply(&data, go(huey, "G4")).expect("above the hill");
+        let now = battle
+            .objectives
+            .iter()
+            .find(|(hex, _)| *hex == goal)
+            .expect("goal")
+            .1;
+        assert_eq!(now, holder);
     }
 
     fn board(units: &[usize]) -> Order {

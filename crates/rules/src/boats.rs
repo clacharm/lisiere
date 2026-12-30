@@ -14,7 +14,9 @@ impl Ground {
 
     /// Movement points for one type of unit.
     pub(crate) fn enter(self, unit: &Unit) -> Option<u8> {
-        if unit.boat {
+        if unit.flies {
+            Some(1)
+        } else if unit.boat {
             self.sail(unit.carries > 0)
         } else {
             self.cost(unit.is_vehicle())
@@ -54,19 +56,22 @@ impl Battle {
         self.ground(data, hex).is_some_and(|ground| ground.foot.is_none())
     }
 
-    /// Puts the units that start at sea aboard the boats of their hexagon.
-    pub(crate) fn embark(&mut self, data: &GameData) {
+    /// Puts the units that start at sea aboard the boats of their hexagon, and `riders` aboard
+    /// their vehicles.
+    pub(crate) fn embark(&mut self, data: &GameData, riders: &[usize]) {
         for number in 0..self.units.len() {
             let BattleUnit { hex, side, .. } = self.units[number];
             let there = |unit: &BattleUnit| unit.hex == hex && unit.side == side;
-            if !self.is_boat(data, number) || !self.at_sea(data, hex) {
+            if data.units[&self.units[number].kind].carries == 0 {
                 continue;
             }
+            let sea = self.at_sea(data, hex);
             let mut berths = Berths::default();
             berths.add(number, &data.units[&self.units[number].kind]);
-            for unit in &mut self.units {
+            for (rank, unit) in self.units.iter_mut().enumerate() {
                 let kind = &data.units[&unit.kind];
-                if there(unit) && !kind.boat && unit.aboard.is_none() {
+                let waits = sea && !kind.boat && !kind.flies || riders.contains(&rank);
+                if there(unit) && waits && unit.aboard.is_none() {
                     unit.aboard = berths.take(kind);
                 }
             }
@@ -76,7 +81,7 @@ impl Battle {
     /// The reinforcements that come aboard this boat: their places in the list.
     pub(crate) fn crew(&self, data: &GameData, boat: &Arrival, expected: &[Option<Arrival>]) -> Vec<usize> {
         let kind = &data.units[&boat.unit.kind];
-        if !kind.boat {
+        if kind.carries == 0 {
             return Vec::new();
         }
         let mut berths = Berths::default();
@@ -88,11 +93,17 @@ impl Battle {
                 && other.unit.side == boat.unit.side
                 && other.unit.hex == boat.unit.hex;
             let kind = &data.units[&other.unit.kind];
-            if same && !kind.boat && self.at_sea(data, other.unit.hex) && berths.take(kind).is_some() {
+            if same && self.waits(data, other) && !kind.boat && berths.take(kind).is_some() {
                 crew.push(rank);
             }
         }
         crew
+    }
+
+    /// Whether a reinforcement only comes aboard a vehicle.
+    pub(crate) fn waits(&self, data: &GameData, arrival: &Arrival) -> bool {
+        let kind = &data.units[&arrival.unit.kind];
+        arrival.aboard || !kind.boat && !kind.flies && self.at_sea(data, arrival.unit.hex)
     }
 
     /// The nearest land for a unit whose boat has just sunk, next to it.

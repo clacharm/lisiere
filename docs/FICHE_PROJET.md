@@ -1,11 +1,11 @@
 ---
 nom: Lisière
-resume: Jeu de plateau tactique au tour par tour sur la Seconde Guerre mondiale, pour Mac et Linux.
+resume: Jeu de plateau tactique au tour par tour sur la Seconde Guerre mondiale et le Vietnam, pour Mac et Linux.
 categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.0.1
-prochaine_etape: Extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
+prochaine_etape: Seconde bataille du Vietnam, la défense d'une base la nuit.
 verifie_le: 2026-12-30
 ---
 
@@ -55,11 +55,13 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : navires de guerre, bombardiers sur 2 ou 3 cases, avions visibles à l'écran, et débarquement rendu plus facile après l'essai de Cédric : l'attaque y gagne 95 % de 100 parties entre ordinateurs.
 
-**En cours** (à relire) : défense antiaérienne, armée britannique et onzième scénario, « La crête aux canons », où l'attaque gagne 79 % de 100 parties entre ordinateurs.
+**Aussi fait** : défense antiaérienne, armée britannique et onzième scénario, « La crête aux canons », où l'attaque gagne 79 % de 100 parties entre ordinateurs.
+
+**En cours** (à relire) : dossiers d'extension et première extension, le Vietnam (hélicoptères, tunnels, napalm, jungle, 38 unités), avec un douzième scénario, « La vallée aux clairières », où l'attaque gagne 88 % de 100 parties entre ordinateurs. Le nouveau choix de la guerre dans le menu n'a pas encore été vu à l'écran.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït), puis API pour une IA extérieure.
+**Reste à faire** : seconde bataille du Vietnam, autres guerres récentes (Afghanistan, Koweït), puis API pour une IA extérieure.
 
 ## Technique
 

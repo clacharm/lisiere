@@ -1,0 +1,65 @@
+# Combat imaginaire de 1967 : des hélicoptères déposent une compagnie dans une vallée de jungle.
+name.fr = "La vallée aux clairières"
+briefing.fr = "1967, dans une vallée imaginaire. Six hélicoptères attendent moteur tournant, vos équipes déjà à bord. Déposez-les dans les clairières autour du hameau, revenez chercher les autres, et prenez la colline et le hameau. L'ennemi est invisible : il se cache dans la jungle et circule par des tunnels. Ses mitrailleuses lourdes guettent le ciel, ne vous posez pas sous leur nez."
+map = "valley"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie héliportée"
+nation = "us_vietnam"
+team = 1
+control = "human"
+air = [{ aircraft = "skyraider", count = 3, turn = 2 }, { aircraft = "phantom", count = 1, turn = 4 }]
+units = [
+  { unit = "vn_us_huey", at = ["E19", "G19", "I19", "AA18", "AC18", "AB20"] },
+  # La première vague, déjà à bord.
+  { unit = "vn_us_leader", at = ["G19", "AA18"], aboard = true },
+  { unit = "vn_us_rifles", at = ["E19", "G19", "I19", "AA18", "AC18", "AB20"], aboard = true },
+  { unit = "vn_us_machine_gun", at = ["I19", "AC18"], aboard = true },
+  { unit = "vn_us_scouts", at = ["E19"], aboard = true },
+  { unit = "vn_us_engineers", at = ["AB20"], aboard = true },
+  # La deuxième attend dans les clairières du départ.
+  { unit = "vn_us_rifles", at = ["F20", "H20", "AD19"] },
+  { unit = "vn_us_grenadiers", at = ["F20", "AD19"] },
+  { unit = "vn_us_machine_gun", at = ["H20"] },
+  { unit = "vn_us_mortar", at = ["S20", "T20"] },
+  { unit = "vn_us_gunship", at = ["R19", "T19"] },
+  { unit = "vn_us_sniper", at = ["S19"] },
+  # Tour 4 : deux autres hélicoptères amènent la réserve.
+  { unit = "vn_us_huey", at = ["R24", "T24"], turn = 4 },
+  { unit = "vn_us_rifles", at = ["R24", "T24"], turn = 4, aboard = true },
+  { unit = "vn_us_grenadiers", at = ["R24", "T24"], turn = 4, aboard = true },
+]
+
+[[sides]]
+name.fr = "Viêt-Cong"
+nation = "viet_cong"
+team = 2
+control = "computer"
+units = [
+  { unit = "vc_leader", at = ["T7", "G4"] },
+  { unit = "vc_guerrillas", at = ["S7", "T7", "U8", "G4", "F4", "L8", "W13"] },
+  { unit = "vc_machine_gun", at = ["T5", "G4", "S9"] },
+  { unit = "vc_rpg", at = ["U8", "O10"] },
+  { unit = "vc_heavy_machine_gun", at = ["W4", "J5"] },
+  { unit = "vc_sniper", at = ["O4", "X10"] },
+  { unit = "vc_mortar", at = ["T3"] },
+  { unit = "vc_sappers", at = ["K13"] },
+  # Les renforts sortent de la jungle, au nord.
+  { unit = "vc_guerrillas", at = ["P1", "P1"], turn = 4 },
+  { unit = "vc_machine_gun", at = ["P1"], turn = 4 },
+]
+works = [
+  { kind = "tunnel", at = ["T7", "L8", "G4", "W13", "K13"] },
+  { kind = "mines", at = ["N5", "Y9", "G8"] },
+  { kind = "shelter", at = ["G4", "T5"] },
+]
+
+[[objectives]]
+name.fr = "La colline"
+at = "G4"
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "T7"

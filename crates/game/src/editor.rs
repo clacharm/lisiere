@@ -886,11 +886,11 @@ fn specimen(game: &Game, terrain: &Terrain) -> Option<Map> {
             .map(|terrain| terrain.symbol)
     };
     let around = match terrain.drawing {
-        Some(Drawing::Road | Drawing::House) => symbol(None)?,
+        Some(Drawing::Road | Drawing::House | Drawing::Hut) => symbol(None)?,
         Some(Drawing::Bridge | Drawing::Ford) => symbol(Some(Drawing::Water))?,
         _ => terrain.symbol,
     };
-    let alone = terrain.drawing == Some(Drawing::House);
+    let alone = matches!(terrain.drawing, Some(Drawing::House | Drawing::Hut));
     let row = |row: usize| -> String {
         let here = |column| column == 2 && (row == 2 || !alone);
         (0..5)

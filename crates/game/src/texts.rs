@@ -309,6 +309,7 @@ pub const fn country(landscape: Landscape) -> &'static str {
         Landscape::Mountain => "Montagne",
         Landscape::Sea => "Mer",
         Landscape::Town => "Ville",
+        Landscape::Jungle => "Jungle",
     }
 }
 
@@ -684,6 +685,8 @@ pub fn clear(kinds: impl IntoIterator<Item = Obstacle>, at: Hex, chance: u8) -> 
         "les mines"
     } else if seen.contains(&Obstacle::Wire) {
         "les barbelés"
+    } else if seen.contains(&Obstacle::Tunnel) {
+        "le tunnel"
     } else {
         "le retranchement"
     };
@@ -695,6 +698,10 @@ pub const fn obstacle(kind: Obstacle, friends: bool) -> &'static str {
     match (kind, friends) {
         (Obstacle::Wire, _) => "Barbelés : 3 points de plus à pied, 1 en véhicule",
         (Obstacle::Shelter, _) => "Retranchement : abri 2 pour qui s'y trouve",
+        (Obstacle::Tunnel, true) => {
+            "Entrée de tunnel : 3 points pour ressortir par une autre, à 10 cases au plus"
+        }
+        (Obstacle::Tunnel, false) => "Entrée d'un tunnel ennemi : à détruire, il peut en sortir du monde",
         (Obstacle::Mines, true) => "Vos mines : vous connaissez le passage",
         (Obstacle::Mines, false) => "Mines ennemies : danger en entrant",
     }
@@ -766,6 +773,7 @@ pub const fn obstacle_name(kind: Obstacle) -> &'static str {
         Obstacle::Wire => "Barbelés",
         Obstacle::Mines => "Mines",
         Obstacle::Shelter => "Retranchement",
+        Obstacle::Tunnel => "Tunnel",
     }
 }
 
@@ -930,11 +938,18 @@ pub fn drift(aircraft: &Aircraft) -> String {
         1 => "Mitraille 1 case".into(),
         hexes => format!("Bombarde {hexes} cases en ligne"),
     };
-    format!("{hits}, {} % de risque de tomber à côté", aircraft.drift)
+    let napalm = if aircraft.napalm {
+        ", au napalm : aucun abri ne protège"
+    } else {
+        ""
+    };
+    format!("{hits}{napalm}, {} % de risque de tomber à côté", aircraft.drift)
 }
 
 pub const GAME: &str = "Lisière";
-pub const SUBTITLE: &str = "Jeu tactique de la Seconde Guerre mondiale";
+pub const SUBTITLE: &str = "Jeu tactique au tour par tour";
+/// The battles that are not in an extension.
+pub const FIRST_ERA: &str = "Seconde Guerre mondiale";
 pub const MENU: &str = "Menu";
 pub const BACK: &str = "Retour";
 pub const GO_ON: &str = "Continuer";
