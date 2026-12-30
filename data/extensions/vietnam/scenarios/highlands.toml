@@ -1,0 +1,91 @@
+# Combat imaginaire : 1967, un héliportage sur quatre kilomètres.
+name.fr = "La grande vallée"
+name.en = "The great valley"
+briefing.fr = "1967. Une vallée de quatre kilomètres, quatre hameaux, et l'ennemi quelque part dessous. Vos hélicoptères peuvent tout atteindre, mais pas tout à la fois : choisissez vos clairières, regroupez-vous, et revenez chercher les autres. Prenez les hameaux de l'ouest, du milieu et de l'est."
+briefing.en = "1967. A valley four kilometres long, four hamlets, and the enemy somewhere underneath. Your helicopters can reach everything, but not everything at once: choose your clearings, gather your men, and go back for the others. Take the western, middle and eastern hamlets."
+map = "highlands"
+turns = 32
+attacker = 1
+
+[[sides]]
+name.fr = "Bataillon héliporté"
+name.en = "Airmobile battalion"
+nation = "us_vietnam"
+team = 1
+control = "human"
+air = [{ aircraft = "skyraider", count = 2, turn = 3 }, { aircraft = "phantom", count = 2, turn = 5 }, { aircraft = "skyraider", count = 2, turn = 8 }, { aircraft = "phantom", count = 2, turn = 11 }]
+units = [
+  { unit = "vn_us_huey", at = ["I31", "I30", "I32", "H30", "H31", "J30", "J31", "H29", "H32", "J29", "J32", "G31"] },
+  { unit = "vn_us_rifles", at = ["I31", "I31", "I30", "I30", "I32", "I32", "H30", "H30", "H31", "H31", "J30", "J30", "J31", "J31", "H29", "H29"], aboard = true },
+  { unit = "vn_us_machine_gun", at = ["H32", "H32"], aboard = true },
+  { unit = "vn_us_leader", at = ["J29"], aboard = true },
+  { unit = "vn_us_grenadiers", at = ["J29", "J32"], aboard = true },
+  { unit = "vn_us_scouts", at = ["J32", "G31"], aboard = true },
+  { unit = "vn_us_engineers", at = ["G31"], aboard = true },
+  { unit = "vn_us_leader", at = ["G30"] },
+  { unit = "vn_us_rifles", at = ["G32", "G32", "G30", "G33", "G33", "I33", "I33", "F31"] },
+  { unit = "vn_us_machine_gun", at = ["J33", "J33", "K32"] },
+  { unit = "vn_us_grenadiers", at = ["F30"] },
+  { unit = "vn_us_sniper", at = ["K30"] },
+  { unit = "vn_us_recoilless", at = ["G29"] },
+  { unit = "vn_us_mortar", at = ["H33", "H33", "G34", "G34"] },
+  { unit = "vn_us_gunship", at = ["I29", "I29", "H28", "H28"] },
+  { unit = "vn_us_rifles", at = ["A33", "A33", "A33", "A32"], turn = 5 },
+  { unit = "vn_us_machine_gun", at = ["A32"], turn = 5 },
+  { unit = "vn_us_gunship", at = ["A32", "B32"], turn = 5 },
+  { unit = "vn_us_rifles", at = ["A33", "A33", "A33", "A32", "A32", "A32"], turn = 8 },
+]
+
+[[sides]]
+name.fr = "Régiment nord-vietnamien"
+name.en = "North Vietnamese regiment"
+nation = "north_vietnam"
+team = 2
+control = "computer"
+units = [
+  { unit = "nva_leader", at = ["AA25"] },
+  { unit = "nva_leader", at = ["AW25"] },
+  { unit = "nva_leader", at = ["CA25"] },
+  { unit = "nva_rifles", at = ["AA25", "AA24", "AA24"] },
+  { unit = "nva_machine_gun", at = ["AB24"] },
+  { unit = "nva_rpg", at = ["Y26"] },
+  { unit = "nva_sniper", at = ["U20"] },
+  { unit = "nva_rifles", at = ["AW25", "AW24", "AW24", "AW26"] },
+  { unit = "nva_support", at = ["AX24", "AX24"] },
+  { unit = "nva_machine_gun", at = ["AV24"] },
+  { unit = "nva_rpg", at = ["AU26"] },
+  { unit = "nva_heavy_machine_gun", at = ["AY23"] },
+  { unit = "nva_mortar", at = ["AW21"] },
+  { unit = "nva_rifles", at = ["CA25", "CA24", "CA24", "CA26"] },
+  { unit = "nva_support", at = ["CB24", "CB24"] },
+  { unit = "nva_machine_gun", at = ["BY25"] },
+  { unit = "nva_rpg", at = ["BX26"] },
+  { unit = "nva_heavy_machine_gun", at = ["CC23"] },
+  { unit = "nva_mortar", at = ["CA21"] },
+  { unit = "nva_sniper", at = ["BL27"] },
+  { unit = "nva_rifles", at = ["BI41", "BI41", "BI40"] },
+  { unit = "nva_machine_gun", at = ["BI40"] },
+  { unit = "nva_rifles", at = ["CL35", "CL35", "CL35", "CL34"], turn = 8 },
+  { unit = "nva_rifles", at = ["BE59", "BE59", "BE59"], turn = 11 },
+]
+works = [
+  { kind = "trap", at = ["Y23", "W25", "AS20", "AT26", "BP27", "BY28"] },
+  { kind = "mines", at = ["AV27", "BZ27"] },
+  { kind = "tunnel", at = ["AB26", "AX26", "BI42", "CB26"] },
+  { kind = "shelter", at = ["AA25", "AW25", "CA25"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau de l'ouest"
+name.en = "The western hamlet"
+at = "AA25"
+
+[[objectives]]
+name.fr = "Le hameau du milieu"
+name.en = "The middle hamlet"
+at = "AW25"
+
+[[objectives]]
+name.fr = "Le hameau de l'est"
+name.en = "The eastern hamlet"
+at = "CA25"

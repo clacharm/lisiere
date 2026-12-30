@@ -2,6 +2,13 @@
 
 ## Non publié
 
+- Le jeu en anglais : textes, règles, batailles et unités. La langue se choisit dans les réglages ou avec `--langue`, et change tout de suite. README et règles en anglais (`README.en.md`, `docs/RULES.md`).
+- Trois très grandes batailles, à jouer seules : « La percée » (Normandie 1944, 5 × 3 km), « La grande vallée » (Vietnam, 4,5 × 3 km) et « La grande charge » (Koweït 1991, 6 × 4 km). Cinquante-trois batailles en tout.
+- Nouveaux pions : les 270 unités sont redessinées en couleur, avec la tenue et la coiffure de chaque armée et une silhouette propre à chaque machine. `model`, `headgear` et `uniform`, dans les données, les règlent.
+- Document des pions, `docs/PIONS.html` : chaque unité avant et après, par époque et par armée, avec ses points forts, ses points faibles et la façon de s'en servir.
+- Livret du jeu en PDF, fait avec bookai (`docs/livret`) : règles, écran, première bataille, terrains en images, batailles et présentation des troupes.
+- Cartes jusqu'à 200 × 200 cases (10 × 10 km), contre 60 × 40 auparavant dans l'éditeur, qui affiche aussi la taille en kilomètres. Sur les très grandes, les détails se peignent là où l'on regarde, et la bataille s'ouvre sur vos troupes ; Espace montre toute la carte.
+- Quand l'ennemi tire sur vos troupes, donne l'assaut ou envoie un avion, la vue va d'elle-même cadrer l'attaque, puis revient où vous étiez quand c'est à vous. Bouger la carte reprend la main. Un ennemi qui tire sans être vu reste secret.
 - Campagnes plus longues : cinq batailles chacune, quatre au Koweït et pour « Les portes ». Vingt-deux batailles et dix cartes de plus, de mai 1940 aux années 2000 : cinquante batailles en tout. Les deux campagnes américaines du Vietnam n'en font plus qu'une.
 - Bouton « Conseil » (touche C) : le meilleur ordre que trouve l'ordinateur au niveau difficile, sans rien savoir de plus que vous, avec les unités déjà choisies, une flèche sur la carte et l'astuce qui l'explique.
 - Page « Astuces » (touche I) : les meilleures troupes contre chaque ennemi en vue, et à quoi sert chacune des vôtres.

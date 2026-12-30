@@ -155,6 +155,11 @@ pub struct Nation {
     pub color: Color,
     /// Mark on the counters.
     pub emblem: Emblem,
+    /// What its soldiers wear on their heads.
+    #[serde(default)]
+    pub headgear: Headgear,
+    /// Colour of its uniforms and of its vehicles. A dark shade of `color` by default.
+    pub uniform: Option<Color>,
     /// Key of the extension it comes from.
     #[serde(skip)]
     pub era: Option<String>,
@@ -357,6 +362,142 @@ pub enum Figures {
     Engineers,
 }
 
+/// What the soldiers of a counter wear on their heads.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Headgear {
+    /// A plain round steel helmet.
+    #[default]
+    Helmet,
+    /// A helmet that comes down over the ears and the neck.
+    Stahlhelm,
+    /// A helmet with a crest and a brim.
+    Adrian,
+    /// A shallow helmet with a wide flat brim.
+    Brodie,
+    /// A helmet a little flared at the bottom.
+    Flared,
+    /// A recent helmet, low over the ears.
+    Modern,
+    /// A hard sun hat with a sloping brim.
+    Pith,
+    /// A pointed straw hat.
+    Conical,
+    /// A soft hat with a wide brim.
+    Bush,
+    /// A flat woollen cap, rolled at the bottom.
+    Pakol,
+    /// A turban, one end hanging behind.
+    Turban,
+    /// A knitted cap.
+    Cap,
+    /// A round cap with a flat top and a visor.
+    Kepi,
+    /// A cap with a wide top and a visor.
+    Peaked,
+    /// A helmet with a plume of feathers.
+    Plumed,
+}
+
+/// A particular drawing for a counter, in place of the plain one of its [`Figures`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Model {
+    // Tanks.
+    Somua,
+    Panzer3,
+    Panzer4,
+    Panzer4Long,
+    Panther,
+    Tiger,
+    Sherman,
+    Firefly,
+    M10,
+    T34,
+    Kv1,
+    M14,
+    Semovente,
+    Cromwell,
+    Churchill,
+    M48,
+    T54,
+    T62,
+    T72,
+    Abrams,
+    // Light tanks and tracked carriers.
+    Hotchkiss,
+    Panzer2,
+    Stuart,
+    T70,
+    L3,
+    Chaffee,
+    Bmp,
+    Bradley,
+    M113,
+    Carrier,
+    // Half-tracks.
+    Sdkfz251,
+    /// A half-track with four machine guns that look up.
+    M16,
+    // Armoured cars.
+    Panhard,
+    Sdkfz222,
+    M8,
+    Ba64,
+    Ab41,
+    Daimler,
+    Vab,
+    Amx10,
+    Humvee,
+    // Helicopters.
+    Huey,
+    /// The same, with rockets on its sides.
+    Gunship,
+    Mi8,
+    Mi24,
+    Apache,
+    BlackHawk,
+    Gazelle,
+    // Guns.
+    /// A short gun behind a tall shield.
+    InfantryGun,
+    /// A long gun on a split trail.
+    LongGun,
+    /// A field gun, its barrel raised.
+    FieldGun,
+    /// A howitzer in its pit, its barrel high.
+    Howitzer,
+    /// A tube on a tripod.
+    Recoilless,
+    // Light guns that look up.
+    /// One long barrel on a carriage with four wheels.
+    Bofors,
+    /// A heavy machine gun on a tall tripod.
+    Dshk,
+    /// Four barrels and a radar on tracks.
+    Shilka,
+    // Weapons of the infantry.
+    /// A machine gun on a tripod.
+    Tripod,
+    /// Short grenade launchers in the hands.
+    Grenadiers,
+    /// A very long rifle on a bipod.
+    HeavyRifle,
+    /// A tube with a fat head, fired from under the arm.
+    Panzerfaust,
+    /// A thin tube with a pointed rocket.
+    Rpg,
+    /// A missile on its firing post.
+    Missile,
+    /// A thick tube on the shoulder.
+    Javelin,
+    /// A tube on the shoulder that looks up.
+    Stinger,
+    // Ships.
+    /// A longer warship, with more turrets.
+    Cruiser,
+}
+
 /// What the strength of a unit counts.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -489,6 +630,12 @@ pub struct Unit {
     /// The soldiers on its counter.
     #[serde(default)]
     pub figures: Figures,
+    /// A particular drawing of these figures: this tank, this gun.
+    pub model: Option<Model>,
+    /// What its soldiers wear on their heads, when it is not what their nation wears.
+    pub headgear: Option<Headgear>,
+    /// Colour of its uniform, when it is not the one of its nation.
+    pub uniform: Option<Color>,
 }
 
 /// What a unit does to the enemy aircraft that come near.

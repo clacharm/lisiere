@@ -3,11 +3,12 @@
 use bevy::input::gestures::PinchGesture;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
+use lisiere_rules::battle::{BattleUnit, State};
 use lisiere_rules::hex::Hex;
 
 use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at, outline};
 use crate::ui::Opened;
-use crate::{Game, bar, panel, play, troops};
+use crate::{Game, bar, ground, panel, play, troops};
 
 /// Units of the board per pixel at which counters are easy to read.
 const CLOSE: f32 = 1.1;
@@ -67,6 +68,14 @@ fn map_bounds(game: &Game) -> Rect {
         .fold(Rect::EMPTY, |bounds, (hex, _)| bounds.union_point(centre(hex)))
 }
 
+/// The rectangle that holds the units of the player, with some country around.
+fn troops_bounds(game: &Game) -> Option<Rect> {
+    let own = |unit: &&BattleUnit| unit.side == game.viewer && unit.state != State::Lost;
+    let units = game.battle.units.iter().filter(own).map(|unit| centre(unit.hex));
+    let bounds = units.fold(Rect::EMPTY, |bounds, at| bounds.union_point(at));
+    (game.editing.is_none() && bounds.min.x <= bounds.max.x).then(|| bounds.inflate(4.0 * RADIUS))
+}
+
 /// Room taken by the bar and the panels: left, right and top.
 fn taken(opened: &Opened) -> (f32, f32, f32) {
     let left = if opened.troops { troops::WIDTH } else { 0.0 };
@@ -90,11 +99,18 @@ pub fn fit(
 ) {
     let size = window.size();
     let now = (size, opened.troops, game.number);
-    if (now == *last && !keys.just_pressed(KeyCode::Space)) || size.min_element() <= 0.0 {
+    let asked = keys.just_pressed(KeyCode::Space);
+    if (now == *last && !asked) || size.min_element() <= 0.0 {
         return;
     }
     *last = now;
-    let bounds = map_bounds(&game);
+    let all = map_bounds(&game);
+    // Counters would be too small to read on the largest maps: the troops come first.
+    let bounds = if asked || !ground::is_large(game.map()) {
+        all
+    } else {
+        troops_bounds(&game).unwrap_or(all)
+    };
     let scale = whole(bounds, size, &opened);
     let (mut place, mut projection) = camera.into_inner();
     if let Projection::Orthographic(projection) = &mut *projection {
@@ -324,6 +340,23 @@ mod tests {
             assert!((after + cursor * closer).distance(place + cursor * scale) < 1e-3);
         }
         assert!((zoomed(place, scale, cursor, 1000.0, FAR).1 - 0.3).abs() < 1e-5);
+    }
+
+    #[test]
+    fn the_troops_come_first() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = lisiere_rules::data::GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["farm"].clone();
+        let battle = lisiere_rules::battle::Battle::new(&data, &scenario, 1);
+        let mut game = Game::new(data, scenario, battle);
+        let bounds = troops_bounds(&game).expect("some troops");
+        let own = |unit: &&BattleUnit| unit.side == game.viewer;
+        let mut units = game.battle.units.iter().filter(own);
+        assert!(units.all(|unit| bounds.contains(centre(unit.hex))));
+        for unit in &mut game.battle.units {
+            unit.state = State::Lost;
+        }
+        assert!(troops_bounds(&game).is_none());
     }
 
     #[test]

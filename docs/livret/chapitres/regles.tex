@@ -1,0 +1,201 @@
+% Écrit par scripts/livret.py : ne pas modifier à la main.
+\chapter{Les règles}
+\section{Le but}
+
+L’attaquant gagne s’il tient tous les objectifs à la fin du dernier tour. Sinon, le défenseur gagne. Un camp sans aucune unité, ni sur la carte ni en renfort, a perdu.
+
+On tient un objectif dès qu’on y est seul, et on le garde en partant, jusqu’à ce que l’ennemi y passe.
+
+\section{L’échelle}
+
+Une case fait 50 m environ. Un pion est une équipe ou une arme. Il y a 3 unités au plus par case.
+
+\section{Le tour}
+
+Chaque camp joue à son tour, en huit phases :
+
+\begin{itemize}
+\item \textbf{Ralliement} : les unités démoralisées essaient de se reprendre.
+\item \textbf{Tir} : tirer ici empêche ensuite de bouger.
+\item \textbf{Mouvement} : bouger, embarquer, débarquer, construire, détruire.
+\item \textbf{Riposte} : c’est l’ennemi qui tire.
+\item \textbf{Tir en marche} : ceux qui n’ont pas encore tiré le font, deux fois moins fort s’ils ont bougé.
+\item \textbf{Repli} : les unités démoralisées reculent.
+\item \textbf{Avance} : chaque unité peut avancer d’une case, même chez l’ennemi.
+\item \textbf{Corps à corps} : là où les deux camps partagent une case.
+
+\end{itemize}
+\section{Mortiers et canons}
+
+Cette arme ne tire pas dans un tour où elle a bougé.
+
+Si elle reste en place, elle règle son tir : chaque tir sur la même case ou une case voisine ajoute 25 \% de puissance au suivant, jusqu’à 75 \%. Bouger ou viser ailleurs annule le réglage.
+
+\section{Tir par-dessus les obstacles}
+
+Le mortier tire sans voir la cible, si une unité de son camp la voit. Il ne tire pas trop près : 3 cases au moins.
+
+\section{Tireur de précision}
+
+Il tire seul, sur une seule unité de la pile : celle qui vient de tirer, sinon celle du dessus. L’abri ne protège plus une unité qui vient de tirer.
+
+\section{Se cacher}
+
+L’ennemi ne voit pas cette unité tant qu’il ne l’a pas repérée. Elle risque d’être repérée à chaque tour où l’ennemi a vue sur elle, et à chaque tir. Une unité ennemie sur une case voisine la repère toujours.
+
+Un tireur d’élite ne se cache qu’à l’abri. Les commandos et le corps franc se cachent aussi à découvert, mais moins bien.
+
+\section{Chef}
+
+Tant qu’il est valide, les unités à pied et les canons de sa case sont mieux dirigés :
+
+\begin{itemize}
+\item \textbf{Tir} : 15 \% de puissance en plus.
+\item \textbf{Moral} : 1 point de plus.
+\item \textbf{Mouvement} : 1 point de plus, s’il est avec eux au début du mouvement.
+\item \textbf{Sang-froid} : une unité ne peut pas être démoralisée tant qu’elle a perdu moins de la moitié de ses hommes. Seule exception : sauter d’un véhicule détruit. Au corps à corps, le camp ne lâche pas tant qu’une de ses unités est dans ce cas.
+
+\end{itemize}
+Il ajoute aussi 30 points à la chance de se rallier, sur sa case et les cases voisines. Il ne peut rien pour les véhicules ni pour un autre chef.
+
+\section{Véhicules}
+
+Un véhicule n’entre ni dans les bois, ni dans les maisons, ni dans les rochers. La route est son terrain le plus rapide.
+
+La flèche jaune montre son avant. Pivoter coûte un point de mouvement par sixième de tour.
+
+Le blindage est plus épais de face que de flanc. Une arme perce une fois sur deux un blindage égal à sa force de perçage, avec 20 points de chance en plus ou en moins par cran d’écart. Une arme qui ne perce pas ne peut rien, sauf au corps à corps.
+
+\section{Transport}
+
+Un camion ou un semi-chenillé emporte 2 unités à pied ou canons au plus. Pendant le mouvement, sur la même case : on embarque, il roule, on débarque. Une unité ne fait qu’un trajet par tour.
+
+Si le véhicule est détruit, ses passagers perdent des hommes, et un canon tracté est perdu une fois sur deux.
+
+\section{Barges}
+
+Une barge ne va que sur l’eau profonde. Elle s’échoue sur une plage de sable, s’y arrête, et ses passagers débarquent sur sa case (touche E). Vide, elle repart au large pour laisser la place. En pleine eau, personne ne débarque.
+
+La barge de débarquement emporte 2 unités à pied ou canons ; la barge à chars, 2 unités ou véhicules. Une unité que le scénario place en mer est déjà à bord de la barge de sa case.
+
+Si une barge coule, ses passagers perdent des hommes et gagnent la plage voisine. Loin du bord, tous sont perdus, et un véhicule à bord coule toujours avec elle.
+
+\section{Hélicoptères}
+
+Un hélicoptère survole tout, même les ennemis, pour 1 point par case, sans se soucier des pentes, des barbelés ni des mines. Il ne tient jamais un objectif.
+
+Il ne prend et ne dépose ses passagers que dans une clairière : une case où un véhicule pourrait aller. Il emporte 2 unités à pied ou canons.
+
+Aucun abri ne le protège, même au-dessus de la jungle, mais les mortiers ne peuvent rien contre lui. Une balle suffit à percer un hélicoptère de transport ; l’hélicoptère armé ne craint que les mitrailleuses lourdes et les roquettes. S’il tombe, ses passagers perdent des hommes.
+
+\section{Navires}
+
+Un navire de guerre reste sur l’eau profonde. Ses canons portent très loin, par-dessus les obstacles, sur une case qu’un des siens voit. Comme les armes lourdes, il ne tire pas pendant un tour où il a bougé.
+
+\section{Sapeurs}
+
+Ils repèrent les mines des cases voisines. Pendant le mouvement, s’ils n’ont ni bougé ni tiré, ils travaillent sur leur case ou une case voisine :
+
+\begin{itemize}
+\item \textbf{Dégager} des barbelés ou des mines : 70 \% de réussite, sans dépenser de charge.
+\item \textbf{Poser} des barbelés ou des mines, ou creuser un retranchement (abri 2) : une charge.
+\item \textbf{Construire un pont} : 3 tours de travail ; en réparer un : 2. Une charge par tour.
+
+\end{itemize}
+\section{Charges d’explosif}
+
+Pendant le mouvement, sans avoir bougé ni tiré, sur sa case ou une case voisine, une charge sert à :
+
+\begin{itemize}
+\item \textbf{Faire sauter un pont} : 70 \% de réussite, et ceux qui sont dessus tombent avec lui. Un pont qui est un objectif ne peut pas être détruit.
+\item \textbf{Saboter} un véhicule ou un canon ennemi : 70 \% de réussite, 2 pièces détruites au plus.
+\item \textbf{Dégager} un obstacle, pour ceux qui ne sont pas sapeurs.
+
+\end{itemize}
+L’explosion d’un pont ou d’un sabotage révèle l’unité.
+
+\section{Tirer}
+
+Chance de toucher = feu $\div$ (feu + moral de la cible + 2 $\times$ son abri). Les feux d’une pile s’additionnent.
+
+Le feu baisse avec les hommes perdus, et avec la distance : la moitié à portée maximale. Une pile visée partage les balles entre ses unités, mais chacune reçoit tout le feu d’un obus. Contre un tir de canon antichar ou de fusil lourd, l’abri compte deux fois moins.
+
+Un coup au but coûte au plus 1 homme par tranche de 2 points de feu, au hasard.
+
+\section{Hauteurs}
+
+Une case a une hauteur de 0 à 3 ; un niveau fait 10 m environ. La hauteur est écrite dans le panneau quand on survole la case.
+
+\begin{itemize}
+\item \textbf{Voir} : d’en haut, on voit par-dessus un bois ou une maison plus bas, sauf juste derrière. Une crête cache ce qui est derrière elle, et le bord d’un plateau cache ce qui est à son pied à ceux qui restent en retrait.
+\item \textbf{Tirer} : 10 \% de feu en plus sur une case plus basse.
+\item \textbf{Monter} : 1 point de mouvement de plus par niveau à pied, 2 en véhicule. Descendre ne coûte rien.
+\item \textbf{Pente raide} : un véhicule ne peut ni monter ni descendre 2 niveaux d’un coup.
+
+\end{itemize}
+\section{Moral et ralliement}
+
+Une unité touchée tient avec 10 \% de chances par point de moral. Sinon elle est démoralisée : elle ne tire plus et ne fait que se replier.
+
+Au début de son tour, elle a un essai pour se rallier : 10 \% par point de moral, divisé par deux à découvert sous les yeux de l’ennemi, plus 20 points avec un camarade valide sur la case, et 30 avec un chef sur la case ou à côté. Jamais plus de 95 \%.
+
+\section{Jonction}
+
+Pendant le mouvement, 2 ou 3 équipes d’infanterie d’une même case peuvent former un seul pion. Son feu augmente de 10 \% par équipe ajoutée : 10 \% à deux, 20 \% à trois. Il a un point de moral de plus et avance au pas du plus lent, mais il reçoit tout le feu d’un tir et craque en entier.
+
+\section{Corps à corps}
+
+Le défenseur frappe d’abord, puis l’attaquant, jusqu’à ce qu’il n’en reste qu’un. Chaque camp a 60 \% de chances de toucher par assaut, et coûte au plus 1 homme par tranche de 3 points de feu.
+
+Le camp touché peut lâcher et fuir sur une case voisine, plus souvent s’il est en infériorité. Sans issue, il est capturé. Un blindé résiste à une partie des coups, selon son blindage de flanc.
+
+\section{Barbelés et mines}
+
+Les barbelés coûtent 3 points de plus à pied, 1 en véhicule, et arrêtent l’avance à pied. Les mines ennemies sont cachées : elles sautent quand on entre dans la case, et restent dangereuses ensuite. Traverser des mines connues coûte 3 points de plus.
+
+\section{Pièges}
+
+Un piège ennemi est caché et ne touche que les hommes à pied : une seule équipe, une seule fois, 3 hommes au plus. L’équipe s’arrête là. Les sapeurs et les éclaireurs repèrent les pièges des cases voisines ; un piège repéré ne se déclenche plus, mais le contourner coûte 3 points de plus à pied. Les sapeurs peuvent le retirer.
+
+\section{Tunnels}
+
+L’entrée d’un tunnel est cachée à l’ennemi, sauf quand il s’arrête dessus ou que ses sapeurs passent à côté. Une unité à pied de son camp ressort par une autre entrée, à 10 cases au plus, pour 3 points. Elle se cache de nouveau si l’endroit le permet.
+
+Des sapeurs, ou une charge d’explosif, détruisent une entrée connue : 70 \% de réussite.
+
+\section{Appui aérien}
+
+Certains scénarios donnent des avions. On en demande un pendant son tir, sur une case que ses hommes voient. Il frappe après le mouvement, peut dévier d’une case, et n’épargne personne, amis compris.
+
+Un chasseur mitraille 1 case. Un bombardier en touche 2 ou 3 en ligne, en s’éloignant de l’ami le plus proche : elles s’affichent en rouge avant de cliquer. Aucun abri ne protège du napalm.
+
+\section{Défense antiaérienne}
+
+Une pièce antiaérienne tire sur l’avion ennemi qui frappe à sa portée. Si elle l’abat, il ne frappe pas. Le risque connu s’affiche avant d’appeler l’avion.
+
+Chaque pièce ne tire que sur un avion par phase : plusieurs avions ensemble ont plus de chances de passer. Démoralisée, ou à bord d’un véhicule, elle ne tire pas. Quand elle tire, elle est repérée.
+
+\section{Nuit}
+
+Certaines batailles commencent la nuit. On ne voit alors qu’à 3 cases, et l’infanterie ennemie reste invisible au-delà. Les moteurs s’entendent : les véhicules restent toujours repérés.
+
+\begin{itemize}
+\item \textbf{Tirer trahit} : la case d’une unité qui vient de tirer se voit de loin, comme en plein jour.
+\item \textbf{Fusée éclairante} : pendant son tir ou le tir de défense, à 12 cases au plus d’une unité valide. Elle éclaire sa case et tout ce qui est à 2 cases, jusqu’à la fin du tour de joueur suivant. Elle éclaire aussi vos hommes s’ils sont dessous.
+\item \textbf{Lunettes de nuit} : les armées modernes voient à 14 cases dans le noir, et les autres ne les voient pas.
+\item \textbf{Aube} : à partir d’un tour prévu, on voit de nouveau loin.
+
+\end{itemize}
+\section{Lunettes de nuit}
+
+La nuit, l’unité voit et tire jusqu’à 14 cases, là où les autres ne voient qu’à 3. Ceux qui sont sur sa case en profitent. Mais son tir la trahit, comme tout le monde.
+
+\section{Vétérans d’une campagne}
+
+Dans une campagne, une équipe qui finit une bataille gagnée avec au moins la moitié de ses hommes devient vétérane. Elle revient au complet dans la bataille suivante si celle-ci emploie le même type d’unité, à la place d’une recrue ; sinon, elle attend une autre bataille.
+
+Un trait jaune sur le pion marque les vétérans, deux traits l’élite. Chaque trait donne 1 de moral et 10 \% de feu en plus. Une équipe perdue, ou réduite à moins de la moitié, est remplacée par des recrues. Rejouer une bataille gagnée remplace ses vétérans.
+
+\section{Renforts}
+
+Des unités peuvent arriver en cours de partie, à un tour prévu. Si leur case est prise, elles arrivent à 3 cases au plus, ou attendent le tour suivant.

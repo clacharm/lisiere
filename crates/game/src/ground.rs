@@ -1009,4 +1009,46 @@ mod tests {
         }
         assert!(painter.color(Vec2::new(-60.0, 0.0)).is_none());
     }
+
+    /// Writes a hexagon of every terrain and its neighbours as raw pictures, for `scripts/livret.py`:
+    /// `LISIERE_TERRAINS=<folder> cargo test -p lisiere -- --ignored every_terrain`. The first eight
+    /// bytes of each are its width and its height.
+    #[test]
+    #[ignore = "writes files, for the booklet of the rules"]
+    fn every_terrain_can_be_painted() {
+        let target = std::env::var_os("LISIERE_TERRAINS").map(std::path::PathBuf::from);
+        let data = data();
+        let mut map = data.maps["farm"].clone();
+        let (middle, hexes) = (
+            Hex::new(3, 2),
+            map.hexes().map(|(hex, _)| hex).collect::<Vec<_>>(),
+        );
+        for key in data.terrains.keys() {
+            for hex in &hexes {
+                let on_road = hex.q == middle.q;
+                let around = match key.as_str() {
+                    "road" if !on_road => "open",
+                    "bridge" | "ford" if *hex != middle => {
+                        if on_road {
+                            "road"
+                        } else {
+                            "water"
+                        }
+                    }
+                    "house" | "hut" if hex.distance(middle) == 1 && hex.q > middle.q => "open",
+                    "gate" if *hex != middle => "open",
+                    _ => key.as_str(),
+                };
+                map.set_terrain(*hex, around, &data.terrains);
+                map.set_level(*hex, 0);
+            }
+            let picture = paint_around(&map, &data.terrains, Some(middle));
+            assert!(picture.pixels.iter().any(|value| *value > 0), "{key}");
+            if let Some(target) = &target {
+                let mut bytes = [picture.width.to_le_bytes(), picture.height.to_le_bytes()].concat();
+                bytes.extend(picture.pixels);
+                std::fs::write(target.join(format!("{key}.rgba")), bytes).expect("a folder to write in");
+            }
+        }
+    }
 }

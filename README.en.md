@@ -2,21 +2,27 @@
 
 *[Version française](README.md)*
 
-A turn-based tactical board game, at squad level, set in the Second World War, with an extension on Vietnam. For Mac and Linux, free software, free of charge. *Lisière* is the French word for the edge of a wood.
+A turn-based tactical board game, at squad level: from May 1940 to the 2000s. For Mac and Linux, free software, free of charge. *Lisière* is the French word for the edge of a wood.
 
 ![The home page: at dawn, a column of soldiers follows a tank along the edge of a wood](docs/images/accueil.jpg)
 
-![The map of the first scenario: a farm at a crossroads, woods, wheat, and the counters of both sides](docs/images/ferme.jpg)
+![A battle: the hex map, the counters of both sides, the troops on the left and the panel on the right](docs/images/bataille.jpg)
 
-> **Early days.** You can move your units, stack them and fire, turn after turn. The computer plays the other side, at three levels.
+**[Download the booklet of the game (PDF, in French)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf)**: the rules, the screen explained, a first battle step by step and the 270 units.
 
-## The idea
+## The game
 
-To find again, on a computer, the pleasure of wargames on a hex map: cardboard counters, stacks of units, a line of sight to watch, morale that breaks.
+Counters, stacks of units, a line of sight to watch, morale that breaks: the pleasure of wargames on a hex map, with a computer as the opponent.
 
-- **Alone against the computer** to begin with, then up to 4 sides split into teams.
-- **Everything can be changed**: nations, terrains, units, maps and scenarios are text files, without touching the program.
+- **Six eras**: Second World War, Indochina, Vietnam, Afghanistan, Kuwait 1991 and the 2000s, plus imaginary battles between two eras.
+- **Fifty-three battles**, to play one by one in any order, or in ten campaigns where the teams that survive become veterans.
+- **A computer with three levels**, which does not cheat: it knows neither the hidden units nor the dice to come.
+- **Help during the game**: advice worked out by the computer, tips on every troop, the mission to read again.
+- **From the farm to the front**: maps from 14 × 10 hexes to 200 × 200, which is 10 km a side.
+- **Everything can be changed**: a map editor, a battle editor, and text files for the rest.
 - **Everything is original**: rules, values, maps and drawings are made for Lisière. The project is not tied to any game publisher.
+
+![Counters of several armies, before and after they were drawn again](docs/pions/planche.png)
 
 ## Running the game
 
@@ -47,17 +53,43 @@ On Mac, it creates `/Applications/Lisière.app`; on Linux, `~/.local/bin/lisiere
 
 The game speaks French and English. The first time, it takes the language of the system if that is English, otherwise French. The settings (F2) change it at once, and the choice is kept. The options of the command line and the messages of the command-line tool are in French.
 
-The menu offers single battles (in the order and on the side you choose), campaigns, the saved games and the settings. During a battle, F10 or the “Menu” button goes back to it, and F5 saves. The game under way is also kept by itself after each order: closing the window loses nothing. For a campaign, you first choose the war, then you play its battles in order. A victory opens the next one, where the teams that have become veterans come back.
-
 The games are in `~/Library/Application Support/lisiere` on Mac and `~/.local/share/lisiere` on Linux; `--parties` chooses another folder. A game saved with other rules, or with a scenario changed since, is refused with a message, and its file stays where it is.
 
-## The rules
+The game is tried on Mac; on Linux, only the build is checked for now, on Ubuntu.
 
-They are in [docs/RULES.md](docs/RULES.md), with the list of the values to tune (in French: [docs/REGLES.md](docs/REGLES.md)). The game shows the same file: the “Rules” button of the menu, of the help, or of a chosen unit, which then shows only what is about that unit.
+## Playing
+
+1. In the menu, **Battles**: choose “The farm at the edge of the wood” to begin.
+2. A click chooses a unit or a stack and shows where it can go; a second click sends it there. Clicking the stack again takes only a part of it.
+3. In the fire phases, choosing a unit outlines its targets. Under the mouse, each chance to hit is shown; a click fires.
+4. **Enter** ends the phase. A green dot counts the units that can still act.
+5. The attacker wins if it holds every objective at the end of the last turn.
+
+When the enemy attacks your troops, the view goes to the attack by itself, then comes back to where you were.
+
+| To | Do |
+|---|---|
+| Move the map | two fingers, right button held or arrow keys |
+| Zoom | pinch (Mac), Ctrl + two fingers (Linux) or wheel |
+| See the whole map | Space |
+| Next unit, deselect | Tab, Esc |
+| Ask for advice | C |
+| Read the mission again | O |
+| Read the tips | I |
+| See your troops | T |
+| Board or unload, turn | E, R |
+| Call an aircraft, fire a flare | V, F |
+| Settings, save, menu | F2, F5, F10 |
+
+![The advice of the computer: the order it suggests, its arrow on the map and the reason](docs/images/conseil.jpg)
+
+The full rules are in [docs/RULES.md](docs/RULES.md) (in French: [docs/REGLES.md](docs/REGLES.md)). The game shows the same file: the “Rules” button of the menu, of the help, or of a chosen unit, which then shows only what is about that unit. The [document of the counters](docs/PIONS.html), in French, shows every unit with its strong points, its weak points and how to use it.
 
 ## Making maps
 
-In the game: menu, “Map editor”. You draw with the mouse, generate a map, or redo a part of one. Maps are saved in the folder of the player, and are used to make scenarios.
+In the game: menu, “Map editor”. You draw with the mouse, generate a map, or redo a part of one. A map has 10 to 200 hexes a side; a hex is 50 m wide. Maps are saved in the folder of the player, and are used to make scenarios.
+
+![The map editor](docs/images/editeur.jpg)
 
 On the command line:
 
@@ -68,18 +100,6 @@ cargo run -- --carte ma-carte  # look at it
 ```
 
 Types: `plaine` (plain), `foret` (forest), `riviere` (river), `cote` (coast), `montagne` (mountain), `desert`, `ville` (town). Another seed (`--graine`) gives another map. `generer --help` lists every option. The map is written in `data/maps/`: it can be used by a scenario or touched up by hand.
-
-The first build takes several minutes. The game is tried on Mac; on Linux, only the build is checked for now, on Ubuntu.
-
-A click selects a unit or a stack and shows where it can go, a second click moves it. To take only a part of a stack: click it again, or use keys 1 to 3. Clicking again to the end, clicking elsewhere or Esc deselects. A green dot counts the units that can still move, those that are done are darkened; Tab goes to the next one. Enter ends the phase.
-
-In the fire phases, selecting a unit or a stack outlines the enemies within range and in sight. Under the mouse, each chance to hit is shown; a click fires. Fire weakens with distance, cover protects, and a stack shares what it takes according to the weapon (`data/fire.toml`). A counter is a team: assault, rifle or support, and three stacked teams make a squad. A hit costs men, at random; fire goes down with the men lost, and the team disappears when none is left. A team that is hit may also be broken: it can only retreat to cover, before it rallies at the start of its turn: a click tries it, and the chance is shown. That chance is halved in the open in front of the enemy, and a steady comrade in the same hex raises it. Snipers hide in cover, commandos and raiders on every terrain, less well in the open (the word “hidden” under the counter): the enemy only sees them by spotting them, more easily when they fire. Other teams are protected there, but visible. Advancing onto a hidden enemy stops the team. Mortars fire over obstacles at what one of your units sees, no closer than 3 hexes; mortars and guns do not fire in a turn when they have moved, but if they stay in place they range in: 25% more power with each shot at the same hex or the next one, up to 75%. A platoon leader helps to rally in his hex and the next ones; in his hex, foot units and guns also fire, march and hold a little better. Vehicles have armour, thicker at the front than on the side: a yellow arrow shows their front, and the R key turns them during movement, for one point per sixth of a turn. It takes a weapon that pierces that armour, or close combat, to destroy them; they go neither into woods nor into houses, and are twice as fast on a road. During movement, the E key or a button makes the chosen units board a truck or a half-track in their hex, then unloads them further on: one trip per turn, two passengers at most, and they suffer if the vehicle is destroyed. Wire slows movement and stops the advance on foot; enemy mines stay hidden until someone walks on them or engineers spot them, from the next hex. Engineers that have not moved can clear them: a button gives their chance. Other buttons make them lay wire and mines, dig an entrenchment, build, repair or blow up a bridge, in their hex or the next one: choose the work, then click an outlined hex. Each one takes a charge. Commandos use charges to destroy bridges, obstacles, vehicles and guns; the blast gives them away. During movement, a button joins 2 or 3 infantry teams of a hex into a single counter: the group moves at the pace of the slowest, has one more point of morale, 10% more fire per team added, and still counts as its teams in the stack, but it takes all the fire of a shot and breaks as a whole. The same button splits it. The computer does not form groups yet. At the end of the turn, each unit may advance one hex, even into the enemy: that is the assault, followed by close combat until only one side is left. The one that loses men may give way and flee to a next hex, above all when outnumbered; with no way out, it is captured. The attacker wins if it holds every objective at the end of the last turn. The level of the computer (easy, normal, hard) is set in the settings (F2), with the volume of the sound (M: mute), even during a game, or at launch: `cargo run -- --niveau difficile` (`facile`, `normal` or `difficile`). At no level does it know the hidden units or the dice to come. `cargo run -p lisiere-tool -- simuler` makes the computer play against itself, to tune the balance of a scenario. Firing before movement prevents moving, moving halves the fire.
-
-| To | Trackpad | Mouse | Keyboard |
-|---|---|---|---|
-| Move the map | two fingers | right button held | arrow keys |
-| Zoom | pinch (Mac), Ctrl + two fingers (Linux) | wheel | |
-| See the whole map again | | | Space |
 
 ## Creating a scenario in the game
 
@@ -99,6 +119,14 @@ After a change, this command explains each mistake, in French:
 
 ```bash
 cargo run -p lisiere-tool -- verifier
+```
+
+## Making the documents again
+
+```bash
+uv run --no-project --with pillow --with fonttools scripts/pions.py  # docs/PIONS.html, with the counters painted by the game
+uv run --no-project scripts/livret.py                                # the chapters of the booklet drawn from the game
+cd docs/livret && bookai compile                                     # the PDF (or: latexmk -lualatex livret.tex)
 ```
 
 ## How the code is organised
