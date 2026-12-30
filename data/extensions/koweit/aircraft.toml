@@ -1,0 +1,14 @@
+# Voir data/aircraft.toml.
+[warthog]
+name.fr = "A-10"
+fire = 24
+pierce = 14
+drift = 12
+hexes = 2
+
+[jaguar]
+name.fr = "Jaguar"
+fire = 22
+pierce = 10
+drift = 14
+hexes = 2

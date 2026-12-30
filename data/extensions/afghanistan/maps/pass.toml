@@ -1,5 +1,7 @@
 # Une piste au fond d'une vallée étroite, entre deux pentes de pierre, et un hameau en travers.
 name.fr = "Le col de la piste"
+# Terre sèche au lieu d'herbe, et maisons en terre.
+arid = true
 grid = '''
 rssssrrssrsssssrsssssrsssrssssssss
 sssrrrsssssssssssssssrsssssrsssrss

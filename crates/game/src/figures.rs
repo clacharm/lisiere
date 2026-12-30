@@ -378,6 +378,17 @@ fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
             };
             under.lerp(band, fade(0.15, -0.15, far.max_element()))
         }
+        Emblem::FlatBars => {
+            let far = point.abs() - Vec2::new(5.0, 3.6);
+            let band = if point.y > 1.2 {
+                Vec3::new(0.74, 0.14, 0.15)
+            } else if point.y > -1.2 {
+                Vec3::splat(0.95)
+            } else {
+                Vec3::splat(0.12)
+            };
+            under.lerp(band, fade(0.15, -0.15, far.max_element()))
+        }
         Emblem::DarkBars => {
             let far = point.abs() - Vec2::new(5.0, 3.6);
             let band = if point.x < -1.67 {

@@ -202,6 +202,7 @@ pub const PUT_GOALS: &str = "Un clic sur la carte pose un objectif ; un second c
 pub const NO_GOAL: &str = "Aucun objectif.";
 pub const ARRIVAL: &str = "Tour d'arrivée";
 pub const FROM_TURN: &str = "à partir du tour";
+pub const ARID: &str = "Pays aride : terre sèche, maisons en terre";
 pub const NIGHT_TURNS: &str = "Tours de nuit";
 pub const FLARES: &str = "Fusées éclairantes";
 

@@ -56,6 +56,8 @@ impl Ground {
 pub struct Map {
     /// Shown to the player.
     pub name: Text,
+    /// A dry country: only its look changes.
+    pub arid: bool,
     /// Terrain keys, row by row. All the rows have the same length.
     rows: Vec<Vec<String>>,
     /// How high each hexagon is, in the order of [`Map::hexes`].
@@ -109,6 +111,7 @@ impl Map {
         if problems.is_empty() {
             Ok(Self {
                 name,
+                arid: false,
                 levels: vec![0; width * rows.len()],
                 rows,
                 sight: Vec::new(),
@@ -171,6 +174,7 @@ impl Map {
         terrains: &BTreeMap<String, Terrain>,
     ) -> Self {
         let mut map = Self {
+            arid: false,
             name,
             rows,
             levels,
@@ -191,6 +195,7 @@ impl Map {
             }
         }
         Self {
+            arid: self.arid,
             name: self.name.clone(),
             rows,
             levels: self.levels.clone(),
@@ -216,7 +221,8 @@ impl Map {
         };
         let grid: String = self.rows.iter().map(row).collect();
         // A debug string is escaped as TOML wants it.
-        let mut file = format!("name.fr = {:?}\ngrid = '''\n{grid}'''\n", self.name.fr);
+        let arid = if self.arid { "arid = true\n" } else { "" };
+        let mut file = format!("name.fr = {:?}\n{arid}grid = '''\n{grid}'''\n", self.name.fr);
         if self.is_hilly() {
             let row = |levels: &[u8]| -> String {
                 let digits = levels.iter().map(|level| char::from(b'0' + level));

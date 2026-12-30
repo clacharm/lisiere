@@ -1,0 +1,75 @@
+# Combat imaginaire de février 1991 : une percée dans le désert, commencée avant l'aube.
+name.fr = "Tempête sur le carrefour"
+briefing.fr = "Février 1991, quelque part dans le désert. Avant l'aube, vos chars Abrams percent une ligne de barbelés et de mines vers un carrefour tenu par l'armée irakienne ; au sud, un escadron français vous couvre. Vos viseurs voient à quatorze cases dans le noir, les leurs à trois. Le jour se lève au tour 4 : c'est alors que les T-72 de la Garde contre-attaquent."
+map = "sands"
+turns = 11
+night = 3
+attacker = 1
+
+[[sides]]
+name.fr = "Américains"
+nation = "us_1991"
+team = 1
+control = "human"
+air = [{ aircraft = "warthog", count = 2, turn = 4 }]
+units = [
+  { unit = "us91_abrams", at = ["C9", "C13"] },
+  { unit = "us91_bradley", at = ["B8", "B11"] },
+  { unit = "us91_leader", at = ["C11"] },
+  { unit = "us91_rifles", at = ["B8", "B11", "C11", "D8", "D10"] },
+  { unit = "us91_machine_gun", at = ["C11"] },
+  { unit = "us91_engineers", at = ["D10"] },
+  { unit = "us91_dragon", at = ["D8"] },
+  { unit = "us91_mortar", at = ["A10"] },
+  { unit = "us91_apache", at = ["A8"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Escadron français"
+nation = "france_1991"
+team = 1
+control = "computer"
+units = [
+  { unit = "fr91_amx10rc", at = ["C17"] },
+  { unit = "fr91_vab", at = ["B16"] },
+  { unit = "fr91_leader", at = ["B17"] },
+  { unit = "fr91_rifles", at = ["B16", "B17"] },
+  { unit = "fr91_milan", at = ["C16"] },
+  { unit = "fr91_gazelle", at = ["A18"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Garnison irakienne"
+nation = "iraq_1991"
+team = 2
+control = "computer"
+flares = 3
+air = []
+units = [
+  { unit = "irq91_leader", at = ["Z11", "S7"] },
+  { unit = "irq91_rifles", at = ["Z11", "AA14", "S7", "R12", "Q9"] },
+  { unit = "irq91_guard", at = ["Z11", "AC11"] },
+  { unit = "irq91_machine_gun", at = ["AA10", "S8", "R12"] },
+  { unit = "irq91_rpg", at = ["T7", "Z15"] },
+  { unit = "irq91_antitank_gun", at = ["X12", "U16"] },
+  { unit = "irq91_mortar", at = ["AE12"] },
+  { unit = "irq91_shilka", at = ["AB11"] },
+  { unit = "irq91_t55", at = ["W14"] },
+  # À l'aube, la contre-attaque.
+  { unit = "irq91_t72", at = ["AJ13"], turn = 4 },
+  { unit = "irq91_bmp1", at = ["AJ13"], turn = 4 },
+  { unit = "irq91_guard", at = ["AJ13"], turn = 4, aboard = true },
+]
+works = [
+  { kind = "wire", at = ["N8", "N9", "N10", "N11", "N12", "N14", "N15", "N16"] },
+  { kind = "mines", at = ["O13", "P10", "P16"] },
+  { kind = "shelter", at = ["R12", "R15", "Q9", "X12"] },
+]
+
+[[objectives]]
+name.fr = "Le carrefour"
+at = "Z11"
+
+[[objectives]]
+name.fr = "Le dépôt de carburant"
+at = "S7"

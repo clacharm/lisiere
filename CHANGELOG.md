@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- Pays aride : `arid = true` dans une carte remplace l'herbe par de la terre sèche et les toits de tuiles par des maisons en terre. Un bouton de l'éditeur de cartes le règle. Les cartes d'Afghanistan et du Koweït s'en servent.
+- Extension « Koweït 1991 » : Américains (Abrams, Bradley, Apache, A-10) et Français (AMX-10 RC, VAB, Milan, Gazelle) contre Irakiens (T-72, T-55, BMP-1, ZSU-23-4). Dix-huitième scénario, « Tempête sur le carrefour », avec un allié joué par l'ordinateur.
 - Extension « Afghanistan 1979-1989 » : armée soviétique (AK-74, AGS-17, BMP-2, T-62, Mi-8, Mi-24, Su-25, Spetsnaz) contre moudjahidines, avec leurs missiles Stinger contre les hélicoptères et les avions. Seizième scénario, « Le col de la piste ».
 - L'extension « Années 2000 » a son bouton dans le menu, une armée d'insurgés afghans et sa bataille, « Raid avant l'aube » : le dix-septième scénario commence la nuit et finit au jour.
 - Combat de nuit : `night` dans un scénario donne le nombre de tours de nuit. On ne voit qu'à 3 cases, un tir trahit celui qui tire, et la carte s'assombrit là où personne ne voit. Des fusées éclairantes (`flares`, touche F ou bouton) éclairent une zone. L'éditeur de scénarios règle les deux.

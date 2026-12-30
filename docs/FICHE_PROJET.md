@@ -5,7 +5,7 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.0.1
-prochaine_etape: Koweït 1991.
+prochaine_etape: API pour brancher une IA extérieure.
 verifie_le: 2026-12-30
 ---
 
@@ -61,7 +61,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : combat de nuit, fusées éclairantes et quatorzième scénario, « La base dans la nuit » ; armée américaine des années 2000 et quinzième scénario, « La porte, la nuit ».
 
-**En cours** (à relire) : Afghanistan 1979-1989 et années 2000, avec les scénarios « Le col de la piste » et « Raid avant l'aube ».
+**Aussi fait** : Afghanistan 1979-1989 et années 2000, avec les scénarios « Le col de la piste » et « Raid avant l'aube ».
+
+**En cours** (à relire) : décor des pays arides et Koweït 1991, avec le scénario « Tempête sur le carrefour ».
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 

@@ -250,12 +250,14 @@ pub fn redraw(
     let rows: Vec<String> = rows
         .map(|((_, key), (cell, free))| if *free { keys.key(*cell).into() } else { key.into() })
         .collect();
-    Ok(Map::from_rows(
+    let mut again = Map::from_rows(
         map.name.clone(),
         rows.chunks(width).map(<[String]>::to_vec).collect(),
         new.levels,
         terrains,
-    ))
+    );
+    again.arid = map.arid;
+    Ok(again)
 }
 
 const fn is_road(cell: Option<Drawing>) -> bool {

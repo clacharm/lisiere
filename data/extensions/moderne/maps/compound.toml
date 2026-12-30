@@ -1,5 +1,7 @@
 # Un hameau afghan au pied des collines, entouré de champs.
 name.fr = "Le hameau aux murs de terre"
+# Terre sèche au lieu d'herbe, et maisons en terre.
+arid = true
 grid = '''
 ssrsrsssssssrsrsrssssrssrsssss
 ssssrrssrsssssssrsrsssssrrssrs

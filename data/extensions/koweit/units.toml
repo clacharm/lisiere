@@ -1,0 +1,459 @@
+# Voir data/units.toml. Valeurs propres à Lisière, provisoires jusqu'aux premières parties d'essai.
+
+[us91_rifles]
+name.fr = "Fusiliers M16A2"
+nation = "us_1991"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 13
+range = 5
+morale = 7
+movement = 6
+night_vision = true
+
+[us91_machine_gun]
+name.fr = "Mitrailleuse M60"
+nation = "us_1991"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 14
+range = 10
+morale = 7
+movement = 5
+night_vision = true
+
+[us91_dragon]
+name.fr = "Missile Dragon"
+nation = "us_1991"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 18
+morale = 7
+movement = 5
+pierce = 22
+nearest = 2
+night_vision = true
+
+[us91_leader]
+name.fr = "Chef de section"
+nation = "us_1991"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 3
+range = 5
+morale = 9
+movement = 8
+leader = true
+night_vision = true
+
+[us91_sniper]
+name.fr = "Tireur d'élite"
+nation = "us_1991"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 14
+range = 18
+morale = 8
+movement = 5
+shots = [1, 2]
+worst = 3
+precise = true
+stealth = { quiet = 15, firing = 45 }
+night_vision = true
+
+[us91_engineers]
+name.fr = "Sapeurs"
+nation = "us_1991"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 10
+range = 3
+morale = 8
+movement = 6
+pierce = 4
+piercing = true
+engineer = true
+charges = 4
+night_vision = true
+
+[us91_mortar]
+name.fr = "Mortier de 107"
+nation = "us_1991"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 14
+range = 26
+morale = 7
+movement = 3
+nearest = 3
+pierce = 2
+indirect = true
+heavy = true
+
+[us91_bradley]
+name.fr = "Blindé M2 Bradley"
+nation = "us_1991"
+weapon = "machinegun"
+figures = "lighttank"
+strength = 2
+counted = "weapons"
+fire = 15
+range = 24
+morale = 8
+movement = 15
+pierce = 20
+armour = { front = 6, side = 3 }
+carries = 2
+night_vision = true
+
+[us91_abrams]
+name.fr = "Char M1A1 Abrams"
+nation = "us_1991"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 18
+range = 30
+morale = 9
+movement = 14
+pierce = 28
+armour = { front = 28, side = 11 }
+night_vision = true
+
+[us91_apache]
+name.fr = "Hélicoptère AH-64"
+nation = "us_1991"
+weapon = "machinegun"
+figures = "helicopter"
+strength = 2
+counted = "weapons"
+fire = 19
+range = 20
+morale = 9
+movement = 28
+pierce = 18
+armour = { front = 2, side = 2 }
+flies = true
+night_vision = true
+
+[us91_blackhawk]
+name.fr = "Hélicoptère Black Hawk"
+nation = "us_1991"
+weapon = "machinegun"
+figures = "helicopter"
+strength = 2
+counted = "weapons"
+fire = 11
+range = 10
+morale = 8
+movement = 30
+armour = { front = 1, side = 1 }
+carries = 2
+flies = true
+night_vision = true
+
+[fr91_rifles]
+name.fr = "Fusiliers FAMAS"
+nation = "france_1991"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 13
+range = 5
+morale = 7
+movement = 6
+night_vision = true
+
+[fr91_machine_gun]
+name.fr = "Mitrailleuse AA-52"
+nation = "france_1991"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 10
+morale = 7
+movement = 5
+night_vision = true
+
+[fr91_milan]
+name.fr = "Missile Milan"
+nation = "france_1991"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 26
+morale = 8
+movement = 4
+pierce = 24
+nearest = 3
+night_vision = true
+
+[fr91_leader]
+name.fr = "Chef de section"
+nation = "france_1991"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 3
+range = 5
+morale = 9
+movement = 8
+leader = true
+night_vision = true
+
+[fr91_sniper]
+name.fr = "Tireur FR-F2"
+nation = "france_1991"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 14
+range = 18
+morale = 8
+movement = 5
+shots = [1, 2]
+worst = 3
+precise = true
+stealth = { quiet = 15, firing = 45 }
+night_vision = true
+
+[fr91_mortar]
+name.fr = "Mortier de 81"
+nation = "france_1991"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 12
+range = 22
+morale = 7
+movement = 3
+nearest = 3
+pierce = 1
+indirect = true
+heavy = true
+
+[fr91_vab]
+name.fr = "Blindé VAB"
+nation = "france_1991"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 10
+morale = 7
+movement = 17
+pierce = 2
+armour = { front = 2, side = 1 }
+carries = 2
+night_vision = true
+
+[fr91_amx10rc]
+name.fr = "AMX-10 RC"
+nation = "france_1991"
+weapon = "bombardment"
+figures = "armouredcar"
+strength = 3
+counted = "weapons"
+fire = 14
+range = 24
+morale = 8
+movement = 17
+pierce = 17
+armour = { front = 5, side = 3 }
+night_vision = true
+
+[fr91_gazelle]
+name.fr = "Gazelle HOT"
+nation = "france_1991"
+weapon = "machinegun"
+figures = "helicopter"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 26
+morale = 8
+movement = 28
+pierce = 24
+armour = { front = 0, side = 0 }
+flies = true
+night_vision = true
+
+[irq91_rifles]
+name.fr = "Fusiliers AKM"
+nation = "iraq_1991"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 11
+range = 4
+morale = 5
+movement = 6
+
+[irq91_guard]
+name.fr = "Garde républicaine"
+nation = "iraq_1991"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 12
+range = 4
+morale = 7
+movement = 6
+
+[irq91_machine_gun]
+name.fr = "Mitrailleuse PKM"
+nation = "iraq_1991"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 10
+morale = 6
+movement = 5
+
+[irq91_rpg]
+name.fr = "Lance-roquettes RPG-7"
+nation = "iraq_1991"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 5
+morale = 6
+movement = 6
+pierce = 18
+
+[irq91_leader]
+name.fr = "Chef de section"
+nation = "iraq_1991"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 8
+movement = 8
+leader = true
+
+[irq91_sappers]
+name.fr = "Sapeurs"
+nation = "iraq_1991"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 8
+range = 2
+morale = 6
+movement = 6
+pierce = 4
+piercing = true
+engineer = true
+charges = 3
+
+[irq91_mortar]
+name.fr = "Mortier de 120"
+nation = "iraq_1991"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 26
+morale = 6
+movement = 2
+nearest = 4
+pierce = 2
+indirect = true
+heavy = true
+
+[irq91_antitank_gun]
+name.fr = "Canon de 100"
+nation = "iraq_1991"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 24
+morale = 6
+movement = 2
+pierce = 15
+heavy = true
+
+[irq91_shilka]
+name.fr = "ZSU-23-4"
+nation = "iraq_1991"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 15
+range = 14
+morale = 6
+movement = 12
+pierce = 3
+armour = { front = 1, side = 1 }
+flak = { range = 12, chance = 35 }
+
+[irq91_bmp1]
+name.fr = "Blindé BMP-1"
+nation = "iraq_1991"
+weapon = "machinegun"
+figures = "lighttank"
+strength = 2
+counted = "weapons"
+fire = 11
+range = 14
+morale = 6
+movement = 14
+pierce = 11
+armour = { front = 3, side = 2 }
+carries = 2
+
+[irq91_t55]
+name.fr = "Char T-55"
+nation = "iraq_1991"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 13
+range = 20
+morale = 6
+movement = 12
+pierce = 15
+armour = { front = 12, side = 6 }
+
+[irq91_t72]
+name.fr = "Char T-72"
+nation = "iraq_1991"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 15
+range = 22
+morale = 7
+movement = 13
+pierce = 20
+armour = { front = 20, side = 8 }

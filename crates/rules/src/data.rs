@@ -69,6 +69,8 @@ pub enum Emblem {
     Tricolour,
     /// Black, red and green bars.
     DarkBars,
+    /// Red, white and black, one above the other.
+    FlatBars,
 }
 
 /// A country taking part in the war.
@@ -607,6 +609,9 @@ struct MapFile {
     grid: String,
     /// How high each hexagon is. Flat by default.
     heights: Option<String>,
+    /// Dust instead of grass, and houses of earth.
+    #[serde(default)]
+    arid: bool,
 }
 
 impl MapFile {
@@ -619,6 +624,7 @@ impl MapFile {
         if let Some(heights) = self.heights {
             map.raise(&heights)?;
         }
+        map.arid = self.arid;
         map.survey(terrains);
         Ok(map)
     }
