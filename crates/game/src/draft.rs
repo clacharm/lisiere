@@ -8,7 +8,7 @@ use bevy::input::keyboard::KeyboardInput;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::battle::Battle;
-use lisiere_rules::data::{Aircraft, Nation, Obstacle, Scenario};
+use lisiere_rules::data::{Aircraft, MIXED, Nation, Obstacle, Scenario};
 use lisiere_rules::draft::SIDES;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
@@ -188,10 +188,19 @@ impl Draft {
         };
         let scenario = match source {
             Source::On(map) => {
-                let of_the_war = |(_, nation): &(&String, &Nation)| nation.era == self.era;
-                let nations = game.data.nations.iter().filter(of_the_war);
-                let mut nations = nations.map(|(key, _)| key.as_str());
-                let (Some(first), Some(second)) = (nations.next(), nations.next()) else {
+                let nations = &game.data.nations;
+                let of = |chosen: &dyn Fn(&Nation) -> bool, rank: usize| {
+                    let mut found = nations.iter().filter(|(_, nation)| chosen(nation));
+                    found.nth(rank).map(|(key, _)| key.as_str())
+                };
+                let pair = if self.era.as_deref() == Some(MIXED) {
+                    let old = of(&|nation| nation.era.is_none(), 0);
+                    (of(&|nation| nation.era.is_some(), 0), old)
+                } else {
+                    let of_the_war = |nation: &Nation| nation.era == self.era;
+                    (of(&of_the_war, 0), of(&of_the_war, 1))
+                };
+                let (Some(first), Some(second)) = pair else {
                     return Err(texts::NO_SCENARIO.into());
                 };
                 fresh.unsaved = true;
@@ -831,9 +840,10 @@ fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
     });
     body.spawn(pen.plain(texts::NATION, 12.0, FADED));
     body.spawn(wrapped()).with_children(|line| {
-        let era = game.data.era(&game.scenario);
-        let nations = game.data.nations.iter();
-        for (key, nation) in nations.filter(|(_, nation)| nation.era.as_deref() == era) {
+        // Those of every war: nothing forbids to make them meet.
+        let mut nations: Vec<_> = game.data.nations.iter().collect();
+        nations.sort_by_key(|(_, nation)| &nation.era);
+        for (key, nation) in nations {
             let key = key.clone();
             line.spawn((
                 pen.button(&nation.name.fr, side.nation == key),
@@ -950,9 +960,11 @@ fn arrivals(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
     }
 }
 
-/// The aircraft of the war that the scenario is about.
-fn planes(game: &Game) -> impl Iterator<Item = (&String, &Aircraft)> {
-    let era = game.data.era(&game.scenario);
+/// The aircraft of the war that a side comes from.
+fn planes(game: &Game, side: usize) -> impl Iterator<Item = (&String, &Aircraft)> {
+    let side = game.scenario.sides.get(side);
+    let nation = side.and_then(|side| game.data.nations.get(&side.nation));
+    let era = nation.and_then(|nation| nation.era.as_deref());
     let all = game.data.aircraft.iter();
     all.filter(move |(_, aircraft)| aircraft.era.as_deref() == era)
 }
@@ -961,12 +973,12 @@ fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
     which_side(body, pen, game, draft);
     let side = draft.side;
     // The list of aircraft does not change: their ranks name them.
-    let key = |game: &Game, rank: usize| {
-        planes(game)
+    let key = move |game: &Game, rank: usize| {
+        planes(game, side)
             .nth(rank)
             .map_or_else(String::new, |(key, _)| key.clone())
     };
-    for (rank, (name, aircraft)) in planes(game).enumerate() {
+    for (rank, (name, aircraft)) in planes(game, side).enumerate() {
         let (count, turn) = game.scenario.air(side, name);
         knob(
             body,

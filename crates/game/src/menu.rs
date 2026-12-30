@@ -600,6 +600,8 @@ mod tests {
         assert!(shown(&menu, "farm") && !shown(&menu, "valley"));
         menu.era = Some("vietnam".into());
         assert!(shown(&menu, "valley") && !shown(&menu, "farm"));
+        menu.era = Some(lisiere_rules::data::MIXED.into());
+        assert!(shown(&menu, "gate") && !shown(&menu, "valley") && !shown(&menu, "farm"));
     }
 
     #[test]
@@ -610,6 +612,16 @@ mod tests {
         let game = game(&app);
         assert_eq!(game.editing, Some(Editing::Scenario));
         assert_eq!(game.data.era(&game.scenario), Some("vietnam"));
+    }
+
+    #[test]
+    fn a_new_scenario_can_make_two_wars_meet() {
+        let mut app = app("mixed_draft");
+        let mixed = lisiere_rules::data::MIXED;
+        app.world_mut().resource_mut::<Menu>().era = Some(mixed.into());
+        asks(&mut app, Request::Draft(draft::Source::On("gate".into())));
+        let game = game(&app);
+        assert_eq!(game.data.era(&game.scenario), Some(mixed));
     }
 
     #[test]

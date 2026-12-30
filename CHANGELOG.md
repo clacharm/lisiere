@@ -3,6 +3,7 @@
 ## Non publié
 
 - Extensions : une autre guerre tient dans un dossier `data/extensions/<nom>/`, avec les mêmes fichiers que le jeu. Ses camps, unités, terrains, cartes et batailles s'ajoutent à ceux du jeu sans rien remplacer. Dans le menu, un bouton par guerre filtre les batailles, les campagnes et l'éditeur de scénarios.
+- « Entre les époques » : des armées de guerres différentes peuvent se battre. L'éditeur de scénarios propose les camps de toutes les époques, et le terrain « Porte dimensionnelle » peut servir d'arrivée aux renforts. Première bataille, « La porte » : des Américains de 1967 face à une garnison allemande de 1944.
 - Première extension, le Vietnam : Américains, Sud-Vietnamiens, Nord-Vietnamiens et Viêt-Cong, 38 unités, Skyraider et Phantom ; jungle, rizières et paillotes.
 - Hélicoptères : ils survolent tout, prennent et déposent des troupes dans les clairières, et ne craignent pas les mortiers. L'ordinateur s'en sert : il dépose, revient chercher les autres, puis se met à l'abri.
 - Tunnels : un camp passe d'une entrée cachée à une autre. L'ennemi les découvre en s'arrêtant dessus ou avec ses sapeurs, qui les détruisent.

@@ -35,7 +35,7 @@ const RELIEF: f32 = 32.0;
 const CONTOUR: Vec3 = Vec3::new(0.36, 0.22, 0.1);
 
 /// Every drawing, in the order of their declaration.
-const DRAWINGS: [Drawing; 12] = [
+const DRAWINGS: [Drawing; 13] = [
     Drawing::Road,
     Drawing::Trees,
     Drawing::Wheat,
@@ -48,6 +48,7 @@ const DRAWINGS: [Drawing; 12] = [
     Drawing::Jungle,
     Drawing::Paddy,
     Drawing::Hut,
+    Drawing::Gate,
 ];
 
 /// Bridges and fords are water too.
@@ -389,6 +390,7 @@ impl Painter {
         if let Some(leaves) = self.leaves(point) {
             color = leaves;
         }
+        color = self.gate(point, hex, color);
         if self.hilly && !flat {
             color = self.relief(point, color);
         }
@@ -566,6 +568,30 @@ impl Painter {
             .lerp(field * 0.6, fade(2.4, 1.2, dike))
             .lerp(earth, fade(1.3, 0.7, dike));
         under.lerp(ground, fade(3.0, 0.5, edge))
+    }
+
+    /// A ring of old stones around a whirl of light, that shines on the ground.
+    fn gate(&self, point: Vec2, hex: Hex, under: Vec3) -> Vec3 {
+        if self.cell(hex).and_then(|cell| cell.drawing) != Some(Drawing::Gate) {
+            return under;
+        }
+        let local = point - centre(hex);
+        let far = local.length();
+        let turn = local.to_angle();
+        let light = self.tint(Drawing::Gate);
+        let ground = under.lerp(light, 0.5 * fade(47.0, 34.0, far));
+        // Two arms that wind up towards the middle.
+        let arms = 0.5 + 0.5 * (2.0 * turn + 0.32 * far + 3.0 * cloudy(point / 12.0, 111)).sin();
+        let mist = cloudy(point / 7.0, 112);
+        let whirl = light * (0.35 + 0.75 * arms * mist) + Vec3::splat(0.75 * fade(13.0, 0.0, far));
+        let blocks = turn * 14.0 / std::f32::consts::TAU;
+        let joint = fade(0.03, 0.08, (blocks - blocks.round()).abs());
+        let towards_sun = local.normalize_or_zero().dot(Vec2::new(SUN.x, SUN.y));
+        let round = 1.0 + 0.5 * towards_sun * (far - 31.0) / 5.0;
+        let stone = Vec3::new(0.56, 0.54, 0.5) * round * (0.75 + 0.4 * smooth(point / 2.2, 113));
+        ground
+            .lerp(stone * (0.45 + 0.55 * joint), fade(36.4, 35.6, far))
+            .lerp(whirl, fade(26.4, 25.6, far))
     }
 
     fn track(&self, point: Vec2, under: Vec3) -> Vec3 {

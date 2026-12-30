@@ -19,6 +19,8 @@ const AIRCRAFT: &str = "aircraft.toml";
 
 /// Holds the extensions, a folder each.
 const EXTENSIONS: &str = "extensions";
+/// The extension for the battles between armies of different wars.
+pub const MIXED: &str = "epoques";
 /// Presents an extension.
 const EXTENSION: &str = "extension.toml";
 
@@ -146,6 +148,8 @@ pub enum Drawing {
     Paddy,
     /// A house of straw.
     Hut,
+    /// A door to another time.
+    Gate,
 }
 
 /// A type of country, to find terrains when drawing maps.
@@ -854,11 +858,17 @@ impl GameData {
         }
     }
 
-    /// The extension that a scenario belongs to, as its first side does.
+    /// The extension that a scenario belongs to: that of its sides, or [`MIXED`] when they do not
+    /// come from the same war.
     #[must_use]
     pub fn era(&self, scenario: &Scenario) -> Option<&str> {
-        let nation = self.nations.get(&scenario.sides.first()?.nation)?;
-        nation.era.as_deref()
+        let nations = scenario.sides.iter();
+        let mut eras = nations.filter_map(|side| Some(self.nations.get(&side.nation)?.era.as_deref()));
+        let first = eras.next()?;
+        if self.eras.contains_key(MIXED) && eras.any(|era| era != first) {
+            return Some(MIXED);
+        }
+        first
     }
 
     /// Reads a map file from another folder, with the terrains of this one.

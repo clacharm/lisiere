@@ -292,7 +292,7 @@ impl<'data> Palette<'data> {
         });
         let mut palette = found.collect::<Result<Vec<_>, _>>()?;
         // Those of an extension are only there to stay where they were.
-        for drawing in [Drawing::Jungle, Drawing::Paddy, Drawing::Hut] {
+        for drawing in [Drawing::Jungle, Drawing::Paddy, Drawing::Hut, Drawing::Gate] {
             let known = terrains
                 .iter()
                 .find(|(_, terrain)| terrain.drawing == Some(drawing));
