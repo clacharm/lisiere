@@ -1,5 +1,7 @@
 //! The panel on the right: what to do, who is chosen, and the hexagon pointed at.
 
+use std::collections::BTreeMap;
+
 use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, Button, observe};
@@ -259,10 +261,18 @@ fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
         ));
     }
     let turn = game.battle.clock.turn;
+    // One line for the aircraft of a type that come together.
+    let mut expected: BTreeMap<(u32, &str), (usize, usize)> = BTreeMap::new();
     for (number, support) in game.battle.air.iter().enumerate() {
         if support.side == game.viewer && support.turn > turn {
-            body.spawn(pen.plain(texts::expected_aircraft(kind(number), support.turn), 12.0, FADED));
+            let line = expected
+                .entry((support.turn, &support.aircraft))
+                .or_insert((number, 0));
+            line.1 += 1;
         }
+    }
+    for ((turn, _), (number, count)) in expected {
+        body.spawn(pen.plain(texts::expected_aircraft(kind(number), count, turn), 12.0, FADED));
     }
 }
 
@@ -502,6 +512,10 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
         body.spawn(pen.bold(text, 14.0, if possible { GREEN } else { RED }));
     }
     if let Some(support) = selection.support {
+        let risk = game.battle.flak_risk(&game.data, support, hex);
+        if risk > 0 {
+            body.spawn(pen.bold(texts::flak_risk(risk), 13.0, RED));
+        }
         for threat in game.battle.under_bombs(&game.data, support, hex, game.viewer) {
             let friend = game.battle.team(threat.unit) == game.battle.teams[game.viewer];
             if friend {
@@ -582,6 +596,9 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
             }
             if kind.pierce > 0 {
                 body.spawn(pen.plain(texts::pierce(kind.pierce), 12.0, FADED));
+            }
+            if let Some(flak) = kind.flak {
+                body.spawn(pen.plain(texts::flak(flak), 12.0, FADED));
             }
         });
     }

@@ -48,6 +48,9 @@ pub enum Emblem {
     Star,
     /// A red star with a white edge.
     RedStar,
+    /// Blue, white and red rings, the red one in the middle.
+    #[serde(rename = "redroundel")]
+    RedRoundel,
     /// Green, white and red bars.
     Tricolour,
 }
@@ -223,6 +226,8 @@ pub enum Figures {
     Barge,
     /// A larger one, with a tank on board.
     TankBarge,
+    /// Light guns that look up.
+    Flak,
     /// A warship: turrets, bridge and funnel.
     Ship,
     /// A man kneeling with a mine detector, and another one running.
@@ -342,6 +347,8 @@ pub struct Unit {
     /// Explosives and materials: each thing built or blown up takes one.
     #[serde(default)]
     pub charges: u8,
+    /// Whether it fires at the aircraft that come near.
+    pub flak: Option<Flak>,
     /// Whether it helps the units around to rally.
     #[serde(default)]
     pub leader: bool,
@@ -350,6 +357,16 @@ pub struct Unit {
     /// The soldiers on its counter.
     #[serde(default)]
     pub figures: Figures,
+}
+
+/// What a unit does to the enemy aircraft that come near.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Flak {
+    /// How far from it they can strike without a risk, in hexagons.
+    pub range: u8,
+    /// Its chance to shoot one down, in percent.
+    pub chance: u8,
 }
 
 /// A type of aircraft. It is never on the map: it strikes where it is sent.
@@ -954,6 +971,9 @@ fn check_units(
                     STACK_LIMIT - 1
                 ),
             );
+        }
+        if unit.flak.is_some_and(|flak| flak.chance > 100) {
+            problems.add("units.toml", format!("{key} : flak, chance dépasse 100"));
         }
         if unit.ferry && (!unit.boat || unit.carries == 0) {
             problems.add("units.toml", format!("{key} : ferry demande boat et carries"));

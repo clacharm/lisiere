@@ -49,3 +49,17 @@ name.fr = "Fiat CR.42"
 fire = 11
 pierce = 2
 drift = 15
+
+# Un chasseur armé de roquettes : redoutable contre les chars.
+[typhoon]
+name.fr = "Hawker Typhoon"
+fire = 15
+pierce = 7
+drift = 30
+
+[mosquito]
+name.fr = "Mosquito"
+fire = 14
+pierce = 4
+drift = 20
+hexes = 2

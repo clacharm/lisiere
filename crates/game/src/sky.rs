@@ -12,6 +12,8 @@ const SPEED: f32 = 620.0;
 /// Seconds before it is over its target, and between two aircraft.
 const COMING: f32 = 1.3;
 const APART: f32 = 1.5;
+/// How far a falling aircraft goes, compared with one that flies.
+const FALL: f32 = 0.3;
 /// Seconds between two bombs, and how long each cloud and each text stay.
 const BOMBS: f32 = 0.16;
 const CLOUD: f32 = 1.6;
@@ -32,6 +34,8 @@ pub struct Flight {
     age: f32,
     over: Vec2,
     way: Vec2,
+    /// Shot down: it falls instead of flying away.
+    downed: bool,
 }
 
 /// A cloud, or a text, that shows up at zero then goes away.
@@ -83,8 +87,48 @@ pub fn take_off(
     for (rank, raid) in (0u8..).zip(&raids) {
         let wait = APART * f32::from(rank);
         game.sounds.play_after(wait, Sound::Dive);
-        let bomber = raid.fell.len() > 1;
+        let aircraft = &game.battle.air[raid.support].aircraft;
+        let bomber = game.data.aircraft[aircraft].hexes > 1;
         launch(&mut commands, (&mut meshes, &mut materials), raid, wait, bomber);
+        for burst in 0..u8::try_from(raid.flak.len()).unwrap_or(u8::MAX).min(4) * 4 {
+            // Black clouds around its way, one after the other.
+            let along = f32::from(burst) * 34.0 - 330.0;
+            let across = [38.0, -52.0, 64.0, -30.0][usize::from(burst % 4)];
+            let way = heading(raid);
+            let when = wait + COMING + along / SPEED;
+            commands.spawn((
+                Mesh2d(meshes.add(Circle::new(15.0))),
+                MeshMaterial2d(materials.add(SMOKE)),
+                Transform::from_translation(
+                    (centre(raid.aimed) + way * along + way.perp() * across).extend(SKY - 1.0),
+                )
+                .with_scale(Vec3::ZERO),
+                Puff {
+                    age: -when,
+                    lasts: CLOUD,
+                    grows: true,
+                },
+            ));
+        }
+        if !raid.flak.is_empty() {
+            game.sounds.play_after(wait + COMING - 0.5, Sound::Burst);
+        }
+        if raid.downed {
+            game.sounds.play_after(wait + 2.0 * COMING, Sound::Blast);
+            let at = centre(raid.aimed) + heading(raid) * COMING * SPEED * FALL;
+            for (color, size, z) in [(SMOKE, 52.0, 0.0), (FIRE, 32.0, 0.1)] {
+                commands.spawn((
+                    Mesh2d(meshes.add(Circle::new(size))),
+                    MeshMaterial2d(materials.add(color)),
+                    Transform::from_translation(at.extend(SKY - 5.0 + z)).with_scale(Vec3::ZERO),
+                    Puff {
+                        age: -(wait + 2.0 * COMING),
+                        lasts: CLOUD,
+                        grows: true,
+                    },
+                ));
+            }
+        }
         for (bomb, hex) in (0u8..).zip(&raid.fell) {
             let when = wait + COMING + BOMBS * f32::from(bomb);
             game.sounds
@@ -118,11 +162,8 @@ pub fn take_off(
                 }
             }
         }
-        let Some(first) = raid.fell.first() else {
-            continue;
-        };
         let (words, color) = texts::toll(&game, raid);
-        let at = centre(*first) + Vec2::new(0.0, 72.0);
+        let at = centre(*raid.fell.first().unwrap_or(&raid.aimed)) + Vec2::new(0.0, 72.0);
         let puff = || Puff {
             age: -(wait + COMING + 0.3),
             lasts: WORDS,
@@ -158,15 +199,14 @@ fn launch(
     wait: f32,
     bomber: bool,
 ) {
-    let Some(over) = raid.fell.first().map(|hex| centre(*hex)) else {
-        return;
-    };
+    let over = centre(*raid.fell.first().unwrap_or(&raid.aimed));
     let way = heading(raid);
     let turn = Quat::from_rotation_z(way.to_angle());
     let flight = Flight {
         age: -wait,
         over,
         way,
+        downed: raid.downed,
     };
     let body = (
         Transform::from_rotation(turn).with_scale(Vec3::new(1.4, 1.4, 1.0)),
@@ -206,7 +246,17 @@ pub fn fly(
             continue;
         }
         *seen = Visibility::Inherited;
-        let at = flight.over + flight.way * (flight.age - COMING) * SPEED;
+        let past = (flight.age - COMING).max(0.0);
+        let ahead = if flight.downed && past > 0.0 {
+            // It turns over and gets smaller as it falls.
+            let left = 1.0 - past / COMING;
+            place.scale = Vec3::new(0.5 + 0.9 * left, 0.5 + 0.9 * left, 1.0);
+            place.rotate_z(2.5 * time.delta_secs());
+            past * FALL
+        } else {
+            flight.age - COMING
+        };
+        let at = flight.over + flight.way * ahead * SPEED;
         place.translation = at.extend(SKY);
         if flight.age > 2.0 * COMING {
             commands.entity(entity).despawn();
@@ -255,6 +305,8 @@ mod tests {
                 support: 0,
                 aimed,
                 toward,
+                flak: Vec::new(),
+                downed: false,
                 fell: vec![aimed, next],
                 impacts: Vec::new(),
             };

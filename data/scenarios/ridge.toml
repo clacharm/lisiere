@@ -1,0 +1,69 @@
+# Combat imaginaire de l'été 1944 : une crête défendue par des pièces antiaériennes, un col et un village.
+name.fr = "La crête aux canons"
+briefing.fr = "Juillet 1944. Une compagnie britannique et ses chars doivent franchir une crête par son col, puis prendre le village derrière. Des avions attendent votre appel, mais des pièces antiaériennes veillent sur la hauteur. Faites-les taire d'abord, au mortier ou au canon, ou envoyez plusieurs avions à la fois : chaque pièce ne tire que sur un seul."
+map = "ridge"
+turns = 13
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie britannique"
+nation = "britain"
+team = 1
+control = "human"
+air = [{ aircraft = "typhoon", count = 3, turn = 2 }, { aircraft = "mosquito", count = 2, turn = 4 }]
+units = [
+  { unit = "british_leader", at = ["I21", "V20"] },
+  { unit = "british_assault", at = ["I21", "J20", "V20", "W19"] },
+  { unit = "british_flankers", at = ["J15", "V14"] },
+  { unit = "british_support", at = ["I21", "J20", "V20", "W19"] },
+  { unit = "british_machine_gun", at = ["K18", "X17"] },
+  { unit = "british_piat", at = ["J20"] },
+  { unit = "british_mortar", at = ["O21", "P21"] },
+  { unit = "british_field_gun", at = ["R20"] },
+  { unit = "british_sniper", at = ["O14"] },
+  { unit = "british_engineers", at = ["R21"] },
+  { unit = "british_churchill", at = ["R19"] },
+  { unit = "british_cromwell", at = ["P19"] },
+  # Tour 3 : les chars au long canon et des chenillettes. Tour 6 : la réserve.
+  { unit = "british_firefly", at = ["R24"], turn = 3 },
+  { unit = "british_carrier", at = ["R24", "Q24"], turn = 3 },
+  { unit = "british_assault", at = ["A15", "A15"], turn = 6 },
+  { unit = "british_support", at = ["A15"], turn = 6 },
+]
+
+[[sides]]
+name.fr = "Défenseurs de la crête"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_flak", at = ["M7", "W8"] },
+  { unit = "german_flak", at = ["S3"] },
+  { unit = "german_leader", at = ["M7", "Q4"] },
+  { unit = "german_late_support", at = ["M7", "W8", "Q4"] },
+  { unit = "german_late_assault", at = ["L7", "X8", "Q4", "S6"] },
+  { unit = "german_late_machine_gun", at = ["O8", "T8"] },
+  { unit = "german_mortar", at = ["Q2"] },
+  { unit = "german_late_antitank_gun", at = ["R6"] },
+  { unit = "german_panzerschreck", at = ["Q8"] },
+  { unit = "german_sniper", at = ["I13"] },
+  { unit = "german_late_assault", at = ["M6", "V8"] },
+  { unit = "german_late_antitank_gun", at = ["U8"] },
+  { unit = "german_late_machine_gun", at = ["K8"] },
+  { unit = "german_late_support", at = ["S5"] },
+  { unit = "german_late_panzer4", at = ["R1"], turn = 5 },
+  { unit = "german_late_assault", at = ["R1", "R1"], turn = 5 },
+]
+works = [
+  { kind = "shelter", at = ["M7", "W8", "O8", "T8"] },
+  { kind = "wire", at = ["P10", "Q10", "S10", "T10"] },
+  { kind = "mines", at = ["R11"] },
+]
+
+[[objectives]]
+name.fr = "La batterie"
+at = "M7"
+
+[[objectives]]
+name.fr = "Le village"
+at = "Q4"

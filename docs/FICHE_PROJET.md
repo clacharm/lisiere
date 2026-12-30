@@ -5,8 +5,8 @@ categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.0.1
-prochaine_etape: Défense antiaérienne et armée britannique, puis extension sur des guerres plus récentes.
-verifie_le: 2026-12-29
+prochaine_etape: Extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
+verifie_le: 2026-12-30
 ---
 
 # Lisière : fiche d'état
@@ -53,11 +53,13 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : barges de débarquement, contre-tireur américain et dixième scénario, « La plage aux deux sorties ».
 
-**En cours** (à relire) : navires de guerre, bombardiers sur 2 ou 3 cases, avions visibles à l'écran, et débarquement rendu plus facile après l'essai de Cédric : l'attaque y gagne 95 % de 100 parties entre ordinateurs.
+**Aussi fait** : navires de guerre, bombardiers sur 2 ou 3 cases, avions visibles à l'écran, et débarquement rendu plus facile après l'essai de Cédric : l'attaque y gagne 95 % de 100 parties entre ordinateurs.
+
+**En cours** (à relire) : défense antiaérienne, armée britannique et onzième scénario, « La crête aux canons », où l'attaque gagne 79 % de 100 parties entre ordinateurs.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 
-**Reste à faire** : défense antiaérienne, armée britannique, API pour une IA extérieure ; extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït).
+**Reste à faire** : extension sur des guerres plus récentes (Vietnam, Afghanistan, Koweït), puis API pour une IA extérieure.
 
 ## Technique
 
