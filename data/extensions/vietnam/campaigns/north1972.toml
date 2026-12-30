@@ -1,5 +1,5 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "La route du sud"
-year = 1972
-briefing.fr = "De 1972 à 1975, avec les Nord-Vietnamiens : prendre un bourg avec les premiers chars, puis descendre la dernière route."
-battles = ["town72", "road75"]
+year = 1971
+briefing.fr = "De 1971 à 1975, avec les Nord-Vietnamiens : prendre une base de nuit, prendre un bourg et le garder, surprendre une ville du plateau, puis descendre la dernière route."
+battles = ["hills71", "town72", "hold72", "plateau75", "road75"]

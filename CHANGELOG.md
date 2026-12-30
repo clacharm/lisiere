@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Campagnes plus longues : cinq batailles chacune, quatre au Koweït et pour « Les portes ». Vingt-deux batailles et dix cartes de plus, de mai 1940 aux années 2000 : cinquante batailles en tout. Les deux campagnes américaines du Vietnam n'en font plus qu'une.
 - Bouton « Conseil » (touche C) : le meilleur ordre que trouve l'ordinateur au niveau difficile, sans rien savoir de plus que vous, avec les unités déjà choisies, une flèche sur la carte et l'astuce qui l'explique.
 - Page « Astuces » (touche I) : les meilleures troupes contre chaque ennemi en vue, et à quoi sert chacune des vôtres.
 - Bouton « Mission » (touche O) : relire la présentation de la bataille, ce qu'il faut tenir et jusqu'à quand. « Voir » montre un objectif sur la carte.

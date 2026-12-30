@@ -1,0 +1,65 @@
+# Combat imaginaire : juin 1940, une percée vers le sud.
+name.fr = "Les collines du soir"
+briefing.fr = "Juin 1940. L'ennemi est passé derrière vous. Il reste une route vers l'est, et il la tient depuis le hameau. Prenez le hameau, puis la ferme, et vos camions passeront. Mettez vos mortiers sur la première colline : elle voit tout."
+map = "hills40"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie française"
+nation = "france"
+team = 1
+control = "human"
+units = [
+  { unit = "french_leader", at = ["C10"] },
+  { unit = "french_leader", at = ["C12"] },
+  { unit = "french_assault", at = ["D10", "D10", "D9", "D9"] },
+  { unit = "french_support", at = ["C11", "C11", "C10"] },
+  { unit = "french_flankers", at = ["D16", "D16"] },
+  { unit = "french_raider_assault", at = ["D3"] },
+  { unit = "french_raider_flankers", at = ["D3"] },
+  { unit = "french_machine_gun", at = ["E10", "E10"] },
+  { unit = "french_mortar", at = ["B11"] },
+  { unit = "french_infantry_gun", at = ["B12"] },
+  { unit = "french_antitank_gun", at = ["A10"] },
+  { unit = "french_sniper", at = ["F6"] },
+  { unit = "french_countersniper", at = ["F14"] },
+  { unit = "french_somua", at = ["B11"] },
+  { unit = "french_hotchkiss", at = ["A11", "A11"] },
+  { unit = "french_engineers", at = ["E12"] },
+  { unit = "french_truck", at = ["A12"] },
+]
+
+[[sides]]
+name.fr = "Garnison allemande"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["S11"] },
+  { unit = "german_leader", at = ["AC9"] },
+  { unit = "german_assault", at = ["S11", "S10"] },
+  { unit = "german_support", at = ["T11", "T11"] },
+  { unit = "german_assault", at = ["AC9", "AC8"] },
+  { unit = "german_flankers", at = ["O8", "O8"] },
+  { unit = "german_machine_gun", at = ["S10"] },
+  { unit = "german_machine_gun", at = ["AD10"] },
+  { unit = "german_mortar", at = ["Y14"] },
+  { unit = "german_antitank_gun", at = ["V11"] },
+  { unit = "german_sniper", at = ["P17"] },
+  { unit = "german_armoured_car", at = ["X11"] },
+  { unit = "german_panzer2", at = ["W10"] },
+  { unit = "german_assault", at = ["AF10", "AF10"], turn = 5 },
+]
+works = [
+  { kind = "wire", at = ["P10", "P11", "P12"] },
+  { kind = "mines", at = ["N12"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "S11"
+
+[[objectives]]
+name.fr = "La ferme"
+at = "AD10"

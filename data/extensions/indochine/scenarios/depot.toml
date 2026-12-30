@@ -1,0 +1,63 @@
+# Combat imaginaire : 1953, un raid de parachutistes.
+name.fr = "Les dépôts dans la jungle"
+briefing.fr = "Été 1953. Trois compagnies de parachutistes ont sauté à l'aube, loin derrière l'ennemi. Deux dépôts, une piste, et pas d'aide avant la nuit. Frappez vite : plus vous attendez, plus il en vient. La Légion, partie par la piste, vous rejoint au tour 5."
+map = "depot53"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Parachutistes"
+nation = "french_union"
+team = 1
+control = "human"
+air = [{ aircraft = "bearcat", count = 2, turn = 2 }, { aircraft = "invader", count = 1, turn = 4 }]
+units = [
+  { unit = "fic_para_leader", at = ["H11"] },
+  { unit = "fic_para_leader", at = ["N17"] },
+  { unit = "fic_paras", at = ["H10", "H10", "H9", "H9"] },
+  { unit = "fic_paras", at = ["O17", "O17", "O16"] },
+  { unit = "fic_paras", at = ["J5"] },
+  { unit = "fic_para_machine_gun", at = ["H12", "H12"] },
+  { unit = "fic_para_machine_gun", at = ["N16"] },
+  { unit = "fic_para_sniper", at = ["K8"] },
+  { unit = "fic_legion_engineers", at = ["G11"] },
+  { unit = "fic_recoilless", at = ["F11"] },
+  { unit = "fic_bazooka", at = ["G12"] },
+  { unit = "fic_legion_mortar", at = ["F12"] },
+  { unit = "fic_legion", at = ["A11", "A11"], turn = 5 },
+  { unit = "fic_halftrack", at = ["A11"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Garde des dépôts"
+nation = "viet_minh"
+team = 2
+control = "computer"
+units = [
+  { unit = "vm_leader", at = ["Q9"] },
+  { unit = "vm_leader", at = ["Y12"] },
+  { unit = "vm_regulars", at = ["Q8", "Q8"] },
+  { unit = "vm_regulars", at = ["Y12", "Y11", "Y11"] },
+  { unit = "vm_guerrillas", at = ["N11", "N11"] },
+  { unit = "vm_guerrillas", at = ["T11", "T11"] },
+  { unit = "vm_machine_gun", at = ["Q7"] },
+  { unit = "vm_machine_gun", at = ["W11"] },
+  { unit = "vm_mortar", at = ["Z5"] },
+  { unit = "vm_bazooka", at = ["S11"] },
+  { unit = "vm_flak", at = ["Z10"] },
+  { unit = "vm_volunteers", at = ["X13"] },
+  { unit = "vm_regulars", at = ["AF11", "AF11", "AF11"], turn = 4 },
+]
+works = [
+  { kind = "trap", at = ["L10", "M11", "O13", "U13"] },
+  { kind = "mines", at = ["M10"] },
+  { kind = "tunnel", at = ["P9", "X12"] },
+]
+
+[[objectives]]
+name.fr = "Le dépôt de la piste"
+at = "Q8"
+
+[[objectives]]
+name.fr = "Le grand dépôt"
+at = "Y12"

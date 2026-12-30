@@ -1,0 +1,54 @@
+# Une grosse colline dans la jungle, et une épaule à l'est.
+name.fr = "La colline sans nom"
+grid = '''
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjj..jjjjjjjjjjjjjj
+jjjjjjjjjjjjj....jjjjjjjjjjjjj
+jjjjjjjjjjjjj....jjjjjjjjjjjjj
+jjjjjjjjjjjjjjjj.jjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjj..jjjjjjjjjjjjjjjjjjj
+jjjjjjjjj...jjjjjjjjjjj....jjj
+jjjjjjjjjj.jjjjjjjjjjjj....jjj
+jjjjjjjjjjjjjjjjjjjjjjjj.jjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjj.jjjjjjjjjjjjjjjjjjjjjj
+jjjj.....jjjjjjjjjjjjjjjjjjjjj
+jjj......jjjjpjpjjjjj...jjjjjj
+jjj......jjjpppppjjj.....jjjjj
+jjjj.....jjjpppppjjj.....jjjjj
+jjjjj....jjjpjpppjjj.....jjjjj
+jjjjjjjjjjjjjjpjjjjj.j.jjjjjjj
+'''
+heights = '''
+000000000000000000000000000000
+000000000000000000000000000000
+000000000001011111010000000000
+000000000001122222110000000000
+000000000112232323221100000000
+000000000122333333322100000000
+000000001223333333332210000000
+000000001223333333332210000000
+000000011233333333333211000000
+000000001233333333333210000000
+000000001223333333332210000000
+000000001122333333322110000000
+000000000122333333322100010000
+000001110011222222211001121100
+000111111101112121110012222210
+000111111100001010000012222210
+000111111100000000000012222210
+000111111100000000000011222110
+000011111000000000000000111000
+000000100000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+'''

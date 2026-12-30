@@ -1,0 +1,46 @@
+# Deux dépôts cachés le long d'une piste, dans une jungle épaisse.
+name.fr = "Les dépôts dans la jungle"
+grid = '''
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjpjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjppppjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjpppjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjpjjjjjj.jjjjjjjjjjjjjj
+jjjjjjjjjjjjjjj...jjjjjjjjjjjjjj
+jjjjjjj.jjjjjj..h...jjjjj.jjjjjj
+jjjjj...j.jjj==h=h.jjjj...jjjjjj
+jjjjj....=====...===jj......jjjj
+==========.jjjj..j.====.h..=====
+jjjj.......jjjjjjjjjj.=h====jjjj
+jjjjj.....jjjjjjjjjj....h..jjjjj
+jjjjjj.j.jjjjjjjjjjjjj.....jjjjj
+jjjjjjjjjjjjj...jjjpjpjjjjjjjjjj
+jjjjjjjjjjjjj...jjjpppjjjjjjjjjj
+jjjjjjjjjjjj....jjjpppjjjjjjjjjj
+jjjjjjjjjjjj.....jjjppjjjjjjjjjj
+jjjjjjjjjjjjjj.jjjjjpjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+'''
+heights = '''
+00000000000000000000000000000000
+00000000000000000000000111110000
+00000000000000000000001222221000
+00000000000000000000011223221100
+00000000000000000000012233322100
+00000000000000000000012233322100
+00000000000000000000001222221000
+00000000000000000000001121211000
+00000000000000000000000010100000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000000000000000000000000000
+00000000010000000000000000000000
+00000001121100000000000000000000
+00000012222210000000000000000000
+00000012222210000000000000000000
+00000012222210000000000000000000
+00000011222110000000000000000000
+00000000111000000000000000000000
+'''

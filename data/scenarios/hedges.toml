@@ -1,0 +1,68 @@
+# Combat imaginaire : juillet 1944, dans les haies.
+name.fr = "Le bocage"
+briefing.fr = "Juillet 1944. Derrière la plage, chaque champ est une forteresse : on n'y voit pas plus loin que la haie suivante. Prenez le village puis la ferme, haie après haie. Faites avancer les éclaireurs d'abord, et gardez vos Sherman sur la route : une haie peut cacher un Panzerfaust."
+map = "hedges44"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie américaine"
+nation = "usa"
+team = 1
+control = "human"
+air = [{ aircraft = "thunderbolt", count = 2, turn = 3 }]
+units = [
+  { unit = "us_leader", at = ["C11"] },
+  { unit = "us_leader", at = ["O20"] },
+  { unit = "us_assault", at = ["C10", "C10", "C9"] },
+  { unit = "us_assault", at = ["O20", "O19"] },
+  { unit = "us_support", at = ["C12", "C12"] },
+  { unit = "us_support", at = ["P21", "P21"] },
+  { unit = "us_flankers", at = ["D9", "D9"] },
+  { unit = "us_flankers", at = ["M20"] },
+  { unit = "us_machine_gun", at = ["D12"] },
+  { unit = "us_machine_gun", at = ["O21"] },
+  { unit = "us_bazooka", at = ["D11"] },
+  { unit = "us_engineers", at = ["B10"] },
+  { unit = "us_mortar", at = ["A13"] },
+  { unit = "us_antitank_gun", at = ["A11"] },
+  { unit = "us_sniper", at = ["H15"] },
+  { unit = "us_sherman", at = ["B11", "B11"] },
+  { unit = "us_assault", at = ["A11", "A11"], turn = 4 },
+  { unit = "us_tank_destroyer", at = ["A11"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Garnison allemande"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["N11"] },
+  { unit = "german_leader", at = ["W6"] },
+  { unit = "german_late_assault", at = ["N11", "N10"] },
+  { unit = "german_late_support", at = ["P12", "P12"] },
+  { unit = "german_late_assault", at = ["W6", "W5"] },
+  { unit = "german_late_machine_gun", at = ["K8"] },
+  { unit = "german_late_machine_gun", at = ["Q13"] },
+  { unit = "german_late_machine_gun", at = ["K13"] },
+  { unit = "german_panzerfaust", at = ["J11", "J11"] },
+  { unit = "german_panzerschreck", at = ["Q10"] },
+  { unit = "german_mortar", at = ["Z8"] },
+  { unit = "german_late_antitank_gun", at = ["R11"] },
+  { unit = "german_sniper", at = ["E13"] },
+  { unit = "german_late_panzer4", at = ["X9"] },
+  { unit = "german_late_assault", at = ["AD11", "AD11"], turn = 5 },
+]
+works = [
+  { kind = "mines", at = ["H11", "O16"] },
+  { kind = "wire", at = ["J10", "J12"] },
+]
+
+[[objectives]]
+name.fr = "Le village"
+at = "N11"
+
+[[objectives]]
+name.fr = "La ferme"
+at = "W6"

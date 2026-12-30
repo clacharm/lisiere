@@ -1,0 +1,67 @@
+# Combat imaginaire : 1986, deux villages à fouiller.
+name.fr = "La vallée aux deux villages"
+briefing.fr = "Automne 1986. Les convois sont attaqués depuis deux villages, de part et d'autre de la rivière. Les hauteurs d'abord, les villages ensuite : une colonne qui reste au fond de la vallée n'en ressort pas. Vos Mi-8 peuvent déposer les Spetsnaz sur les pentes."
+map = "valley86"
+turns = 13
+attacker = 1
+
+[[sides]]
+name.fr = "Colonne soviétique"
+nation = "soviet_afghan"
+team = 1
+control = "human"
+air = [{ aircraft = "su25", count = 2, turn = 3 }]
+units = [
+  { unit = "sov80_leader", at = ["B11"] },
+  { unit = "sov80_leader", at = ["C12"] },
+  { unit = "sov80_rifles", at = ["B11", "B10", "B10", "B12", "B12"] },
+  { unit = "sov80_rifles", at = ["C12", "C11", "C11"] },
+  { unit = "sov80_machine_gun", at = ["D12"] },
+  { unit = "sov80_grenadiers", at = ["A11"] },
+  { unit = "sov80_rpg", at = ["C10"] },
+  { unit = "sov80_sniper", at = ["E11"] },
+  { unit = "sov80_engineers", at = ["D11"] },
+  { unit = "sov80_spetsnaz", at = ["A9", "A9"] },
+  { unit = "sov80_mortar", at = ["A12"] },
+  { unit = "sov80_bmp", at = ["A12", "C13"] },
+  { unit = "sov80_t62", at = ["A11"] },
+  { unit = "sov80_mi24", at = ["A10"], turn = 2 },
+  { unit = "sov80_mi8", at = ["A10"], turn = 1 },
+]
+
+[[sides]]
+name.fr = "Moudjahidines"
+nation = "mujahideen"
+team = 2
+control = "computer"
+units = [
+  { unit = "muj_leader", at = ["M9"] },
+  { unit = "muj_leader", at = ["Z8"] },
+  { unit = "muj_fighters", at = ["M9", "M8", "M8", "M10", "M10", "L8"] },
+  { unit = "muj_fighters", at = ["Z8", "Z7", "Z7", "Z9", "Z9", "Y8"] },
+  { unit = "muj_fighters", at = ["K4", "K4", "K3", "K3"] },
+  { unit = "muj_fighters", at = ["U20", "U20", "U19", "U19"] },
+  { unit = "muj_machine_gun", at = ["L9"] },
+  { unit = "muj_machine_gun", at = ["Z6"] },
+  { unit = "muj_rpg", at = ["K10"] },
+  { unit = "muj_rpg", at = ["X10"] },
+  { unit = "muj_heavy_machine_gun", at = ["R4"] },
+  { unit = "muj_sniper", at = ["I17"] },
+  { unit = "muj_mortar", at = ["AD5"] },
+  { unit = "muj_stinger", at = ["AC4"] },
+  { unit = "muj_sappers", at = ["I11"] },
+  { unit = "muj_fighters", at = ["AH9", "AH9", "AH9", "AH8", "AH8", "AH8"], turn = 5 },
+]
+works = [
+  { kind = "mines", at = ["G12", "P11"] },
+  { kind = "trap", at = ["J8", "N8", "W7"] },
+  { kind = "shelter", at = ["M9", "Z8"] },
+]
+
+[[objectives]]
+name.fr = "Le village de l'ouest"
+at = "M9"
+
+[[objectives]]
+name.fr = "Le village de l'est"
+at = "Z8"

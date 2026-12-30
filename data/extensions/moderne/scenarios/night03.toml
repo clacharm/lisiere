@@ -1,0 +1,69 @@
+# Combat imaginaire : années 2000, une nuit au poste.
+name.fr = "La nuit au marché"
+briefing.fr = "La nuit suivante. Le marché est à vous, et ils reviennent de toutes les rues à la fois. Vos lunettes voient à quatorze cases, les leurs non : laissez-les entrer dans la lumière des autres et tirez les premiers. Tenez le marché ou le poste de police."
+map = "town03"
+turns = 10
+night = 8
+attacker = 1
+
+[[sides]]
+name.fr = "Insurgés"
+nation = "insurgents"
+team = 1
+control = "computer"
+flares = 3
+units = [
+  { unit = "ins_leader", at = ["B12"] },
+  { unit = "ins_leader", at = ["AC12"] },
+  { unit = "ins_fighters", at = ["B12", "B11", "B11"] },
+  { unit = "ins_fighters", at = ["AC12", "AC11", "AC11"] },
+  { unit = "ins_fighters", at = ["J2", "J2", "J1"] },
+  { unit = "ins_fighters", at = ["U21", "U21", "U20"] },
+  { unit = "ins_machine_gun", at = ["C12"] },
+  { unit = "ins_machine_gun", at = ["AB12"] },
+  { unit = "ins_rpg", at = ["D12", "D12"] },
+  { unit = "ins_rpg", at = ["AA11", "AA11"] },
+  { unit = "ins_sniper", at = ["Z8"] },
+  { unit = "ins_mortar", at = ["A5"] },
+  { unit = "ins_mortar", at = ["AD18"] },
+  { unit = "ins_sappers", at = ["K3"] },
+  { unit = "ins_heavy_machine_gun", at = ["J1"] },
+  { unit = "ins_fighters", at = ["A12", "A12", "A12"], turn = 4 },
+  { unit = "ins_fighters", at = ["AD12", "AD12", "AD12"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Compagnie des années 2000"
+nation = "us_modern"
+team = 2
+control = "human"
+units = [
+  { unit = "us_modern_leader", at = ["P11"] },
+  { unit = "us_modern_leader", at = ["U6"] },
+  { unit = "us_modern_rifles", at = ["P11", "P10", "P10"] },
+  { unit = "us_modern_rifles", at = ["U6", "U5"] },
+  { unit = "us_modern_minimi", at = ["P9"] },
+  { unit = "us_modern_minimi", at = ["U7"] },
+  { unit = "us_modern_grenadiers", at = ["N11"] },
+  { unit = "us_modern_scouts", at = ["M9"] },
+  { unit = "us_modern_sniper", at = ["R11"] },
+  { unit = "us_modern_engineers", at = ["O13"] },
+  { unit = "us_modern_mortar", at = ["O12"] },
+  { unit = "us_modern_humvee", at = ["P12"] },
+  { unit = "us_modern_humvee", at = ["T12"] },
+  { unit = "us_modern_javelin", at = ["S11"] },
+  { unit = "us_modern_rifles", at = ["A12", "A12"], turn = 6 },
+  { unit = "us_modern_abrams", at = ["A12"], turn = 6 },
+]
+works = [
+  { kind = "shelter", at = ["P11", "U6"] },
+  { kind = "wire", at = ["K12", "K11", "W12", "W11"] },
+]
+
+[[objectives]]
+name.fr = "Le marché"
+at = "P11"
+
+[[objectives]]
+name.fr = "Le poste de police"
+at = "U6"
