@@ -7,6 +7,8 @@ use bevy::prelude::*;
 use lisiere_rules::battle::{Event, Order, Reach, Refusal, State};
 use lisiere_rules::building::Task;
 use lisiere_rules::data::Control;
+use lisiere_rules::data::Obstacle;
+use lisiere_rules::engineers::Work;
 use lisiere_rules::fire::{Impact, Threat};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
@@ -490,6 +492,8 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
                 tell(game, texts::ambush(own));
             }
             let place = path.last().copied().unwrap_or(from);
+            let mines = |work: &Work| work.hex == place && work.kind == Obstacle::Mines && work.spotted;
+            let trap = !game.battle.works.iter().any(mines);
             carried.walk = Some((units, path));
             if !mined.is_empty() {
                 game.sounds.play_after(0.6, Sound::Blast);
@@ -497,7 +501,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             for impact in mined {
                 if game.battle.sees(game.viewer, &game.battle.units[impact.unit]) {
                     let kind = &game.data.units[&game.battle.units[impact.unit].kind];
-                    tell(game, texts::mined(kind, impact, place, own));
+                    tell(game, texts::mined(kind, impact, (place, trap), own));
                 }
             }
         }

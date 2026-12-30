@@ -1,0 +1,5 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "Le col"
+year = 1985
+briefing.fr = "1985 et 1986, avec une colonne soviétique : rouvrir la piste, puis garder le col."
+battles = ["pass", "pass_hold"]

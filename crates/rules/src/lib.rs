@@ -20,3 +20,4 @@ pub mod night;
 pub mod save;
 pub mod transport;
 pub mod turn;
+pub mod veterans;

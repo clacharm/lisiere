@@ -1,0 +1,64 @@
+# Combat imaginaire des années 1980 : le hameau et la crête, à garder contre une attaque de nuit venue des pentes.
+name.fr = "Tenir le col"
+briefing.fr = "1986. La piste est rouverte, il faut maintenant la garder. À la tombée de la nuit, les moudjahidines descendent des deux pentes à la fois. Tenez le hameau ou la crête jusqu'au bout : l'attaquant a besoin des deux. Vos Spetsnaz voient dans le noir ; au lever du jour, au tour 5, les Mi-24 et les Su-25 reviennent."
+map = "pass"
+turns = 10
+night = 4
+attacker = 2
+
+[[sides]]
+name.fr = "Moudjahidines"
+nation = "mujahideen"
+team = 2
+control = "computer"
+units = [
+  # Au nord, vers la crête.
+  { unit = "muj_leader", at = ["M4", "Y20"] },
+  { unit = "muj_fighters", at = ["M4", "N4", "Q3", "Q3"] },
+  { unit = "muj_machine_gun", at = ["N4"] },
+  { unit = "muj_rpg", at = ["M4"] },
+  # Au sud et à l'est, vers le hameau.
+  { unit = "muj_fighters", at = ["Y20", "X20", "AF11", "AF11"] },
+  { unit = "muj_machine_gun", at = ["X20"] },
+  { unit = "muj_rpg", at = ["Y20", "AF11"] },
+  { unit = "muj_sappers", at = ["AE12"] },
+  { unit = "muj_sniper", at = ["V20"] },
+  { unit = "muj_mortar", at = ["AC22"] },
+  { unit = "muj_stinger", at = ["P2"] },
+  # D'autres vagues.
+  { unit = "muj_fighters", at = ["AH12", "AH12", "Q1"], turn = 3 },
+  { unit = "muj_fighters", at = ["X24", "X24"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Garnison soviétique"
+nation = "soviet_afghan"
+team = 1
+control = "human"
+flares = 4
+air = [{ aircraft = "su25", count = 2, turn = 5 }]
+units = [
+  { unit = "sov80_leader", at = ["W12", "Q8"] },
+  { unit = "sov80_rifles", at = ["W12", "Y12", "W10", "Q8", "P9"] },
+  { unit = "sov80_machine_gun", at = ["Q8", "Y12"] },
+  { unit = "sov80_grenadiers", at = ["W12"] },
+  { unit = "sov80_spetsnaz", at = ["X9"] },
+  { unit = "sov80_engineers", at = ["V11"] },
+  { unit = "sov80_sniper", at = ["W10"] },
+  { unit = "sov80_mortar", at = ["U13"] },
+  { unit = "sov80_bmp", at = ["X13", "U12"] },
+  { unit = "sov80_mi24", at = ["A15"], turn = 5 },
+]
+works = [
+  { kind = "shelter", at = ["Q8", "W12", "Y12"] },
+  { kind = "wire", at = ["Q6", "R7", "X15", "Y15"] },
+  { kind = "mines", at = ["AC12"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "W12"
+
+[[objectives]]
+name.fr = "La crête"
+at = "Q8"

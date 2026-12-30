@@ -1,0 +1,59 @@
+# Combat imaginaire des années 2000 : le hameau pris la nuit, à garder toute une journée.
+name.fr = "Une longue journée"
+briefing.fr = "Le hameau est à vous, et toute la vallée le sait. Il fait grand jour : vos lunettes de nuit ne servent plus à rien. Les insurgés arrivent des collines, puis des champs. Gardez la grande cour ou la cache d'armes jusqu'au soir ; un Apache et des renforts sont en route."
+map = "compound"
+turns = 10
+attacker = 2
+
+[[sides]]
+name.fr = "Insurgés"
+nation = "insurgents"
+team = 2
+control = "computer"
+units = [
+  { unit = "ins_leader", at = ["R4", "C18"] },
+  { unit = "ins_fighters", at = ["R4", "S4", "Q5", "T5", "K7"] },
+  { unit = "ins_machine_gun", at = ["R4", "L7"] },
+  { unit = "ins_rpg", at = ["S4"] },
+  { unit = "ins_heavy_machine_gun", at = ["J5"] },
+  { unit = "ins_sniper", at = ["V4"] },
+  { unit = "ins_mortar", at = ["P2"] },
+  # Par les champs.
+  { unit = "ins_fighters", at = ["C18", "C18", "AB17"] },
+  { unit = "ins_rpg", at = ["AB17"] },
+  { unit = "ins_sappers", at = ["AB17"] },
+  { unit = "ins_fighters", at = ["R1", "R1", "A16"], turn = 3 },
+  { unit = "ins_fighters", at = ["AD15", "AD15"], turn = 5 },
+]
+
+[[sides]]
+name.fr = "Section des années 2000"
+nation = "us_modern"
+team = 1
+control = "human"
+air = [{ aircraft = "thunderbolt2", turn = 5 }]
+units = [
+  { unit = "us_modern_leader", at = ["O10"] },
+  { unit = "us_modern_rifles", at = ["O10", "Q11", "R14", "N14", "R14"] },
+  { unit = "us_modern_minimi", at = ["O10", "R14"] },
+  { unit = "us_modern_grenadiers", at = ["O12"] },
+  { unit = "us_modern_scouts", at = ["U13"] },
+  { unit = "us_modern_sniper", at = ["Q10"] },
+  { unit = "us_modern_engineers", at = ["N11"] },
+  { unit = "us_modern_humvee", at = ["P12", "S13"] },
+  { unit = "us_modern_blackhawk", at = ["O22"], turn = 5 },
+  { unit = "us_modern_rifles", at = ["O22", "O22"], turn = 5, aboard = true },
+  { unit = "us_modern_apache", at = ["O22"], turn = 6 },
+]
+works = [
+  { kind = "shelter", at = ["O10", "R14"] },
+  { kind = "wire", at = ["O8", "P8", "Q8"] },
+]
+
+[[objectives]]
+name.fr = "La grande cour"
+at = "O10"
+
+[[objectives]]
+name.fr = "La cache d'armes"
+at = "R14"

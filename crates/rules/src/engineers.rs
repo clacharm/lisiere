@@ -22,6 +22,11 @@ const MINES_FIRE: u32 = 800;
 /// The armour that mines go through half of the time, from below.
 const MINES_PIERCE: u8 = 4;
 
+/// Firepower of a trap, in hundredths, on the only team that it hits.
+const TRAP_FIRE: u32 = 1000;
+/// The men that a trap can cost.
+const TRAP_WORST: u8 = 3;
+
 /// An obstacle on the map.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Work {
@@ -54,6 +59,20 @@ impl Battle {
         self.works.iter().any(|work| {
             work.hex == hex && work.kind == Obstacle::Mines && self.teams[work.side] != self.teams[side]
         })
+    }
+
+    /// Whether a trap that these units know nothing about waits for one of them.
+    fn snared(&self, data: &GameData, units: &[usize], side: usize, hex: Hex) -> bool {
+        self.works
+            .iter()
+            .any(|work| work.hex == hex && work.kind == Obstacle::Trap && !self.knows(side, work))
+            && units.iter().any(|unit| self.walks(data, *unit))
+    }
+
+    /// Whether a unit goes on foot.
+    fn walks(&self, data: &GameData, unit: usize) -> bool {
+        let there = &self.units[unit];
+        there.aboard.is_none() && !data.units[&there.kind].is_vehicle()
     }
 
     /// Whether the acting side knows that a hexagon is dangerous for it.
@@ -108,12 +127,13 @@ impl Battle {
                 Obstacle::Wire => CRUSHED,
                 Obstacle::Shelter | Obstacle::Tunnel => 0,
                 Obstacle::Mines if self.teams[work.side] == self.teams[side] => 0,
-                Obstacle::Mines => SLOW,
+                Obstacle::Trap if !on_foot || self.teams[work.side] == self.teams[side] => 0,
+                Obstacle::Mines | Obstacle::Trap => SLOW,
             })
             .sum()
     }
 
-    /// Engineers find the mines next to them.
+    /// Engineers find the mines next to them, and scouts the traps.
     pub(crate) fn probe(&mut self, data: &GameData) {
         for number in 0..self.works.len() {
             let work = &self.works[number];
@@ -125,24 +145,49 @@ impl Battle {
                     && unit.aboard.is_none()
                     && unit.hex.distance(work.hex) <= 1
                     && self.teams[unit.side] != self.teams[work.side]
-                    && data.units[&unit.kind].engineer
+                    && (data.units[&unit.kind].engineer
+                        || work.kind == Obstacle::Trap && data.units[&unit.kind].reconnaissance)
             });
             self.works[number].spotted = found;
         }
     }
 
-    /// Where units that follow a path step on mines: its rank in the path.
-    pub(crate) fn trap(&self, units: &[usize], path: &[Hex]) -> Option<usize> {
+    /// Where units that follow a path step on mines or on a trap: its rank in the path.
+    pub(crate) fn trap(&self, data: &GameData, units: &[usize], path: &[Hex]) -> Option<usize> {
         let side = self.units[*units.first()?].side;
-        (1..path.len()).find(|rank| self.mined(side, path[*rank]) && self.has_room(units.len(), path[*rank]))
+        let danger = |hex: Hex| self.mined(side, hex) || self.snared(data, units, side, hex);
+        (1..path.len()).find(|rank| danger(path[*rank]) && self.has_room(units.len(), path[*rank]))
     }
 
-    /// Mines go off under units that have just entered their hexagon. They stay dangerous.
+    /// Mines go off under units that have just entered their hexagon. They stay dangerous. A trap
+    /// only hits one team on foot, once.
     pub(crate) fn blow(&mut self, data: &GameData, units: &[usize], hex: Hex) -> Vec<Impact> {
+        let Some(side) = units.first().map(|unit| self.units[*unit].side) else {
+            return Vec::new();
+        };
+        let mut impacts = Vec::new();
+        if self.snared(data, units, side, hex) {
+            self.works
+                .retain(|work| work.hex != hex || work.kind != Obstacle::Trap);
+            let mut walkers = units.iter().copied();
+            if let Some(unit) = walkers.find(|unit| self.walks(data, *unit) && self.leads(*unit)) {
+                let threat = Threat {
+                    unit,
+                    chance: chance(TRAP_FIRE, u32::from(self.morale(data, unit))),
+                    worst: match data.units[&self.units[unit].kind].counted {
+                        Counted::Men => TRAP_WORST.min(self.men(unit)),
+                        Counted::Weapons => 1,
+                    },
+                };
+                impacts.extend(self.suffer(data, threat));
+            }
+        }
+        if !self.mined(side, hex) {
+            return impacts;
+        }
         for work in &mut self.works {
             work.spotted |= work.hex == hex && work.kind == Obstacle::Mines;
         }
-        let mut impacts = Vec::new();
         for unit in units {
             if self.units[*unit].aboard.is_some() || !self.leads(*unit) {
                 continue;
@@ -192,7 +237,7 @@ impl Battle {
     pub(crate) fn clear(&mut self, data: &GameData, unit: usize, at: Hex, chance: u8) -> (Obstacle, bool) {
         let side = self.clock.acting;
         let there: Vec<Obstacle> = self.works_at(side, at).map(|work| work.kind).collect();
-        let kind = [Obstacle::Mines, Obstacle::Wire]
+        let kind = [Obstacle::Trap, Obstacle::Mines, Obstacle::Wire]
             .into_iter()
             .chain([Obstacle::Tunnel])
             .find(|kind| there.contains(kind))
@@ -315,6 +360,53 @@ mod tests {
             assert_eq!(reach.cost(at("E3")), Some(4));
             assert!(!reach.path(at("G3")).contains(&at("E3")));
         }
+    }
+
+    #[test]
+    fn a_trap_only_works_once_and_only_on_foot() {
+        let (mut data, battle) = facing(Obstacle::Trap);
+        let mut hit = 0;
+        for seed in 0..20 {
+            let mut battle = battle.clone();
+            battle.units[0].kind = battle.units[1].kind.clone();
+            battle.dice = Dice::new(seed);
+            battle
+                .apply(&data, go(1, "E3"))
+                .map(|event| {
+                    let Event::Moved { mined, .. } = event else {
+                        panic!("{event:?}")
+                    };
+                    hit += mined.iter().filter(|impact| impact.losses > 0).count();
+                })
+                .expect("move");
+            assert!(battle.works.is_empty(), "it has gone off");
+        }
+        assert!((4..=16).contains(&hit), "{hit} teams out of 20");
+        let mut truck = data.units[&battle.units[1].kind].clone();
+        truck.armour = Some(Armour { front: 0, side: 0 });
+        data.units.insert("truck".into(), truck);
+        let mut battle = battle;
+        battle.units[1].kind = "truck".into();
+        assert!(battle.blow(&data, &[1], at("E3")).is_empty());
+        assert_eq!(battle.works.len(), 1, "it waits for somebody on foot");
+    }
+
+    #[test]
+    fn scouts_find_traps_and_go_around() {
+        let (mut data, mut battle) = facing(Obstacle::Trap);
+        let mut scouts = data.units[&battle.units[1].kind].clone();
+        scouts.reconnaissance = true;
+        data.units.insert("scouts".into(), scouts);
+        battle.units[0].hex = at("A1");
+        battle.uncover(&data);
+        assert!(!battle.works[0].spotted);
+        battle.units[1].kind = "scouts".into();
+        battle.units[1].hex = at("D3");
+        battle.uncover(&data);
+        assert!(battle.works[0].spotted);
+        assert_eq!(battle.reach(&data, &[1]).expect("reach").cost(at("E3")), Some(4));
+        let event = battle.apply(&data, go(1, "E3")).expect("move");
+        assert!(matches!(event, Event::Moved { mined, .. } if mined.is_empty()));
     }
 
     #[test]

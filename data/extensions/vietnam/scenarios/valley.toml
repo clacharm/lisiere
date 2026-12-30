@@ -52,7 +52,9 @@ units = [
 ]
 works = [
   { kind = "tunnel", at = ["T7", "L8", "G4", "W13", "K13"] },
-  { kind = "mines", at = ["N5", "Y9", "G8"] },
+  { kind = "mines", at = ["N5", "Y9"] },
+  # Les pièges ne touchent que les hommes à pied, une fois.
+  { kind = "trap", at = ["G8", "S11", "U10", "H6"] },
   { kind = "shelter", at = ["G4", "T5"] },
 ]
 

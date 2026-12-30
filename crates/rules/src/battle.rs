@@ -75,6 +75,8 @@ pub struct BattleUnit {
     pub ranging: Option<Ranging>,
     /// Whether a leader was with it when its side began to move: it goes further.
     pub led: bool,
+    /// The battles of a campaign that it has come through, at most [`crate::veterans::ELITE`].
+    pub rank: u8,
 }
 
 /// The aim of a mortar or a gun, corrected shot after shot.
@@ -568,6 +570,7 @@ impl Battle {
                         charges: data.units.get(&placement.unit)?.charges,
                         ranging: None,
                         led: false,
+                        rank: 0,
                     })
                 });
                 if placement.turn > 1 {
@@ -621,7 +624,7 @@ impl Battle {
                         side,
                         hex,
                         // Mines are buried, tunnels closed.
-                        spotted: !matches!(laid.kind, Obstacle::Mines | Obstacle::Tunnel),
+                        spotted: !matches!(laid.kind, Obstacle::Mines | Obstacle::Tunnel | Obstacle::Trap),
                     })
                 })
                 .collect(),
@@ -1064,7 +1067,7 @@ impl Battle {
                 let trap = if self.fly(data, &units[..1]) {
                     None
                 } else {
-                    self.trap(&all, &path)
+                    self.trap(data, &all, &path)
                 };
                 let underground = path.windows(2).any(|pair| pair[0].distance(pair[1]) > 1);
                 if let Some(rank) = trap {
@@ -1338,7 +1341,7 @@ impl Battle {
         let group = self.group(unit);
         let best = group
             .iter()
-            .map(|unit| data.units[&self.units[*unit].kind].morale)
+            .map(|unit| data.units[&self.units[*unit].kind].morale + self.units[*unit].rank)
             .max();
         let led = if self.is_led(data, unit) { LED_MORALE } else { 0 };
         best.unwrap_or(0) + u8::from(group.len() > 1) + led

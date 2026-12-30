@@ -166,6 +166,11 @@ Le camp touché peut lâcher et fuir sur une case voisine, plus souvent s'il est
 
 Les barbelés coûtent 3 points de plus à pied, 1 en véhicule, et arrêtent l'avance à pied. Les mines ennemies sont cachées : elles sautent quand on entre dans la case, et restent dangereuses ensuite. Traverser des mines connues coûte 3 points de plus.
 
+## Pièges
+<!-- pour : pied -->
+
+Un piège ennemi est caché et ne touche que les hommes à pied : une seule équipe, une seule fois, 3 hommes au plus. L'équipe s'arrête là. Les sapeurs et les éclaireurs repèrent les pièges des cases voisines ; un piège repéré ne se déclenche plus, mais le contourner coûte 3 points de plus à pied. Les sapeurs peuvent le retirer.
+
 ## Tunnels
 <!-- pour : pied -->
 
@@ -201,6 +206,13 @@ Certaines batailles commencent la nuit. On ne voit alors qu'à 3 cases, et l'inf
 <!-- pour : nocturne -->
 
 La nuit, l'unité voit et tire jusqu'à 14 cases, là où les autres ne voient qu'à 3. Ceux qui sont sur sa case en profitent. Mais son tir la trahit, comme tout le monde.
+
+## Vétérans d'une campagne
+<!-- pour : général -->
+
+Dans une campagne, une équipe qui finit une bataille gagnée avec au moins la moitié de ses hommes devient vétérane. Elle revient au complet dans la bataille suivante si celle-ci emploie le même type d'unité, à la place d'une recrue ; sinon, elle attend une autre bataille.
+
+Un trait jaune sur le pion marque les vétérans, deux traits l'élite. Chaque trait donne 1 de moral et 10 % de feu en plus. Une équipe perdue, ou réduite à moins de la moitié, est remplacée par des recrues. Rejouer une bataille gagnée remplace ses vétérans.
 
 ## Renforts
 <!-- pour : général -->
@@ -239,6 +251,10 @@ Pour changer une option, il suffit de dire laquelle. Les valeurs du code sont da
 | Barbelés à pied, mines connues | +3 points | `engineers.rs`, `SLOW` |
 | Barbelés en véhicule | +1 point | `engineers.rs`, `CRUSHED` |
 | Abri d'un retranchement | 2 | `engineers.rs`, `SHELTER` |
+| Vétérans : tir, par trait | +10 % | `veterans.rs`, `VETERAN_FIRE` |
+| Vétérans : traits au plus | 2 | `veterans.rs`, `ELITE` |
+| Puissance d'un piège | 10 | `engineers.rs`, `TRAP_FIRE` |
+| Piège : pertes au plus | 3 hommes | `engineers.rs`, `TRAP_WORST` |
 | Puissance des mines | 8 | `engineers.rs`, `MINES_FIRE` |
 | Explosif : réussite | 70 % | `building.rs`, `CHARGE` |
 | Sabotage : pièces détruites au plus | 2 | `building.rs`, `SABOTAGE` |

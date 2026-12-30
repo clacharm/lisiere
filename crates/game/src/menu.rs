@@ -10,6 +10,7 @@ use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::battle::Battle;
 use lisiere_rules::data::{Campaign, Control, Scenario};
 use lisiere_rules::save::{Stage, Unusable, played_by};
+use lisiere_rules::veterans::Roster;
 
 use crate::draft::{self, Draft};
 use crate::editor::{self, Editor, Source};
@@ -50,6 +51,8 @@ pub struct Menu {
     pub saves: Vec<Kept>,
     pub current: Option<Kept>,
     pub won: BTreeMap<String, usize>,
+    /// The veterans after each battle won, for each campaign.
+    pub veterans: BTreeMap<String, BTreeMap<usize, Roster>>,
     /// The maps of the player: their files and their names, or why they cannot be read.
     pub maps: Vec<(PathBuf, Result<String, String>)>,
     /// The scenarios of the player: their keys, and what they hold or why they cannot be read.
@@ -97,15 +100,34 @@ pub fn next_battle(game: &Game) -> Option<Request> {
     let stage = game.stage.as_ref()?;
     let campaign = game.data.campaigns.get(&stage.campaign)?;
     game.won()?.then_some(())?;
-    battle_of(game, &stage.campaign, campaign, stage.battle + 1)
+    battle_of(
+        game,
+        &stage.campaign,
+        campaign,
+        (stage.battle + 1, survivors(game)),
+    )
 }
 
-fn battle_of(game: &Game, key: &str, campaign: &Campaign, battle: usize) -> Option<Request> {
+/// The veterans of the player after the present battle.
+pub fn survivors(game: &Game) -> Roster {
+    let Some(stage) = &game.stage else {
+        return Roster::new();
+    };
+    game.battle.veterans(&game.data, game.player, &stage.veterans)
+}
+
+fn battle_of(
+    game: &Game,
+    key: &str,
+    campaign: &Campaign,
+    (battle, veterans): (usize, Roster),
+) -> Option<Request> {
     let scenario = campaign.battles.get(battle)?;
     let side = usual_side(game.data.scenarios.get(scenario)?);
     let stage = Stage {
         campaign: key.into(),
         battle,
+        veterans,
     };
     Some(Request::Start(scenario.clone(), side, Some(stage)))
 }
@@ -137,6 +159,7 @@ fn read(menu: &mut Menu, store: &Store, game: &Game, page: Option<Page>) {
     menu.saves = store.list();
     menu.current = store.current();
     menu.won = store.campaigns();
+    menu.veterans = store.veterans();
 }
 
 /// Puts another battle in the place of the present one.
@@ -195,7 +218,10 @@ pub fn serve(
                 return;
             };
             let (scenario, seed) = (played_by(scenario, player), seed());
-            let battle = Battle::new(&game.data, &scenario, seed);
+            let mut battle = Battle::new(&game.data, &scenario, seed);
+            if let Some(stage) = &stage {
+                battle.enlist(player, &stage.veterans);
+            }
             // Without a folder there is nothing to put aside.
             let _ = store.set_aside();
             game.stage = stage;
@@ -307,7 +333,7 @@ pub fn keep(game: Res<Game>, store: Res<Store>, mut last: Local<(u32, usize)>) {
     *last = now;
     let kept: io::Result<()> = if game.battle.is_over() {
         let won = match &game.stage {
-            Some(stage) if game.won() == Some(true) => store.win(stage),
+            Some(stage) if game.won() == Some(true) => store.win(stage, survivors(&game)),
             _ => Ok(()),
         };
         won.and_then(|()| store.finish())
@@ -383,7 +409,9 @@ pub fn wars(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
         let mut scenarios = game.data.scenarios.values();
         scenarios.any(|scenario| game.data.era(scenario) == Some(key))
     };
-    let others = game.data.eras.iter().filter(|(key, _)| known(key));
+    let mut others: Vec<_> = game.data.eras.iter().filter(|(key, _)| known(key)).collect();
+    others.sort_by_key(|(_, era)| era.year.unwrap_or(u16::MAX));
+    let others = others.into_iter();
     let others = others.map(|(key, era)| (Some(key.clone()), era.name.fr.as_str()));
     body.spawn(row(8.0)).with_children(|line| {
         for (era, name) in std::iter::once((None, texts::FIRST_ERA)).chain(others) {
@@ -434,21 +462,26 @@ pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
 
 /// The campaigns: battles won, the one to play, and those to come.
 pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
-    wars(body, pen, game, menu);
     body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
-    for (key, campaign) in &game.data.campaigns {
-        let first = campaign
-            .battles
-            .first()
-            .and_then(|key| game.data.scenarios.get(key));
-        if !first.is_some_and(|scenario| menu.shows(game, scenario)) {
-            continue;
-        }
+    body.spawn(pen.plain(texts::VETERANS, 13.0, FADED));
+    // Every war, in the order of history.
+    let mut all: Vec<_> = game.data.campaigns.iter().collect();
+    all.sort_by_key(|(_, campaign)| campaign.year.unwrap_or(u16::MAX));
+    for (key, campaign) in all {
         let won = menu.won.get(key).copied().unwrap_or(0);
         body.spawn(sheet()).with_children(|card| {
-            card.spawn(pen.bold(campaign.name.fr.clone(), 17.0, INK));
+            card.spawn(spread()).with_children(|line| {
+                line.spawn(pen.bold(campaign.name.fr.clone(), 17.0, INK));
+                if let Some(year) = campaign.year {
+                    line.spawn(pen.chip(&texts::starts(year), FADED, false));
+                }
+            });
             card.spawn(pen.plain(campaign.briefing.fr.clone(), 13.0, INK));
             for (rank, battle) in campaign.battles.iter().enumerate() {
+                let before = rank.checked_sub(1);
+                let roster = before.and_then(|before| menu.veterans.get(key)?.get(&before));
+                let roster = roster.cloned().unwrap_or_default();
+                let known = texts::veterans(&roster).filter(|_| rank == won);
                 card.spawn(spread()).with_children(|line| {
                     let name = &game.data.scenarios[battle].name.fr;
                     let ink = if rank > won { FADED } else { INK };
@@ -457,7 +490,7 @@ pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
                         if rank < won {
                             end.spawn(pen.chip(texts::BATTLE_WON, GREEN, true));
                         }
-                        match battle_of(game, key, campaign, rank).filter(|_| rank <= won) {
+                        match battle_of(game, key, campaign, (rank, roster)).filter(|_| rank <= won) {
                             Some(start) => {
                                 let text = if rank < won { texts::REPLAY } else { texts::PLAY };
                                 end.spawn((pen.button(text, rank == won), ask(start)));
@@ -468,6 +501,9 @@ pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
                         }
                     });
                 });
+                if let Some(known) = known {
+                    card.spawn(pen.plain(known, 12.0, GREEN));
+                }
             }
         });
     }
@@ -645,7 +681,7 @@ mod tests {
     fn winning_opens_the_next_battle_of_the_campaign() {
         let mut app = app("campaign");
         let campaign = game(&app).data.campaigns["may1940"].clone();
-        let first = battle_of(game(&app), "may1940", &campaign, 0).expect("a battle");
+        let first = battle_of(game(&app), "may1940", &campaign, (0, Roster::new())).expect("a battle");
         asks(&mut app, first);
         assert_eq!(next_battle(game(&app)), None, "not won yet");
         let mut now = app.world_mut().resource_mut::<Game>();
@@ -662,6 +698,14 @@ mod tests {
         let Some(Request::Start(next, _, stage)) = next_battle(game(&app)) else {
             panic!("no next battle");
         };
-        assert_eq!((next.as_str(), stage.expect("a stage").battle), ("village", 1));
+        let stage = stage.expect("a stage");
+        assert_eq!((next.as_str(), stage.battle), ("village", 1));
+        assert!(!stage.veterans.is_empty());
+        let kept = store.veterans()["may1940"][&0].clone();
+        assert_eq!(kept, stage.veterans);
+        asks(&mut app, Request::Start(next, 0, Some(stage)));
+        let units = &game(&app).battle.units;
+        assert!(units.iter().any(|unit| unit.side == 0 && unit.rank == 1));
+        assert!(units.iter().all(|unit| unit.side == 0 || unit.rank == 0));
     }
 }

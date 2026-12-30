@@ -30,9 +30,10 @@ const TURNS: u32 = 40;
 const AIRCRAFT: u8 = 9;
 /// Mistakes listed at once.
 const LISTED: usize = 5;
-const OBSTACLES: [Obstacle; 4] = [
+const OBSTACLES: [Obstacle; 5] = [
     Obstacle::Wire,
     Obstacle::Mines,
+    Obstacle::Trap,
     Obstacle::Shelter,
     Obstacle::Tunnel,
 ];

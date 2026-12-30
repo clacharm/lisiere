@@ -1,2 +1,4 @@
 # Une extension : une autre guerre, avec les mêmes fichiers que le dossier data. Tout s'ajoute au jeu, rien ne s'y remplace.
+# year : l'année où elle commence, pour ranger les guerres dans l'ordre. Sans année, elle vient en dernier.
 name.fr = "Vietnam"
+year = 1965

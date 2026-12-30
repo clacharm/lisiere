@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::battle::{Battle, Order};
 use crate::data::{Control, GameData, Scenario};
+use crate::veterans::Roster;
 
 /// Changes when the files can no longer be read.
 const FORMAT: u32 = 1;
@@ -15,6 +16,9 @@ pub struct Stage {
     pub campaign: String,
     /// Rank of the battle, from 0.
     pub battle: usize,
+    /// The teams that have come through the battles before.
+    #[serde(default)]
+    pub veterans: Roster,
 }
 
 /// A saved game.
@@ -82,6 +86,8 @@ fn mark(battle: &Battle) -> u64 {
     if battle.night > 0 {
         all += &format!("{:?}{:?}{:?}", battle.night, battle.flares, battle.burning);
     }
+    // Recruits are the rule: battles saved before there were veterans stay readable.
+    all = all.replace(", rank: 0 ", " ");
     // FNV-1a: the same everywhere, unlike the hashes of the standard library.
     all.bytes().fold(0xcbf2_9ce4_8422_2325, |sum, byte| {
         (sum ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
@@ -143,6 +149,9 @@ impl Save {
         }
         let scenario = played_by(scenario, self.player);
         let mut battle = Battle::new(data, &scenario, self.seed);
+        if let Some(stage) = &self.stage {
+            battle.enlist(self.player, &stage.veterans);
+        }
         for order in &self.orders {
             battle
                 .apply(data, order.clone())
@@ -179,6 +188,7 @@ mod tests {
         let stage = Some(Stage {
             campaign: "test".into(),
             battle: 1,
+            veterans: Roster::from([("french_assault".into(), vec![1])]),
         });
         let save = Save::new(&battle, "farm", 7, 1, "normal", stage);
         let read = Save::read(&save.write()).expect("a save");

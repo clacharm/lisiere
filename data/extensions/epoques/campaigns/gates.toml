@@ -1,0 +1,4 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "Les portes"
+briefing.fr = "Hors du temps : par deux fois, une porte s'ouvre en 1944. Les vétérans de 1967 ne reviennent pas avec les soldats des années 2000."
+battles = ["gate", "gate_night"]

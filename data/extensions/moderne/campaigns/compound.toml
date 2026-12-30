@@ -1,0 +1,5 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "Le hameau"
+year = 2003
+briefing.fr = "Années 2000, avec une section américaine : un raid avant l'aube, puis une longue journée à tenir."
+battles = ["compound", "compound_hold"]

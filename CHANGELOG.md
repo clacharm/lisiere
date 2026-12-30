@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Huit campagnes, dans l'ordre des conflits : mai 1940, front russe, débarquement, Vietnam, Afghanistan des années 1980, Koweït, années 2000, puis les portes entre les époques. Le menu range aussi les guerres par date.
+- Vétérans : dans une campagne, une équipe qui garde la moitié de ses hommes revient complétée dans la bataille suivante, avec un meilleur moral et un meilleur tir. Un trait jaune la marque, deux pour l'élite.
+- Pièges à pied : cachés, ils touchent une seule équipe, une seule fois. Éclaireurs et sapeurs les repèrent. « La vallée aux clairières » en a quatre, et l'éditeur de scénarios les propose.
+- Trois batailles de plus, les suites de campagne : « Tenir le col », « La poursuite » et « Une longue journée ».
 - Pays aride : `arid = true` dans une carte remplace l'herbe par de la terre sèche et les toits de tuiles par des maisons en terre. Un bouton de l'éditeur de cartes le règle. Les cartes d'Afghanistan et du Koweït s'en servent.
 - Extension « Koweït 1991 » : Américains (Abrams, Bradley, Apache, A-10) et Français (AMX-10 RC, VAB, Milan, Gazelle) contre Irakiens (T-72, T-55, BMP-1, ZSU-23-4). Dix-huitième scénario, « Tempête sur le carrefour », avec un allié joué par l'ordinateur.
 - Extension « Afghanistan 1979-1989 » : armée soviétique (AK-74, AGS-17, BMP-2, T-62, Mi-8, Mi-24, Su-25, Spetsnaz) contre moudjahidines, avec leurs missiles Stinger contre les hélicoptères et les avions. Seizième scénario, « Le col de la piste ».
