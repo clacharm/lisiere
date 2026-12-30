@@ -65,7 +65,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : décor des pays arides et Koweït 1991, avec le scénario « Tempête sur le carrefour ».
 
-**En cours** (à relire) : huit campagnes dans l'ordre des conflits, équipes de vétérans, pièges à pied et trois batailles de plus (21 en tout).
+**Aussi fait** : huit campagnes dans l'ordre des conflits, équipes de vétérans, pièges à pied et trois batailles de plus (21 en tout).
+
+**En cours** (à relire) : Indochine 1946-1954 (Légion, parachutistes, Viêt-Minh) et deux campagnes de plus au Vietnam : 11 campagnes et 28 batailles en tout.
 
 **Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur.
 

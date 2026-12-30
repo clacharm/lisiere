@@ -1,0 +1,70 @@
+# Combat imaginaire de 1952 : un poste attaqué la nuit, au milieu des rizières.
+name.fr = "Le poste des rizières"
+briefing.fr = "1952, dans le delta. La Légion tient le poste depuis des mois, et cette nuit l'ennemi est décidé à le prendre. Il arrive des hameaux et de la jungle, ses volontaires aux explosifs en tête. Tenez la tour ou le carrefour jusqu'au bout. L'aube se lève au tour 7 : des parachutistes, un peloton de chars et des avions arrivent avec elle."
+map = "post"
+turns = 10
+night = 6
+attacker = 1
+
+[[sides]]
+name.fr = "Assaillants"
+nation = "viet_minh"
+team = 1
+control = "computer"
+units = [
+  { unit = "vm_leader", at = ["H10"] },
+  { unit = "vm_leader", at = ["W13"] },
+  { unit = "vm_leader", at = ["P21"] },
+  { unit = "vm_regulars", at = ["H10", "H9", "H9"] },
+  { unit = "vm_regulars", at = ["X12", "X12", "X11"] },
+  { unit = "vm_regulars", at = ["P21", "P20"] },
+  { unit = "vm_volunteers", at = ["I12"] },
+  { unit = "vm_volunteers", at = ["V13"] },
+  { unit = "vm_machine_gun", at = ["H8"] },
+  { unit = "vm_machine_gun", at = ["W12"] },
+  { unit = "vm_mortar", at = ["AA4"] },
+  { unit = "vm_recoilless", at = ["E7"] },
+  { unit = "vm_regulars", at = ["P1", "P1", "P1"], turn = 3 },
+  { unit = "vm_regulars", at = ["A14", "A14"], turn = 5 },
+  { unit = "vm_regulars", at = ["AD14", "AD14"], turn = 4 },
+  { unit = "vm_machine_gun", at = ["X13"] },
+  { unit = "vm_regulars", at = ["H11"] },
+]
+
+[[sides]]
+name.fr = "Garnison du poste"
+nation = "french_union"
+team = 2
+control = "human"
+flares = 5
+air = [{ aircraft = "bearcat", count = 2, turn = 7 }]
+units = [
+  { unit = "fic_legion_leader", at = ["P11"] },
+  { unit = "fic_legion_leader", at = ["P13"] },
+  { unit = "fic_legion", at = ["P11", "P10"] },
+  { unit = "fic_legion", at = ["M12", "M12"] },
+  { unit = "fic_legion", at = ["S12", "S12"] },
+  { unit = "fic_legion", at = ["P15"] },
+  { unit = "fic_legion_machine_gun", at = ["P9"] },
+  { unit = "fic_legion_machine_gun", at = ["N13"] },
+  { unit = "fic_legion_machine_gun", at = ["R13"] },
+  { unit = "fic_legion_mortar", at = ["P12", "P12"] },
+  { unit = "fic_legion_engineers", at = ["O11"] },
+  { unit = "fic_bazooka", at = ["Q11"] },
+  { unit = "fic_paras", at = ["AD12", "AD12", "AD12"], turn = 7 },
+  { unit = "fic_para_leader", at = ["AD11"], turn = 7 },
+  { unit = "fic_chaffee", at = ["AD11"], turn = 7 },
+]
+works = [
+  { kind = "shelter", at = ["P10", "O11", "Q11", "P13"] },
+  { kind = "wire", at = ["L11", "L12", "L13", "T11", "T12", "T13", "O16", "Q16", "O8", "P8", "Q8"] },
+  { kind = "mines", at = ["K12", "U12"] },
+]
+
+[[objectives]]
+name.fr = "La tour"
+at = "P10"
+
+[[objectives]]
+name.fr = "Le carrefour"
+at = "P13"

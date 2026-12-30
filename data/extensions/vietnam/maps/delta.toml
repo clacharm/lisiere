@@ -1,0 +1,26 @@
+# Des rizières, un canal, un pont, un gué et des hameaux.
+name.fr = "Le delta"
+grid = '''
+jjjjpppppppppppppppppppppppppppjjj
+jjjjjppppppjjjpppppppppppppppppjjj
+jjjjjppppppjjjpppppppppppppppppjjj
+jjjjp..pppppjjpph.hpppppppppppppjj
+ppppph...pppppp.....pppppppppppppp
+pppp...h.pp=========pppppph..ppppp
+============pppp.=.======...h.pppp
+pppppp.pppppppppp=pppppp==========
+ppppppppppppppppp=ppppppppp.pppppp
+ppppppppppppppppp=pppppppppppppppp
+ppppppppppppppppp=~~~~~~~~~g~~pppp
+~~ppppppppppppp~~#~~~~~~~~~g~~~~~~
+~~~~~~~~~~~~~~~~~#pppppppppppp~~~~
+pp~~~~~~~~~~~~~pp=pppppppppppppppp
+ppppppppppppppppp=pppppppppppppppp
+ppppppppppppppppp=ppppppppppp.p.pp
+ppppppppp.ppppppp=pph...ppppph...p
+pppppppph.ppppppp=p...h.ppppp..h.p
+ppppppp...h.ppppp=pph..ppppp....pp
+pjpppppp...ppjjjj=pp.p.ppppppppppp
+jjjjpppp...pppjjj=pppppppppppppppp
+jjjjppppppppppjjj=pppppppppppppppp
+'''

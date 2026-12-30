@@ -362,7 +362,7 @@ impl Store {
             .unwrap_or_default()
     }
 
-    /// Remembers a victory in a campaign, and those who came through it.
+    /// Remembers a victory in a campaign, whatever the order, and those who came through it.
     pub fn win(&self, stage: &Stage, roster: Roster) -> io::Result<()> {
         let mut veterans = self.veterans();
         let own = veterans.entry(stage.campaign.clone()).or_default();
@@ -371,7 +371,8 @@ impl Store {
         write(&self.file(VETERANS)?, &text)?;
         let mut campaigns = self.campaigns();
         let won = campaigns.entry(stage.campaign.clone()).or_insert(0);
-        if *won > stage.battle {
+        // Only the battles won from the first one, without a gap: the others are known by their veterans.
+        if *won != stage.battle {
             return Ok(());
         }
         *won = stage.battle + 1;
@@ -487,12 +488,17 @@ pub mod tests {
             battle,
             veterans: Roster::new(),
         };
-        for battle in [0, 1, 0] {
+        for battle in [0, 1, 0, 4] {
             store
                 .win(&stage(battle), Roster::from([("men".into(), vec![1])]))
                 .expect("written");
         }
-        assert_eq!(store.campaigns()["may"], 2, "an old battle takes nothing back");
+        assert_eq!(
+            store.campaigns()["may"],
+            2,
+            "neither an old battle nor a far one counts"
+        );
+        assert!(store.veterans()["may"].contains_key(&4));
         assert_eq!(store.veterans()["may"][&0]["men"], [1]);
         assert!(Store(None).win(&stage(0), Roster::new()).is_err());
     }

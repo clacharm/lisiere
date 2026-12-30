@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Campagnes en deux temps : d'abord le conflit, puis ses batailles. Toutes sont ouvertes ; les gagner dans l'ordre donne des vétérans.
+- Extension « Indochine 1946-1954 » : la Légion au béret vert et les parachutistes au béret rouge, avec des armes de l'après-guerre, contre le Viêt-Minh. Trois batailles et leur campagne : une route, un poste la nuit, un camp dans une cuvette.
+- Vietnam : deux campagnes de plus, « La ville et le canal » avec les Américains (1968-1969) et « La route du sud » avec les Nord-Vietnamiens (1972-1975), soit quatre batailles.
+- `beret`, dans la description d'une unité : la couleur des bérets dessinés sur son pion à la place des casques.
 - Huit campagnes, dans l'ordre des conflits : mai 1940, front russe, débarquement, Vietnam, Afghanistan des années 1980, Koweït, années 2000, puis les portes entre les époques. Le menu range aussi les guerres par date.
 - Vétérans : dans une campagne, une équipe qui garde la moitié de ses hommes revient complétée dans la bataille suivante, avec un meilleur moral et un meilleur tir. Un trait jaune la marque, deux pour l'élite.
 - Pièges à pied : cachés, ils touchent une seule équipe, une seule fois. Éclaireurs et sapeurs les repèrent. « La vallée aux clairières » en a quatre, et l'éditeur de scénarios les propose.

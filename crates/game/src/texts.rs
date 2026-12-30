@@ -1016,7 +1016,6 @@ pub const PLAY: &str = "Jouer";
 pub const REPLAY: &str = "Rejouer";
 pub const PLAY_AS: &str = "Jouer :";
 pub const BATTLE_WON: &str = "gagnée";
-pub const LOCKED: &str = "à venir";
 pub const NEXT_BATTLE: &str = "Bataille suivante";
 
 pub fn failed(why: &dyn std::fmt::Display) -> String {
@@ -1160,8 +1159,25 @@ pub fn veterans(roster: &Roster) -> Option<String> {
     (all > 0).then(|| format!("{all} {} de vétérans{best}", teams(all)))
 }
 
+/// What a war has to play.
+pub fn campaigns(campaigns: usize, battles: usize, won: usize) -> String {
+    let some = |count: usize, one: &str| format!("{count} {one}{}", if count > 1 { "s" } else { "" });
+    let won = match won {
+        0 => String::new(),
+        1 => ", 1 gagnée".into(),
+        _ => format!(", {won} gagnées"),
+    };
+    format!(
+        "{}, {}{won}",
+        some(campaigns, "campagne"),
+        some(battles, "bataille")
+    )
+}
+
+pub const CHOOSE_WAR: &str = "Choisissez un conflit.";
+
 pub fn starts(year: u16) -> String {
     year.to_string()
 }
 
-pub const VETERANS: &str = "Les équipes qui gardent la moitié de leurs hommes reviennent complétées, avec un meilleur moral et un meilleur tir.";
+pub const VETERANS: &str = "Toutes les batailles sont ouvertes. Gagnées dans l'ordre, elles vous donnent des vétérans : les équipes qui gardent la moitié de leurs hommes reviennent complétées, avec un meilleur moral et un meilleur tir.";

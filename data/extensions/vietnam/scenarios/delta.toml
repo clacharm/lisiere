@@ -1,0 +1,70 @@
+# Combat imaginaire de 1969 : un canal à passer, deux hameaux à prendre.
+name.fr = "Le canal"
+briefing.fr = "1969, dans le delta. Deux hameaux de l'autre côté du canal servent de dépôts à l'ennemi. Un seul pont, sans doute préparé, et un gué plus à l'est. Les rizières n'offrent aucun abri : traversez-les vite, sous le feu de vos mitrailleuses. L'ennemi circule sous terre d'un hameau à l'autre et les diguettes sont piégées."
+map = "delta"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie américaine"
+nation = "us_vietnam"
+team = 1
+control = "human"
+air = [{ aircraft = "skyraider", count = 2, turn = 3 }]
+units = [
+  { unit = "vn_us_m113", at = ["E6", "E6"] },
+  { unit = "vn_us_leader", at = ["E5"] },
+  { unit = "vn_us_leader", at = ["R5"] },
+  { unit = "vn_us_rifles", at = ["E5", "E7", "E7"] },
+  { unit = "vn_us_rifles", at = ["R5", "R4", "R4"] },
+  { unit = "vn_us_machine_gun", at = ["F6"] },
+  { unit = "vn_us_machine_gun", at = ["R3"] },
+  { unit = "vn_us_grenadiers", at = ["R6"] },
+  { unit = "vn_us_scouts", at = ["R7"] },
+  { unit = "vn_us_sniper", at = ["S6"] },
+  { unit = "vn_us_mortar", at = ["O5"] },
+  { unit = "vn_us_engineers", at = ["Q6"] },
+  { unit = "vn_us_gunship", at = ["A7"], turn = 3 },
+  { unit = "vn_us_m48", at = ["A7"], turn = 4 },
+  { unit = "vn_us_rifles", at = ["A7", "A7"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Viêt-Cong"
+nation = "viet_cong"
+team = 2
+control = "computer"
+units = [
+  { unit = "vc_leader", at = ["V18"] },
+  { unit = "vc_leader", at = ["J19"] },
+  { unit = "vc_guerrillas", at = ["V18", "V17", "V17"] },
+  { unit = "vc_guerrillas", at = ["J19", "J18", "J18"] },
+  { unit = "vc_guerrillas", at = ["AE18"] },
+  { unit = "vc_machine_gun", at = ["U17"] },
+  { unit = "vc_machine_gun", at = ["J17"] },
+  { unit = "vc_rpg", at = ["S15"] },
+  { unit = "vc_rpg", at = ["I19"] },
+  { unit = "vc_heavy_machine_gun", at = ["W19"] },
+  { unit = "vc_sniper", at = ["P20"] },
+  { unit = "vc_mortar", at = ["P21"] },
+  { unit = "vc_sappers", at = ["S16"] },
+  { unit = "vc_guerrillas", at = ["R22", "R22", "R22"], turn = 5 },
+  { unit = "vc_guerrillas", at = ["V19", "V19", "U18"] },
+  { unit = "vc_machine_gun", at = ["V16"] },
+  { unit = "vc_guerrillas", at = ["J20", "J20"] },
+  { unit = "vc_rpg", at = ["U17"] },
+  { unit = "vc_mortar", at = ["V21"] },
+]
+works = [
+  { kind = "tunnel", at = ["U17", "M20", "J18"] },
+  { kind = "mines", at = ["R16"] },
+  { kind = "trap", at = ["Q15", "S17", "K17", "AB15", "T18"] },
+]
+
+[[objectives]]
+name.fr = "Le grand hameau"
+at = "V18"
+
+[[objectives]]
+name.fr = "Le hameau de l'ouest"
+at = "J19"

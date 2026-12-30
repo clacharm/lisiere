@@ -1,0 +1,5 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "De la route à la cuvette"
+year = 1950
+briefing.fr = "De 1950 à 1954, avec la Légion et les parachutistes : rouvrir une route, tenir un poste toute une nuit, puis un camp retranché."
+battles = ["route", "post", "basin"]

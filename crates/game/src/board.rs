@@ -347,7 +347,10 @@ pub fn draw_counters(
         let nation = &game.data.nations[&kind.nation];
         let card = cards.0.entry(unit.kind.clone()).or_insert_with(|| {
             let color = Vec3::from_array(nation.color.rgb.map(f32::from)) / 255.0;
-            let (side, pixels) = figures::counter(color, nation.emblem, kind.figures);
+            let beret = kind
+                .beret
+                .map(|beret| Vec3::from_array(beret.rgb.map(f32::from)) / 255.0);
+            let (side, pixels) = figures::counter(color, nation.emblem, (kind.figures, beret));
             images.add(image(side, side, pixels))
         });
         let values = printed(&game, number);

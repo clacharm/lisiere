@@ -798,6 +798,11 @@ mod tests {
             2,
             "the panel and the list"
         );
+        app.world_mut().resource_mut::<Opened>().page = Some(Page::Battles);
+        press(&mut app, KeyCode::ShiftLeft);
+        assert_eq!(count(&mut app, texts::CHOOSE_WAR), 0);
+        press(&mut app, KeyCode::Escape);
+        assert_eq!(count(&mut app, texts::CHOOSE_WAR), 1, "back to the wars");
         app.world_mut().resource_mut::<Opened>().page = Some(Page::Saves);
         press(&mut app, KeyCode::ShiftLeft);
         assert_eq!(count(&mut app, texts::NO_SAVE), 1);

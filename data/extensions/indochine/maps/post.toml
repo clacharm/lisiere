@@ -1,0 +1,50 @@
+# Un poste au milieu des rizières, entouré de hameaux et de jungle.
+name.fr = "Le poste des rizières"
+grid = '''
+pppjjjpppppppjjjjjpppppppjjjpj
+jjjjjjjppppppjjjjpppppjjjjjjjj
+jjjjjjjppppppjjjjppppppjjjjjjj
+jjjjjjjpppppppjjjppppppjjjjjjj
+jjjjjjjjppppppppppppppjjjjjjjj
+jjjjjjjpppppppppppppppppjjjjjj
+jjjpjpjppppppppppppppppppjjppp
+ppppjpppppppppp.pppppppppppppp
+pppppppppppp......pppppppppppp
+ppppppphppp....M....pppppppppp
+pppppph.hpp...M.M...pppppppppp
+pppppp...pp.........pph.hppppp
+ppppp=========================
+pp====pppppp...=....pp.h.ppppp
+===ppppppppp...=...ppppppppppp
+pjpjjjpppppppp.=.ppppppppjjjjj
+pjjjjjjpppppppp=pppppppjpjjjjj
+jjjjjjppppppppp=pppppppjjjjjjj
+jjjjjjjpppppppp=ppppppppjjjjjj
+jjjjjjjpppppppp=ppppppppjjjjjj
+jjjjjjjpppppppp=ppppppppjjjjjj
+pjjjjpppppppppp=ppppppppjjjjjj
+'''
+heights = '''
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000100000000000000
+000000000000011111000000000000
+000000000000011111000000000000
+000000000000011111000000000000
+000000000000001110000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+000000000000000000000000000000
+'''

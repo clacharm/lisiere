@@ -1,0 +1,356 @@
+# Voir data/units.toml. Valeurs propres à Lisière, provisoires jusqu'aux premières parties d'essai.
+# Des armes de l'après-guerre pour les Français, des armes de 1945 en face : entre celles de la Seconde Guerre mondiale et celles des années 1960.
+
+[fic_legion]
+name.fr = "Légionnaires"
+nation = "french_union"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 12
+range = 5
+morale = 8
+movement = 6
+beret = "#3f8f4a"
+
+[fic_legion_leader]
+name.fr = "Chef de section de la Légion"
+nation = "french_union"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 3
+range = 5
+morale = 9
+movement = 8
+leader = true
+beret = "#3f8f4a"
+
+[fic_legion_machine_gun]
+name.fr = "Mitrailleuse AA 52 de la Légion"
+nation = "french_union"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 9
+morale = 8
+movement = 5
+beret = "#3f8f4a"
+
+[fic_legion_engineers]
+name.fr = "Sapeurs de la Légion"
+nation = "french_union"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 10
+range = 3
+morale = 8
+movement = 6
+pierce = 4
+piercing = true
+engineer = true
+charges = 4
+beret = "#3f8f4a"
+
+[fic_legion_mortar]
+name.fr = "Mortier de 81 de la Légion"
+nation = "french_union"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 11
+range = 20
+morale = 8
+movement = 3
+nearest = 3
+pierce = 1
+indirect = true
+heavy = true
+beret = "#3f8f4a"
+
+[fic_paras]
+name.fr = "Parachutistes"
+nation = "french_union"
+weapon = "rifles"
+figures = "scouts"
+strength = 10
+fire = 12
+range = 4
+morale = 9
+movement = 7
+reconnaissance = true
+beret = "#c23a3a"
+
+[fic_para_leader]
+name.fr = "Chef de section parachutiste"
+nation = "french_union"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 3
+range = 4
+morale = 10
+movement = 8
+leader = true
+beret = "#c23a3a"
+
+[fic_para_machine_gun]
+name.fr = "Mitrailleuse AA 52 parachutiste"
+nation = "french_union"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 9
+morale = 9
+movement = 6
+beret = "#c23a3a"
+
+[fic_para_sniper]
+name.fr = "Tireur d'élite parachutiste"
+nation = "french_union"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 12
+range = 14
+morale = 9
+movement = 6
+shots = [1, 3]
+worst = 3
+precise = true
+stealth = { quiet = 15, firing = 45 }
+beret = "#c23a3a"
+
+[fic_bazooka]
+name.fr = "Lance-roquettes de 89"
+nation = "french_union"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 8
+range = 5
+morale = 7
+movement = 6
+pierce = 14
+
+[fic_recoilless]
+name.fr = "Canon sans recul de 75"
+nation = "french_union"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 16
+morale = 7
+movement = 3
+pierce = 11
+heavy = true
+
+[fic_howitzer]
+name.fr = "Canon de 105"
+nation = "french_union"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 14
+range = 30
+morale = 7
+movement = 1
+nearest = 4
+pierce = 6
+indirect = true
+heavy = true
+
+[fic_halftrack]
+name.fr = "Semi-chenillé"
+nation = "french_union"
+weapon = "machinegun"
+figures = "halftrack"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 9
+morale = 6
+movement = 14
+armour = { front = 1, side = 1 }
+carries = 2
+
+[fic_chaffee]
+name.fr = "Char M24 Chaffee"
+nation = "french_union"
+weapon = "bombardment"
+figures = "lighttank"
+strength = 3
+counted = "weapons"
+fire = 11
+range = 16
+morale = 7
+movement = 13
+pierce = 8
+armour = { front = 4, side = 3 }
+
+[fic_truck]
+name.fr = "Camion"
+nation = "french_union"
+weapon = "rifles"
+figures = "truck"
+strength = 2
+counted = "weapons"
+fire = 1
+range = 1
+morale = 5
+movement = 18
+armour = { front = 0, side = 0 }
+carries = 2
+
+[vm_regulars]
+name.fr = "Fantassins réguliers"
+nation = "viet_minh"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 9
+range = 4
+morale = 7
+movement = 7
+stealth = { quiet = 35, firing = 70 }
+
+[vm_guerrillas]
+name.fr = "Partisans"
+nation = "viet_minh"
+weapon = "rifles"
+figures = "scouts"
+strength = 8
+fire = 7
+range = 3
+morale = 6
+movement = 7
+reconnaissance = true
+stealth = { quiet = 25, firing = 60 }
+
+[vm_volunteers]
+name.fr = "Volontaires aux explosifs"
+nation = "viet_minh"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 9
+range = 2
+morale = 8
+movement = 7
+pierce = 4
+piercing = true
+engineer = true
+charges = 3
+stealth = { quiet = 35, firing = 70 }
+
+[vm_machine_gun]
+name.fr = "Mitrailleuse"
+nation = "viet_minh"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 8
+morale = 7
+movement = 5
+stealth = { quiet = 35, firing = 70 }
+
+[vm_leader]
+name.fr = "Chef de section"
+nation = "viet_minh"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 2
+range = 4
+morale = 9
+movement = 8
+leader = true
+stealth = { quiet = 35, firing = 70 }
+
+[vm_bazooka]
+name.fr = "Lance-roquettes"
+nation = "viet_minh"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 7
+range = 4
+morale = 7
+movement = 6
+pierce = 10
+stealth = { quiet = 25, firing = 60 }
+
+[vm_mortar]
+name.fr = "Mortier de 82"
+nation = "viet_minh"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 20
+morale = 7
+movement = 3
+nearest = 3
+pierce = 1
+indirect = true
+heavy = true
+
+[vm_recoilless]
+name.fr = "Canon sans recul de 75"
+nation = "viet_minh"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 9
+range = 16
+morale = 7
+movement = 3
+pierce = 9
+heavy = true
+
+[vm_howitzer]
+name.fr = "Canon de 105 enterré"
+nation = "viet_minh"
+weapon = "bombardment"
+figures = "gun"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 30
+morale = 7
+movement = 1
+nearest = 4
+pierce = 6
+indirect = true
+heavy = true
+stealth = { quiet = 15, firing = 60 }
+
+[vm_flak]
+name.fr = "Canon antiaérien de 37"
+nation = "viet_minh"
+weapon = "machinegun"
+figures = "flak"
+strength = 2
+counted = "weapons"
+fire = 12
+range = 14
+morale = 7
+movement = 2
+pierce = 5
+heavy = true
+flak = { range = 12, chance = 30 }

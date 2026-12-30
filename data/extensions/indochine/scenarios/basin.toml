@@ -1,0 +1,73 @@
+# Combat imaginaire de 1954 : un camp retranché dans une cuvette.
+name.fr = "La cuvette"
+briefing.fr = "Printemps 1954. Légionnaires et parachutistes tiennent un camp au fond d'une cuvette : trois points d'appui sur des buttes, et l'ennemi sur toutes les hauteurs. Ses canons enterrés sont presque impossibles à voir et ses pièces antiaériennes guettent vos avions. Il lui faut les trois points d'appui : gardez-en un seul, et le camp tient encore."
+map = "basin"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Divisions viêt-minh"
+nation = "viet_minh"
+team = 1
+control = "computer"
+units = [
+  { unit = "vm_leader", at = ["H8"] },
+  { unit = "vm_leader", at = ["AD8"] },
+  { unit = "vm_leader", at = ["S22"] },
+  { unit = "vm_regulars", at = ["H8", "H7", "H7", "H9"] },
+  { unit = "vm_regulars", at = ["AD8", "AD7", "AD7", "AD9"] },
+  { unit = "vm_regulars", at = ["S22", "S21"] },
+  { unit = "vm_volunteers", at = ["I9"] },
+  { unit = "vm_volunteers", at = ["AC9"] },
+  { unit = "vm_machine_gun", at = ["H6"] },
+  { unit = "vm_machine_gun", at = ["AD6"] },
+  { unit = "vm_howitzer", at = ["D4"] },
+  { unit = "vm_mortar", at = ["AG5"] },
+  { unit = "vm_flak", at = ["AF6"] },
+  { unit = "vm_recoilless", at = ["E6"] },
+  { unit = "vm_regulars", at = ["A13", "A13", "A13"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Camp retranché"
+nation = "french_union"
+team = 2
+control = "human"
+air = [{ aircraft = "bearcat", count = 2, turn = 2 }, { aircraft = "invader", turn = 5 }]
+units = [
+  { unit = "fic_legion_leader", at = ["M9"] },
+  { unit = "fic_para_leader", at = ["S13"] },
+  { unit = "fic_legion", at = ["M9", "M8", "M8"] },
+  { unit = "fic_legion", at = ["Y9", "Y9", "Y8"] },
+  { unit = "fic_paras", at = ["S17"] },
+  { unit = "fic_paras", at = ["S13", "S12", "S12"] },
+  { unit = "fic_recoilless", at = ["S11"] },
+  { unit = "fic_legion_machine_gun", at = ["M10"] },
+  { unit = "fic_legion_machine_gun", at = ["Y8"] },
+  { unit = "fic_para_machine_gun", at = ["S17"] },
+  { unit = "fic_legion_mortar", at = ["S14"] },
+  { unit = "fic_howitzer", at = ["S15"] },
+  { unit = "fic_chaffee", at = ["T13"] },
+  { unit = "fic_legion_engineers", at = ["R13"] },
+  { unit = "fic_para_sniper", at = ["Y10"] },
+  { unit = "fic_paras", at = ["S11", "S11"], turn = 4 },
+  { unit = "fic_legion", at = ["S16", "S16"] },
+  { unit = "fic_legion", at = ["M10"] },
+]
+works = [
+  { kind = "shelter", at = ["M9", "Y9", "S17", "S13"] },
+  { kind = "wire", at = ["K8", "K9", "K10", "AA8", "AA9", "AA10", "R19", "S19", "T19"] },
+  { kind = "mines", at = ["J9", "AB9"] },
+]
+
+[[objectives]]
+name.fr = "La butte de l'ouest"
+at = "M9"
+
+[[objectives]]
+name.fr = "La butte de l'est"
+at = "Y9"
+
+[[objectives]]
+name.fr = "La butte du sud"
+at = "S17"

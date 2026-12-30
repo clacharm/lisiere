@@ -1,0 +1,15 @@
+# Voir data/aircraft.toml.
+[bearcat]
+name.fr = "Bearcat au napalm"
+fire = 15
+pierce = 4
+drift = 22
+hexes = 1
+napalm = true
+
+[invader]
+name.fr = "B-26 Invader"
+fire = 16
+pierce = 6
+drift = 28
+hexes = 3
