@@ -81,10 +81,22 @@ impl Page {
     }
 }
 
+/// The order of the list of troops.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Sort {
+    /// Those that can still do something first.
+    #[default]
+    Busy,
+    /// Always the same, as in the scenario.
+    Fixed,
+}
+
 /// What the player has opened.
 #[derive(Debug, Default, Resource)]
 pub struct Opened {
     pub troops: bool,
+    /// How the list of troops is sorted.
+    pub sort: Sort,
     pub page: Option<Page>,
     /// The kind of unit whose rules are shown, or all of them.
     pub rules: Option<String>,

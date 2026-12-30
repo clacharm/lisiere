@@ -130,6 +130,16 @@ pub fn figures(unit: &Unit) -> String {
 pub const SETTINGS: &str = "Réglages";
 pub const CLOSE: &str = "Fermer";
 pub const TROOPS: &str = "Mes troupes";
+pub const SORT: &str = "Trier :";
+pub const SORT_BUSY: &str = "À jouer d'abord";
+pub const SORT_FIXED: &str = "Ordre fixe";
+/// The parts of the list of troops, when it is sorted by what they can still do.
+pub const PARTS: [&str; 4] = [
+    "À jouer maintenant",
+    "Plus tard, ou sans cible",
+    "Tour terminé",
+    "Perdues",
+];
 pub const TROOPS_BUTTON: &str = "Troupes";
 pub const CHIPS: &str = "Vert : possible maintenant. Gris : plus tard dans le tour, ou sans cible.";
 pub const SOUND: &str = "Son";

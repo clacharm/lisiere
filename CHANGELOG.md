@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- « Mes troupes » : l'unité choisie sur la carte est mise en évidence et amenée à l'écran, ses voisines de case sont cerclées d'orange. Un nouveau tri, « À jouer d'abord », place en haut celles qui peuvent encore agir.
 - Campagnes en deux temps : d'abord le conflit, puis ses batailles. Elles se jouent dans l'ordre : une victoire ouvre la suivante.
 - « Nouvelle partie » s'appelle « Batailles » : chaque bataille s'y joue seule, dans l'ordre et dans le camp de son choix. Elles y sont rangées par date.
 - Extension « Indochine 1946-1954 » : la Légion au béret vert et les parachutistes au béret rouge, avec des armes de l'après-guerre, contre le Viêt-Minh. Trois batailles et leur campagne : une route, un poste la nuit, un camp dans une cuvette.

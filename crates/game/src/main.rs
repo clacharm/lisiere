@@ -382,6 +382,7 @@ fn main() -> AppExit {
     .insert_resource(draft)
     .insert_resource(ui::Opened {
         troops: arguments.troupes,
+        sort: ui::Sort::default(),
         page: arguments
             .aide
             .then_some(ui::Page::Help)
@@ -480,7 +481,7 @@ fn main() -> AppExit {
                 panel::follow,
                 bar::follow.run_if(resource_changed::<Game>),
                 troops::follow,
-                (troops::scroll, panel::fit, panel::scroll),
+                (troops::scroll, troops::reveal, panel::fit, panel::scroll).chain(),
                 sound::keys,
                 sound::play,
                 pages::follow,
