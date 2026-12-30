@@ -84,6 +84,12 @@ struct Arguments {
     /// Amène la vue sur cet hexagone, pour essayer l'affichage
     #[arg(long, hide = true)]
     focus: Option<String>,
+    /// Distance de la vue amenée avec « --focus », pour essayer l'affichage : 0,5 de très près
+    #[arg(long, hide = true, requires = "focus")]
+    distance: Option<f32>,
+    /// Tourne d'avance la vue en relief, en degrés, pour essayer l'affichage
+    #[arg(long, hide = true, default_value_t = 0.0, allow_negative_numbers = true)]
+    tourner: f32,
     /// Déplace d'avance les unités choisies, pour essayer l'affichage
     #[arg(long, hide = true, requires = "select")]
     go: Option<String>,
@@ -413,7 +419,10 @@ fn main() -> AppExit {
     .insert_resource(selection)
     .insert_resource(advice::Adviser::asking(arguments.conseil))
     .insert_resource(game)
-    .insert_resource(relief::Relief::new(arguments.relief))
+    .insert_resource(relief::Relief {
+        turn: arguments.tourner.to_radians(),
+        ..relief::Relief::new(arguments.relief)
+    })
     .init_resource::<play::Tracer>()
     .add_observer(ui::flash)
     .add_systems(Update, (ui::hover, ui::fade))
@@ -430,7 +439,10 @@ fn main() -> AppExit {
             .focus
             .as_deref()
             .and_then(parse_position)
-            .map(view::Goal::at),
+            .map(|hex| match arguments.distance {
+                Some(scale) => view::Goal::View(layout::centre(hex), scale),
+                None => view::Goal::at(hex),
+            }),
         followed: None,
         frozen: hovered.is_some(),
     })
