@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use crate::building::Changes;
-use crate::data::{Terrain, Text};
+use crate::data::{Lang, Terrain, Text};
 use crate::fire::clear_line;
 use crate::hex::Hex;
 
@@ -222,7 +222,11 @@ impl Map {
         let grid: String = self.rows.iter().map(row).collect();
         // A debug string is escaped as TOML wants it.
         let arid = if self.arid { "arid = true\n" } else { "" };
-        let mut file = format!("name.fr = {:?}\n{arid}grid = '''\n{grid}'''\n", self.name.fr);
+        let mut name = format!("name.fr = {:?}\n", self.name.french());
+        if self.name.has_english() {
+            name.push_str(&format!("name.en = {:?}\n", self.name.get(Lang::En)));
+        }
+        let mut file = format!("{name}{arid}grid = '''\n{grid}'''\n");
         if self.is_hilly() {
             let row = |levels: &[u8]| -> String {
                 let digits = levels.iter().map(|level| char::from(b'0' + level));
@@ -466,10 +470,7 @@ mod tests {
     use super::*;
 
     fn read(grid: &str) -> Result<Map, Vec<String>> {
-        let name = Text {
-            fr: "Essai".into(),
-            en: None,
-        };
+        let name = Text::new("Essai");
         let symbols = HashMap::from([('.', "open".into()), ('b', "wood".into())]);
         Map::parse(name, grid, &symbols)
     }

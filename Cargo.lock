@@ -3503,6 +3503,7 @@ dependencies = [
  "clap",
  "lisiere-rules",
  "serde_json",
+ "sys-locale",
 ]
 
 [[package]]

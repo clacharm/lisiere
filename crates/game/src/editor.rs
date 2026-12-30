@@ -18,6 +18,7 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{HIGHEST, Map, parse_position};
 
 use crate::draft::Draft;
+use crate::lang::Say;
 use crate::layout::{centre, hex_at, outline};
 use crate::menu::{Menu, Request, said, seed};
 use crate::play::{News, Tone};
@@ -246,12 +247,12 @@ impl Editor {
         let map = match source {
             Source::New => {
                 fresh.recipe.seed = seed();
-                let name = store.new_map_name(&game.data, texts::MY_MAP);
-                let name = Words { fr: name, en: None };
+                let name = store.new_map_name(&game.data, texts::MY_MAP.say());
+                let name = Words::new(name);
                 fresh.unsaved = true;
                 fresh.tab = Tab::Make;
                 generator::generate(name, &fresh.recipe, &game.data.terrains)
-                    .map_err(|trouble| trouble.to_string())?
+                    .map_err(|trouble| texts::trouble(&trouble))?
             }
             Source::File(path) => {
                 fresh.file = Some(path.clone());
@@ -259,9 +260,8 @@ impl Editor {
                 store.read_map(&game.data, path)?
             }
             Source::Game(key) => {
-                let mut map = game.data.maps.get(key).ok_or(texts::NO_MAP)?.clone();
-                map.name.fr = store.new_map_name(&game.data, &map.name.fr);
-                map.name.en = None;
+                let mut map = game.data.maps.get(key).ok_or(texts::NO_MAP.say())?.clone();
+                map.name = Words::new(store.new_map_name(&game.data, map.name.say()));
                 fresh.drawn = true;
                 fresh.unsaved = true;
                 map
@@ -324,11 +324,11 @@ impl Editor {
     /// Gives the map the name that has been typed.
     fn name(&mut self, game: &mut Game) {
         let name = self.naming.take().unwrap_or_default().trim().to_owned();
-        if !name.is_empty() && name != game.map().name.fr {
+        if !name.is_empty() && name != game.map().name.say() {
             self.unsaved = true;
-            game.scenario.name.fr.clone_from(&name);
+            game.scenario.name = Words::new(name.clone());
             if let Some(map) = game.data.maps.get_mut(KEY) {
-                map.name.fr = name;
+                map.name = Words::new(name);
             }
         }
     }
@@ -337,7 +337,7 @@ impl Editor {
     fn make(&mut self, game: &mut Game, store: &Store) {
         let mut name = game.map().name.clone();
         if self.drawn {
-            name.fr = store.new_map_name(&game.data, texts::MY_MAP);
+            name = Words::new(store.new_map_name(&game.data, texts::MY_MAP.say()));
         }
         match generator::generate(name, &self.recipe, &game.data.terrains) {
             Ok(mut map) => {
@@ -354,7 +354,7 @@ impl Editor {
                 put(game, map);
                 game.news.clear();
             }
-            Err(trouble) => tell(game, trouble.to_string(), false),
+            Err(trouble) => tell(game, texts::trouble(&trouble), false),
         }
     }
 
@@ -368,7 +368,7 @@ impl Editor {
                 put(game, map);
                 game.news.clear();
             }
-            Err(trouble) => tell(game, trouble.to_string(), false),
+            Err(trouble) => tell(game, texts::trouble(&trouble), false),
         }
     }
 
@@ -378,7 +378,7 @@ impl Editor {
             return self.file.is_some();
         }
         if store.0.is_none() {
-            tell(game, texts::NOT_KEPT.into(), false);
+            tell(game, texts::NOT_KEPT.say().into(), false);
             return false;
         }
         let text = game.map().to_file(&game.data.terrains);
@@ -395,7 +395,7 @@ impl Editor {
 
 fn tell(game: &mut Game, effect: String, good: bool) {
     game.news = vec![News {
-        what: texts::EDITOR.into(),
+        what: texts::EDITOR.say().into(),
         effect,
         tone: if good { Tone::Good } else { Tone::Bad },
     }];
@@ -699,7 +699,7 @@ pub fn swap(editor: &mut Editor, draft: &mut Draft, game: &mut Game, store: &Sto
     if copied && let Some(key) = editor.key() {
         draft.follow_map(game, store, &key);
         if game.news.is_empty() {
-            let effect = texts::copied(&game.map().name.fr);
+            let effect = texts::copied(game.map().name.say());
             tell(game, effect, true);
         }
     }
@@ -725,8 +725,8 @@ pub fn save_now(
             {
                 draft.follow_map(&mut game, &store, &key);
             }
-            let scenario = draft.parked().map(|scenario| scenario.name.fr.clone());
-            (Some(game.map().name.fr.clone()), scenario)
+            let scenario = draft.parked().map(|scenario| scenario.name.say().to_owned());
+            (Some(game.map().name.say().to_owned()), scenario)
         }
         Some(Editing::Scenario) => {
             draft.keep(&mut game, &store);
@@ -737,9 +737,9 @@ pub fn save_now(
                 if let Err(error) = store.keep_map(Some(&file), &text) {
                     tell(&mut game, texts::failed(&error), false);
                 }
-                map = Some(game.map().name.fr.clone());
+                map = Some(game.map().name.say().to_owned());
             }
-            (map, Some(game.scenario.name.fr.clone()))
+            (map, Some(game.scenario.name.say().to_owned()))
         }
         None => return,
     };
@@ -782,23 +782,23 @@ pub fn tools(
     let (width, height) = game.map().size();
     if let Some(name) = &editor.naming {
         body.spawn(pen.bold(format!("{name}_"), 15.0, INK));
-        body.spawn(pen.plain(texts::TYPING, 12.0, FADED));
+        body.spawn(pen.plain(texts::TYPING.say(), 12.0, FADED));
     }
     body.spawn(spread()).with_children(|line| {
         line.spawn(pen.plain(texts::map_size(width, height), 13.0, FADED));
         line.spawn(row(5.0)).with_children(|line| {
             line.spawn((
-                pen.button(texts::RENAME, editor.naming.is_some()),
+                pen.button(texts::RENAME.say(), editor.naming.is_some()),
                 observe(|_: On<Activate>, game: Res<Game>, mut editor: ResMut<Editor>| {
                     editor.naming = match editor.naming {
                         Some(_) => None,
-                        None => Some(game.map().name.fr.clone()),
+                        None => Some(game.map().name.say().to_owned()),
                     };
                 }),
             ));
             if editor.can_undo() {
                 line.spawn((
-                    pen.button(texts::UNDO, false),
+                    pen.button(texts::UNDO.say(), false),
                     observe(
                         |_: On<Activate>, mut game: ResMut<Game>, mut editor: ResMut<Editor>| {
                             editor.undo(&mut game);
@@ -809,14 +809,14 @@ pub fn tools(
         });
     });
     body.spawn((
-        pen.segment(texts::ARID, game.map().arid),
+        pen.segment(texts::ARID.say(), game.map().arid),
         observe(|_: On<Activate>, mut game: ResMut<Game>, mut editor: ResMut<Editor>| editor.dry(&mut game)),
     ));
     body.spawn(grid(3)).with_children(|line| {
         for (tab, text) in [
-            (Tab::Draw, texts::DRAW),
-            (Tab::Make, texts::MAKE),
-            (Tab::Again, texts::AGAIN),
+            (Tab::Draw, texts::DRAW.say()),
+            (Tab::Make, texts::MAKE.say()),
+            (Tab::Again, texts::AGAIN.say()),
         ] {
             line.spawn((
                 pen.segment(text, editor.tab == tab),
@@ -835,9 +835,9 @@ pub fn tools(
         Tab::Make => {
             body.spawn((
                 pen.choice(if editor.drawn {
-                    texts::MAKE_MAP
+                    texts::MAKE_MAP.say()
                 } else {
-                    texts::MAKE_ANOTHER
+                    texts::MAKE_ANOTHER.say()
                 }),
                 observe(
                     |_: On<Activate>,
@@ -851,9 +851,9 @@ pub fn tools(
             ));
             body.spawn(pen.plain(
                 if editor.drawn {
-                    texts::MAKES_ANOTHER
+                    texts::MAKES_ANOTHER.say()
                 } else {
-                    texts::MAKES_AGAIN
+                    texts::MAKES_AGAIN.say()
                 },
                 12.0,
                 FADED,
@@ -861,10 +861,10 @@ pub fn tools(
             recipe(body, pen, (editor, samples));
         }
         Tab::Again => {
-            body.spawn(pen.plain(texts::CHOOSE_AREA, 12.0, FADED));
+            body.spawn(pen.plain(texts::CHOOSE_AREA.say(), 12.0, FADED));
             widths(body, pen, editor);
             if editor.area.is_empty() {
-                body.spawn(pen.plain(texts::EMPTY_AREA, 13.0, FADED));
+                body.spawn(pen.plain(texts::EMPTY_AREA.say(), 13.0, FADED));
             } else {
                 body.spawn((
                     pen.choice(&texts::make_again(editor.area.len())),
@@ -875,7 +875,7 @@ pub fn tools(
                     ),
                 ));
                 body.spawn((
-                    pen.segment(texts::NO_AREA, false),
+                    pen.segment(texts::NO_AREA.say(), false),
                     tool(|editor| editor.area.clear()),
                 ));
             }
@@ -941,10 +941,7 @@ pub fn paint_samples(
         }
     }
     for kind in Kind::ALL {
-        let name = Words {
-            fr: String::new(),
-            en: None,
-        };
+        let name = Words::new("");
         let recipe = Recipe::new(kind, 16, 12, 3);
         if let (Ok(map), Some(middle)) = (generator::generate(name, &recipe, terrains), parse_position("I6"))
         {
@@ -970,10 +967,10 @@ fn illustration(image: Handle<Image>) -> impl Bundle {
 }
 
 fn brushes(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, (editor, samples): (&Editor, &Samples)) {
-    body.spawn(pen.heading(texts::TERRAIN));
+    body.spawn(pen.heading(texts::TERRAIN.say()));
     body.spawn(grid(3)).with_children(|line| {
         for landscape in [None].into_iter().chain(Landscape::ALL.map(Some)) {
-            let text = landscape.map_or(texts::EVERY_TERRAIN, texts::country);
+            let text = landscape.map_or(texts::EVERY_TERRAIN.say(), texts::country);
             line.spawn((
                 pen.segment(text, editor.landscape == landscape),
                 tool(move |editor| editor.landscape = landscape),
@@ -997,11 +994,11 @@ fn brushes(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, (editor, sam
                 if let Some(image) = image {
                     tile.spawn(illustration(image));
                 }
-                tile.spawn(pen.caption(&terrain.name.fr));
+                tile.spawn(pen.caption(terrain.name.say()));
             });
         }
     });
-    body.spawn(pen.heading(texts::HEIGHT));
+    body.spawn(pen.heading(texts::HEIGHT.say()));
     body.spawn(grid(4)).with_children(|line| {
         for level in 0..=HIGHEST {
             let brush = Brush::Height(level);
@@ -1037,13 +1034,13 @@ fn brushes(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, (editor, sam
 
 fn widths(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor) {
     body.spawn(spread()).with_children(|line| {
-        line.spawn(pen.heading(texts::BRUSH));
+        line.spawn(pen.heading(texts::BRUSH.say()));
         line.spawn(Node {
             width: px(170),
             ..grid(2)
         })
         .with_children(|line| {
-            for (wide, text) in [(false, texts::NARROW), (true, texts::WIDE)] {
+            for (wide, text) in [(false, texts::NARROW.say()), (true, texts::WIDE.say())] {
                 line.spawn((
                     pen.segment(text, editor.wide == wide),
                     tool(move |editor| editor.wide = wide),
@@ -1055,7 +1052,7 @@ fn widths(body: &mut ChildSpawnerCommands, pen: &Pen, editor: &Editor) {
 
 /// The kind of landscape, then its size and what it holds.
 fn recipe(body: &mut ChildSpawnerCommands, pen: &Pen, (editor, samples): (&Editor, &Samples)) {
-    body.spawn(pen.heading(texts::LANDSCAPE));
+    body.spawn(pen.heading(texts::LANDSCAPE.say()));
     body.spawn(grid(4)).with_children(|line| {
         for kind in Kind::ALL {
             let mut landscapes = samples.landscapes.iter();
@@ -1080,12 +1077,12 @@ fn recipe(body: &mut ChildSpawnerCommands, pen: &Pen, (editor, samples): (&Edito
         }
     });
     if editor.tab == Tab::Make {
-        body.spawn(pen.heading(texts::SIZE));
+        body.spawn(pen.heading(texts::SIZE.say()));
         for dial in Dial::SIZE {
             slider(body, pen, editor, dial);
         }
     }
-    body.spawn(pen.heading(texts::CONTENT));
+    body.spawn(pen.heading(texts::CONTENT.say()));
     for dial in Dial::CONTENT {
         // Roads that enter the area go on: their number is not a choice there.
         if dial != Dial::Roads || editor.tab == Tab::Make {
@@ -1094,13 +1091,13 @@ fn recipe(body: &mut ChildSpawnerCommands, pen: &Pen, (editor, samples): (&Edito
     }
     if editor.tab == Tab::Make {
         body.spawn(spread()).with_children(|line| {
-            line.spawn(pen.plain(texts::RIVER, 13.0, INK));
+            line.spawn(pen.plain(texts::RIVER.say(), 13.0, INK));
             line.spawn(Node {
                 width: px(110),
                 ..grid(2)
             })
             .with_children(|line| {
-                for (river, text) in [(false, texts::NO), (true, texts::YES)] {
+                for (river, text) in [(false, texts::NO.say()), (true, texts::YES.say())] {
                     line.spawn((
                         pen.segment(text, editor.recipe.river == river),
                         tool(move |editor| {
@@ -1259,10 +1256,10 @@ pub fn maps(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
         observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.asked = Some(request.clone()))
     };
     said(body, pen, menu);
-    body.spawn((pen.choice(texts::NEW_MAP), ask(Request::Edit(Source::New))));
-    body.spawn(pen.bold(texts::MY_MAPS, 15.0, INK));
+    body.spawn((pen.choice(texts::NEW_MAP.say()), ask(Request::Edit(Source::New))));
+    body.spawn(pen.bold(texts::MY_MAPS.say(), 15.0, INK));
     if menu.maps.is_empty() {
-        body.spawn(pen.plain(texts::NO_OWN_MAP, 14.0, FADED));
+        body.spawn(pen.plain(texts::NO_OWN_MAP.say(), 14.0, FADED));
     }
     for (path, name) in &menu.maps {
         body.spawn(sheet()).with_children(|card| {
@@ -1273,22 +1270,26 @@ pub fn maps(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
                 line.spawn(row(8.0)).with_children(|end| {
                     if name.is_ok() {
                         end.spawn((
-                            pen.button(texts::OPEN, false),
+                            pen.button(texts::OPEN.say(), false),
                             ask(Request::Edit(Source::File(path.clone()))),
                         ));
                     }
                     let sure = menu.is_sure(path);
-                    let text = if sure { texts::SURE } else { texts::DELETE };
+                    let text = if sure {
+                        texts::SURE.say()
+                    } else {
+                        texts::DELETE.say()
+                    };
                     end.spawn((pen.button(text, sure), ask(Request::DeleteMap(path.clone()))));
                 });
             });
         });
     }
-    body.spawn(pen.bold(texts::GAME_MAPS, 15.0, INK));
+    body.spawn(pen.bold(texts::GAME_MAPS.say(), 15.0, INK));
     body.spawn(wrapped()).with_children(|line| {
         for (key, map) in of_the_game(game) {
             line.spawn((
-                pen.button(&map.name.fr, false),
+                pen.button(map.name.say(), false),
                 ask(Request::Edit(Source::Game(key.clone()))),
             ));
         }
@@ -1517,8 +1518,8 @@ mod tests {
         }
         press(Key::Enter, Some("\r"));
         app.update();
-        assert_eq!(map(&app).name.fr, "Aé\"x");
-        assert_eq!(files(&app)[0].1.name.fr, "Aé\"x");
+        assert_eq!(map(&app).name.french(), "Aé\"x");
+        assert_eq!(files(&app)[0].1.name.french(), "Aé\"x");
     }
 
     #[test]
@@ -1597,7 +1598,7 @@ mod tests {
         change(&mut app, |editor, _, _| editor.naming = Some("Le gué".into()));
         app.world_mut().trigger(Activate { entity: button });
         app.update();
-        assert_eq!(files(&app)[0].1.name.fr, "Le gué");
+        assert_eq!(files(&app)[0].1.name.french(), "Le gué");
         let news = &app.world().resource::<Game>().news;
         assert!(news[0].tone == Tone::Good && news[0].effect.contains("Le gué"));
         // Without a folder, it must not claim to have saved.
