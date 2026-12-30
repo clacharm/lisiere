@@ -1,0 +1,64 @@
+# Combat imaginaire de 1972 : des chars nord-vietnamiens contre un bourg tenu par les Sud-Vietnamiens.
+name.fr = "Le bourg de la route"
+briefing.fr = "Printemps 1972. Pour la première fois, vos chars attaquent en plein jour. Le bourg tient le croisement de deux routes, et la colline derrière lui domine tout. Avancez vite : les avions ennemis viendront, et votre mitrailleuse lourde ne les arrêtera pas tous."
+map = "crossing72"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Division nord-vietnamienne"
+nation = "north_vietnam"
+team = 1
+control = "human"
+units = [
+  { unit = "nva_leader", at = ["D10"] },
+  { unit = "nva_leader", at = ["E15"] },
+  { unit = "nva_rifles", at = ["D10", "D9", "D9"] },
+  { unit = "nva_rifles", at = ["E15", "E14", "E14"] },
+  { unit = "nva_support", at = ["E11"] },
+  { unit = "nva_machine_gun", at = ["D14"] },
+  { unit = "nva_rpg", at = ["F14", "F14"] },
+  { unit = "nva_sappers", at = ["G11"] },
+  { unit = "nva_mortar", at = ["B17"] },
+  { unit = "nva_sniper", at = ["H15"] },
+  { unit = "nva_t54", at = ["C12"] },
+  { unit = "nva_heavy_machine_gun", at = ["F10"] },
+  { unit = "nva_t54", at = ["A12"], turn = 3 },
+  { unit = "nva_rifles", at = ["A12", "A12"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Garnison du bourg"
+nation = "south_vietnam"
+team = 2
+control = "computer"
+air = [{ aircraft = "skyraider", count = 2, turn = 4 }]
+units = [
+  { unit = "arvn_leader", at = ["W11"] },
+  { unit = "arvn_leader", at = ["AD6"] },
+  { unit = "arvn_rifles", at = ["V11", "V11", "V10"] },
+  { unit = "arvn_rifles", at = ["V14", "V14"] },
+  { unit = "arvn_rifles", at = ["AD6"] },
+  { unit = "arvn_rangers", at = ["Y12"] },
+  { unit = "arvn_machine_gun", at = ["U10"] },
+  { unit = "arvn_machine_gun", at = ["U13"] },
+  { unit = "arvn_grenadiers", at = ["W13"] },
+  { unit = "arvn_mortar", at = ["AC7"] },
+  { unit = "arvn_m113", at = ["Y12"] },
+  { unit = "arvn_rangers", at = ["AH12", "AH12"], turn = 4 },
+  { unit = "arvn_rifles", at = ["W10", "W10", "W9"] },
+  { unit = "arvn_machine_gun", at = ["AD5"] },
+]
+works = [
+  { kind = "shelter", at = ["U10", "U13", "AD6"] },
+  { kind = "wire", at = ["S10", "S11", "S13", "S14"] },
+  { kind = "mines", at = ["S12"] },
+]
+
+[[objectives]]
+name.fr = "Le bourg"
+at = "W10"
+
+[[objectives]]
+name.fr = "La colline"
+at = "AD6"

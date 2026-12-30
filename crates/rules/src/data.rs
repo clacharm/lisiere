@@ -389,6 +389,9 @@ pub struct Unit {
     /// For vehicles: whether it sails. It only goes on deep water, and aground where it can land.
     #[serde(default)]
     pub boat: bool,
+    /// The colour of its berets, drawn on its counter in place of the helmets.
+    #[serde(default)]
+    pub beret: Option<Color>,
     /// Whether it sees far at night, with goggles or thermal sights.
     #[serde(default)]
     pub night_vision: bool,

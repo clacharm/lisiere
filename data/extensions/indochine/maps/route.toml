@@ -1,0 +1,46 @@
+# Une route entre deux collines couvertes de jungle.
+name.fr = "La route de la frontière"
+grid = '''
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+jjjjj.jjjjjjjjjjjjjjjjj.j.jjjjjjjj
+jjjjj...jjjjjjjjjjjjjjj....jjjjjjj
+jjjjj....jjjjjjjjjjjjjj...jjjjjjjj
+jjjj.j.jjjjjjjjjjjjjjjj..jjjjjjjjj
+jjjjjjjjjjjjjjj.j.j.j.jjjjjjjjjjjj
+jjjjjjjjjjjjjjj.....h.h.jjjjjjjjjj
+j.jjjjjjjjjjj..=====hh......jjjjjj
+....jjjjjjj..===.....====...j.jjjj
+==....jjj..===...jjj.j..===...j.j.
+.===.....===....jjjjjjjj..===.....
+j..=======...j.jjjjjjjjjj...======
+jj.........j.jjjjjjjjjjjjj.j......
+jjjj.j.j.j.jjjjjjjjjjjjjjjjjjj.jjj
+jjjjjjjjjjjjjj...jjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjj....jjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjj....jjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjj...jjjjjjjjjjjjjjjjj
+jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
+'''
+heights = '''
+0012222222100000000012222222100000
+0112222222110000000112222222110000
+0122222222210000000122222222210000
+0122222222210000000122222222210000
+0122222222210000000122222222210000
+0012222222100000000012222222100000
+0011222221100000000011222221100000
+0000111110000000000000111110000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000000000
+0000000000000000000000000000010100
+0000000000000000000000000001121211
+0000000000000111110000000012222222
+0000000000011222221100000112222222
+0000000000012222222100000122222222
+0000000000122222222210000122222222
+0000000000122222222210000122222222
+0000000000122222222210000012222222
+0000000000112222222110000011222221
+'''

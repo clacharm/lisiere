@@ -234,11 +234,14 @@ const LAUNCHER: [Limb; 3] = [
     (4.6, 8.6, 5.2, 11.4, 0.7),
 ];
 
+/// The men, among all these figures.
+const MEN: [&[Limb]; 4] = [&RUNNING, &FIRING, &WATCHING, &LYING];
+
 /// Binoculars, lighter work than a rifle.
 const BINOCULARS: Limb = (3.0, 13.0, 5.0, 13.1, 0.85);
 
 /// The picture of a counter: its side in pixels, then red, green, blue and opacity.
-pub fn counter(color: Vec3, emblem: Emblem, figures: Figures) -> (u32, Vec<u8>) {
+pub fn counter(color: Vec3, emblem: Emblem, figures: (Figures, Option<Vec3>)) -> (u32, Vec<u8>) {
     let side = (SIDE * DETAIL) as u32;
     let mut pixels = Vec::new();
     for row in 0..side {
@@ -254,7 +257,7 @@ pub fn counter(color: Vec3, emblem: Emblem, figures: Figures) -> (u32, Vec<u8>) 
     (side, pixels)
 }
 
-fn paint(point: Vec2, color: Vec3, emblem: Emblem, figures: Figures) -> (Vec3, f32) {
+fn paint(point: Vec2, color: Vec3, emblem: Emblem, (figures, beret): (Figures, Option<Vec3>)) -> (Vec3, f32) {
     let edge = card(point);
     let shadow = 0.5 * fade(2.5, -2.5, card(point - Vec2::new(2.2, -2.8)));
     let solid = fade(0.15, -0.15, edge);
@@ -265,9 +268,19 @@ fn paint(point: Vec2, color: Vec3, emblem: Emblem, figures: Figures) -> (Vec3, f
     let lit = if point.y - point.x > 0.0 { 1.18 } else { 0.62 };
     shade = shade.lerp(color * lit, rim);
 
-    let far = soldiers(point, figures);
+    let part = if beret.is_some() {
+        Part::Bareheaded
+    } else {
+        Part::Helmeted
+    };
+    let far = outline(point, figures, part);
     shade = shade.lerp(color * 1.25, 0.8 * fade(1.1, 0.4, far));
     shade = shade.lerp(INK, fade(0.12, -0.12, far));
+    if let Some(beret) = beret {
+        let far = outline(point, figures, Part::Berets);
+        shade = shade.lerp(INK, fade(0.45, 0.25, far));
+        shade = shade.lerp(beret, fade(0.12, -0.12, far));
+    }
     shade = mark(point - Vec2::new(-19.5, 19.5), emblem, shade);
     // The shadow only shows beside the card.
     let opacity = solid + shadow * (1.0 - solid);
@@ -281,17 +294,40 @@ fn card(point: Vec2) -> f32 {
     far.max(Vec2::ZERO).length() + far.max_element().min(0.0) - corner
 }
 
-/// Distance to the nearest soldier, negative inside.
-pub fn soldiers(point: Vec2, figures: Figures) -> f32 {
+/// What is drawn of the soldiers.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Part {
+    Helmeted,
+    /// Without the helmets, for those who wear berets.
+    Bareheaded,
+    /// Only the berets.
+    Berets,
+}
+
+/// Distance to a part of the soldiers, negative inside.
+fn outline(point: Vec2, figures: Figures, part: Part) -> f32 {
     let figure = |limbs: &[Limb], x: f32, y: f32, scale: f32| {
         let local = (point - Vec2::new(x, y)) / scale;
-        limbs
-            .iter()
-            .map(|(ax, ay, bx, by, thick)| {
-                to_segment(local, Vec2::new(*ax, *ay), Vec2::new(*bx, *by)) - thick
-            })
-            .fold(f32::MAX, f32::min)
-            * scale
+        let far = |(ax, ay, bx, by, thick): &Limb| {
+            to_segment(local, Vec2::new(*ax, *ay), Vec2::new(*bx, *by)) - thick
+        };
+        // A man begins with his head, then his helmet and its edge.
+        let head = MEN.contains(&limbs).then(|| limbs[1]);
+        let nearest =
+            match (part, head) {
+                (Part::Helmeted, _) | (Part::Bareheaded, None) => {
+                    limbs.iter().map(far).fold(f32::MAX, f32::min)
+                }
+                (Part::Bareheaded, Some(_)) => {
+                    let rest = limbs.iter().take(1).chain(&limbs[3..]);
+                    rest.map(far).fold(f32::MAX, f32::min)
+                }
+                (Part::Berets, None) => f32::MAX,
+                // Flat, and falling behind the head.
+                (Part::Berets, Some((x, y, ..))) => far(&(x - 2.0, y + 0.3, x + 1.6, y + 0.9, 1.35))
+                    .min(far(&(x - 2.9, y - 0.7, x - 1.8, y + 0.2, 1.1))),
+            };
+        nearest * scale
     };
     match figures {
         Figures::Scouts => figure(&RUNNING, -7.0, -8.0, 1.25)
@@ -435,11 +471,33 @@ mod tests {
 
     #[test]
     fn a_counter_is_solid_inside_and_clear_outside() {
-        let (side, pixels) = counter(Vec3::splat(0.7), Emblem::Cross, Figures::Squad);
+        let (side, pixels) = counter(Vec3::splat(0.7), Emblem::Cross, (Figures::Squad, None));
         let opacity = |x: u32, y: u32| pixels[((y * side + x) * 4 + 3) as usize];
         assert_eq!(pixels.len(), (side * side * 4) as usize);
         assert_eq!(opacity(side / 2, side / 2), 255);
         assert_eq!(opacity(0, 0), 0);
+    }
+
+    #[test]
+    fn berets_take_the_place_of_helmets() {
+        let green = Vec3::new(0.0, 1.0, 0.0);
+        for figures in [
+            Figures::Squad,
+            Figures::Scouts,
+            Figures::Gunners,
+            Figures::Leader,
+            Figures::Sniper,
+        ] {
+            let greens = |beret| {
+                let (_, pixels) = counter(Vec3::splat(0.7), Emblem::Cross, (figures, beret));
+                let green = |pixel: &&[u8]| pixel[1] > 200 && pixel[0] < 40;
+                pixels.chunks(4).filter(green).count()
+            };
+            assert_eq!(greens(None), 0);
+            assert!(greens(Some(green)) > 100, "{figures:?}");
+        }
+        let far = outline(Vec2::ZERO, Figures::Tank, Part::Berets);
+        assert!(far > SIDE, "nobody to be seen in a tank");
     }
 
     #[test]
@@ -477,7 +535,10 @@ mod tests {
             for step in -320..=320i16 {
                 let along = f32::from(step) / 10.0;
                 for point in [Vec2::new(along, CARD / 2.0), Vec2::new(CARD / 2.0, along)] {
-                    assert!(soldiers(point, figures) > 0.0 && soldiers(-point, figures) > 0.0);
+                    for part in [Part::Helmeted, Part::Berets] {
+                        assert!(outline(point, figures, part) > 0.0);
+                        assert!(outline(-point, figures, part) > 0.0);
+                    }
                 }
             }
         }

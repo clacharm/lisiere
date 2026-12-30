@@ -1,0 +1,63 @@
+# Combat imaginaire de 1950 : une colonne française doit rouvrir une route de la frontière.
+name.fr = "La route de la frontière"
+briefing.fr = "Automne 1950, au nord du Tonkin. Une garnison isolée attend du secours, et la seule route passe entre deux collines que l'ennemi tient. Votre colonne de légionnaires doit prendre le hameau et la hauteur qui le domine. Rien ne se voit dans la jungle : envoyez des hommes sur les bords avant d'engager les véhicules, la route est minée et piégée. Des parachutistes vous rejoignent au tour 3."
+map = "route"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Colonne française"
+nation = "french_union"
+team = 1
+control = "human"
+air = [{ aircraft = "bearcat", count = 2, turn = 2 }]
+units = [
+  { unit = "fic_legion_leader", at = ["E12"] },
+  { unit = "fic_legion_leader", at = ["C11"] },
+  { unit = "fic_legion", at = ["F12", "F12", "F11", "F11"] },
+  { unit = "fic_legion_machine_gun", at = ["E12", "E11"] },
+  { unit = "fic_legion_engineers", at = ["H13"] },
+  { unit = "fic_legion_mortar", at = ["B11"] },
+  { unit = "fic_bazooka", at = ["E11"] },
+  { unit = "fic_halftrack", at = ["G13", "G13"] },
+  { unit = "fic_para_sniper", at = ["F10"] },
+  { unit = "fic_chaffee", at = ["D12"] },
+  { unit = "fic_paras", at = ["A11", "A11", "A11"], turn = 3 },
+  { unit = "fic_para_leader", at = ["A10"], turn = 3 },
+  { unit = "fic_para_machine_gun", at = ["A10"], turn = 3 },
+  { unit = "fic_legion", at = ["E13", "E13"] },
+  { unit = "fic_chaffee", at = ["D12"] },
+]
+
+[[sides]]
+name.fr = "Viêt-Minh"
+nation = "viet_minh"
+team = 2
+control = "computer"
+units = [
+  { unit = "vm_leader", at = ["V9"] },
+  { unit = "vm_leader", at = ["P17"] },
+  { unit = "vm_regulars", at = ["V9", "V8", "V8"] },
+  { unit = "vm_regulars", at = ["P16", "P16"] },
+  { unit = "vm_regulars", at = ["AC10"] },
+  { unit = "vm_machine_gun", at = ["Y6"] },
+  { unit = "vm_machine_gun", at = ["V10"] },
+  { unit = "vm_bazooka", at = ["O9"] },
+  { unit = "vm_guerrillas", at = ["L14", "L14"] },
+  { unit = "vm_mortar", at = ["AA5"] },
+  { unit = "vm_recoilless", at = ["Y7"] },
+  { unit = "vm_regulars", at = ["AH13", "AH13"], turn = 5 },
+  { unit = "vm_regulars", at = ["W9", "W9"] },
+]
+works = [
+  { kind = "mines", at = ["M11", "R9"] },
+  { kind = "trap", at = ["K13", "N10", "T9", "S8"] },
+]
+
+[[objectives]]
+name.fr = "Le hameau"
+at = "V9"
+
+[[objectives]]
+name.fr = "La hauteur"
+at = "Y5"
