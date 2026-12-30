@@ -3,6 +3,7 @@
 mod advice;
 mod bar;
 mod board;
+mod defences;
 mod draft;
 mod editor;
 mod figures;
@@ -438,6 +439,7 @@ fn main() -> AppExit {
         (
             open_eyes,
             relief::open_eye,
+            relief::hang,
             sound::prepare,
             panel::build,
             bar::build,
@@ -472,6 +474,7 @@ fn main() -> AppExit {
                 view::come_back,
                 tiles::lay,
                 relief::switch,
+                relief::place_handles,
                 relief::look.run_if(relief::shown),
             )
                 .chain(),
@@ -516,6 +519,7 @@ fn main() -> AppExit {
                     relief::lay,
                     relief::repaint,
                     relief::lay_pictures,
+                    relief::fortify,
                     relief::lay_marks,
                     relief::fly,
                     relief::darken,

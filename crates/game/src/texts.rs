@@ -46,7 +46,7 @@ pub const HELP: &[(&str, &str)] = &[
     ("Zoomer", "Pincer ou molette. Espace : recentrer"),
     (
         "Vue en relief",
-        "B, ou les réglages. Alt et deux doigts, Alt et les flèches ou le bouton du milieu : tourner autour.",
+        "B, ou les réglages. W et X, ou les boutons en bas de la carte : tourner autour. Alt et les flèches, ou Alt et deux doigts : tourner et changer de hauteur. Les valeurs des unités s'affichent de très près.",
     ),
     ("Lire un pion", "En haut : hommes. En bas : feu, portée, moral."),
     ("Pastille verte", "Nombre d'unités qui peuvent encore agir."),
@@ -159,6 +159,10 @@ pub const CHIPS: &str = "Vert : possible maintenant. Gris : plus tard dans le to
 pub const VIEW: &str = "Vue";
 pub const FLAT: &str = "À plat";
 pub const RELIEF: &str = "En relief";
+pub const AROUND_LEFT: &str = "Tourner à gauche";
+pub const AROUND_RIGHT: &str = "Tourner à droite";
+pub const HIGHER: &str = "Plus haut";
+pub const LOWER: &str = "Plus bas";
 pub const SOUND: &str = "Son";
 pub const LOUDER: &str = "Plus fort";
 pub const QUIETER: &str = "Moins fort";

@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 use lisiere_rules::data::Obstacle;
+use lisiere_rules::hex::Hex;
 
 use crate::layout::centre;
 use crate::noise::{fade, to_segment};
@@ -22,7 +23,10 @@ const RED: Vec3 = Vec3::new(0.72, 0.13, 0.1);
 
 /// An obstacle on the board.
 #[derive(Debug, Component)]
-pub struct Barrier;
+pub struct Barrier {
+    pub kind: Obstacle,
+    pub hex: Hex,
+}
 
 /// The picture of each obstacle, painted once.
 #[derive(Debug, Default)]
@@ -70,7 +74,10 @@ pub fn show(
                 ..default()
             },
             Transform::from_translation(centre(work.hex).extend(z)),
-            Barrier,
+            Barrier {
+                kind: work.kind,
+                hex: work.hex,
+            },
         ));
     }
 }

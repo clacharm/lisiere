@@ -28,7 +28,9 @@ pub fn base(look: &Look) -> Mesh {
 
 /// What stands on the base.
 pub fn statue(look: &Look) -> Mesh {
-    let palette = Palette::new(look.uniform, look.headgear, look.beret);
+    // Real light leaves small figures darker than a drawing.
+    let bright = look.uniform.lerp(Vec3::ONE, 0.1) * 1.3;
+    let palette = Palette::new(bright, look.headgear, look.beret);
     let mut solid = Solid::default();
     let machine = Machine::of(look.figures, look.model)
         .filter(|_| !matches!(look.model, Some(Model::HeavyRifle | Model::Grenadiers)));

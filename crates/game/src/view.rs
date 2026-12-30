@@ -2,13 +2,14 @@
 
 use bevy::input::gestures::PinchGesture;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use lisiere_rules::battle::{BattleUnit, State};
 use lisiere_rules::hex::Hex;
 
 use crate::landscape::{self, height};
 use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at, outline};
-use crate::relief::{Eye, Relief};
+use crate::relief::{Around, Eye, Relief};
 use crate::ui::Opened;
 use crate::{Game, bar, ground, panel, play, troops};
 
@@ -248,9 +249,11 @@ pub fn point(
     camera: Single<(&Camera, &GlobalTransform), With<Camera2d>>,
     eye: Single<(&Camera, &GlobalTransform), With<Eye>>,
     buttons: Res<ButtonInput<MouseButton>>,
+    held: Query<&Hovered, With<Around>>,
     mut pointed: ResMut<Pointed>,
 ) {
-    if pointed.frozen {
+    // A click on a button of the view is not for the map.
+    if pointed.frozen || held.iter().any(Hovered::get) {
         return;
     }
     let (camera, place) = *camera;

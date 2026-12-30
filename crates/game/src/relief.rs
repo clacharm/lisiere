@@ -13,16 +13,19 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, channel};
 
-use bevy::core_pipeline::tonemapping::Tonemapping;
+use bevy::core_pipeline::tonemapping::{DebandDither, Tonemapping};
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::light::{CascadeShadowConfig, CascadeShadowConfigBuilder, GlobalAmbientLight};
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
+use bevy::ui::Pressed;
 use lisiere_rules::building::Changes;
 use lisiere_rules::data::Drawing;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::parse_position;
 
 use crate::board::{self, Patch, Sheet};
+use crate::defences;
 use crate::figures::statues::{self, BASE, THICK};
 use crate::figures::{Look, badge};
 use crate::ground::{self, SUN};
@@ -32,10 +35,10 @@ use crate::night::{self, Light};
 use crate::play::{Counter, Preview, Ready, Selection, Within};
 use crate::sky::{Flight, Puff};
 use crate::tiles::Tile;
-use crate::ui::Opened;
+use crate::ui::{Opened, Pen};
 use crate::view::{beside, over_map};
 use crate::works::Barrier;
-use crate::{Fonts, Game};
+use crate::{Fonts, Game, texts, troops};
 
 /// Half of the angle that the camera sees from top to bottom.
 const HALF_VIEW: f32 = 0.3;
@@ -45,12 +48,13 @@ const HIGH: f32 = 1.45;
 /// Light of the sun and of the sky, by day then at night.
 const SUNSHINE: (f32, f32) = (3000.0, 700.0);
 const SKYLIGHT: (f32, f32) = (430.0, 260.0);
-/// Units of the board per pixel beyond which the labels of the statues would cover everything.
-const FAR: f32 = 2.6;
-/// The same, for their values.
-const NEAR: f32 = 1.5;
+/// Units of the board per pixel beyond which nothing is written on the units: they are what the
+/// player wants to see.
+const NEAR: f32 = 0.7;
 /// How high a unit stands on what is left of a building.
-const FLOOR: f32 = 5.0;
+const FLOOR: f32 = 2.0;
+/// And over the bushes of a wood, so that the player sees it between the trees.
+const UNDERGROWTH: f32 = 7.0;
 /// How fast statues make room for each other, on the board per second.
 const SPEED: f32 = 420.0;
 
@@ -70,7 +74,7 @@ impl Relief {
         Self {
             wanted,
             turn: 0.0,
-            rise: 0.92,
+            rise: 0.8,
         }
     }
 
@@ -112,6 +116,7 @@ pub fn open_eye(mut commands: Commands) {
         }),
         // The colours of the map, as they were painted.
         Tonemapping::None,
+        DebandDither::Disabled,
         Eye,
     ));
     commands.spawn((
@@ -163,6 +168,71 @@ pub fn switch(
     }
 }
 
+/// What the buttons over the map do while they are held.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Component)]
+pub enum Around {
+    Left,
+    Right,
+    Higher,
+    Lower,
+}
+
+impl Around {
+    const fn step(self) -> Vec2 {
+        match self {
+            Self::Left => Vec2::NEG_X,
+            Self::Right => Vec2::X,
+            Self::Higher => Vec2::Y,
+            Self::Lower => Vec2::NEG_Y,
+        }
+    }
+}
+
+/// The buttons that turn the view, in a corner of the map.
+#[derive(Debug, Component)]
+pub struct Handles;
+
+pub fn hang(mut commands: Commands, fonts: Res<Fonts>) {
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                bottom: px(14),
+                column_gap: px(6),
+                display: Display::None,
+                ..default()
+            },
+            GlobalZIndex(-5),
+            Handles,
+        ))
+        .with_children(|line| {
+            for (text, way) in [
+                (texts::AROUND_LEFT, Around::Left),
+                (texts::AROUND_RIGHT, Around::Right),
+                (texts::HIGHER, Around::Higher),
+                (texts::LOWER, Around::Lower),
+            ] {
+                line.spawn((Pen(&fonts).choice(text), Hovered::default(), way));
+            }
+        });
+}
+
+/// Shows the buttons in relief only, beside the list of the troops.
+pub fn place_handles(
+    (game, relief, opened): (Res<Game>, Res<Relief>, Res<Opened>),
+    mut handles: Single<&mut Node, With<Handles>>,
+) {
+    let display = if relief.on(&game) && opened.page.is_none() {
+        Display::Flex
+    } else {
+        Display::None
+    };
+    let left = px(if opened.troops { troops::WIDTH } else { 0.0 } + 14.0);
+    if handles.display != display || handles.left != left {
+        (handles.display, handles.left) = (display, left);
+    }
+}
+
 /// Alt and two fingers, the middle button or Alt and the arrows: turns around, higher or lower.
 pub fn turn(
     keys: Res<ButtonInput<KeyCode>>,
@@ -173,6 +243,7 @@ pub fn turn(
         Res<Time>,
     ),
     window: Single<&Window>,
+    held: Query<&Around, With<Pressed>>,
     mut relief: ResMut<Relief>,
 ) {
     let mut by = Vec2::ZERO;
@@ -195,6 +266,16 @@ pub fn turn(
                 by += way * step;
             }
         }
+    }
+    // Without any other key: W and X on a French keyboard. And the buttons over the map.
+    let step = 1.4 * time.delta_secs();
+    for (key, way) in [(KeyCode::KeyZ, Around::Left), (KeyCode::KeyX, Around::Right)] {
+        if keys.pressed(key) {
+            by += way.step() * step;
+        }
+    }
+    for way in &held {
+        by += way.step() * step;
     }
     if by != Vec2::ZERO {
         relief.turn = (relief.turn - by.x) % std::f32::consts::TAU;
@@ -349,10 +430,7 @@ pub fn lay(
             Land,
         ));
     }
-    let red = materials.add(StandardMaterial {
-        cull_mode: None,
-        ..matt(Color::srgb(0.75, 0.13, 0.1))
-    });
+    let red = materials.add(light(Color::srgb(0.78, 0.15, 0.12)));
     let (pole, cloth) = (
         meshes.add(Cylinder::new(0.9, 44.0)),
         meshes.add(Rectangle::new(19.0, 12.0)),
@@ -415,39 +493,48 @@ pub fn repaint(
 #[derive(Debug, Component)]
 pub struct Doubled;
 
-type Laid = Or<(With<Tile>, With<Patch>, With<Barrier>)>;
+type Laid = Or<(With<Tile>, With<Patch>)>;
 
-/// Lays on the ground the pictures that cover a part of the map: details, bridges and obstacles.
+/// Lays on the ground the pictures that cover a part of the map: details and bridges.
 pub fn lay_pictures(
     mut commands: Commands,
     game: Res<Game>,
     (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
-    pictures: Query<(Entity, &Sprite, &Transform, Has<Tile>, Has<Barrier>), (Laid, Without<Doubled>)>,
+    pictures: Query<(Entity, &Sprite, &Transform, Has<Tile>), (Laid, Without<Doubled>)>,
 ) {
-    for (entity, sprite, place, tile, barrier) in &pictures {
+    for (entity, sprite, place, tile) in &pictures {
         let Some(size) = sprite.custom_size else {
             continue;
         };
         let at = place.translation;
-        let lift = if tile {
-            0.25
-        } else if barrier {
-            1.2 + 0.2 * at.z
-        } else {
-            0.5 + at.z
-        };
+        let lift = if tile { 0.25 } else { 0.5 + at.z };
         let whole = Rect::from_center_size(at.truncate(), size);
         let mesh = landscape::ground(game.map(), whole, lift);
-        let alpha = if barrier {
-            AlphaMode::Blend
-        } else {
-            AlphaMode::Mask(0.5)
-        };
         commands.entity(entity).insert(Doubled).with_child((
             Mesh3d(meshes.add(mesh)),
-            MeshMaterial3d(materials.add(paper(sprite.image.clone(), alpha))),
+            MeshMaterial3d(materials.add(paper(sprite.image.clone(), AlphaMode::Mask(0.5)))),
             // Already where it goes on the board.
             Transform::from_translation(-at),
+        ));
+    }
+}
+
+/// Builds the defences that the player knows about.
+pub fn fortify(
+    mut commands: Commands,
+    game: Res<Game>,
+    (mut meshes, mut materials): (ResMut<Assets<Mesh>>, ResMut<Assets<StandardMaterial>>),
+    barriers: Query<(Entity, &Barrier, &Transform), Without<Doubled>>,
+    mut plain: Local<Option<Handle<StandardMaterial>>>,
+) {
+    for (entity, barrier, place) in &barriers {
+        let plain = plain.get_or_insert_with(|| materials.add(matt(Color::WHITE)));
+        let foot = height(game.map(), centre(barrier.hex));
+        let solid = defences::model(barrier.kind, game.map(), barrier.hex);
+        commands.entity(entity).insert(Doubled).with_child((
+            Mesh3d(meshes.add(solid.mesh())),
+            MeshMaterial3d(plain.clone()),
+            Transform::from_xyz(0.0, 0.0, foot - place.translation.z),
         ));
     }
 }
@@ -460,10 +547,19 @@ pub fn lay_marks(
     game: Res<Game>,
     colors: Res<Assets<ColorMaterial>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
-    marks: Query<(Entity, &Mesh2d, &MeshMaterial2d<ColorMaterial>, &Transform), (Mark, Without<Doubled>)>,
+    marks: Query<
+        (
+            Entity,
+            &Mesh2d,
+            &MeshMaterial2d<ColorMaterial>,
+            &Transform,
+            Has<Ready>,
+        ),
+        (Mark, Without<Doubled>),
+    >,
     mut inks: Local<HashMap<[u8; 4], Handle<StandardMaterial>>>,
 ) {
-    for (entity, mesh, material, place) in &marks {
+    for (entity, mesh, material, place, ready) in &marks {
         let color = colors
             .get(&material.0)
             .map_or(Color::WHITE, |material| material.color);
@@ -471,6 +567,11 @@ pub fn lay_marks(
             .entry(color.to_srgba().to_u8_array())
             .or_insert_with(|| materials.add(light(color)));
         let at = place.translation;
+        if ready && (at.z - 20.0).abs() < 0.01 {
+            // The band under a word, which has its own here.
+            commands.entity(entity).insert(Doubled);
+            continue;
+        }
         let above = height(game.map(), at.truncate()) + 2.0 + 0.12 * at.z;
         commands.entity(entity).insert(Doubled).with_child((
             Mesh3d(mesh.0.clone()),
@@ -557,7 +658,7 @@ pub fn darken(
             .peekable();
         if hexes.peek().is_some() {
             commands.spawn((
-                Mesh3d(meshes.add(landscape::cover(game.map(), hexes, 1.0))),
+                Mesh3d(meshes.add(landscape::cover(game.map(), hexes, 2.0))),
                 MeshMaterial3d(materials.add(light(light_here.color()))),
                 Dusk,
             ));
@@ -745,9 +846,14 @@ pub fn follow(
         pile.sort_unstable();
     }
     let map = game.map();
-    let built = |hex: Hex| {
+    let floor = |hex: Hex| {
         let drawing = map.terrain(hex).and_then(|key| game.data.terrains[key].drawing);
-        matches!(drawing, Some(Drawing::House | Drawing::Hut))
+        match drawing {
+            Some(Drawing::House | Drawing::Hut) => FLOOR,
+            Some(Drawing::Trees | Drawing::Jungle) => UNDERGROWTH,
+            Some(Drawing::Wheat) => 1.0,
+            _ => 0.0,
+        }
     };
     for (building, mut place, mut visibility) in &mut buildings {
         let taken = piles.contains_key(&building.hex);
@@ -788,14 +894,25 @@ pub fn follow(
         } else {
             to
         };
-        let floor = if built(hex_at(next)) { FLOOR } else { 0.0 };
+        let floor = floor(hex_at(next));
         let raised = if selection.units.contains(&statue.unit) {
             7.0
         } else {
             0.0
         };
-        let moved = Transform::from_translation(next.extend(height(map, next) + floor + raised))
-            .with_scale(Vec3::splat(size));
+        // On a slope, the base rests on the highest ground under it.
+        let ground = [
+            Vec2::ZERO,
+            Vec2::ONE,
+            Vec2::NEG_ONE,
+            Vec2::new(1.0, -1.0),
+            Vec2::new(-1.0, 1.0),
+        ]
+        .map(|corner| height(map, next + corner * BASE * size))
+        .into_iter()
+        .fold(0.0, f32::max);
+        let moved =
+            Transform::from_translation(next.extend(ground + floor + raised)).with_scale(Vec3::splat(size));
         place.set_if_neq(moved);
         // Greyed or reddened as the counter is.
         let [red, green, blue, _] = sprite.color.to_srgba().to_u8_array();
@@ -854,6 +971,11 @@ fn pin(node: &mut Mut<Node>, visibility: &mut Mut<Visibility>, at: Option<Vec2>)
 
 type Eyes<'w, 's> = Single<'w, 's, (&'static Camera, &'static Transform), With<Eye>>;
 
+/// Whether the player looks at the units from very close.
+const fn is_near(flat: &Projection) -> bool {
+    matches!(flat, Projection::Orthographic(projection) if projection.scale < NEAR)
+}
+
 /// Writes the number of men over each statue, and its values when they can be read.
 pub fn tell(
     (game, opened): (Res<Game>, Res<Opened>),
@@ -863,18 +985,15 @@ pub fn tell(
     statues: Query<(&Statue, &Transform, &Visibility), Without<Tag>>,
     mut tags: Query<(&Tag, &mut Text, &mut TextColor, &mut Node, &mut Visibility), Without<Statue>>,
 ) {
-    let scale = match *flat {
-        Projection::Orthographic(projection) => projection.scale,
-        _ => 1.0,
-    };
+    let near = is_near(*flat);
     let (camera, from) = *eye;
     let from = GlobalTransform::from(*from);
     for (tag, mut text, mut color, mut node, mut visibility) in &mut tags {
         let Ok((statue, place, shown)) = statues.get(tag.0) else {
             continue;
         };
-        let top = place.translation + Vec3::Z * 36.0 * place.scale.z;
-        let at = (scale < FAR && *shown != Visibility::Hidden && game.battle.units.len() > statue.unit)
+        let top = place.translation + Vec3::Z * (12.0 + 38.0 * place.scale.z);
+        let at = (near && *shown != Visibility::Hidden && game.battle.units.len() > statue.unit)
             .then(|| camera.world_to_viewport(&from, top).ok())
             .flatten()
             .filter(|at| over_map(&window, &opened, *at));
@@ -883,11 +1002,7 @@ pub fn tell(
             continue;
         }
         let (men, full) = board::strength(&game, statue.unit);
-        let words = if scale < NEAR && place.scale.x > 0.6 {
-            format!("{men} | {}", board::printed(&game, statue.unit))
-        } else {
-            men.to_string()
-        };
+        let words = format!("{men} | {}", board::printed(&game, statue.unit));
         text.set_if_neq(Text(words));
         color.set_if_neq(TextColor(if men < full {
             Color::srgb_u8(0xff, 0xb3, 0x8a)
@@ -909,26 +1024,39 @@ pub fn caption(
     (game, fonts, opened): (Res<Game>, Res<Fonts>, Res<Opened>),
     window: Single<&Window>,
     eye: Eyes,
-    texts: Query<(Entity, &Text2d, &Transform, &Visibility, Has<Doubled>, Has<Puff>), Written>,
+    flat: Single<&Projection, (With<Camera2d>, Without<Eye>)>,
+    texts: Query<
+        (
+            Entity,
+            &Text2d,
+            &Transform,
+            &Visibility,
+            Has<Doubled>,
+            Has<Puff>,
+            Has<Ready>,
+        ),
+        Written,
+    >,
     mut captions: Query<(Entity, &Caption, &mut Node, &mut Visibility), Without<Text2d>>,
 ) {
+    let near = is_near(*flat);
     let (camera, from) = *eye;
     let from = GlobalTransform::from(*from);
     for (entity, caption, mut node, mut visibility) in &mut captions {
-        let Ok((_, _, place, shown, _, news)) = texts.get(caption.0) else {
+        let Ok((_, _, place, shown, _, news, label)) = texts.get(caption.0) else {
             commands.entity(entity).despawn();
             continue;
         };
         let at = place.translation.truncate();
         let up = if news { 60.0 } else { 6.0 };
         let point = at.extend(height(game.map(), at) + up);
-        let at = (*shown != Visibility::Hidden)
+        let at = (*shown != Visibility::Hidden && (near || !label))
             .then(|| camera.world_to_viewport(&from, point).ok())
             .flatten()
             .filter(|at| over_map(&window, &opened, *at));
         pin(&mut node, &mut visibility, at);
     }
-    for (entity, text, _, _, doubled, news) in &texts {
+    for (entity, text, _, _, doubled, news, _) in &texts {
         if doubled {
             continue;
         }
@@ -982,10 +1110,13 @@ mod tests {
         check(world, open_eye);
         check(world, switch);
         check(world, turn);
+        check(world, hang);
+        check(world, place_handles);
         check(world, look);
         check(world, lay);
         check(world, repaint);
         check(world, lay_pictures);
+        check(world, fortify);
         check(world, lay_marks);
         check(world, fly);
         check(world, darken);
