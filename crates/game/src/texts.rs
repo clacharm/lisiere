@@ -2524,8 +2524,13 @@ mod tests {
             "langues possibles : fr, en",
         ];
         let mut read = 0;
-        for file in std::fs::read_dir(folder).expect("sources").flatten() {
-            let path = file.path();
+        let mut waiting = vec![folder];
+        while let Some(path) = waiting.pop() {
+            if path.is_dir() {
+                let files = std::fs::read_dir(path).expect("sources").flatten();
+                waiting.extend(files.map(|file| file.path()));
+                continue;
+            }
             if path.file_name().is_some_and(|name| name == "texts.rs") {
                 continue;
             }
