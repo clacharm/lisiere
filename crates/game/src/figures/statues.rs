@@ -30,8 +30,8 @@ pub fn base(look: &Look) -> Mesh {
     solid.mesh()
 }
 
-/// What stands on the base.
-pub fn statue(look: &Look, nation: &str) -> Mesh {
+/// What stands on the base: the figures, then the turret of a vehicle and its pivot.
+pub fn statue(look: &Look, nation: &str) -> (Mesh, Option<(Mesh, Vec3)>) {
     // Real light leaves small figures darker than a drawing.
     let bright = look.uniform.lerp(Vec3::ONE, 0.1) * 1.3;
     let palette = Palette::new(bright, look.headgear, look.beret);
@@ -98,7 +98,7 @@ pub fn statue(look: &Look, nation: &str) -> Mesh {
             assemble(&mut solid, machine, look, &palette);
         }
     }
-    solid.mesh()
+    solid.parts()
 }
 
 /// A vehicle, an aircraft or a heavy weapon being made, for the kit of its army. The place of the
@@ -518,14 +518,18 @@ mod tests {
         let data = GameData::load(&folder).expect("data folder");
         for (key, kind) in &data.units {
             let look = Look::of(kind, &data.nations[&kind.nation]);
-            let mesh = statue(&look, &kind.nation);
+            let (mesh, turret) = statue(&look, &kind.nation);
             let points = mesh
                 .attribute(Mesh::ATTRIBUTE_POSITION)
                 .and_then(|points| points.as_float3())
                 .expect(key);
             assert!(points.len() > 100, "{key} is almost empty");
             // A battle has two hundred of them.
-            let triangles = mesh.indices().map_or(0, |corners| corners.len() / 3);
+            let triangles: usize = std::iter::once(&mesh)
+                .chain(turret.as_ref().map(|turret| &turret.0))
+                .filter_map(|mesh| mesh.indices())
+                .map(|corners| corners.len() / 3)
+                .sum();
             assert!(triangles < 14_000, "{key} is too heavy: {triangles}");
             for [x, y, z] in points {
                 assert!(x.abs() < 40.0 && y.abs() < 40.0, "{key} is too large: {x} {y}");

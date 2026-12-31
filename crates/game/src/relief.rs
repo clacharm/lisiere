@@ -19,6 +19,7 @@ use bevy::light::{CascadeShadowConfig, CascadeShadowConfigBuilder, GlobalAmbient
 use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use bevy::ui::Pressed;
+use lisiere_rules::battle::Order;
 use lisiere_rules::building::Changes;
 use lisiere_rules::data::Drawing;
 use lisiere_rules::hex::Hex;
@@ -55,6 +56,10 @@ const NEAR: f32 = 0.7;
 const FLOOR: f32 = 2.0;
 /// And over the bushes of a wood, so that the player sees it between the trees.
 const UNDERGROWTH: f32 = 7.0;
+/// From the mast to the middle of the cloth of a flag, before it is put upright.
+const FLY: Vec3 = Vec3::new(10.0, 0.0, 0.0);
+/// How fast they turn, in radians per second.
+const SPIN: f32 = 5.0;
 /// How fast statues make room for each other, on the board per second.
 const SPEED: f32 = 420.0;
 
@@ -449,7 +454,8 @@ pub fn lay(
         commands.spawn((
             Mesh3d(cloth.clone()),
             MeshMaterial3d(red.clone()),
-            Transform::from_translation(foot + Vec3::new(10.0, 0.0, 37.0)).with_rotation(upright),
+            Transform::from_translation(foot + Vec3::Z * 37.0 + FLY),
+            Flag,
             Land,
         ));
     }
@@ -460,6 +466,21 @@ pub fn lay(
         let _ = send.send(landscape::groves(&map, &terrains));
     });
     *growing = Some(Mutex::new(wait));
+}
+
+/// The cloth of a flag. The mast is where it starts.
+#[derive(Debug, Component)]
+pub struct Flag;
+
+/// Turns the flags with the view: they are never seen from the edge.
+pub fn wave(relief: Res<Relief>, mut flags: Query<&mut Transform, With<Flag>>) {
+    let way = Quat::from_rotation_z(relief.turn);
+    for mut flag in &mut flags {
+        // The place of the mast, whatever the way before.
+        let mast = flag.translation - flag.rotation * FLY;
+        let upright = way * Quat::from_rotation_x(std::f32::consts::FRAC_PI_2);
+        flag.set_if_neq(Transform::from_translation(mast + upright * FLY).with_rotation(upright));
+    }
 }
 
 /// Something printed, laid on the ground.
@@ -680,6 +701,8 @@ pub enum Part {
     Base,
     Badge,
     Figures,
+    /// Of a vehicle: where it turns on the hull.
+    Turret(Vec3),
 }
 
 /// What is said above a statue.
@@ -691,6 +714,7 @@ pub struct Tag(Entity);
 pub struct Models {
     base: Handle<Mesh>,
     figures: Handle<Mesh>,
+    turret: Option<(Handle<Mesh>, Vec3)>,
     badge: Handle<StandardMaterial>,
 }
 
@@ -749,9 +773,11 @@ pub fn carve(
         let own = known.entry(unit.kind.clone()).or_insert_with(|| {
             let (side, pixels) = badge(&look);
             let picture = images.add(board::image(side, side, pixels));
+            let (figures, turret) = statues::statue(&look, &kind.nation);
             Models {
                 base: meshes.add(statues::base(&look)),
-                figures: meshes.add(statues::statue(&look, &kind.nation)),
+                figures: meshes.add(figures),
+                turret: turret.map(|(turret, pivot)| (meshes.add(turret), pivot)),
                 badge: materials.add(paper(picture, AlphaMode::Opaque)),
             }
         });
@@ -784,6 +810,14 @@ pub fn carve(
                 ],
             ))
             .id();
+        if let Some((turret, pivot)) = own.turret.clone() {
+            commands.entity(statue).with_child((
+                Mesh3d(turret),
+                MeshMaterial3d(plain.clone()),
+                Transform::from_translation(pivot),
+                Part::Turret(pivot),
+            ));
+        }
         let [red, green, blue] = (look.color * 0.42).to_array();
         commands.spawn((
             label(&fonts, 13.0, Color::srgba(red, green, blue, 0.9)),
@@ -831,7 +865,9 @@ pub fn follow(
         ResMut<Assets<StandardMaterial>>,
         Local<HashMap<[u8; 3], Handle<StandardMaterial>>>,
     ),
+    mut aims: Local<Aims>,
 ) {
+    aims.learn(&game);
     let mut piles: BTreeMap<Hex, Vec<usize>> = BTreeMap::new();
     let seen = |visibility: &Visibility| *visibility != Visibility::Hidden;
     let standing = counters
@@ -842,6 +878,14 @@ pub fn follow(
             piles.entry(unit.hex).or_default().push(counter.unit);
         }
     }
+    // Only those that the player sees: nobody must give away the others by looking at them.
+    let known: Vec<(u8, Hex)> = piles
+        .iter()
+        .flat_map(|(hex, pile)| {
+            pile.iter()
+                .map(|unit| (game.battle.teams[game.battle.units[*unit].side], *hex))
+        })
+        .collect();
     for pile in piles.values_mut() {
         pile.sort_unstable();
     }
@@ -911,6 +955,26 @@ pub fn follow(
         .map(|corner| height(map, next + corner * BASE * size))
         .into_iter()
         .fold(0.0, f32::max);
+        let team = game.battle.teams[unit.side];
+        let toward = |target: Hex| (centre(target) - next).to_angle();
+        let vehicle = game.data.units[&unit.kind].is_vehicle();
+        let march = counter
+            .way
+            .front()
+            .copied()
+            .filter(|step| centre(*step).distance(next) > 1.0);
+        let ahead = unit.hex.neighbours().nth(usize::from(unit.facing));
+        let enemy = aims.target(statue.unit, unit.hex, team, &known);
+        let hull = match (march, ahead.filter(|_| vehicle), enemy) {
+            (Some(step), ..) => toward(step),
+            // The armour of a vehicle is not the same on all sides: it is shown as it is.
+            (_, Some(ahead), _) => (centre(ahead) - centre(unit.hex)).to_angle(),
+            (.., Some(enemy)) => toward(enemy),
+            // Towards the other side of the board, a little to the front.
+            _ if team == 0 => -0.35,
+            _ => std::f32::consts::PI + 0.35,
+        };
+        let aim = enemy.filter(|_| march.is_none()).map_or(hull, toward);
         let moved =
             Transform::from_translation(next.extend(ground + floor + raised)).with_scale(Vec3::splat(size));
         place.set_if_neq(moved);
@@ -919,6 +983,7 @@ pub fn follow(
         let paint = paints
             .entry([red, green, blue])
             .or_insert_with(|| materials.add(matt(Color::srgb_u8(red, green, blue))));
+        let mut body = Quat::IDENTITY;
         let mut rows = parts.iter_many_mut(children);
         while let Some(Ok((part, mut own, mut material))) = rows.fetch_next() {
             if matches!(part, Part::Badge) {
@@ -927,18 +992,68 @@ pub fn follow(
             if material.0 != *paint {
                 material.0 = paint.clone();
             }
-            if matches!(part, Part::Figures) {
-                let vehicle = game.data.units[&unit.kind].is_vehicle();
-                let ahead = unit.hex.neighbours().nth(usize::from(unit.facing));
-                let way = match ahead.filter(|_| vehicle) {
-                    Some(ahead) => (centre(ahead) - centre(unit.hex)).to_angle(),
-                    // Men look towards the other side of the board, a little to the front.
-                    None if game.battle.teams[unit.side] == 0 => -0.35,
-                    None => std::f32::consts::PI + 0.35,
-                };
-                own.set_if_neq(Transform::from_rotation(Quat::from_rotation_z(way)));
+            let turned = |now: Quat, way: f32| {
+                let way = Quat::from_rotation_z(way);
+                if before == Visibility::Hidden {
+                    way
+                } else {
+                    now.rotate_towards(way, SPIN * time.delta_secs())
+                }
+            };
+            match part {
+                Part::Figures => {
+                    body = turned(own.rotation, hull);
+                    own.set_if_neq(Transform::from_rotation(body));
+                }
+                Part::Turret(pivot) => {
+                    let place = Transform::from_translation(body * *pivot);
+                    own.set_if_neq(place.with_rotation(turned(own.rotation, aim)));
+                }
+                Part::Base | Part::Badge => {}
             }
         }
+    }
+}
+
+/// What the units have last fired at, from where they still are.
+#[derive(Debug, Default)]
+pub struct Aims {
+    /// The battle, and how many of its orders are known.
+    known: (u32, usize),
+    at: HashMap<usize, Hex>,
+}
+
+impl Aims {
+    fn learn(&mut self, game: &Game) {
+        let orders = &game.battle.orders;
+        if self.known.0 != game.number || self.known.1 > orders.len() {
+            *self = Self::default();
+        }
+        for order in &orders[self.known.1..] {
+            match order {
+                Order::Fire { units, at } => self.at.extend(units.iter().map(|unit| (*unit, *at))),
+                Order::Move { units, .. } => self.at.retain(|unit, _| !units.contains(unit)),
+                _ => {}
+            }
+        }
+        self.known = (game.number, orders.len());
+    }
+
+    /// Where a unit looks: at its last target while an enemy is there, else at the nearest enemy.
+    fn target(&self, unit: usize, from: Hex, team: u8, shown: &[(u8, Hex)]) -> Option<Hex> {
+        let mut enemies = shown.iter().filter(|(own, hex)| *own != team && *hex != from);
+        let last = self.at.get(&unit);
+        if last.is_some_and(|last| enemies.clone().any(|(_, hex)| hex == last)) {
+            return last.copied();
+        }
+        let first = enemies.next()?.1;
+        Some(enemies.map(|enemy| enemy.1).fold(first, |best, hex| {
+            if from.distance(hex) < from.distance(best) {
+                hex
+            } else {
+                best
+            }
+        }))
     }
 }
 
@@ -1117,6 +1232,7 @@ mod tests {
         check(world, repaint);
         check(world, lay_pictures);
         check(world, fortify);
+        check(world, wave);
         check(world, lay_marks);
         check(world, fly);
         check(world, darken);
@@ -1128,6 +1244,18 @@ mod tests {
         check(world, hush);
         check(world, crate::view::navigate);
         check(world, crate::view::point);
+    }
+
+    #[test]
+    fn units_look_at_their_target_then_at_the_nearest_enemy() {
+        let at = |name| parse_position(name).expect("on the map");
+        let shown = [(0, at("C3")), (1, at("C9")), (1, at("E5"))];
+        let mut aims = Aims::default();
+        assert_eq!(aims.target(4, at("C3"), 0, &shown), Some(at("E5")));
+        aims.at.insert(4, at("C9"));
+        assert_eq!(aims.target(4, at("C3"), 0, &shown), Some(at("C9")));
+        // Its target has gone.
+        assert_eq!(aims.target(4, at("C3"), 0, &shown[..1]), None);
     }
 
     #[test]

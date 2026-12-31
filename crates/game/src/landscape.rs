@@ -206,7 +206,7 @@ fn sow(solid: &mut Solid, map: &Map, hex: Hex, (crop, color): (Drawing, Vec3), s
     let lie = Vec2::from_angle(0.35 + std::f32::consts::FRAC_PI_2);
     let step = if sparse { 13.0 } else { 9.0 };
     // The rows of wheat are close to each other.
-    let apart = if crop == Drawing::Wheat { 0.72 } else { 1.0 } * step;
+    let apart = if crop == Drawing::Wheat { 0.6 } else { 1.0 } * step;
     let reach = (RADIUS / apart) as i32;
     for row in -reach..=reach {
         for rank in -reach..=reach {
@@ -227,15 +227,14 @@ fn sow(solid: &mut Solid, map: &Map, hex: Hex, (crop, color): (Drawing, Vec3), s
             solid.stand(Transform::from_translation(at.extend(height(map, at))));
             if crop == Drawing::Wheat {
                 // Trampled where the units stand.
-                let (rise, thick) = if away.length() < CLEARING {
-                    (0.0, 1.8)
-                } else {
-                    (1.4, 2.6)
-                };
-                // A length of a row, up to the next one.
-                let end = |side: f32| (lie * side * step * 0.6).extend(rise);
-                let shade = color * (1.02 + 0.2 * own);
-                solid.bar((end(-1.0), thick), (end(1.0), thick), 6, shade);
+                // Thin ears in rows, lower than the base of a unit. The picture of the ground shows
+                // the rest of the field.
+                for ear in 0..4u8 {
+                    let own = (own * 7.0 + 0.37 * f32::from(ear)).fract();
+                    let aside = lie * (f32::from(ear) / 4.0 - 0.375 + 0.12 * own) * step;
+                    let foot = (aside + lie.perp() * 1.6 * (own - 0.5)).extend(0.0);
+                    solid.cone(foot, 0.62, 2.7 + 0.7 * own, 4, color * (1.2 + 0.25 * own));
+                }
             } else if away.length() >= CLEARING || own < 0.4 {
                 let tall = if away.length() < CLEARING {
                     2.0
