@@ -60,14 +60,15 @@ impl Look {
 }
 
 /// The picture of a counter: its side in pixels, then red, green, blue and opacity.
-pub fn counter(look: &Look) -> (u32, Vec<u8>) {
+/// Its figures look to the right, or to the left when `mirrored`: nothing else moves.
+pub fn counter(look: &Look, mirrored: bool) -> (u32, Vec<u8>) {
     let side = (SIDE * DETAIL) as u32;
     let scene = scene(look);
     let mut pixels = Vec::with_capacity((side * side * 4) as usize);
     for row in 0..side {
         for column in 0..side {
             let point = Vec2::new(column as f32 + 0.5, side as f32 - row as f32 - 0.5) / DETAIL - SIDE / 2.0;
-            let (shade, opacity) = paint(point, look, &scene);
+            let (shade, opacity) = paint(point, look, &scene, mirrored);
             let [red, green, blue] = (shade.clamp(Vec3::ZERO, Vec3::ONE) * 255.0)
                 .to_array()
                 .map(|part| part as u8);
@@ -77,7 +78,7 @@ pub fn counter(look: &Look) -> (u32, Vec<u8>) {
     (side, pixels)
 }
 
-fn paint(point: Vec2, look: &Look, scene: &Scene) -> (Vec3, f32) {
+fn paint(point: Vec2, look: &Look, scene: &Scene, mirrored: bool) -> (Vec3, f32) {
     let edge = card(point);
     let shadow = 0.5 * fade(2.5, -2.5, card(point - Vec2::new(2.2, -2.8)));
     let solid = fade(0.15, -0.15, edge);
@@ -103,8 +104,13 @@ fn paint(point: Vec2, look: &Look, scene: &Scene) -> (Vec3, f32) {
     let lit = if point.y - point.x > 0.0 { 1.2 } else { 0.6 };
     shade = shade.lerp(color * lit, rim);
 
-    if scene.outside(point) < 1.3 {
-        shade = scene.over(point, shade);
+    let drawn = if mirrored {
+        Vec2::new(-point.x, point.y)
+    } else {
+        point
+    };
+    if scene.outside(drawn) < 1.3 {
+        shade = scene.over(drawn, shade);
     }
     shade = mark(point - MARK, look.emblem, shade);
     // The shadow only shows beside the card.
@@ -375,11 +381,31 @@ mod tests {
 
     #[test]
     fn a_counter_is_solid_inside_and_clear_outside() {
-        let (side, pixels) = counter(&plain(Figures::Squad, None));
+        let (side, pixels) = counter(&plain(Figures::Squad, None), false);
         let opacity = |x: u32, y: u32| pixels[((y * side + x) * 4 + 3) as usize];
         assert_eq!(pixels.len(), (side * side * 4) as usize);
         assert_eq!(opacity(side / 2, side / 2), 255);
         assert_eq!(opacity(0, 0), 0);
+    }
+
+    #[test]
+    fn a_mirror_turns_the_figures_and_nothing_else() {
+        let look = plain(Figures::Tank, None);
+        let ((side, right), (_, left)) = (counter(&look, false), counter(&look, true));
+        let pixel = |pixels: &[u8], x: f32, y: f32| {
+            let (column, row) = ((x + SIDE / 2.0) * DETAIL, (SIDE / 2.0 - y) * DETAIL);
+            let at = ((row as u32 * side + column as u32) * 4) as usize;
+            pixels[at..at + 4].to_vec()
+        };
+        let mut turned = 0;
+        for step in 0..540u16 {
+            let x = f32::from(step) / 10.0 - 27.0;
+            // The band of the values.
+            assert_eq!(pixel(&right, x, BAND - 5.0), pixel(&left, x, BAND - 5.0));
+            turned += u32::from(pixel(&right, x, 0.0) != pixel(&left, x, 0.0));
+        }
+        assert_eq!(pixel(&right, MARK.x, MARK.y), pixel(&left, MARK.x, MARK.y));
+        assert!(turned > 50, "the tank has not turned");
     }
 
     #[test]
@@ -393,14 +419,14 @@ mod tests {
             Figures::Sniper,
         ] {
             let greens = |beret| {
-                let (_, pixels) = counter(&plain(figures, beret));
+                let (_, pixels) = counter(&plain(figures, beret), false);
                 let green = |pixel: &&[u8]| pixel[1] > 200 && pixel[0] < 40;
                 pixels.chunks(4).filter(green).count()
             };
             assert_eq!(greens(None), 0);
             assert!(greens(Some(green)) > 100, "{figures:?}");
         }
-        let tank = |beret| counter(&plain(Figures::Tank, beret));
+        let tank = |beret| counter(&plain(Figures::Tank, beret), false);
         assert_eq!(tank(None), tank(Some(green)), "nobody to be seen in a tank");
     }
 
@@ -441,6 +467,13 @@ mod tests {
                 let turn = Vec2::from_angle(along);
                 clear(MARK + turn * 5.0, "the mark");
                 clear(PLATE.0 + turn * PLATE.1 * 0.9, "the number of men");
+                // The same when the figures look to the left.
+                let mirror = Vec2::new(-1.0, 1.0);
+                clear((MARK + turn * 5.0) * mirror, "the mark, mirrored");
+                clear(
+                    (PLATE.0 + turn * PLATE.1 * 0.9) * mirror,
+                    "the number of men, mirrored",
+                );
             }
         }
         assert!(wrong.is_empty(), "{wrong:?}");
@@ -468,7 +501,7 @@ mod tests {
         let looks = looks();
         let start = std::time::Instant::now();
         for (key, look) in &looks {
-            let (side, pixels) = counter(look);
+            let (side, pixels) = counter(look, false);
             assert_eq!(pixels.len(), (side * side * 4) as usize, "{key}");
             if let Some(target) = &target {
                 std::fs::write(target.join(format!("{key}.rgba")), pixels).expect("a folder to write in");

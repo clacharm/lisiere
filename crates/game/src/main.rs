@@ -548,7 +548,7 @@ fn main() -> AppExit {
             play::show_reach.run_if(resource_changed::<play::Selection>),
             play::preview,
             play::march,
-            play::show_ready.run_if(resource_changed::<Game>),
+            (play::show_ready.run_if(resource_changed::<Game>), board::face).chain(),
             (
                 board::count_men,
                 board::show_facing,

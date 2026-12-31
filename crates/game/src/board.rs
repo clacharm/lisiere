@@ -10,10 +10,12 @@ use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use lisiere_rules::building::Changes;
 use lisiere_rules::data::{self, Drawing, Terrain};
+use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{Map, parse_position, position_name};
 
 use crate::layout::{INNER_RADIUS, centre};
 use crate::play::{Counter, Preview, Ready, Within};
+use crate::relief::Aims;
 use crate::works::Barrier;
 use crate::{Fonts, Game, figures, ground};
 
@@ -287,6 +289,77 @@ pub fn show_facing(game: Res<Game>, mut arrows: Query<(&Facing, &mut Transform)>
     }
 }
 
+/// Turns the figures of the counters to the left or to the right: where they march, where a vehicle
+/// points, else towards the enemy. With no enemy in sight, the attacker looks to the right and the
+/// defender to the left. The numbers and the mark stay as they are.
+pub fn face(
+    game: Res<Game>,
+    cards: Res<Cards>,
+    mut images: ResMut<Assets<Image>>,
+    moved: Query<(), Changed<Counter>>,
+    mut counters: Query<(&Counter, &Visibility, &mut Sprite)>,
+    (mut mirrored, mut aims): (Local<HashMap<String, Handle<Image>>>, Local<Aims>),
+) {
+    if !game.is_changed() && moved.is_empty() {
+        return;
+    }
+    aims.learn(&game);
+    let units = &game.battle.units;
+    // Only those that the player sees: nobody must give away the others by looking at them.
+    let known: Vec<(u8, Hex)> = counters
+        .iter()
+        .filter(|(_, visibility, _)| **visibility != Visibility::Hidden)
+        .filter_map(|(counter, ..)| units.get(counter.unit))
+        .map(|unit| (game.battle.teams[unit.side], unit.hex))
+        .collect();
+    for (counter, _, mut sprite) in &mut counters {
+        let Some(unit) = units.get(counter.unit) else {
+            continue;
+        };
+        let kind = &game.data.units[&unit.kind];
+        let team = game.battle.teams[unit.side];
+        let ahead = || unit.hex.neighbours().nth(usize::from(unit.facing));
+        // The last step of a march, so that a winding path does not make it turn again and again.
+        let toward = counter
+            .way
+            .back()
+            .copied()
+            .map(|last| (counter.way.front().copied().unwrap_or(last), last))
+            .filter(|(first, last)| first != last)
+            .or_else(|| {
+                let target = if kind.is_vehicle() {
+                    ahead()
+                } else {
+                    aims.target(counter.unit, unit.hex, team, &known)
+                };
+                target.map(|target| (unit.hex, target))
+            });
+        let across = toward.map_or(
+            if team == game.battle.attacker { 1.0 } else { -1.0 },
+            |(from, to)| centre(to).x - centre(from).x,
+        );
+        // Straight up or down: it stays as it is.
+        if across.abs() < 1.0 {
+            continue;
+        }
+        let Some(card) = cards.0.get(&unit.kind) else {
+            continue;
+        };
+        let card = if across > 0.0 {
+            card
+        } else {
+            mirrored.entry(unit.kind.clone()).or_insert_with(|| {
+                let look = figures::Look::of(kind, &game.data.nations[&kind.nation]);
+                let (side, pixels) = figures::counter(&look, true);
+                images.add(image(side, side, pixels))
+            })
+        };
+        if sprite.image != *card {
+            sprite.image = card.clone();
+        }
+    }
+}
+
 /// Keeps the numbers of men up to date, in red after losses. A group shows them all together.
 pub fn count_men(
     game: Res<Game>,
@@ -366,7 +439,7 @@ pub fn draw_counters(
         let kind = &game.data.units[&unit.kind];
         let nation = &game.data.nations[&kind.nation];
         let card = cards.0.entry(unit.kind.clone()).or_insert_with(|| {
-            let (side, pixels) = figures::counter(&figures::Look::of(kind, nation));
+            let (side, pixels) = figures::counter(&figures::Look::of(kind, nation), false);
             images.add(image(side, side, pixels))
         });
         let values = printed(&game, number);
@@ -472,6 +545,77 @@ mod tests {
             }
         }
         assert_eq!(count(&mut app), 11);
+    }
+
+    #[test]
+    fn counters_look_towards_the_enemy() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../rules/tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["farm"].clone();
+        let battle = Battle::new(&data, &scenario, 1);
+        let foot = |battle: &Battle, side: usize| {
+            let mut units = battle.units.iter().enumerate();
+            let found = units.find(|(_, unit)| unit.side == side && !data.units[&unit.kind].is_vehicle());
+            found.expect("someone on foot").0
+        };
+        let (own, enemy) = (foot(&battle, 0), foot(&battle, 1));
+        let mut app = App::new();
+        app.insert_resource(Game::new(data, scenario, battle))
+            .init_resource::<Assets<Image>>()
+            .init_resource::<Cards>()
+            .add_systems(Update, face);
+        let kinds = |app: &App| {
+            let units = &app.world().resource::<Game>().battle.units;
+            [units[own].kind.clone(), units[enemy].kind.clone()]
+        };
+        for kind in kinds(&app) {
+            let card = app
+                .world_mut()
+                .resource_mut::<Assets<Image>>()
+                .add(Image::default());
+            app.world_mut().resource_mut::<Cards>().0.insert(kind, card);
+        }
+        for unit in [own, enemy] {
+            let way = VecDeque::new();
+            app.world_mut()
+                .spawn((Counter { unit, way }, Sprite::default(), Visibility::Inherited));
+        }
+        let right = |app: &mut App, places: [&str; 2]| {
+            let mut game = app.world_mut().resource_mut::<Game>();
+            for (unit, place) in [own, enemy].into_iter().zip(places) {
+                game.battle.units[unit].hex = parse_position(place).expect("on the map");
+            }
+            app.update();
+            let mut counters = app.world_mut().query::<(&Counter, &Sprite)>();
+            let world = app.world();
+            let (cards, units) = (
+                &world.resource::<Cards>().0,
+                &world.resource::<Game>().battle.units,
+            );
+            [own, enemy].map(|unit| {
+                let (_, sprite) = counters
+                    .iter(world)
+                    .find(|(counter, _)| counter.unit == unit)
+                    .expect("there");
+                sprite.image == cards[&units[unit].kind]
+            })
+        };
+        assert_eq!(right(&mut app, ["B4", "F4"]), [true, false]);
+        assert_eq!(
+            right(&mut app, ["F4", "B4"]),
+            [false, true],
+            "they have passed each other"
+        );
+        // Nobody sees anybody any more: the attacker to the right, the defender to the left.
+        let mut counters = app.world_mut().query::<&mut Visibility>();
+        for mut visibility in counters.iter_mut(app.world_mut()) {
+            *visibility = Visibility::Hidden;
+        }
+        let game = app.world().resource::<Game>();
+        let attacks = |unit: usize| game.battle.teams[game.battle.units[unit].side] == game.battle.attacker;
+        let expected = [own, enemy].map(attacks);
+        assert_ne!(expected[0], expected[1]);
+        assert_eq!(right(&mut app, ["F4", "B4"]), expected);
     }
 
     #[test]

@@ -971,7 +971,7 @@ pub fn follow(
             (_, Some(ahead), _) => (centre(ahead) - centre(unit.hex)).to_angle(),
             (.., Some(enemy)) => toward(enemy),
             // Towards the other side of the board, a little to the front.
-            _ if team == 0 => -0.35,
+            _ if team == game.battle.attacker => -0.35,
             _ => std::f32::consts::PI + 0.35,
         };
         let aim = enemy.filter(|_| march.is_none()).map_or(hull, toward);
@@ -1024,7 +1024,7 @@ pub struct Aims {
 }
 
 impl Aims {
-    fn learn(&mut self, game: &Game) {
+    pub fn learn(&mut self, game: &Game) {
         let orders = &game.battle.orders;
         if self.known.0 != game.number || self.known.1 > orders.len() {
             *self = Self::default();
@@ -1040,7 +1040,7 @@ impl Aims {
     }
 
     /// Where a unit looks: at its last target while an enemy is there, else at the nearest enemy.
-    fn target(&self, unit: usize, from: Hex, team: u8, shown: &[(u8, Hex)]) -> Option<Hex> {
+    pub fn target(&self, unit: usize, from: Hex, team: u8, shown: &[(u8, Hex)]) -> Option<Hex> {
         let mut enemies = shown.iter().filter(|(own, hex)| *own != team && *hex != from);
         let last = self.at.get(&unit);
         if last.is_some_and(|last| enemies.clone().any(|(_, hex)| hex == last)) {
