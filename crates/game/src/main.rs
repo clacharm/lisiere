@@ -605,7 +605,8 @@ fn main() -> AppExit {
 }
 
 fn open_eyes(mut commands: Commands) {
-    commands.spawn(Camera2d);
+    // Without a mark, the panels could go to the camera of the relief view, which is off.
+    commands.spawn((Camera2d, IsDefaultUiCamera));
 }
 
 /// Waits until the graphics card has everything, saves an image, then leaves.
@@ -636,6 +637,18 @@ fn capture(
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn the_panels_belong_to_the_flat_view_at_the_start() {
+        let mut app = App::new();
+        app.add_systems(Startup, (relief::open_eye, open_eyes));
+        app.update();
+        let mut marked = app
+            .world_mut()
+            .query_filtered::<Has<Camera2d>, With<IsDefaultUiCamera>>();
+        let marked: Vec<bool> = marked.iter(app.world()).collect();
+        assert_eq!(marked, [true]);
+    }
 
     #[test]
     fn an_installed_game_finds_its_data() {
