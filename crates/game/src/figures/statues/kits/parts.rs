@@ -1,7 +1,5 @@
 //! Pieces that several armies share.
 
-#![expect(dead_code, reason = "each army takes what it needs")]
-
 use bevy::prelude::*;
 
 use crate::figures::machines::Tone;
