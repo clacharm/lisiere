@@ -1,61 +1,63 @@
-# Brancher une IA extérieure
+# Plugging in an outside AI
 
-Une IA extérieure joue l'adversaire à la place de l'ordinateur du jeu. À chaque décision, le jeu lui envoie la situation et une liste d'ordres numérotés ; elle répond par un ou plusieurs numéros.
+*[Version française](API_fr.md)*
 
-- Elle ne reçoit que **ce que voit son camp** : ni les unités cachées, ni les dés à venir.
-- Elle ne peut choisir que des **ordres permis** par les règles.
-- Si elle ne répond plus, l'ordinateur du jeu reprend et le dit. Si une réponse est incomprise, il joue seulement cet ordre à sa place.
+An outside AI plays the opponent instead of the computer of the game. At each decision, the game sends it the situation and a list of numbered orders; it answers with one or several numbers.
 
-## Avec Ollama
+- It receives only **what its side sees**: neither the hidden units nor the dice to come.
+- It can choose only **orders that the rules allow**.
+- If it stops answering, the computer of the game takes over and says so. If an answer is not understood, the computer plays only that order in its place.
 
-Lancer Ollama, puis, dans les réglages du jeu (F2), « Chercher une IA sur ce poste » et choisir un modèle. Ou au lancement :
+## With Ollama
+
+Start Ollama, then, in the settings of the game (F2), “Look for an AI on this computer” and choose a model. Or when starting the game:
 
 ```bash
 cargo run -j 4 -- farm --modele qwen3:4b
-cargo run -j 4 -- farm --modele qwen3:4b --ia http://192.168.1.20:11434  # Ollama sur une autre machine
+cargo run -j 4 -- farm --modele qwen3:4b --ia http://192.168.1.20:11434  # Ollama on another machine
 ```
 
-## Avec son propre programme
+## With your own program
 
-Le programme attend des requêtes `POST` à une adresse, et le jeu est lancé avec elle :
+The program waits for `POST` requests at an address, and the game is started with it:
 
 ```bash
 python3 docs/exemples/ia_simple.py
 cargo run -j 4 -- farm --ia http://localhost:8099
 ```
 
-Le jeu parle en HTTP simple, sans chiffrement : garder l'IA sur le même poste ou sur le réseau local. Il attend une réponse deux minutes au plus.
+The game speaks plain HTTP, without encryption: keep the AI on the same computer or on the local network. It waits two minutes at most for an answer.
 
-### Ce que le programme reçoit
+### What the program receives
 
-| Champ | Contenu |
+| Field | Content |
 |---|---|
-| `version` | 1. Change si un ancien programme ne peut plus comprendre |
-| `battle`, `briefing` | nom et présentation de la bataille |
-| `turn`, `turns` | tour en cours, dernier tour |
-| `phase` | `fire`, `movement`, `defensive fire`, `advancing fire`, `retreat` ou `advance` |
-| `side`, `attacks` | camp à jouer ; `true` s'il doit tenir tous les objectifs à la fin |
-| `night` | `true` la nuit |
-| `objectives` | `name`, `at` (case, comme `C4`), `ours` |
-| `friends`, `enemies` | `id`, `name`, `at`, `left` (hommes restants), `fire`, `range`, `state` (`good` ou `broken`), `vehicle`, `aboard` (véhicule qui la porte, pour son équipe) |
+| `version` | 1. Changes if an old program can no longer understand |
+| `battle`, `briefing` | name and presentation of the battle |
+| `turn`, `turns` | current turn, last turn |
+| `phase` | `fire`, `movement`, `defensive fire`, `advancing fire`, `retreat` or `advance` |
+| `side`, `attacks` | side to play; `true` if it must hold every objective at the end |
+| `night` | `true` at night |
+| `objectives` | `name`, `at` (hex, such as `C4`), `ours` |
+| `friends`, `enemies` | `id`, `name`, `at`, `left` (men left), `fire`, `range`, `state` (`good` or `broken`), `vehicle`, `aboard` (vehicle that carries it, for its own team) |
 | `obstacles` | `kind` (`wire`, `mines`, `shelter`, `tunnel`, `trap`), `at` |
-| `options` | `number` et `text` : les ordres possibles, 40 au plus, les plus prometteurs d'abord ; le dernier finit toujours la phase |
-| `map` | `width`, `height`, `rows` (une lettre par case), `levels` (hauteurs, vide si tout est plat), `legend` |
+| `options` | `number` and `text`: the possible orders, 40 at most, the most promising first; the last one always ends the phase |
+| `map` | `width`, `height`, `rows` (one letter per hex), `levels` (heights, empty if all is flat), `legend` |
 
-Une colonne sur deux (B, D, F…) est décalée d'une demi-case vers le bas.
+Every other column (B, D, F…) is shifted down by half a hex.
 
-### Ce qu'il répond
+### What it answers
 
 ```json
 {"choices": [3, 0]}
 ```
 
-Les ordres sont joués à la suite, dix au plus. Ceux que les premiers ont rendus impossibles sont sautés, puis le jeu redemande. `{"choice": 3}` convient aussi.
+The orders are played one after the other, ten at most. Those that the first ones have made impossible are skipped, then the game asks again. `{"choice": 3}` works too.
 
-## Essayer sans fenêtre
+## Trying without a window
 
 ```bash
-cargo run -p lisiere-tool -- situation farm                             # ce que reçoit l'IA à son premier choix
-cargo run -p lisiere-tool -- affronter farm --ia http://localhost:8099  # une bataille entière contre l'ordinateur
+cargo run -p lisiere-tool -- situation farm                             # what the AI receives at its first choice
+cargo run -p lisiere-tool -- affronter farm --ia http://localhost:8099  # a whole battle against the computer
 cargo run -p lisiere-tool -- affronter farm --modele qwen3:4b --defend
 ```

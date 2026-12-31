@@ -1,7 +1,7 @@
 # Les textes du livret des pions (docs/PIONS.html), que scripts/pions.py assemble.
 # [epoques] et [armees] : une présentation courte. [unites] : un paragraphe par unité, sous la clé qu'elle porte dans data/.
 # Écrire des apostrophes et des guillemets simples (' et « ») : le script pose les espaces insécables et les apostrophes courbes.
-# Tout ce qui est dit ici doit rester vrai dans docs/REGLES.md et dans les valeurs de data/ : relire le paragraphe quand une unité change.
+# Tout ce qui est dit ici doit rester vrai dans docs/RULES_fr.md et dans les valeurs de data/ : relire le paragraphe quand une unité change.
 
 [epoques]
 base = "Les armées de 1940 à 1945. L'infanterie tire à quatre ou six cases, les mitrailleuses à huit, et un char se perce encore au canon de petit calibre, pourvu qu'on le prenne de flanc. Ici, le terrain et le moral comptent plus que la puissance de feu."

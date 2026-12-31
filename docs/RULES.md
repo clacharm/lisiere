@@ -1,6 +1,6 @@
 # The rules of Lisière
 
-The game shows this file: the menu and the help show all of it, and the “Rules” button of a unit shows only the parts about that unit. The last part, for those who tune the game, lists every value to adjust. The French text is in [REGLES.md](REGLES.md): both files have the same parts, in the same order.
+The game shows this file: the menu and the help show all of it, and the “Rules” button of a unit shows only the parts about that unit. The last part, for those who tune the game, lists every value to adjust. The French text is in [RULES_fr.md](RULES_fr.md): both files have the same parts, in the same order.
 
 ## The aim
 <!-- pour : général -->

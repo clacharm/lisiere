@@ -53,7 +53,7 @@ def write(name: str, text: str) -> None:
 def rules() -> str:
     lines = [r"\chapter{Les règles}"]
     listed = False
-    for line in (ROOT / "docs/REGLES.md").read_text(encoding="utf-8").split("## ", 1)[1].join(["## ", ""]).splitlines():
+    for line in (ROOT / "docs/RULES_fr.md").read_text(encoding="utf-8").split("## ", 1)[1].join(["## ", ""]).splitlines():
         if line.startswith("## Valeurs à régler"):
             break
         item = line.startswith("- ")

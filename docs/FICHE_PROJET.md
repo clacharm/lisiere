@@ -43,7 +43,7 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** : version 0.0.1 et script d'installation, essayé sur Mac seulement.
 
-**Aussi fait** : réglage du tir des mortiers et des canons ; règles écrites (`docs/REGLES.md`) et affichées dans le jeu ; chefs qui améliorent tir, mouvement et moral ; groupes d'équipes qui tirent mieux.
+**Aussi fait** : réglage du tir des mortiers et des canons ; règles écrites (`docs/RULES_fr.md`) et affichées dans le jeu ; chefs qui améliorent tir, mouvement et moral ; groupes d'équipes qui tirent mieux.
 
 **Aussi fait** : hauteurs (vue, coût de la montée, tir vers le bas), dessinées sur la carte et faites par le générateur ; deux cartes en relief, le plateau et la ligne barbelée.
 
@@ -103,7 +103,7 @@ scripts/installer.sh
 
 | Document | Présent |
 |---|---|
-| README | oui, [README.md](../README.md) |
+| README | oui, [README.md](../README.md) (anglais) et [README_fr.md](../README_fr.md) |
 | CHANGELOG | oui, [CHANGELOG.md](../CHANGELOG.md) |
 | CONTRIBUTING | oui, [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | LICENSE | oui, GPL-3.0-or-later |

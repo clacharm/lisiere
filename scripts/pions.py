@@ -415,7 +415,7 @@ def page(found: list[dict], texts: dict, pictures: dict[str, tuple[str | None, s
         "Dans les textes, « perce sept fois sur dix » reprend la règle du perçage : une arme perce une fois sur deux "
         "un blindage égal à sa force, avec 20 points de plus ou de moins par cran d'écart. Il faut encore toucher : "
         "cela dépend du feu, du moral de la cible et de son abri. Toutes les valeurs viennent des fichiers de data/ ; "
-        "les règles complètes sont dans docs/REGLES.md."
+        "les règles complètes sont dans docs/RULES_fr.md."
     )
     out.append(f'</ul></div><p class="note">{typography(note)}</p></section></div>')
 
