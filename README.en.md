@@ -79,6 +79,8 @@ When the enemy attacks your troops, the view goes to the attack by itself, then 
 | See your troops | T |
 | Board or unload, turn | E, R |
 | Call an aircraft, fire a flare | V, F |
+| See the battle in relief, or flat | B |
+| Turn around it, in relief | Z and X, the buttons at the bottom of the map, Alt + two fingers or middle button |
 | Settings, save, menu | F2, F5, F10 |
 
 ![The advice of the computer: the order it suggests, its arrow on the map and the reason](docs/images/conseil.jpg)
