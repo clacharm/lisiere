@@ -49,7 +49,7 @@ INK = (0x1E, 0x1D, 0x18, 255)
 # L'ordre des unités d'une armée : l'infanterie, ses armes, les canons, puis ce qui roule, vole et flotte.
 ORDER = [
     "squad", "scouts", "gunners", "leader", "spy", "sniper", "engineers", "rocket", "mortar", "gun", "flak",
-    "armouredcar", "lighttank", "tank", "halftrack", "truck", "helicopter", "barge", "tankbarge", "ship",
+    "armouredcar", "lighttank", "tank", "halftrack", "truck", "helicopter", "barge", "tankbarge", "ship", "creature",
 ]  # fmt: skip
 SAMPLE = [
     "french_assault", "french_leader", "french_machine_gun", "french_sniper", "german_tiger",
@@ -195,6 +195,8 @@ def values(kind: dict) -> tuple[str, str]:
         counted = say("véhicule" if one else "véhicules", "vehicle" if one else "vehicles")
     elif kind.get("counted") == "weapons":
         counted = say("pièce" if one else "pièces", "gun" if one else "guns")
+    elif kind.get("figures") == "creature":
+        counted = say("créature" if one else "créatures", "creature" if one else "creatures")
     else:
         counted = say("homme" if one else "hommes", "man" if one else "men")
     main = [
@@ -209,6 +211,16 @@ def values(kind: dict) -> tuple[str, str]:
     if vehicle:
         front, side = kind["armour"]["front"], kind["armour"]["side"]
         traits.append(say(f"blindage {front} de face, {side} de flanc", f"armour {front} in front, {side} on the side"))
+    if kind["range"] == 0 and kind["fire"] > 0:
+        traits.append(say("corps à corps seulement", "close combat only"))
+    if kind.get("carapace"):
+        shell = kind["carapace"]
+        traits.append(
+            say(
+                f"carapace : arrête {shell} % du feu qui ne perce pas",
+                f"shell: stops {shell}% of fire that does not pierce",
+            )
+        )
     if kind.get("pierce"):
         traits.append(say(f"perce {kind['pierce']}", f"pierces {kind['pierce']}"))
     if kind.get("piercing"):
@@ -458,7 +470,9 @@ def page(found: list[dict], texts: dict, pictures: dict[str, tuple[str | None, s
         ]
     out.append('<div class="avant-propos"><section>' + f"<h2>{say('Ce qui a changé', 'What has changed')}</h2><ul>")
     out += [f"<li>{typography(line)}</li>" for line in changed]
-    out.append('</ul></section><section>' + f"<h2>{say('Lire un pion', 'Reading a counter')}</h2>" + '<div class="lire">')
+    out.append(
+        "</ul></section><section>" + f"<h2>{say('Lire un pion', 'Reading a counter')}</h2>" + '<div class="lire">'
+    )
     alt = say("Le pion d\u2019une équipe d\u2019assaut française", "The counter of a French assault team")
     out.append(counter(sample, units["french_assault"], alt) + "<ul>")
     out += [f"<li>{typography(line)}</li>" for line in read]
@@ -489,7 +503,9 @@ def page(found: list[dict], texts: dict, pictures: dict[str, tuple[str | None, s
     for era in found:
         out.append(f'<section class="epoque" id="{era["key"]}"><header>')
         out.append(f'<a class="retour" href="#sommaire">↑ {say("Sommaire", "Contents")}</a>')
-        out.append(f"<h2>{typography(era['name'][LANG])}</h2><p>{typography(texts['epoques'][era['key']])}</p></header>")
+        out.append(
+            f"<h2>{typography(era['name'][LANG])}</h2><p>{typography(texts['epoques'][era['key']])}</p></header>"
+        )
         for army in era["armies"]:
             out.append(f'<section class="armee" id="{army["key"]}" style="--nation:{army["color"]}"><header><div>')
             out.append(f"<h3>{typography(army['name'][LANG])}</h3>")

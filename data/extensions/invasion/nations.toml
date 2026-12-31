@@ -1,0 +1,7 @@
+# Voir data/nations.toml.
+[swarm]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+color = "#b9a08c"
+emblem = "eye"
+uniform = "#5a2a20"

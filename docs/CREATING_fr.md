@@ -32,7 +32,7 @@ Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une car
 
 Chaque texte montré au joueur a deux lignes : `name.fr`, obligatoire, et `name.en`. Sans la ligne anglaise, le jeu montre le français.
 
-Une autre guerre se met dans `data/extensions/<nom>/`, avec les mêmes fichiers et un `extension.toml` qui donne son nom : le menu lui fait un bouton. Voir `data/extensions/vietnam/`.
+Une autre guerre se met dans `data/extensions/<nom>/`, avec les mêmes fichiers et un `extension.toml` qui donne son nom : le menu lui fait un bouton. Voir `data/extensions/vietnam/`. Avec `against`, elle combat une armée d'une autre guerre : voir `data/extensions/invasion/`.
 
 Après une modification, cette commande explique chaque erreur en français :
 

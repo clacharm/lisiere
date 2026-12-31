@@ -2,6 +2,7 @@
 
 mod machines;
 mod men;
+mod sculpt;
 mod shapes;
 pub mod statues;
 
@@ -10,6 +11,7 @@ use lisiere_rules::data::{Color, Emblem, Figures, Headgear, Model, Nation, Unit}
 
 use self::machines::Machine;
 use self::men::{Held, Palette, Pose};
+use self::sculpt::Picture;
 use self::shapes::{INK, Scene, Style};
 use crate::noise::{fade, smooth};
 
@@ -21,6 +23,8 @@ pub const SIDE: f32 = 64.0;
 pub const CARD: f32 = 54.0;
 /// Where the figures stand.
 const GROUND: f32 = -9.8;
+/// How large a creature is drawn: units of the board for a metre.
+const CREATURE: f32 = 7.1;
 /// Top of the band where the values are printed.
 const BAND: f32 = -11.2;
 /// The mark of the nation, and the plate under the number of men: centre and half of the size.
@@ -199,6 +203,10 @@ fn crew(look: &Look) -> Vec<Man> {
 fn scene(look: &Look) -> Scene {
     let palette = Palette::new(look.uniform, look.headgear, look.beret);
     let mut scene = Scene::default();
+    if let Some(cast) = sculpt::creature(look.model) {
+        scene.creature(Picture::of(cast, Vec2::new(-1.5, GROUND), CREATURE));
+        return scene;
+    }
     let machine = Machine::of(look.figures, look.model);
     if look.figures == Figures::Sniper {
         // He hides in front of a bush.
@@ -325,6 +333,17 @@ fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
                 Vec3::new(0.1, 0.42, 0.24)
             };
             under.lerp(band, fade(0.15, -0.15, far.max_element()))
+        }
+        Emblem::Eye => {
+            // Between two arcs, with a slit in the middle.
+            let lids = (point - Vec2::Y * 3.4)
+                .length()
+                .max((point + Vec2::Y * 3.4).length())
+                - 6.2;
+            let dark = under.lerp(Vec3::new(0.2, 0.07, 0.06), fade(0.15, -0.15, lids - 0.7));
+            let green = dark.lerp(Vec3::new(0.78, 0.88, 0.2), fade(0.15, -0.15, lids));
+            let slit = Vec2::new(point.x * 3.2, point.y).length() - 2.5;
+            green.lerp(INK, fade(0.2, -0.2, slit))
         }
         Emblem::Cross => {
             let arms = |half: f32, long: f32| {
@@ -502,7 +521,11 @@ mod tests {
         let target = std::env::var_os("LISIERE_PIONS").map(std::path::PathBuf::from);
         let looks = looks();
         let start = std::time::Instant::now();
-        for (key, look) in &looks {
+        let only = std::env::var("LISIERE_UNIT").ok();
+        for (key, look) in looks
+            .iter()
+            .filter(|(key, _)| only.as_ref().is_none_or(|only| only == key))
+        {
             let (side, pixels) = counter(look, false);
             assert_eq!(pixels.len(), (side * side * 4) as usize, "{key}");
             if let Some(target) = &target {

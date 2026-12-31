@@ -1,0 +1,45 @@
+# Bataille inventée : la première rencontre avec l'Essaim, sur la carte du village.
+name.fr = "Premier contact"
+name.en = "First contact"
+briefing.fr = "Automne 2031. Cette nuit, des lueurs sont tombées derrière les bois. Au matin, plus personne ne répond dans les fermes de l'ouest. Une section de marsouins occupe le carrefour quand quelque chose sort de la lisière, sur six pattes, plus haut qu'un cheval. Cela ne tire pas : cela court. Tirez de loin, et ne laissez rien arriver jusqu'à la mairie."
+briefing.en = "Autumn 2031. Last night, lights fell behind the woods. In the morning, nobody answers in the farms to the west any more. A platoon of marines holds the crossroads when something comes out of the trees, on six legs, taller than a horse. It does not fire: it runs. Shoot from afar, and let nothing reach the town hall."
+map = "village"
+turns = 9
+attacker = 2
+
+[[sides]]
+name.fr = "Section française"
+name.en = "French platoon"
+nation = "france_modern"
+team = 1
+control = "human"
+units = [
+  { unit = "frm_leader", at = ["P9"] },
+  { unit = "frm_rima", at = ["P9", "P11", "R11"] },
+  { unit = "frm_rifles", at = ["R7"] },
+  { unit = "frm_minimi", at = ["O9", "P11"] },
+  { unit = "frm_sniper", at = ["R9"] },
+  { unit = "frm_mortar", at = ["V10"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["C4", "D5", "C10", "C16", "D17", "E3", "E16", "F10"] },
+  { unit = "swarm_warrior", at = ["A4", "A16", "A10", "A5", "A15", "A9", "A3"], turn = 2 },
+  { unit = "swarm_warrior", at = ["A4", "A16", "A10", "A5", "A15", "A9"], turn = 4 },
+]
+
+[[objectives]]
+name.fr = "La mairie"
+name.en = "The town hall"
+at = "P9"
+
+[[objectives]]
+name.fr = "L'école"
+name.en = "The school"
+at = "R11"

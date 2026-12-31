@@ -10,6 +10,7 @@ vietnam = "Les fusils d'assaut doublent presque le feu de 1944. Les hélicoptèr
 afghanistan = "Des blindés et des hélicoptères dans les vallées, des hommes cachés sur les hauteurs. Le lance-roquettes perce tout ce qui roule, et la mitrailleuse lourde attend ce qui vole."
 koweit = "Le désert, et souvent la nuit. Les armées de la coalition voient à quatorze cases dans le noir, les Irakiens à trois. Les portées sont longues : un char tire à trente cases."
 moderne = "Une armée qui voit la nuit, tire loin et compte ses pertes, contre des groupes légers qui se cachent, frappent et disparaissent. Les insurgés n'ont aucun véhicule : tout leur danger tient dans leurs roquettes, leurs mines et leur patience."
+invasion = "Une menace venue d'ailleurs, face aux armées de la Terre. Elle ne tire pas : elle court, elle encaisse, et elle submerge. Tout se joue avant le contact."
 
 [armees]
 france = "L'armée de 1940 : une infanterie nombreuse, des chars bien blindés et de bons canons, mais peu de vitesse. Le corps franc est sa pointe : il se cache et il porte des explosifs."
@@ -32,6 +33,7 @@ iraq_1991 = "Beaucoup de chars, de canons et d'hommes, mais aucun moyen de voir 
 us_modern = "L'armée de 1991 en mieux : un moral de 8, des fusils qui portent à sept cases, un missile et un char que rien n'arrête de face. Chaque équipe perdue compte."
 france_modern = "Une force légère et très mobile, portée par ses troupes d'élite : marsouins, paras, légionnaires et deux équipes de commandos. Peu de blindage hors du Leclerc : elle gagne par la vue de nuit, les hauteurs et la vitesse."
 insurgents = "Les mêmes hommes et les mêmes armes que les moudjahidines des années 1980, sans le missile antiaérien. Ils se cachent, ils tiennent, et leurs roquettes percent le flanc de n'importe quel char."
+swarm = "Des créatures sans armes ni véhicules, plus hautes qu'un cheval et bien plus rapides qu'un homme. Leur force est le nombre, leur faiblesse la distance : tant qu'elles courent, elles ne font aucun mal."
 
 [unites]
 # --- Seconde Guerre mondiale : France
@@ -368,3 +370,6 @@ frm_cougar = "Trente points de mouvement, deux équipes à bord. Il ne se pose q
 frm_tigre = "Feu de 19 à dix-huit cases, trente points de mouvement, vue de nuit. Son canon et ses roquettes percent 9 : bien contre les blindés légers, trop peu contre un char. Restez loin des mitrailleuses lourdes."
 frm_zodiac = "Un bateau gonflable de seize points de mouvement, deux équipes à bord. Il aborde toute rive où l'on marche. Sans blindage ni arme lourde, il coule vite : arrêtez-le loin du bord, finissez à la nage et cachez-le sous l'eau. Des nageurs le regonflent en un instant, et il repart dans le même tour."
 frm_etraco = "Un gros semi-rigide de vingt-huit points de mouvement, deux équipes à bord, mitrailleuse lourde : feu de 14 à seize cases, perçage de 3. Il n'aborde que les plages, et rien ne le protège. Tirez du large, changez de place à chaque tour, et venez reprendre vos nageurs."
+
+# --- L'Essaim
+swarm_warrior = "Six pattes, deux faux, une carapace qui arrête 60 % des balles : huit guerriers avec un feu de 20, pour le corps à corps seulement, et un moral de 9. Ils font dix points de mouvement par tour. Tirez du plus loin possible, à plusieurs sur le même groupe. Les armes qui percent un blindage ignorent leur carapace. À une case, il est déjà tard."

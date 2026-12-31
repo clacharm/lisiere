@@ -98,6 +98,15 @@ La barge de débarquement emporte 2 unités à pied ou canons ; la barge à char
 
 Si une barge coule, ses passagers perdent des hommes et gagnent la plage voisine. Loin du bord, tous sont perdus, et un véhicule à bord coule toujours avec elle.
 
+## Créatures à griffes
+<!-- pour : griffes -->
+
+Elles ne tirent jamais. Leur feu ne sert qu'au corps à corps : elles courent, s'arrêtent à côté de l'ennemi, puis se jettent sur lui pendant l'avance.
+
+Pour le reste, elles suivent les règles des unités à pied. Il faut les toucher de loin, avant qu'elles arrivent : une créature perdue, c'est autant de force en moins au contact.
+
+Leur carapace arrête une part du feu, 60 % pour les guerriers, sauf si l'arme sait percer un blindage : lance-roquettes, canon, fusil lourd. Elle ne sert à rien au corps à corps.
+
 ## Nageurs et Zodiac
 <!-- pour : nageur -->
 

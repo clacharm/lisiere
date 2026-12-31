@@ -170,6 +170,8 @@ pub enum Emblem {
     DarkBars,
     /// Red, white and black, one above the other.
     FlatBars,
+    /// A green eye with a slit, for those who come from elsewhere.
+    Eye,
 }
 
 /// A country taking part in the war.
@@ -201,6 +203,9 @@ pub struct Era {
     pub name: Text,
     /// When it begins, to show wars in order. The last ones have none.
     pub year: Option<u16>,
+    /// A nation of another war that the ones of this extension fight. Their battles belong here.
+    #[serde(default)]
+    pub against: Option<String>,
 }
 
 /// A colour, written `#rrggbb`.
@@ -389,6 +394,8 @@ pub enum Figures {
     Engineers,
     /// A man alone, on his feet, with field glasses.
     Spy,
+    /// A creature: its [`Model`] tells which one.
+    Creature,
 }
 
 /// What the soldiers of a counter wear on their heads.
@@ -490,6 +497,8 @@ pub enum Model {
     BlackHawk,
     Tigre,
     Cougar,
+    // Creatures of the Swarm.
+    Warrior,
     // Boats of the commandos.
     Zodiac,
     Etraco,
@@ -656,6 +665,9 @@ pub struct Unit {
     /// under the water.
     #[serde(default)]
     pub inflatable: bool,
+    /// What the shell of a creature stops, in percent, of the fire of weapons that pierce nothing.
+    #[serde(default)]
+    pub carapace: u8,
     /// Whether it crosses deep water by swimming.
     #[serde(default)]
     pub swims: bool,
@@ -936,11 +948,21 @@ impl Unit {
         self.armour.is_some()
     }
 
+    /// Whether it never fires and only fights in close combat.
+    #[must_use]
+    pub const fn has_claws(&self) -> bool {
+        self.range == 0 && self.fire > 0
+    }
+
     /// The part of its fire, in percent, that hurts `target`, hit in front or not.
     #[must_use]
     pub fn effect(&self, target: &Self, front: bool) -> u32 {
         let Some(armour) = target.armour else {
-            return 100;
+            return if self.pierce == 0 {
+                100u32.saturating_sub(target.carapace.into())
+            } else {
+                100
+            };
         };
         pierced(self.pierce, if front { armour.front } else { armour.side })
     }
@@ -1122,6 +1144,21 @@ impl GameData {
         } else {
             BTreeMap::new()
         };
+        for (key, era) in &eras {
+            if let Some(against) = era
+                .against
+                .as_ref()
+                .filter(|against| !nations.contains_key(*against))
+            {
+                problems.add(
+                    &format!("{EXTENSIONS}/{key}/{EXTENSION}"),
+                    said!(
+                        "against : nation « {against} » inconnue",
+                        "against: unknown nation '{against}'"
+                    ),
+                );
+            }
+        }
         check_units(&units, &nations, &fire, &mut problems);
         let mut maps = BTreeMap::new();
         for (key, file) in map_files {
@@ -1192,11 +1229,18 @@ impl GameData {
     }
 
     /// The extension that a scenario belongs to: that of its sides, or [`MIXED`] when they do not
-    /// come from the same war.
+    /// come from the same war. An extension with an enemy `against` it keeps all its battles.
     #[must_use]
     pub fn era(&self, scenario: &Scenario) -> Option<&str> {
         let nations = scenario.sides.iter();
         let mut eras = nations.filter_map(|side| Some(self.nations.get(&side.nation)?.era.as_deref()));
+        let invaders = eras
+            .clone()
+            .flatten()
+            .find(|era| self.eras.get(*era).is_some_and(|era| era.against.is_some()));
+        if invaders.is_some() {
+            return invaders;
+        }
         let first = eras.next()?;
         if self.eras.contains_key(MIXED) && eras.any(|era| era != first) {
             return Some(MIXED);
@@ -1577,6 +1621,15 @@ fn check_units(
                 ),
             );
         }
+        if unit.carapace > 0 && (unit.is_vehicle() || unit.carapace > 90) {
+            problems.add(
+                "units.toml",
+                said!(
+                    "{key} : carapace est pour les unités à pied, et vaut 90 au plus",
+                    "{key}: carapace is for units on foot, and at most 90"
+                ),
+            );
+        }
         if unit.swims && unit.is_vehicle() {
             problems.add(
                 "units.toml",
@@ -1846,6 +1899,34 @@ mod tests {
         assert!(data.units["french_scout_squad"].reconnaissance);
         let hex = parse_position(&scenario.objectives[0].at).expect("position");
         assert_eq!(data.maps["farm"].terrain(hex), Some("house"));
+    }
+
+    #[test]
+    fn an_extension_with_an_enemy_keeps_its_battles() {
+        let mut files = files();
+        let mut add = |name: &str, text: &str| files.insert(format!("extensions/other/{name}"), text.into());
+        add(
+            "nations.toml",
+            "[elsewhere]\nname.fr = \"Ailleurs\"\ncolor = \"#a3ab82\"\nemblem = \"star\"\n",
+        );
+        add("extension.toml", "name.fr = \"Autre\"\nagainst = \"nobody\"");
+        let found = GameData::parse(&files).expect_err("nobody fights there");
+        assert!(found[0].message.french().contains("nobody"), "{found:?}");
+        files.insert(
+            "extensions/other/extension.toml".into(),
+            "name.fr = \"Autre\"\nagainst = \"france\"".into(),
+        );
+        files.insert(
+            format!("extensions/{MIXED}/{EXTENSION}"),
+            "name.fr = \"Mixte\"".into(),
+        );
+        let data = GameData::parse(&files).expect("sound");
+        let own = fs::read_to_string(folder().join("scenarios/farm.toml")).expect("farm");
+        let other = own.replacen("nation = \"germany\"", "nation = \"elsewhere\"", 1);
+        assert_ne!(own, other);
+        let scenario: Scenario = toml::from_str(&other).expect("a scenario");
+        assert_eq!(data.era(&scenario), Some("other"));
+        assert_eq!(data.era(&data.scenarios["farm"]), None);
     }
 
     #[test]

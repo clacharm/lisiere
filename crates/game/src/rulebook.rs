@@ -55,6 +55,7 @@ pub fn traits(unit: &Unit) -> Vec<&'static str> {
         ("sapeur", unit.engineer),
         ("charges", unit.charges > 0),
         ("équipe", team),
+        ("griffes", unit.has_claws()),
         ("pied", !vehicle),
         ("tous", true),
     ]
