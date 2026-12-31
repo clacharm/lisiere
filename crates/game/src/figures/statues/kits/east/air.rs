@@ -83,7 +83,7 @@ pub fn mi8(solid: &mut Solid, paint: &Paint) {
     solid.ball(at(6.9, 0.0, 7.1), Vec3::new(2.75, 2.8, 2.9), 1.0, 12, paint.glass);
     solid.ball(at(8.3, 0.0, 6.2), Vec3::new(1.35, 1.6, 1.2), 0.0, 8, paint.glass);
     // The frame of the windscreen, the windows and the door.
-    solid.block(at(7.6, 0.0, 8.4), Vec3::new(2.1, 0.12, 1.75), paint.hull);
+    solid.block(at(8.0, 0.0, 8.0), Vec3::new(1.6, 0.1, 1.55), paint.hull);
     for side in [-1.0, 1.0] {
         for x in [-3.4, -0.6, 2.2] {
             let pane = at(x, side * 2.85, 8.2);
@@ -181,8 +181,8 @@ pub fn mi24(solid: &mut Solid, paint: &Paint) {
         10,
         paint.glass,
     );
-    solid.block(at(3.4, 0.0, 8.6), Vec3::new(0.12, 1.5, 1.5), paint.hull);
-    solid.block(at(6.5, 0.0, 7.0), Vec3::new(0.12, 1.3, 1.3), paint.hull);
+    solid.block(at(3.4, 0.0, 8.5), Vec3::new(0.1, 1.48, 1.53), paint.hull);
+    solid.block(at(6.5, 0.0, 6.95), Vec3::new(0.1, 1.28, 1.28), paint.hull);
     let engines = [
         (-4.6, 9.6, 0.9, 0.5),
         (-2.4, 10.1, 2.0, 1.2),

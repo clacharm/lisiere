@@ -105,7 +105,7 @@ fn afghanka(solid: &mut Solid, soldier: &Soldier, arm: Arm) {
     match arm {
         Arm::Lead => return officer(solid, body),
         Arm::Light => pouch(solid, body, (1.4, 0.05), Vec3::new(0.45, 0.9, 0.7), OLIVE),
-        _ => chest_rig(solid, body, 0.62, CANVAS),
+        _ => chest_rig(solid, body, 0.62, RIG),
     }
     let pack = cloth.lerp(CANVAS, 0.3) * 0.82;
     if arm == Arm::Loader {
