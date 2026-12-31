@@ -84,6 +84,10 @@ Quand l'ennemi attaque vos troupes, la vue va d'elle-même cadrer l'attaque, pui
 
 Les règles complètes sont dans [docs/REGLES.md](docs/REGLES.md). Le jeu affiche ce même fichier : bouton « Règles » du menu, de l'aide, ou d'une unité choisie, qui ne montre alors que ce qui la concerne. Le [document des pions](docs/PIONS.html) montre chaque unité, avant et après son nouveau dessin, avec ses points forts, ses points faibles et la façon de s'en servir.
 
+## Jouer contre une autre IA
+
+Avec [Ollama](https://ollama.com) lancé sur le même poste : réglages (F2), « Chercher une IA sur ce poste », puis choisir un modèle. Un autre programme peut aussi jouer, à l'adresse donnée par `--ia` : [docs/API.md](docs/API.md) explique ce qu'il reçoit et ce qu'il répond.
+
 ## Fabriquer des cartes
 
 Dans le jeu : menu, « Éditeur de cartes ». On y dessine à la souris, on génère une carte, ou on en refait une partie. Une carte va de 10 à 200 cases de côté ; une case fait 50 m. Les cartes sont enregistrées dans le dossier du joueur, et servent à faire des scénarios.

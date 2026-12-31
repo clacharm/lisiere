@@ -9,6 +9,7 @@ use lisiere_rules::map::parse_position;
 
 use crate::lang::{Language, Say, Subtitle};
 use crate::menu::{self, Menu};
+use crate::rival::{self, Rivals};
 use crate::rulebook::{self, Line};
 use crate::sound::{Sound, Volume};
 use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, Slot, column, refill, row, sheet, spread};
@@ -87,11 +88,11 @@ pub fn cover(
 pub fn follow(
     mut commands: Commands,
     (game, opened, fonts): (Res<Game>, Res<Opened>, Res<Fonts>),
-    (volume, menu, language): (Res<Volume>, Res<Menu>, Res<Language>),
+    (volume, menu, language, rivals): (Res<Volume>, Res<Menu>, Res<Language>, Res<Rivals>),
     slots: Query<(Entity, &Slot)>,
     mut nodes: Query<(&Slot, &mut Node, &mut BackgroundColor)>,
 ) {
-    let changed = game.is_changed() || volume.is_changed() || menu.is_changed();
+    let changed = game.is_changed() || volume.is_changed() || menu.is_changed() || rivals.is_changed();
     if !opened.is_changed() && !(opened.page.is_some() && changed) {
         return;
     }
@@ -185,7 +186,7 @@ pub fn follow(
                         Page::Saves => menu::saves(body, &pen, &game, &menu),
                         Page::Maps => editor::maps(body, &pen, &game, &menu),
                         Page::Drafts => draft::list(body, &pen, &game, &menu),
-                        Page::Settings => settings(body, &pen, &game, &volume, language.0),
+                        Page::Settings => settings(body, &pen, &game, (&volume, language.0), &rivals),
                         Page::Help => help(body, &pen),
                         Page::Mission => mission(body, &pen, &game),
                         Page::Tips => tips::page(body, &pen, &game),
@@ -219,7 +220,13 @@ pub fn scroll(
     }
 }
 
-fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Volume, language: Lang) {
+fn settings(
+    body: &mut ChildSpawnerCommands,
+    pen: &Pen,
+    game: &Game,
+    (volume, language): (&Volume, Lang),
+    rivals: &Rivals,
+) {
     body.spawn(pen.bold(texts::LANGUAGE.say(), 15.0, INK));
     body.spawn(row(8.0)).with_children(|line| {
         for lang in Lang::ALL {
@@ -241,6 +248,7 @@ fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Vo
         }
     });
     body.spawn(pen.plain(texts::level(game.level), 14.0, FADED));
+    rival::settings(body, pen, game, rivals);
     body.spawn(pen.bold(texts::SOUND.say(), 15.0, INK));
     body.spawn(row(8.0)).with_children(|line| {
         for (text, louder) in [(texts::QUIETER.say(), false), (texts::LOUDER.say(), true)] {

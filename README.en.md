@@ -85,6 +85,10 @@ When the enemy attacks your troops, the view goes to the attack by itself, then 
 
 The full rules are in [docs/RULES.md](docs/RULES.md) (in French: [docs/REGLES.md](docs/REGLES.md)). The game shows the same file: the “Rules” button of the menu, of the help, or of a chosen unit, which then shows only what is about that unit. The [document of the counters](docs/PIONS.html), in French, shows every unit with its strong points, its weak points and how to use it.
 
+## Playing against another AI
+
+With [Ollama](https://ollama.com) running on the same computer: settings (F2), “Look for an AI on this computer”, then choose a model. Another program can play too, at the address given with `--ia`: [docs/API.md](docs/API.md) (in French) explains what it receives and what it answers.
+
 ## Making maps
 
 In the game: menu, “Map editor”. You draw with the mouse, generate a map, or redo a part of one. A map has 10 to 200 hexes a side; a hex is 50 m wide. Maps are saved in the folder of the player, and are used to make scenarios.

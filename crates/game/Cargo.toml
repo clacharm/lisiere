@@ -10,6 +10,7 @@ license.workspace = true
 [dependencies]
 bevy.workspace = true
 clap.workspace = true
+lisiere-outside.workspace = true
 lisiere-rules.workspace = true
 serde_json.workspace = true
 sys-locale.workspace = true

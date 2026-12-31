@@ -445,7 +445,7 @@ fn date(game: &Game, scenario: &str) -> (u16, usize) {
 pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     said(body, pen, menu);
     wars(body, pen, game, menu);
-    body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
+    body.spawn(pen.plain(texts::level_now(game.level, game.outside.as_ref()), 13.0, FADED));
     body.spawn(pen.plain(texts::ANY_ORDER.say(), 13.0, FADED));
     let own = menu.scenarios.iter();
     let own = own.filter_map(|(key, scenario)| Some((key, scenario.as_ref().ok()?)));
@@ -531,7 +531,7 @@ pub fn conflicts(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
 
 /// Then the battles: those won, and the next one of each campaign of this war.
 pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
-    body.spawn(pen.plain(texts::level_now(game.level), 13.0, FADED));
+    body.spawn(pen.plain(texts::level_now(game.level, game.outside.as_ref()), 13.0, FADED));
     body.spawn(pen.plain(texts::VETERANS.say(), 13.0, FADED));
     let wars = wars_with_campaigns(game).into_iter();
     let shown = wars.filter(|(era, _)| *era == menu.era);

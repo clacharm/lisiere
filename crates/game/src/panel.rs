@@ -772,6 +772,7 @@ mod tests {
             .init_resource::<Opened>()
             .insert_resource(crate::lang::Language(lisiere_rules::data::Lang::Fr))
             .init_resource::<Menu>()
+            .init_resource::<crate::rival::Rivals>()
             .init_resource::<Editor>()
             .init_resource::<Samples>()
             .init_resource::<Draft>()

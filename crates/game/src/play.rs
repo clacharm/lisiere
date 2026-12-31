@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::thread::{self, JoinHandle};
 
 use bevy::prelude::*;
+use lisiere_outside::ask::Silence;
 use lisiere_rules::battle::{BattleUnit, Event, Order, Reach, Refusal, State};
 use lisiere_rules::building::Task;
 use lisiere_rules::data::Control;
@@ -623,13 +624,75 @@ fn attack(game: &Game, order: &Order) -> Option<Goal> {
     Some(Goal::Between(from, at))
 }
 
+/// What the computer, or a player from outside, has decided.
+#[derive(Debug)]
+pub struct Thought {
+    /// The orders, the first one to carry out first.
+    orders: VecDeque<Order>,
+    /// Why the player from outside did not decide.
+    silence: Option<Silence>,
+}
+
+/// Decides apart from the window. A player from outside who fails is replaced for this once.
+fn think(game: &Game) -> JoinHandle<Thought> {
+    let (battle, data, level) = (game.battle.clone(), game.data.clone(), game.level);
+    let outside = game.outside.clone().map(|player| (player, game.scenario.clone()));
+    thread::spawn(move || {
+        let asked = outside.map(|(player, scenario)| player.orders(&data, &scenario, &battle));
+        let (orders, silence) = match asked {
+            Some(Ok(orders)) => (orders, None),
+            other => {
+                let order = battle.decide_with(&data, level, THINKING);
+                (vec![order], other.and_then(Result::err))
+            }
+        };
+        Thought {
+            orders: orders.into(),
+            silence,
+        }
+    })
+}
+
+/// The next order still promised in the same phase, if the rules still allow it.
+fn promised(game: &mut Game) -> Option<Order> {
+    let (clock, mut orders) = game.promised.take()?;
+    if clock != game.battle.clock {
+        return None;
+    }
+    while let Some(order) = orders.pop_front() {
+        if game.battle.clone().apply(&game.data, order.clone()).is_ok() {
+            game.promised = Some((clock, orders));
+            return Some(order);
+        }
+    }
+    None
+}
+
+/// Takes in what has been decided. Someone who does not answer at all is not asked again.
+fn hear(game: &mut Game, thought: thread::Result<Thought>) -> Order {
+    // Should the thought fail, the phase ends.
+    let Ok(mut thought) = thought else {
+        return Order::EndPhase;
+    };
+    if let Some(silence) = thought.silence {
+        let gone = matches!(silence, Silence::Unreachable(_) | Silence::Absent(_));
+        tell(game, texts::silence(&silence, gone));
+        if gone {
+            game.outside = None;
+        }
+    }
+    let first = thought.orders.pop_front();
+    game.promised = Some((game.battle.clock, thought.orders));
+    first.unwrap_or(Order::EndPhase)
+}
+
 /// Where the computer is with its next order.
 #[derive(Debug, Default)]
 pub enum Plan {
     #[default]
     Nothing,
     /// It thinks apart, so that the window never freezes.
-    Thinking(JoinHandle<Order>),
+    Thinking(JoinHandle<Thought>),
     Ready(Order),
     /// The camera is on its way to an attack.
     Shown(Order),
@@ -649,6 +712,7 @@ pub fn play_computer(
         // What was thought for another battle is worth nothing here.
         *number = game.number;
         *plan = Plan::Nothing;
+        game.promised = None;
     }
     if player_acts(&game) || game.battle.is_over() {
         *waited = 0.0;
@@ -662,14 +726,11 @@ pub fn play_computer(
         *waited += time.delta_secs();
     }
     *plan = match std::mem::take(&mut *plan) {
-        Plan::Nothing => {
-            let (battle, data, level) = (game.battle.clone(), game.data.clone(), game.level);
-            Plan::Thinking(thread::spawn(move || battle.decide_with(&data, level, THINKING)))
-        }
-        // Should the thought fail, the phase ends.
-        Plan::Thinking(thought) if thought.is_finished() => {
-            Plan::Ready(thought.join().unwrap_or(Order::EndPhase))
-        }
+        Plan::Nothing => match promised(&mut game) {
+            Some(order) => Plan::Ready(order),
+            None => Plan::Thinking(think(&game)),
+        },
+        Plan::Thinking(thought) if thought.is_finished() => Plan::Ready(hear(&mut game, thought.join())),
         Plan::Ready(order) if *waited >= COMPUTER_PACE && attack(&game, &order).is_some() => {
             if let Some(goal) = attack(&game, &order) {
                 view::follow(&mut pointed, goal, &opened, *camera);
@@ -1696,6 +1757,45 @@ mod tests {
             thread::sleep(Duration::from_millis(5));
         }
         panic!("the computer never gives the turn back");
+    }
+
+    #[test]
+    fn a_player_from_outside_gives_several_orders_at_once() {
+        let mut app = app();
+        let game = &mut *app.world_mut().resource_mut::<Game>();
+        let clock = game.battle.clock;
+        let impossible = Order::Rally { unit: usize::MAX };
+        let thought = Thought {
+            orders: [Order::EndPhase, impossible, Order::EndPhase].into(),
+            silence: None,
+        };
+        assert_eq!(hear(game, Ok(thought)), Order::EndPhase);
+        assert_eq!(
+            promised(game),
+            Some(Order::EndPhase),
+            "the impossible one is skipped"
+        );
+        assert_eq!(promised(game), None);
+        game.promised = Some((clock, [Order::EndPhase].into()));
+        end_phase(game);
+        assert_eq!(promised(game), None, "too late: another phase has begun");
+    }
+
+    #[test]
+    fn the_computer_replaces_a_silent_player() {
+        let mut app = app();
+        let game = &mut *app.world_mut().resource_mut::<Game>();
+        let player = lisiere_outside::ask::Player::at(None, Some("small".into()));
+        game.outside = Some(player);
+        let silent = |silence| Thought {
+            orders: [Order::EndPhase].into(),
+            silence: Some(silence),
+        };
+        hear(game, Ok(silent(Silence::Unclear("what?".into()))));
+        assert!(game.outside.is_some(), "it may do better next time");
+        hear(game, Ok(silent(Silence::Unreachable("nobody".into()))));
+        assert!(game.outside.is_none());
+        assert_eq!(game.news.len(), 2);
     }
 
     #[test]

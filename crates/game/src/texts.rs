@@ -4,6 +4,7 @@
 //! on the spot with `t!`. A test reads this file and refuses a text that has only one language.
 
 use bevy::color::Color;
+use lisiere_outside::ask::{Player, Silence};
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, STACK_LIMIT, State};
 use lisiere_rules::building::{Done, Task};
@@ -313,6 +314,20 @@ pub const QUIETER: Tr = tr("Moins fort", "Quieter");
 pub const MUTE: Tr = tr("Muet", "Mute");
 pub const MUTED: Tr = tr("coupé", "off");
 pub const LEVEL: Tr = tr("Niveau de l'ordinateur", "Computer level");
+pub const RIVAL: Tr = tr("Adversaire", "Opponent");
+pub const COMPUTER: Tr = tr("Ordinateur du jeu", "The game's computer");
+pub const LOOK_FOR_MODELS: Tr = tr("Chercher une IA sur ce poste", "Look for an AI on this computer");
+pub const LOOKING: Tr = tr("Recherche d'Ollama…", "Looking for Ollama…");
+pub const NO_MODEL: Tr = tr(
+    "Aucun modèle trouvé : Ollama n'est pas lancé, ou n'en a pas encore.",
+    "No model found: Ollama is not running, or has none yet.",
+);
+pub const RIVAL_NOTE: Tr = tr(
+    "Une IA extérieure ne reçoit que ce que voit son camp. Elle peut mettre plusieurs secondes par ordre. \
+     Si elle ne répond plus, l'ordinateur reprend.",
+    "An outside AI only receives what its side sees. It can take several seconds per order. \
+     If it stops answering, the computer takes over.",
+);
 /// The same words in both languages: each one names itself.
 pub const LANGUAGE: Tr = tr("Langue / Language", "Langue / Language");
 
@@ -1991,12 +2006,47 @@ pub fn failed(why: &dyn std::fmt::Display) -> String {
     t!(format!("Impossible : {why}"), format!("Impossible: {why}"))
 }
 
-pub fn level_now(level: Level) -> String {
+pub fn level_now(level: Level, outside: Option<&Player>) -> String {
+    if let Some(player) = outside.map(Player::name) {
+        return t!(
+            format!("Adversaire : {player}, une IA extérieure. Il se change dans les réglages."),
+            format!("Opponent: {player}, an outside AI. Change it in the settings."),
+        );
+    }
     let level = level_name(level);
     t!(
         format!("Ordinateur : niveau {level}. Il se change dans les réglages."),
         format!("Computer: {level} level. Change it in the settings."),
     )
+}
+
+/// The player from outside has not decided: the computer has, in its place.
+pub fn silence(why: &Silence, gone: bool) -> News {
+    let what = if gone {
+        t!(
+            "L'IA extérieure ne répond plus : l'ordinateur reprend.",
+            "The outside AI no longer answers: the computer takes over.",
+        )
+    } else {
+        t!(
+            "Réponse de l'IA incomprise : l'ordinateur a joué cet ordre.",
+            "The AI's answer made no sense: the computer played this order.",
+        )
+    };
+    let effect = t!(
+        why.to_string(),
+        match why {
+            Silence::Unreachable(why) => format!("the outside AI does not answer: {why}"),
+            Silence::Absent(model) =>
+                format!("Ollama does not have the model “{model}”: install it with “ollama pull {model}”"),
+            Silence::Unclear(answer) => format!("answer not understood: {answer}"),
+        },
+    );
+    News {
+        what: what.into(),
+        effect,
+        tone: Tone::Neutral,
+    }
 }
 
 pub fn size((width, height): (usize, usize), turns: u32) -> String {
