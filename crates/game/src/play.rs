@@ -32,6 +32,8 @@ const SPEED: f32 = 420.0;
 const CHOSEN: Color = Color::srgb_u8(0xff, 0xd8, 0x3d);
 const SHADE: Color = Color::srgba(0.1, 0.1, 0.05, 0.75);
 const POSSIBLE: Color = Color::srgb_u8(0x2f, 0x7d, 0x3b);
+/// Those who can assault: neither ready like the others, nor in trouble.
+const ASSAILANT: Color = Color::srgb_u8(0xd9, 0x6a, 0x00);
 const FORBIDDEN: Color = Color::srgb_u8(0xc4, 0x2b, 0x22);
 /// Darkens the counters that have finished.
 const DONE: Color = Color::srgb(0.55, 0.55, 0.55);
@@ -56,6 +58,8 @@ pub struct Selection {
     pub reach: Reach,
     /// In a fire phase: the hexagons they can fire at, with those in range among them.
     pub targets: BTreeMap<Hex, (Vec<usize>, Vec<Threat>)>,
+    /// In the advance phase: the positions they can assault, each with their chance in percent.
+    pub assaults: BTreeMap<Hex, u8>,
     /// The aircraft about to be sent somewhere, instead of units.
     pub support: Option<usize>,
     /// A flare about to be fired, instead of units.
@@ -157,6 +161,7 @@ impl Selection {
             self.task = Some(task);
             self.reach = Reach::default();
             self.targets.clear();
+            self.assaults.clear();
         }
     }
 
@@ -168,6 +173,10 @@ impl Selection {
         self.marks.clear();
         self.reach = game.battle.reach(&game.data, &units).unwrap_or_default();
         self.targets = game.battle.targets(&game.data, &units);
+        let positions = game.battle.assaultable(&game.data, &units).into_iter();
+        self.assaults = positions
+            .filter_map(|at| Some((at, game.battle.assault_chance(&game.data, &units, at)?)))
+            .collect();
         self.pile = pile;
         self.units = units;
     }
@@ -286,6 +295,32 @@ pub fn hide(game: &mut Game, selection: &mut Selection) {
         carry_out(game, Order::Hide { units });
         *selection = Selection::default();
     }
+}
+
+/// The units that can enter a position held by enemies now, pile after pile.
+pub fn assailants(game: &Game) -> BTreeMap<Hex, usize> {
+    let mut piles = BTreeMap::new();
+    if game.battle.clock.phase == Phase::Advance {
+        for (hex, pile) in ready(game) {
+            let able = |unit: &&usize| {
+                let group = game.battle.group(**unit);
+                !game.battle.assaultable(&game.data, &group).is_empty()
+            };
+            let count = pile.iter().filter(able).count();
+            if count > 0 {
+                piles.insert(hex, count);
+            }
+        }
+    }
+    piles
+}
+
+/// Sends the chosen units into a position held by enemies. They fight when the phase ends.
+pub fn assault(game: &mut Game, selection: &mut Selection, to: Hex) {
+    let units = selection.units.clone();
+    game.news.clear();
+    carry_out(game, Order::Move { units, to });
+    *selection = Selection::default();
 }
 
 /// Engineers try to clear a hexagon.
@@ -1052,19 +1087,29 @@ pub fn show_reach(
     sides.extend(border(targets.copied(), |_| false));
     let shape = meshes.add(RegularPolygon::new(RADIUS - 0.5, 6));
     let light = materials.add(Color::srgba(1.0, 0.95, 0.6, 0.05));
+    let danger = materials.add(FORBIDDEN.with_alpha(0.28));
+    let assaults = border(selection.assaults.keys().copied(), |_| false);
     for hex in selection.reach.stops() {
         commands.spawn((
             Mesh2d(shape.clone()),
-            MeshMaterial2d(light.clone()),
+            MeshMaterial2d(if selection.assaults.contains_key(hex) {
+                danger.clone()
+            } else {
+                light.clone()
+            }),
             Transform::from_translation(centre(*hex).extend(4.0))
                 .with_rotation(Quat::from_rotation_z(std::f32::consts::FRAC_PI_6)),
             Within,
         ));
     }
-    for (width, color, z) in [(6.0, SHADE, 6.0), (3.2, CHOSEN, 6.1)] {
+    for (sides, width, color, z) in [
+        (&sides, 6.0, SHADE, 6.0),
+        (&sides, 3.2, CHOSEN, 6.1),
+        (&assaults, 5.0, FORBIDDEN, 6.2),
+    ] {
         let line = meshes.add(Rectangle::new(RADIUS + width / 2.0, width));
         let material = materials.add(color);
-        for (middle, along) in &sides {
+        for (middle, along) in sides {
             commands.spawn((
                 Mesh2d(line.clone()),
                 MeshMaterial2d(material.clone()),
@@ -1311,6 +1356,11 @@ pub fn show_ready(
     // The computer's own choices stay secret.
     let playing = player_acts(&game) && !game.battle.is_over() && game.editing.is_none();
     let piles = if playing { ready(&game) } else { BTreeMap::new() };
+    let assailants = if playing {
+        assailants(&game)
+    } else {
+        BTreeMap::new()
+    };
     let mut broken: BTreeMap<Hex, usize> = BTreeMap::new();
     let mut hidden: BTreeMap<Hex, (usize, usize, usize, usize)> = BTreeMap::new();
     for (entity, counter, mut sprite, mut visibility) in &mut counters {
@@ -1424,10 +1474,11 @@ pub fn show_ready(
     };
     // Below the counters: the flag of an objective is above.
     for (hex, pile) in piles {
+        let able = assailants.get(&hex);
         mark(
             centre(hex) + Vec2::new(29.0, -27.0),
-            POSSIBLE,
-            pile.len().to_string(),
+            if able.is_some() { ASSAILANT } else { POSSIBLE },
+            able.unwrap_or(&pile.len()).to_string(),
         );
     }
     for (hex, units) in broken {
@@ -1988,6 +2039,40 @@ mod tests {
             );
         }
         assert_eq!(attack(game, &Order::EndPhase), None);
+    }
+
+    #[test]
+    fn those_who_can_assault_are_shown_with_their_chance() {
+        let mut app = app();
+        let mut game = app.world_mut().resource_mut::<Game>();
+        let game = &mut *game;
+        while game.battle.clock.phase != Phase::Movement {
+            end_phase(game);
+        }
+        assert!(assailants(game).is_empty(), "nobody assaults while moving");
+        let own = game.battle.teams[game.player];
+        game.battle.clock.phase = Phase::Advance;
+        let units = &game.battle.units;
+        let enemy = (0..units.len()).find(|unit| game.battle.teams[units[*unit].side] != own);
+        let enemy = enemy.expect("an enemy");
+        let friend = (0..units.len()).find(|unit| units[*unit].side == game.player && can_act(game, *unit));
+        let friend = friend.expect("a friend");
+        let to = units[enemy].hex;
+        let from = to
+            .neighbours()
+            .find(|hex| units.iter().all(|unit| unit.hex != *hex));
+        let from = from.expect("room next door");
+        game.battle.units[friend].hex = from;
+        game.battle.units[enemy].spotted = true;
+        assert_eq!(assailants(game).get(&from), Some(&1));
+
+        let mut selection = Selection::default();
+        selection.choose(game, vec![friend], vec![friend]);
+        assert!(selection.assaults.get(&to).is_some_and(|chance| *chance <= 100));
+        assault(game, &mut selection, to);
+        assert_eq!(game.battle.units[friend].hex, to);
+        assert_eq!(game.battle.assaulted(), [to]);
+        assert!(selection.units.is_empty() && assailants(game).is_empty());
     }
 
     #[test]

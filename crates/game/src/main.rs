@@ -118,6 +118,9 @@ struct Arguments {
     /// Fait embarquer d'avance les unités choisies, pour essayer l'affichage
     #[arg(long, hide = true, requires = "select")]
     charge: bool,
+    /// Va d'avance à la phase d'avance, pour essayer l'affichage des assauts
+    #[arg(long, hide = true)]
+    assaut: bool,
     /// Finit d'avance la première phase, pour voir jouer l'ordinateur
     #[arg(long, hide = true)]
     pass: bool,
@@ -353,6 +356,12 @@ fn main() -> AppExit {
     game.untouched = game.battle.orders.len();
     // To try the display of a movement.
     while (arguments.go.is_some() || arguments.charge) && game.battle.clock.phase != Phase::Movement {
+        if game.battle.apply(&game.data, Order::EndPhase).is_err() {
+            break;
+        }
+    }
+    // To try the display of an assault.
+    while arguments.assaut && !game.battle.is_over() && game.battle.clock.phase != Phase::Advance {
         if game.battle.apply(&game.data, Order::EndPhase).is_err() {
             break;
         }

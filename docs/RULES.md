@@ -25,7 +25,7 @@ Each side plays in turn, in eight phases:
 - **Defensive fire**: the enemy fires.
 - **Advancing fire**: those who have not fired yet do so, at half strength if they have moved.
 - **Retreat**: broken units fall back.
-- **Advance**: each unit may advance one hex, even into the enemy.
+- **Advance**: each unit may advance one hex, even into the enemy: that is an assault.
 - **Close combat**: wherever both sides share a hex.
 
 ## Mortars and guns
@@ -163,8 +163,17 @@ At the start of its turn, it has one try to rally: 10% per point of morale, halv
 
 During movement, 2 or 3 infantry teams in the same hex may form a single counter. Its fire grows by 10% per team added: 10% with two, 20% with three. It has one more point of morale and moves at the pace of the slowest, but it takes all the fire of a shot and breaks as a whole.
 
-## Close combat
+## Assault and close combat
 <!-- pour : tous -->
+
+A hex held by the enemy can only be entered during the **advance**. Almost every unit can do it, even after moving or firing in the turn, if:
+
+- it is in the next hex and is not broken;
+- no more than 3 units of its side enter;
+- the terrain and the slope allow it: no vehicle in a wood or a house;
+- the hex has no wire, for those on foot.
+
+A civilian does not assault. An orange dot marks the units that can. Choose one: the positions within its reach are in red, with its chance to win from what you see. Enter with several: their strengths add up. The fight takes place at the end of the advance.
 
 The defender strikes first, then the attacker, until only one is left. Each side has a 60% chance to hit per assault, and costs at most 1 man per 3 points of fire.
 

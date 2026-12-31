@@ -794,8 +794,8 @@ pub fn todo(phase: Phase) -> &'static str {
             "Fire with those who still have a shot. Fire is halved after a move.",
         ),
         Phase::Advance => t!(
-            "Avancez d'une case, ou donnez l'assaut.",
-            "Advance one hex, or assault.",
+            "Avancez d'une case, ou entrez chez l'ennemi : c'est l'assaut.",
+            "Advance one hex, or enter an enemy hex: that is an assault.",
         ),
         Phase::Rout => t!(
             "Repliez les unités démoralisées vers un abri.",
@@ -1883,7 +1883,51 @@ pub fn held(held: usize, objectives: usize) -> String {
     )
 }
 
-pub const ASSAULT: Tr = tr("Clic : donner l'assaut", "Click: assault");
+pub const ASSAULT_LATER: Tr = tr(
+    "Pas pendant le mouvement : placez-vous à côté, puis donnez l'assaut à la phase « Avance ».",
+    "Not while moving: stop next to it, then assault in the “Advance” phase.",
+);
+
+pub fn assault_here(chance: u8) -> String {
+    t!(
+        format!("Clic : donner l'assaut, {chance} % de chances de l'emporter"),
+        format!("Click: assault, {chance}% chance to win"),
+    )
+}
+
+/// The button that sends the chosen units into a position.
+pub fn assault(at: Hex, chance: u8) -> String {
+    let place = position_name(at).unwrap_or_default();
+    t!(
+        format!("Assaut en {place} : {chance} %"),
+        format!("Assault {place}: {chance}%"),
+    )
+}
+
+/// How many units can assault, and how to know them on the map.
+pub fn assailants(units: usize) -> String {
+    match units {
+        1 => t!(
+            "1 unité peut donner l'assaut (pastille orange)",
+            "1 unit can assault (orange dot)",
+        )
+        .into(),
+        _ => t!(
+            format!("{units} unités peuvent donner l'assaut (pastille orange)"),
+            format!("{units} units can assault (orange dot)"),
+        ),
+    }
+}
+
+/// Where units have entered among enemies.
+pub fn assaulted(places: &[Hex]) -> String {
+    let places: Vec<String> = places.iter().filter_map(|at| position_name(*at)).collect();
+    let places = places.join(", ");
+    t!(
+        format!("Assaut lancé en {places} : le combat a lieu à la fin de l'avance."),
+        format!("Assault under way at {places}: the fight takes place at the end of the advance."),
+    )
+}
 
 pub fn fight(place: &str, winner: &str, won: bool) -> News {
     News {
