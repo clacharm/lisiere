@@ -9,7 +9,7 @@ use bevy::prelude::*;
 use lisiere_rules::data::{Figures, Headgear, Model};
 
 use super::machines::{Item, Machine, Tone};
-use super::men::{Joint, Palette, Pose, STEEL};
+use super::men::{self, Joint, Palette, Pose, STEEL};
 use super::shapes::INK;
 use super::{Look, sculpt};
 use crate::solid::Solid;
@@ -415,10 +415,50 @@ fn man(solid: &mut Solid, soldier: &Soldier) {
         let back = body.chest - front * 1.9;
         solid.bar((back - up * 0.2, 1.2), (back - up * 2.6, 1.3), 7, cloth * 0.6);
     }
-    if !(kit.weapon)(solid, soldier) {
+    if soldier.held == men::FLAMMENWERFER || soldier.held == men::FLAME_BOTTLES {
+        flamethrower(solid, soldier);
+    } else if !(kit.weapon)(solid, soldier) {
         for (made, (ax, az, thick, bx, bz, thin)) in soldier.held {
             let ends = (Vec3::new(*ax, 0.0, *az), Vec3::new(*bx, 0.0, *bz));
             solid.bar((ends.0, *thick), (ends.1, *thin), 6, palette.made(*made));
+        }
+    }
+}
+
+/// The tanks on his back, the hose, the lance in his hands and the fire.
+fn flamethrower(solid: &mut Solid, soldier: &Soldier) {
+    let (body, palette) = (&soldier.body, soldier.palette);
+    let bottles = soldier.held == men::FLAME_BOTTLES;
+    let (sides, thick): (&[f32], f32) = if bottles {
+        (&[-1.05, 1.05], 1.0)
+    } else {
+        (&[0.0], 1.7)
+    };
+    let paint = palette.made(men::Made::Painted);
+    let back = body.chest - body.front * (1.5 + thick);
+    for side in sides {
+        let at = |rise: f32| back + body.up * rise + Vec3::Y * *side;
+        solid.bar((at(-3.4), thick), (at(0.9), thick), 10, paint);
+        solid.bar((at(0.9), thick), (at(1.5), 0.45 * thick), 10, paint);
+        solid.bar((at(-3.4), thick), (at(-4.0), 0.45 * thick), 10, paint);
+    }
+    if bottles {
+        // The gas that pushes the fuel.
+        let low = back - body.front * 0.9 - body.up * 2.6;
+        solid.bar((low, 0.6), (low + body.up * 2.6, 0.6), 7, STEEL);
+    } else {
+        let band = |rise: f32| back + body.up * rise;
+        solid.bar((band(-1.5), 1.85), (band(-1.1), 1.85), 10, STEEL);
+    }
+    let low = back - body.up * 3.4 - Vec3::Y * 1.2;
+    let hose = [low, body.hip + Vec3::new(1.2, -3.0, -0.6), body.hands[0]];
+    for ends in hose.windows(2) {
+        solid.bar((ends[0], 0.3), (ends[1], 0.3), 6, INK);
+    }
+    for (made, (ax, az, thick, bx, bz, thin)) in soldier.held {
+        if *made != men::Made::Painted {
+            let ends = (Vec3::new(*ax, 0.0, *az), Vec3::new(*bx, 0.0, *bz));
+            solid.bar((ends.0, *thick), (ends.1, *thin), 8, palette.made(*made));
         }
     }
 }

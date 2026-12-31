@@ -148,6 +148,13 @@ Aucun abri ne le protège, même au-dessus de la jungle, mais les mortiers ne pe
 
 Un navire de guerre reste sur l'eau profonde. Ses canons portent très loin, par-dessus les obstacles, sur une case qu'un des siens voit. Comme les armes lourdes, il ne tire pas pendant un tour où il a bougé.
 
+## Lance-flammes
+<!-- pour : flammes -->
+
+Aucun abri n'arrête les flammes : une maison, un bois ou un abri creusé ne protègent pas du tout. Il vise la case voisine, jamais plus loin, et peut brûler un véhicule léger.
+
+L'équipe compte deux appareils et se fait vite repérer. Amenez-la à couvert, sous le tir des autres, contre une position que rien d'autre ne déloge.
+
 ## Sapeurs
 <!-- pour : sapeur -->
 

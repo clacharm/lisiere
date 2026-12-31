@@ -979,6 +979,14 @@ pub fn factor(factor: Factor) -> (String, bool) {
             true,
         ),
         Factor::Led => (t!("Avec un chef : +15 %", "With a leader: +15%").into(), true),
+        Factor::Flames => (
+            t!(
+                "Lance-flammes : l'abri ne protège pas",
+                "Flamethrower: cover does not protect"
+            )
+            .into(),
+            true,
+        ),
         Factor::Carapace(stopped) => (
             t!(
                 format!("Carapace, contre une arme qui ne perce pas : -{stopped} %"),

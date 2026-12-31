@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.1.3 (2026-12-31)
+
+- Flamethrowers: the German Flammenwerfer 35 and the American M1A1. No cover stops their fire, at the hex next door only. A battle, "The burning suburb", in October 1944.
+
 ## 0.1.2 (2026-12-31)
 
 - The Swarm is complete: runners, spitters whose acid falls over the woods and eats through light armour, burrowers that wait under the ground even in the open, flyers, the colossus as large as a tank, and the matriarch.

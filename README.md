@@ -8,7 +8,7 @@
 
 ## The game
 
-- **Fifty-eight battles**, one by one or in **ten campaigns**: your surviving teams become veterans and go on to the next battle.
+- **Fifty-nine battles**, one by one or in **ten campaigns**: your surviving teams become veterans and go on to the next battle.
 - **Six eras**: Second World War, Indochina, Vietnam, Afghanistan, Kuwait 1991 and the 2000s, plus imaginary battles between two eras.
 - **Flat or in relief**: counters on a map, or figures among houses and trees. The B key goes from one to the other.
 - **See without being seen**: hills stop direct fire, snipers hide, a spy observes for your mortars.

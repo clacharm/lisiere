@@ -204,6 +204,8 @@ pub enum Factor {
     Led,
     /// What the shell of the target stops, in percent.
     Carapace(u8),
+    /// Fire goes round what covers the target.
+    Flames,
 }
 
 /// The chance that at least one of several units is hit, in percent.
@@ -352,7 +354,9 @@ impl Battle {
                 return Err(Refusal::NoObserver);
             }
         }
-        let cover_weight = if all(|kind| kind.piercing) {
+        let cover_weight = if all(|kind| kind.flames) {
+            0
+        } else if all(|kind| kind.piercing) {
             COVER_WEIGHT / 2
         } else {
             COVER_WEIGHT
@@ -467,7 +471,12 @@ impl Battle {
         let cover = self.cover(data, at);
         let bare = precise && targets.iter().any(|unit| self.exposed(*unit));
         if cover > 0 && !bare && !targets.iter().all(|unit| kind(*unit).flies) {
-            factors.push(Factor::Cover(cover));
+            let burnt = units.iter().all(|unit| kind(*unit).flames);
+            factors.push(if burnt {
+                Factor::Flames
+            } else {
+                Factor::Cover(cover)
+            });
         }
         let ranged = units.iter().map(|unit| self.ranged(*unit, at)).max();
         factors.extend(ranged.filter(|ranged| *ranged > 0).map(Factor::Ranged));
@@ -1645,6 +1654,21 @@ mod tests {
             threat.chance
         };
         assert!(chance(true) > chance(false));
+    }
+
+    #[test]
+    fn no_cover_stops_the_flames() {
+        let shot = |flames: bool| {
+            let (data, mut battle) = armed(|kind| kind.flames = flames);
+            battle.units[0].hex = at("F4");
+            let chance = battle.aim(&data, &[0], at("G5")).expect("shot")[0].chance;
+            (chance, battle.factors(&data, &[0], at("G5")))
+        };
+        let (plain, burnt) = (shot(false), shot(true));
+        assert!(burnt.0 > plain.0, "{} then {}", plain.0, burnt.0);
+        let covered = |factors: &[Factor]| factors.iter().any(|factor| matches!(factor, Factor::Cover(_)));
+        assert!(covered(&plain.1) && !plain.1.contains(&Factor::Flames));
+        assert!(!covered(&burnt.1) && burnt.1.contains(&Factor::Flames));
     }
 
     #[test]

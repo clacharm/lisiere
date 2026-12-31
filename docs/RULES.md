@@ -148,6 +148,13 @@ No cover protects it, even above the jungle, but mortars can do nothing against 
 
 A warship stays on deep water. Its guns reach very far, over obstacles, at a hex that one of its side sees. Like heavy weapons, it does not fire in a turn when it has moved.
 
+## Flamethrowers
+<!-- pour : flammes -->
+
+No cover stops the flames: a house, a wood or a dug shelter does not protect at all. It aims at the hex next door, never further, and can burn a light vehicle.
+
+The team has two devices and is soon noticed. Bring it up under cover, while the others fire, against a position that nothing else dislodges.
+
 ## Engineers
 <!-- pour : sapeur -->
 
