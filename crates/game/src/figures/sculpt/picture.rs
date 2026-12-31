@@ -26,7 +26,7 @@ impl Picture {
     /// The creature with its feet at `ground`, `zoom` units of the board for a metre.
     pub fn of(cast: &Cast, ground: Vec2, zoom: f32) -> Self {
         // A little from the front and from above: both sides of the creature show.
-        let (turn, rise) = (-1.12f32, 0.2f32);
+        let (turn, rise) = (-cast.aside, 0.2f32);
         let toward = Vec3::new(turn.cos() * rise.cos(), turn.sin() * rise.cos(), rise.sin());
         let right = Vec3::Z.cross(toward).normalize();
         let up = toward.cross(right);

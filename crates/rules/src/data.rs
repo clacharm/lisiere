@@ -172,6 +172,8 @@ pub enum Emblem {
     FlatBars,
     /// A green eye with a slit, for those who come from elsewhere.
     Eye,
+    /// A blue globe with its meridians, for the whole Earth.
+    Globe,
 }
 
 /// A country taking part in the war.
@@ -396,6 +398,9 @@ pub enum Figures {
     Spy,
     /// A creature: its [`Model`] tells which one.
     Creature,
+    /// Troops or a machine of the Earth to come, sculpted like the creatures: its [`Model`] tells
+    /// which one. They follow the rules of men, vehicles and helicopters.
+    Sculpted,
 }
 
 /// What the soldiers of a counter wear on their heads.
@@ -505,6 +510,16 @@ pub enum Model {
     Flyer,
     Colossus,
     Matriarch,
+    // The Earth to come.
+    Exo,
+    ExoLeader,
+    Railgun,
+    ExoFlamer,
+    ScoutRobot,
+    Mecha,
+    HoverTank,
+    Shuttle,
+    ExoSniper,
     // Boats of the commandos.
     Zodiac,
     Etraco,
@@ -739,9 +754,25 @@ pub struct Aircraft {
     /// Whether no cover protects from it.
     #[serde(default)]
     pub napalm: bool,
+    /// What it is, for the drawing. Nothing shoots down a strike from orbit.
+    #[serde(default)]
+    pub craft: Craft,
     /// Key of the extension it comes from.
     #[serde(skip)]
     pub era: Option<String>,
+}
+
+/// What strikes from above.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Craft {
+    /// An aircraft.
+    #[default]
+    Plane,
+    /// A fighter that comes down from space.
+    Spaceship,
+    /// A shot from a ship in orbit: nothing flies over the map.
+    Orbit,
 }
 
 /// Who gives the orders.

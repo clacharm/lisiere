@@ -888,6 +888,17 @@ mod tests {
     }
 
     #[test]
+    fn a_new_scenario_of_the_invasion_opposes_the_earth_and_the_swarm() {
+        let mut app = app("invasion_draft");
+        app.world_mut().resource_mut::<Menu>().era = Some("invasion".into());
+        asks(&mut app, Request::Draft(draft::Source::On("gate".into())));
+        let game = game(&app);
+        let sides: Vec<_> = game.scenario.sides.iter().map(|side| &side.nation).collect();
+        assert_eq!(sides, ["earth", "swarm"]);
+        assert_eq!(game.data.era(&game.scenario), Some("invasion"));
+    }
+
+    #[test]
     fn deleting_asks_twice() {
         let mut app = app("delete");
         asks(&mut app, Request::Start("farm".into(), 0, None));

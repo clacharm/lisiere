@@ -137,7 +137,7 @@ L'ETRACO est plus rapide et porte une mitrailleuse lourde, mais on ne peut pas l
 ## Hélicoptères
 <!-- pour : hélicoptère -->
 
-Un hélicoptère survole tout, même les ennemis, pour 1 point par case, sans se soucier des pentes, des barbelés ni des mines. Il ne tient jamais un objectif.
+Un hélicoptère survole tout, même les ennemis, pour 1 point par case, sans se soucier des pentes, des barbelés ni des mines. Il ne tient jamais un objectif. La navette de la Coalition terrestre suit les mêmes règles.
 
 Il ne prend et ne dépose ses passagers que dans une clairière : une case où un véhicule pourrait aller. Il emporte 2 unités à pied ou canons.
 
@@ -151,7 +151,7 @@ Un navire de guerre reste sur l'eau profonde. Ses canons portent très loin, par
 ## Lance-flammes
 <!-- pour : flammes -->
 
-Aucun abri n'arrête les flammes : une maison, un bois ou un abri creusé ne protègent pas du tout. Il vise la case voisine, jamais plus loin, et peut brûler un véhicule léger.
+Aucun abri n'arrête les flammes : une maison, un bois ou un abri creusé ne protègent pas du tout. Il vise la case voisine, jamais plus loin, sauf celui de la Coalition terrestre, qui porte à 2 cases. Il peut brûler un véhicule léger.
 
 L'équipe compte deux appareils et se fait vite repérer. Amenez-la à couvert, sous le tir des autres, contre une position que rien d'autre ne déloge.
 
@@ -255,6 +255,8 @@ Des sapeurs, ou une charge d'explosif, détruisent une entrée connue : 70 % de 
 Certains scénarios donnent des avions. On en demande un pendant son tir, sur une case que ses hommes voient. Il frappe après le mouvement, peut dévier d'une case, et n'épargne personne, amis compris.
 
 Un chasseur mitraille 1 case. Un bombardier en touche 2 ou 3 en ligne, en s'éloignant de l'ami le plus proche : elles s'affichent en rouge avant de cliquer. Aucun abri ne protège du napalm.
+
+Une frappe orbitale touche 1 case et se demande de la même façon. Rien ne peut l'abattre, et aucun abri n'en protège.
 
 ## Défense antiaérienne
 <!-- pour : antiaérienne -->

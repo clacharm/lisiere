@@ -215,7 +215,15 @@ fn scene(look: &Look) -> Scene {
     let palette = Palette::new(look.uniform, look.headgear, look.beret);
     let mut scene = Scene::default();
     if let Some(cast) = sculpt::creature(look.model) {
-        scene.creature(Picture::of(cast, Vec2::new(-1.5, GROUND), CREATURE));
+        // What floats or flies has its shadow under it.
+        let lift = (cast.lowest() * CREATURE).min(2.6);
+        if cast.floats() {
+            scene.stand(-1.5, GROUND, 1.0);
+            scene.limbs(INK, Style::Soft, &[(-12.0, 0.0, 0.35, 12.0, 0.0, 0.35)]);
+            scene.creature(Picture::of(cast, Vec2::new(-1.5, GROUND + lift), CREATURE));
+        } else {
+            scene.creature(Picture::of(cast, Vec2::new(-1.5, GROUND), CREATURE));
+        }
         return scene;
     }
     let machine = Machine::of(look.figures, look.model);
@@ -355,6 +363,20 @@ fn mark(point: Vec2, emblem: Emblem, under: Vec3) -> Vec3 {
             let green = dark.lerp(Vec3::new(0.78, 0.88, 0.2), fade(0.15, -0.15, lids));
             let slit = Vec2::new(point.x * 3.2, point.y).length() - 2.5;
             green.lerp(INK, fade(0.2, -0.2, slit))
+        }
+        Emblem::Globe => {
+            // A blue disc in a white ring, its equator, two parallels and three meridians.
+            let sea = disc(
+                4.2,
+                Vec3::new(0.12, 0.33, 0.6),
+                disc(5.0, Vec3::splat(0.96), under),
+            );
+            let far = point.length();
+            let bend =
+                |wide: f32| (Vec2::new(point.x * 4.2 / wide, point.y).length() - 4.2).abs() * wide / 4.2;
+            let parallels = point.y.abs().min((point.y.abs() - 2.2).abs());
+            let lines = point.x.abs().min(bend(2.3)).min(parallels) - 0.2;
+            sea.lerp(Vec3::splat(0.96), fade(0.15, -0.15, lines) * fade(4.3, 4.1, far))
         }
         Emblem::Cross => {
             let arms = |half: f32, long: f32| {

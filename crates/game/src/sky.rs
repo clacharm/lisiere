@@ -2,6 +2,7 @@
 
 use bevy::prelude::*;
 use lisiere_rules::air::Raid;
+use lisiere_rules::data::Craft;
 
 use crate::layout::centre;
 use crate::sound::Sound;
@@ -29,6 +30,12 @@ const GLASS: Color = Color::srgb(0.70, 0.82, 0.86);
 const SHADE: Color = Color::srgba(0.0, 0.0, 0.0, 0.28);
 const FIRE: Color = Color::srgb(1.0, 0.62, 0.15);
 const SMOKE: Color = Color::srgb(0.22, 0.20, 0.18);
+/// A fighter that comes from space, and a strike from orbit.
+const HULL: Color = Color::srgb(0.66, 0.68, 0.69);
+const EDGE: Color = Color::srgb(0.86, 0.36, 0.16);
+const AMBER: Color = Color::srgb(0.96, 0.74, 0.22);
+const BEAM: Color = Color::srgb(0.45, 0.78, 1.0);
+const HEART: Color = Color::srgb(0.95, 0.99, 1.0);
 
 /// An aircraft on its way. Its age is below zero while it waits.
 #[derive(Debug, Component)]
@@ -76,6 +83,23 @@ fn shape(bomber: bool) -> Vec<(Vec2, Vec2, Color)> {
     shape
 }
 
+/// The same for a fighter that comes from space: a needle, two engines behind, and short wings.
+fn spaceship() -> Vec<(Vec2, Vec2, Color)> {
+    let mut shape = vec![(Vec2::new(-14.0, 0.0), Vec2::new(44.0, 128.0), HULL)];
+    for side in [-1.0, 1.0] {
+        shape.extend([
+            (Vec2::new(-16.0, 50.0 * side), Vec2::new(30.0, 9.0), EDGE),
+            (Vec2::new(-26.0, 19.0 * side), Vec2::new(76.0, 19.0), HULL),
+            (Vec2::new(-64.0, 19.0 * side), Vec2::new(16.0, 11.0), BEAM),
+        ]);
+    }
+    shape.extend([
+        (Vec2::new(8.0, 0.0), Vec2::new(136.0, 21.0), HULL),
+        (Vec2::new(24.0, 0.0), Vec2::new(34.0, 11.0), AMBER),
+    ]);
+    shape
+}
+
 /// Sends an aircraft over the board for each raid.
 pub fn take_off(
     mut commands: Commands,
@@ -99,10 +123,25 @@ pub fn take_off(
     }
     for (rank, raid) in (0u8..).zip(&raids) {
         let wait = APART * f32::from(rank);
-        game.sounds.play_after(wait, Sound::Dive);
-        let aircraft = &game.battle.air[raid.support].aircraft;
-        let bomber = game.data.aircraft[aircraft].hexes > 1;
-        launch(&mut commands, (&mut meshes, &mut materials), raid, wait, bomber);
+        let aircraft = &game.data.aircraft[&game.battle.air[raid.support].aircraft];
+        let craft = aircraft.craft;
+        // Nothing flies over the map for a strike from orbit, but it blows up its hexagon.
+        let bomber = aircraft.hexes > 1 || craft == Craft::Orbit;
+        if craft != Craft::Orbit {
+            game.sounds.play_after(wait, Sound::Dive);
+            let shape = if craft == Craft::Spaceship {
+                spaceship()
+            } else {
+                shape(bomber)
+            };
+            launch(
+                &mut commands,
+                (&mut meshes, &mut materials),
+                raid,
+                wait,
+                (bomber, shape),
+            );
+        }
         for burst in 0..u8::try_from(raid.flak.len()).unwrap_or(u8::MAX).min(4) * 4 {
             // Black clouds around its way, one after the other.
             let along = f32::from(burst) * 34.0 - 330.0;
@@ -147,7 +186,9 @@ pub fn take_off(
             game.sounds
                 .play_after(when, if bomber { Sound::Blast } else { Sound::Burst });
             // A fighter riddles its hexagon, a bomber blows it up.
-            let clouds: &[(f32, f32, f32)] = if bomber {
+            let clouds: &[(f32, f32, f32)] = if craft == Craft::Orbit {
+                &[(0.0, 0.0, 58.0), (0.0, 0.0, 40.0), (0.0, 0.0, 24.0)]
+            } else if bomber {
                 &[(0.0, 0.0, 46.0), (14.0, 12.0, 26.0), (-15.0, -9.0, 24.0)]
             } else {
                 &[
@@ -161,7 +202,12 @@ pub fn take_off(
             let way = heading(raid);
             for (step, (along, across, size)) in (0u8..).zip(clouds) {
                 let at = centre(*hex) + way * *along + way.perp() * *across;
-                for (color, share, z) in [(SMOKE, 1.0, 0.0), (FIRE, 0.6, 0.1)] {
+                let colors = if craft == Craft::Orbit {
+                    [(BEAM, 1.0, 0.0), (HEART, 0.6, 0.1)]
+                } else {
+                    [(SMOKE, 1.0, 0.0), (FIRE, 0.6, 0.1)]
+                };
+                for (color, share, z) in colors {
                     commands.spawn((
                         Mesh2d(meshes.add(Circle::new(size * share))),
                         MeshMaterial2d(materials.add(color)),
@@ -210,7 +256,7 @@ fn launch(
     (meshes, materials): (&mut Assets<Mesh>, &mut Assets<ColorMaterial>),
     raid: &Raid,
     wait: f32,
-    bomber: bool,
+    (bomber, shape): (bool, Vec<(Vec2, Vec2, Color)>),
 ) {
     let over = centre(*raid.fell.first().unwrap_or(&raid.aimed));
     let way = heading(raid);
@@ -230,7 +276,7 @@ fn launch(
     commands.spawn(body).with_children(|plane| {
         // The shadow falls to the lower right, whatever the way.
         let shadow = turn.inverse() * Vec3::new(34.0, -46.0, -1.0);
-        for (z, (place, size, color)) in (0u8..).zip(shape(bomber)) {
+        for (z, (place, size, color)) in (0u8..).zip(shape) {
             let mesh = meshes.add(Ellipse::new(size.x / 2.0, size.y / 2.0));
             plane.spawn((
                 Mesh2d(mesh.clone()),

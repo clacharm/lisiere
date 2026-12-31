@@ -1,0 +1,20 @@
+# Voir data/aircraft.toml.
+# Un tir venu d'un vaisseau en orbite : rien ne l'abat, et aucun abri n'en protège.
+[orbital_strike]
+name.fr = "Frappe orbitale"
+name.en = "Orbital strike"
+fire = 30
+pierce = 9
+drift = 10
+hexes = 1
+napalm = true
+craft = "orbit"
+
+[earth_fighter]
+name.fr = "Chasseur orbital"
+name.en = "Orbital fighter"
+fire = 26
+pierce = 14
+drift = 8
+hexes = 2
+craft = "spaceship"

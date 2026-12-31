@@ -197,12 +197,17 @@ impl Draft {
                 };
                 let pair = if self.era.as_deref() == Some(MIXED) {
                     let old = of(&|nation| nation.era.is_none(), 0);
-                    (of(&|nation| nation.era.is_some(), 0), old)
+                    // An invasion has its own list: its armies would leave this one.
+                    let meets = |nation: &Nation| {
+                        let era = nation.era.as_ref().and_then(|era| game.data.eras.get(era));
+                        era.is_some_and(|era| era.against.is_none())
+                    };
+                    (of(&meets, 0), old)
                 } else {
                     let of_the_war = |nation: &Nation| nation.era == self.era;
                     let war = self.era.as_ref().and_then(|era| game.data.eras.get(era));
                     let enemy = war.and_then(|war| war.against.as_deref());
-                    (of(&of_the_war, 0), enemy.or_else(|| of(&of_the_war, 1)))
+                    (of(&of_the_war, 0), of(&of_the_war, 1).or(enemy))
                 };
                 let (Some(first), Some(second)) = pair else {
                     return Err(texts::NO_SCENARIO.say().into());

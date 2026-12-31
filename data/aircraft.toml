@@ -5,6 +5,7 @@
 # drift : chance sur 100 que l'attaque tombe sur une case voisine.
 # hexes : cases touchées, en ligne, en s'éloignant de l'ami le plus proche. 1 : un chasseur, qui mitraille. 2 ou 3 : un bombardier.
 # napalm = true : aucun abri n'en protège.
+# craft : "plane" (avion, par défaut), "spaceship" (chasseur venu de l'espace) ou "orbit" (tir depuis l'orbite, que rien n'abat).
 [stuka]
 name.fr = "Stuka"
 name.en = "Stuka"
