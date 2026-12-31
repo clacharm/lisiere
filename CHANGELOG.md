@@ -2,6 +2,7 @@
 
 ## Non publié
 
+- Sous Linux, l'icône du jeu s'affiche dans le menu des applications et dans la barre des tâches.
 - Chaque tir montre qui tire sur qui : cadre jaune autour du tireur, rouge autour de la cible. Un tir de mortier ou d'artillerie est dessiné en cloche, un tir tendu en ligne droite. Un ennemi caché qui tire n'est toujours pas montré.
 - Une hauteur arrête la vue et les tirs tendus même quand la ligne longe son bord. Une partie en cours sur une carte à relief peut ne plus se reprendre si un de ses tirs passait par là.
 - Les pions à plat se tournent aussi : leur dessin regarde l'ennemi, à gauche ou à droite. Sans ennemi en vue, l'attaquant regarde à droite et le défenseur à gauche. Un véhicule suit sa flèche. Les chiffres et l'emblème ne bougent pas.
