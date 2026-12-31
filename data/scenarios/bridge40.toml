@@ -1,12 +1,15 @@
 # Combat imaginaire : mai 1940, un pont à garder.
 name.fr = "Le pont de pierre"
+name.en = "The stone bridge"
 briefing.fr = "Mai 1940. Le plateau est perdu, mais la rivière peut encore les arrêter. Votre compagnie tient le village et le pont ; un gué, au sud, passe presque inaperçu. Tenez l'un ou l'autre jusqu'au bout."
+briefing.en = "May 1940. The plateau is lost, but the river can still stop them. Your company holds the village and the bridge; a ford, to the south, goes almost unnoticed. Hold one or the other to the end."
 map = "river40"
 turns = 10
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne allemande"
+name.en = "German column"
 nation = "germany"
 team = 1
 control = "computer"
@@ -32,6 +35,7 @@ units = [
 
 [[sides]]
 name.fr = "Compagnie française"
+name.en = "French company"
 nation = "france"
 team = 2
 control = "human"
@@ -59,8 +63,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le village"
+name.en = "The village"
 at = "L11"
 
 [[objectives]]
 name.fr = "La tête de pont"
+name.en = "The bridgehead"
 at = "Q11"

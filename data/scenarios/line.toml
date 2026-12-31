@@ -1,12 +1,15 @@
 # Combat imaginaire de l'automne 1944 : transport et génie.
 name.fr = "La ligne barbelée"
+name.en = "The wire line"
 briefing.fr = "Automne 1944. Des Américains en camions et en semi-chenillés doivent prendre un carrefour, puis le hameau derrière lui. Des barbelés et des mines barrent la route : les sapeurs ouvrent le passage, ou l'on passe par les côtés, plus loin. Les camions vont vite, mais une rafale suffit à les arrêter."
+briefing.en = "Autumn 1944. Americans in trucks and half-tracks must take a crossroads, then the hamlet behind it. Wire and mines bar the road: the engineers open the way, or you go round the sides, further off. The trucks are fast, but one burst is enough to stop them."
 map = "line"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne américaine"
+name.en = "American column"
 nation = "usa"
 team = 1
 control = "human"
@@ -29,6 +32,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison du hameau"
+name.en = "Garrison of the hamlet"
 nation = "germany"
 team = 2
 control = "computer"
@@ -55,8 +59,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le carrefour"
+name.en = "The crossroads"
 at = "N8"
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "AA5"

@@ -1,5 +1,6 @@
 # Une lettre par hexagone (voir terrains.toml). Une vallée de jungle, une rivière, des rizières et un hameau.
 name.fr = "La vallée aux clairières"
+name.en = "The valley of the clearings"
 grid = '''
 jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj
 jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj

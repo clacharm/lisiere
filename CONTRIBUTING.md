@@ -27,6 +27,8 @@ cargo run -p lisiere-tool -- verifier
 cargo run -j 4 -- nom_du_scenario
 ```
 
+Le jeu parle français et anglais. Dans `data/`, chaque texte montré au joueur a deux lignes, `name.fr` puis `name.en` : un test refuse un texte du jeu livré sans son anglais. Les textes de la fenêtre sont dans `crates/game/src/texts.rs`, les deux langues côte à côte, et les règles dans `docs/REGLES.md` et `docs/RULES.md`, qui gardent les mêmes parties.
+
 ## Du code
 
 À installer une fois, en plus de ce que demande le [README](README.md) :

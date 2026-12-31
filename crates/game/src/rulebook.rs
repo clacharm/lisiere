@@ -1,8 +1,17 @@
-//! The rules, read from the file that the documentation shows: `docs/REGLES.md`.
+//! The rules, read from the files that the documentation shows: `docs/REGLES.md` in French and
+//! `docs/RULES.md` in English. Both have the same parts, for the same readers, in the same order.
 
-use lisiere_rules::data::{Counted, Unit};
+use lisiere_rules::data::{Counted, Lang, Unit};
 
-const FILE: &str = include_str!("../../../docs/REGLES.md");
+use crate::lang;
+
+/// The file of the rules in a language.
+const fn file(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Fr => include_str!("../../../docs/REGLES.md"),
+        Lang::En => include_str!("../../../docs/RULES.md"),
+    }
+}
 
 /// A line of the rules.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,7 +61,7 @@ pub fn traits(unit: &Unit) -> Vec<&'static str> {
 /// Every part of the rules, or only those about a unit. The values to adjust stay in the file.
 pub fn sections(unit: Option<&Unit>) -> Vec<Section> {
     let traits = unit.map(traits);
-    let mut sections = read(FILE);
+    let mut sections = read(file(lang::now()));
     sections.retain(|section| match &traits {
         Some(traits) => section.about.iter().any(|name| traits.contains(name)),
         None => !section.about.contains(&"réglage"),
@@ -102,7 +111,7 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
         let data = GameData::load(&folder).expect("data folder");
         let known: BTreeSet<_> = data.units.values().flat_map(traits).collect();
-        let all = read(FILE);
+        let all = read(file(Lang::Fr));
         for section in &all {
             assert!(
                 !section.lines.is_empty() && !section.about.is_empty(),
@@ -118,6 +127,66 @@ mod tests {
         let used: BTreeSet<_> = all.iter().flat_map(|section| section.about.clone()).collect();
         assert!(known.is_subset(&used), "{known:?} {used:?}");
         assert_eq!(sections(None).len(), all.len() - 1);
+    }
+
+    #[test]
+    fn the_rules_have_the_same_parts_in_each_language() {
+        let (french, english) = (read(file(Lang::Fr)), read(file(Lang::En)));
+        assert_eq!(french.len(), english.len());
+        for (ours, theirs) in french.iter().zip(&english) {
+            assert_eq!(ours.about, theirs.about, "{} / {}", ours.title, theirs.title);
+            // The same paragraphs and the same lists, one for one.
+            let shape = |section: &Section| -> Vec<bool> {
+                let lines = section.lines.iter();
+                lines.map(|line| matches!(line, Line::Item(..))).collect()
+            };
+            assert_eq!(shape(ours), shape(theirs), "{} / {}", ours.title, theirs.title);
+            // The same numbers: a rule says the same thing in both.
+            let numbers = |section: &Section| -> Vec<String> {
+                let text: String = section
+                    .lines
+                    .iter()
+                    .map(|line| match line {
+                        Line::Plain(text) => format!("{text} "),
+                        Line::Item(head, rest) => format!("{head} {rest} "),
+                    })
+                    .collect();
+                let digits = text.split(|letter: char| !letter.is_ascii_digit());
+                let mut numbers: Vec<String> =
+                    digits.filter(|part| !part.is_empty()).map(Into::into).collect();
+                numbers.sort_unstable();
+                numbers
+            };
+            assert_eq!(
+                numbers(ours),
+                numbers(theirs),
+                "{} / {}",
+                ours.title,
+                theirs.title
+            );
+        }
+        // The marks of each language stay in its own file.
+        assert!(!file(Lang::En).contains(" %") && !file(Lang::En).contains('«'));
+        assert!(!file(Lang::Fr).contains('“'));
+    }
+
+    #[test]
+    fn a_unit_shows_its_own_rules_in_english_too() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let titles = |key: &str| -> Vec<_> {
+            let sections = lang::with(Lang::En, || sections(Some(&data.units[key])));
+            sections.into_iter().map(|section| section.title).collect()
+        };
+        let mortar = titles("french_mortar");
+        assert_eq!(mortar[..2], ["Mortars and guns", "Firing over obstacles"]);
+        assert!(!mortar.contains(&"Vehicles") && !mortar.contains(&"The turn"));
+        assert!(titles("us_engineers").contains(&"Engineers"));
+        assert!(titles("us_commando").contains(&"Explosive charges"));
+        assert!(titles("french_leader").contains(&"Leader"));
+        assert!(!titles("us_stuart").contains(&"Joining"));
+        let all = lang::with(Lang::En, || sections(None));
+        assert_eq!(all.len(), read(file(Lang::En)).len() - 1);
     }
 
     #[test]

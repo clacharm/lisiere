@@ -3,6 +3,9 @@
 ## Non publié
 
 - Vue en relief (touche B, réglages ou `--relief`) : soldats, véhicules et avions en volume sur leur socle, maisons, cabanes, ponts et arbres là où la carte les montre, collines, ombres et nuit. Une maison occupée perd son toit pour montrer ses occupants. Les mêmes clics et les mêmes règles ; Alt et deux doigts, Alt et les flèches ou le bouton du milieu tournent autour. La vue à plat reste celle du départ, et celle des éditeurs.
+- Le jeu en anglais : textes, règles, batailles et unités. La langue se choisit dans les réglages ou avec `--langue`, et change tout de suite. README et règles en anglais (`README.en.md`, `docs/RULES.md`).
+- Une IA extérieure peut jouer l'adversaire : un modèle servi par Ollama, à choisir dans les réglages, ou n'importe quel programme qui répond à une adresse (`--ia`, `--modele`). Elle ne reçoit que ce que voit son camp et choisit parmi les ordres permis. Si elle ne répond plus, l'ordinateur reprend. Voir `docs/API.md`.
+- `lisiere-tool affronter` fait jouer une bataille à une IA extérieure sans fenêtre ; `lisiere-tool situation` montre ce qu'elle reçoit.
 - Trois très grandes batailles, à jouer seules : « La percée » (Normandie 1944, 5 × 3 km), « La grande vallée » (Vietnam, 4,5 × 3 km) et « La grande charge » (Koweït 1991, 6 × 4 km). Cinquante-trois batailles en tout.
 - Nouveaux pions : les 270 unités sont redessinées en couleur, avec la tenue et la coiffure de chaque armée et une silhouette propre à chaque machine. `model`, `headgear` et `uniform`, dans les données, les règlent.
 - Document des pions, `docs/PIONS.html` : chaque unité avant et après, par époque et par armée, avec ses points forts, ses points faibles et la façon de s'en servir.

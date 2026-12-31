@@ -1,12 +1,15 @@
 # Combat imaginaire : des soldats des années 2000 dans un village de 1944.
 name.fr = "La dernière porte"
+name.en = "The last gate"
 briefing.fr = "Hiver 1944. La porte se referme, et vous êtes du mauvais côté. Il faut tenir le village le temps qu'elle s'ouvre une dernière fois. Un régiment entier arrive avec ses Tigre. Vos armes valent dix des leurs, mais ils sont bien plus de dix."
+briefing.en = "Winter 1944. The gate is closing, and you are on the wrong side. You must hold the village until it opens one last time. A whole regiment is coming with its Tigers. Your weapons are worth ten of theirs, but they are far more than ten."
 map = "gate"
 turns = 10
 attacker = 1
 
 [[sides]]
 name.fr = "Régiment allemand"
+name.en = "German regiment"
 nation = "germany"
 team = 1
 control = "computer"
@@ -34,6 +37,7 @@ units = [
 
 [[sides]]
 name.fr = "Section des années 2000"
+name.en = "Platoon of the 2000s"
 nation = "us_modern"
 team = 2
 control = "human"
@@ -61,8 +65,10 @@ works = [
 
 [[objectives]]
 name.fr = "La mairie"
+name.en = "The town hall"
 at = "P9"
 
 [[objectives]]
 name.fr = "L'école"
+name.en = "The school"
 at = "R11"

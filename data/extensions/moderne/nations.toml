@@ -1,5 +1,6 @@
 [us_modern]
 name.fr = "États-Unis (années 2000)"
+name.en = "United States (2000s)"
 color = "#c2b594"
 emblem = "star"
 headgear = "modern"
@@ -7,6 +8,7 @@ uniform = "#6c6853"
 
 [insurgents]
 name.fr = "Insurgés afghans"
+name.en = "Afghan insurgents"
 color = "#9d9384"
 emblem = "darkbars"
 headgear = "turban"

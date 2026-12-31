@@ -1,5 +1,7 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "De la vallée à la colline"
+name.en = "From the valley to the hill"
 year = 1967
 briefing.fr = "De 1967 à 1969, avec les Américains : prendre une vallée, tenir une base toute une nuit, reprendre une vieille ville, passer un canal du delta, puis monter à l'assaut d'une colline."
+briefing.en = "From 1967 to 1969, with the Americans: take a valley, hold a base all night, take back an old city, cross a canal in the delta, then storm a hill."
 battles = ["valley", "firebase", "citadel", "delta", "hill69"]

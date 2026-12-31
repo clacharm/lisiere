@@ -1,5 +1,6 @@
 # Une lettre par hexagone (voir terrains.toml et farm.toml).
 name.fr = "Le village du carrefour"
+name.en = "The crossroads village"
 grid = '''
 bbbbb..bbbbb....=......bbb
 bbbbb..bbbbb....=.....bbbb

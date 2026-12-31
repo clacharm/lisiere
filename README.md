@@ -1,5 +1,7 @@
 # Lisière
 
+*[English version](README.en.md)*
+
 Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat : de mai 1940 aux années 2000. Pour Mac et Linux, libre et gratuit.
 
 ![La page d'accueil : à l'aube, une colonne de soldats suit un char au bord d'un bois](docs/images/accueil.jpg)
@@ -48,6 +50,8 @@ scripts/installer.sh
 
 Sur Mac, il crée `/Applications/Lisière.app` ; sous Linux, `~/.local/bin/lisiere` et une entrée dans le menu (pas encore essayé). Le relancer met le jeu à jour, sans toucher aux parties sauvegardées. La première compilation prend plusieurs minutes.
 
+Le jeu parle français et anglais. La première fois, il prend la langue du système si c'est l'anglais, sinon le français. Les réglages (F2) ou `--langue en` en changent.
+
 Les parties sont dans `~/Library/Application Support/lisiere` sur Mac et `~/.local/share/lisiere` sous Linux ; `--parties` choisit un autre dossier. Une partie sauvegardée avec d'autres règles ou un scénario modifié depuis est refusée avec un message, et son fichier reste en place.
 
 Le jeu est essayé sur Mac ; sous Linux, seule la compilation est vérifiée pour l'instant, sur Ubuntu.
@@ -82,6 +86,10 @@ Quand l'ennemi attaque vos troupes, la vue va d'elle-même cadrer l'attaque, pui
 
 Les règles complètes sont dans [docs/REGLES.md](docs/REGLES.md). Le jeu affiche ce même fichier : bouton « Règles » du menu, de l'aide, ou d'une unité choisie, qui ne montre alors que ce qui la concerne. Le [document des pions](docs/PIONS.html) montre chaque unité, avant et après son nouveau dessin, avec ses points forts, ses points faibles et la façon de s'en servir.
 
+## Jouer contre une autre IA
+
+Avec [Ollama](https://ollama.com) lancé sur le même poste : réglages (F2), « Chercher une IA sur ce poste », puis choisir un modèle. Un autre programme peut aussi jouer, à l'adresse donnée par `--ia` : [docs/API.md](docs/API.md) explique ce qu'il reçoit et ce qu'il répond.
+
 ## Fabriquer des cartes
 
 Dans le jeu : menu, « Éditeur de cartes ». On y dessine à la souris, on génère une carte, ou on en refait une partie. Une carte va de 10 à 200 cases de côté ; une case fait 50 m. Les cartes sont enregistrées dans le dossier du joueur, et servent à faire des scénarios.
@@ -107,6 +115,8 @@ Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistr
 ## Créer une carte ou un scénario à la main
 
 Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Une seconde grille, `heights`, donne si on veut la hauteur de chaque case, de 0 à 3. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `night = 7` met les sept premiers tours de nuit, et `flares` donne des fusées éclairantes à un camp. `air` lui donne des avions à appeler, `works` des barbelés (`wire`) et des mines (`mines`) : voir `data/scenarios/line.toml`. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
+
+Chaque texte montré au joueur a deux lignes : `name.fr`, obligatoire, et `name.en`. Sans la ligne anglaise, le jeu montre le français.
 
 Une autre guerre se met dans `data/extensions/<nom>/`, avec les mêmes fichiers et un `extension.toml` qui donne son nom : le menu lui fait un bouton. Voir `data/extensions/vietnam/`.
 

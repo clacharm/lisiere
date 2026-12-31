@@ -2,6 +2,7 @@
 
 [us91_rifles]
 name.fr = "Fusiliers M16A2"
+name.en = "M16A2 riflemen"
 nation = "us_1991"
 weapon = "rifles"
 figures = "squad"
@@ -14,6 +15,7 @@ night_vision = true
 
 [us91_machine_gun]
 name.fr = "Mitrailleuse M60"
+name.en = "M60 machine gun"
 nation = "us_1991"
 weapon = "machinegun"
 figures = "gunners"
@@ -27,6 +29,7 @@ night_vision = true
 
 [us91_dragon]
 name.fr = "Missile Dragon"
+name.en = "Dragon missile"
 nation = "us_1991"
 weapon = "rifles"
 figures = "rocket"
@@ -43,6 +46,7 @@ night_vision = true
 
 [us91_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "us_1991"
 weapon = "rifles"
 figures = "leader"
@@ -56,6 +60,7 @@ night_vision = true
 
 [us91_sniper]
 name.fr = "Tireur d'élite"
+name.en = "Sniper"
 nation = "us_1991"
 weapon = "rifles"
 figures = "sniper"
@@ -73,6 +78,7 @@ night_vision = true
 
 [us91_engineers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "us_1991"
 weapon = "rifles"
 figures = "engineers"
@@ -89,6 +95,7 @@ night_vision = true
 
 [us91_mortar]
 name.fr = "Mortier de 107"
+name.en = "107 mm mortar"
 nation = "us_1991"
 weapon = "bombardment"
 figures = "mortar"
@@ -105,6 +112,7 @@ heavy = true
 
 [us91_bradley]
 name.fr = "Blindé M2 Bradley"
+name.en = "M2 Bradley"
 nation = "us_1991"
 weapon = "machinegun"
 figures = "lighttank"
@@ -122,6 +130,7 @@ night_vision = true
 
 [us91_abrams]
 name.fr = "Char M1A1 Abrams"
+name.en = "M1A1 Abrams tank"
 nation = "us_1991"
 weapon = "bombardment"
 figures = "tank"
@@ -138,6 +147,7 @@ night_vision = true
 
 [us91_apache]
 name.fr = "Hélicoptère AH-64"
+name.en = "AH-64 helicopter"
 nation = "us_1991"
 weapon = "machinegun"
 figures = "helicopter"
@@ -155,6 +165,7 @@ night_vision = true
 
 [us91_blackhawk]
 name.fr = "Hélicoptère Black Hawk"
+name.en = "Black Hawk helicopter"
 nation = "us_1991"
 weapon = "machinegun"
 figures = "helicopter"
@@ -172,6 +183,7 @@ night_vision = true
 
 [fr91_rifles]
 name.fr = "Fusiliers FAMAS"
+name.en = "FAMAS riflemen"
 nation = "france_1991"
 weapon = "rifles"
 figures = "squad"
@@ -184,6 +196,7 @@ night_vision = true
 
 [fr91_machine_gun]
 name.fr = "Mitrailleuse AA-52"
+name.en = "AA-52 machine gun"
 nation = "france_1991"
 weapon = "machinegun"
 figures = "gunners"
@@ -197,6 +210,7 @@ night_vision = true
 
 [fr91_milan]
 name.fr = "Missile Milan"
+name.en = "Milan missile"
 nation = "france_1991"
 weapon = "rifles"
 figures = "rocket"
@@ -213,6 +227,7 @@ night_vision = true
 
 [fr91_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "france_1991"
 weapon = "rifles"
 figures = "leader"
@@ -226,6 +241,7 @@ night_vision = true
 
 [fr91_sniper]
 name.fr = "Tireur FR-F2"
+name.en = "FR-F2 sniper"
 nation = "france_1991"
 weapon = "rifles"
 figures = "sniper"
@@ -243,6 +259,7 @@ night_vision = true
 
 [fr91_mortar]
 name.fr = "Mortier de 81"
+name.en = "81 mm mortar"
 nation = "france_1991"
 weapon = "bombardment"
 figures = "mortar"
@@ -259,6 +276,7 @@ heavy = true
 
 [fr91_vab]
 name.fr = "Blindé VAB"
+name.en = "VAB carrier"
 nation = "france_1991"
 weapon = "machinegun"
 figures = "armouredcar"
@@ -276,6 +294,7 @@ night_vision = true
 
 [fr91_amx10rc]
 name.fr = "AMX-10 RC"
+name.en = "AMX-10 RC"
 nation = "france_1991"
 weapon = "bombardment"
 figures = "armouredcar"
@@ -292,6 +311,7 @@ night_vision = true
 
 [fr91_gazelle]
 name.fr = "Gazelle HOT"
+name.en = "Gazelle HOT"
 nation = "france_1991"
 weapon = "machinegun"
 figures = "helicopter"
@@ -309,6 +329,7 @@ night_vision = true
 
 [irq91_rifles]
 name.fr = "Fusiliers AKM"
+name.en = "AKM riflemen"
 nation = "iraq_1991"
 weapon = "rifles"
 figures = "squad"
@@ -320,6 +341,7 @@ movement = 6
 
 [irq91_guard]
 name.fr = "Garde républicaine"
+name.en = "Republican Guard"
 nation = "iraq_1991"
 weapon = "rifles"
 figures = "squad"
@@ -332,6 +354,7 @@ movement = 6
 
 [irq91_machine_gun]
 name.fr = "Mitrailleuse PKM"
+name.en = "PKM machine gun"
 nation = "iraq_1991"
 weapon = "machinegun"
 figures = "gunners"
@@ -344,6 +367,7 @@ movement = 5
 
 [irq91_rpg]
 name.fr = "Lance-roquettes RPG-7"
+name.en = "RPG-7 rocket launcher"
 nation = "iraq_1991"
 weapon = "rifles"
 figures = "rocket"
@@ -358,6 +382,7 @@ pierce = 18
 
 [irq91_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "iraq_1991"
 weapon = "rifles"
 figures = "leader"
@@ -370,6 +395,7 @@ leader = true
 
 [irq91_sappers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "iraq_1991"
 weapon = "rifles"
 figures = "engineers"
@@ -385,6 +411,7 @@ charges = 3
 
 [irq91_mortar]
 name.fr = "Mortier de 120"
+name.en = "120 mm mortar"
 nation = "iraq_1991"
 weapon = "bombardment"
 figures = "mortar"
@@ -401,6 +428,7 @@ heavy = true
 
 [irq91_antitank_gun]
 name.fr = "Canon de 100"
+name.en = "100 mm gun"
 nation = "iraq_1991"
 weapon = "bombardment"
 figures = "gun"
@@ -416,6 +444,7 @@ heavy = true
 
 [irq91_shilka]
 name.fr = "ZSU-23-4"
+name.en = "ZSU-23-4"
 nation = "iraq_1991"
 weapon = "machinegun"
 figures = "flak"
@@ -432,6 +461,7 @@ flak = { range = 12, chance = 35 }
 
 [irq91_bmp1]
 name.fr = "Blindé BMP-1"
+name.en = "BMP-1 fighting vehicle"
 nation = "iraq_1991"
 weapon = "machinegun"
 figures = "lighttank"
@@ -448,6 +478,7 @@ carries = 2
 
 [irq91_t55]
 name.fr = "Char T-55"
+name.en = "T-55 tank"
 nation = "iraq_1991"
 weapon = "bombardment"
 figures = "tank"
@@ -463,6 +494,7 @@ armour = { front = 12, side = 6 }
 
 [irq91_t72]
 name.fr = "Char T-72"
+name.en = "T-72 tank"
 nation = "iraq_1991"
 weapon = "bombardment"
 figures = "tank"

@@ -1,5 +1,7 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "Le col"
+name.en = "The pass"
 year = 1985
 briefing.fr = "De 1985 à 1988, avec une colonne soviétique : rouvrir la piste, garder le col, fouiller deux villages, sauver un convoi, puis rouvrir la route du départ."
+briefing.en = "From 1985 to 1988, with a Soviet column: reopen the track, keep the pass, search two villages, save a convoy, then reopen the road home."
 battles = ["pass", "pass_hold", "valley86", "convoy87", "leave88"]

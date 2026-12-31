@@ -1,5 +1,6 @@
 # Une lettre par hexagone (voir terrains.toml et farm.toml). Faite avec « generer », riviere, graine 31.
 name.fr = "Le passage de la rivière"
+name.en = "The river crossing"
 grid = '''
 b.....c.cc~#=~~~~~cc......ccc.
 bb....c....=~.....~~cc....cccb

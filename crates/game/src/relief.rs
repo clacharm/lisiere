@@ -212,10 +212,10 @@ pub fn hang(mut commands: Commands, fonts: Res<Fonts>) {
         ))
         .with_children(|line| {
             for (text, way) in [
-                (texts::AROUND_LEFT, Around::Left),
-                (texts::AROUND_RIGHT, Around::Right),
-                (texts::HIGHER, Around::Higher),
-                (texts::LOWER, Around::Lower),
+                (texts::AROUND_LEFT.say(), Around::Left),
+                (texts::AROUND_RIGHT.say(), Around::Right),
+                (texts::HIGHER.say(), Around::Higher),
+                (texts::LOWER.say(), Around::Lower),
             ] {
                 line.spawn((Pen(&fonts).choice(text), Hovered::default(), way));
             }

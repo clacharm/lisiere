@@ -1,5 +1,6 @@
 # Une ville basse aux rues étroites, une place de marché au milieu.
 name.fr = "La ville du marché"
+name.en = "The market town"
 arid = true
 grid = '''
 .........=..........=.........

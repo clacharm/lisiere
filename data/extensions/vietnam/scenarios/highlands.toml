@@ -1,12 +1,15 @@
 # Combat imaginaire : 1967, un héliportage sur quatre kilomètres.
 name.fr = "La grande vallée"
+name.en = "The great valley"
 briefing.fr = "1967. Une vallée de quatre kilomètres, quatre hameaux, et l'ennemi quelque part dessous. Vos hélicoptères peuvent tout atteindre, mais pas tout à la fois : choisissez vos clairières, regroupez-vous, et revenez chercher les autres. Prenez les hameaux de l'ouest, du milieu et de l'est."
+briefing.en = "1967. A valley four kilometres long, four hamlets, and the enemy somewhere underneath. Your helicopters can reach everything, but not everything at once: choose your clearings, gather your men, and go back for the others. Take the western, middle and eastern hamlets."
 map = "highlands"
 turns = 32
 attacker = 1
 
 [[sides]]
 name.fr = "Bataillon héliporté"
+name.en = "Airmobile battalion"
 nation = "us_vietnam"
 team = 1
 control = "human"
@@ -35,6 +38,7 @@ units = [
 
 [[sides]]
 name.fr = "Régiment nord-vietnamien"
+name.en = "North Vietnamese regiment"
 nation = "north_vietnam"
 team = 2
 control = "computer"
@@ -73,12 +77,15 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau de l'ouest"
+name.en = "The western hamlet"
 at = "AA25"
 
 [[objectives]]
 name.fr = "Le hameau du milieu"
+name.en = "The middle hamlet"
 at = "AW25"
 
 [[objectives]]
 name.fr = "Le hameau de l'est"
+name.en = "The eastern hamlet"
 at = "CA25"

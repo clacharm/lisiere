@@ -12,6 +12,7 @@ use lisiere_rules::map::parse_position;
 use lisiere_rules::turn::Phase;
 
 use crate::landscape::height;
+use crate::lang::Say;
 use crate::layout::centre;
 use crate::play::{Selection, THINKING, player_acts};
 use crate::ui::Opened;
@@ -67,7 +68,7 @@ pub fn serve(
         let thought = thread::spawn(move || best(&battle, &data));
         adviser.thought = Some((now, thought));
         game.advice = Some(Advice {
-            text: texts::THINKING.into(),
+            text: texts::THINKING.say().into(),
             why: None,
             from: None,
             to: None,
@@ -138,7 +139,7 @@ fn goal(game: &Game, from: Option<Hex>, to: Option<Hex>) -> Option<(&str, bool)>
     let goals = game.scenario.objectives.iter().filter_map(|goal| {
         let at = parse_position(&goal.at)?;
         let free = !game.battle.objectives.contains(&(at, own));
-        (free && to.distance(at) < from.distance(at)).then_some((to.distance(at), &goal.name.fr))
+        (free && to.distance(at) < from.distance(at)).then_some((to.distance(at), goal.name.say()))
     });
     let (left, name) = goals.min_by_key(|(left, _)| *left)?;
     Some((name, left == 0))
@@ -231,7 +232,7 @@ mod tests {
         let text = |app: &App| current(app.world().resource::<Game>()).map(|advice| advice.text.clone());
         assert!(text(&app).is_some());
         wait(&mut app);
-        assert!(text(&app).is_some_and(|text| text != texts::THINKING));
+        assert!(text(&app).is_some_and(|text| text != texts::THINKING.say()));
         // Too late: the phase is over.
         ask(&mut app);
         let mut game = app.world_mut().resource_mut::<Game>();

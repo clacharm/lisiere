@@ -1,12 +1,15 @@
 # Combat imaginaire : des chars de 1991 dans la steppe de 1943.
 name.fr = "La porte de la steppe"
+name.en = "The gate in the steppe"
 briefing.fr = "Été 1943, quelque part dans la steppe. Cette fois la porte est assez large pour des chars, et ce sont des Abrams de 1991 qui la passent. En face, des Tigre et des Panther qui n'ont jamais rien craint. Ils sont nombreux, vous êtes quatre équipages : prenez les deux villages."
+briefing.en = "Summer 1943, somewhere in the steppe. This time the gate is wide enough for tanks, and it is Abrams of 1991 that come through. Facing them, Tigers and Panthers that have never feared anything. They are many, you are four crews: take both villages."
 map = "steppe"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Américains de 1991"
+name.en = "Americans of 1991"
 nation = "us_1991"
 team = 1
 control = "human"
@@ -28,6 +31,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison allemande de 1943"
+name.en = "German garrison of 1943"
 nation = "germany"
 team = 2
 control = "computer"
@@ -59,8 +63,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "N7"
 
 [[objectives]]
 name.fr = "Le gros village"
+name.en = "The large village"
 at = "AB6"

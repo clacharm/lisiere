@@ -14,10 +14,7 @@ use crate::map::{parse_position, position_name};
 pub const SIDES: std::ops::RangeInclusive<usize> = 2..=4;
 
 fn french(text: impl Into<String>) -> Text {
-    Text {
-        fr: text.into(),
-        en: None,
-    }
+    Text::new(text)
 }
 
 impl ScenarioSide {
@@ -365,7 +362,7 @@ mod tests {
             assert_eq!(GameData::read_scenario(&file).as_ref(), Ok(scenario), "{file}");
         }
         let mut odd = blank();
-        odd.name.fr = "« L'été » \"\\ \u{301}\n'''".into();
+        odd.name = Text::new("« L'été » \"\\ \u{301}\n'''");
         let file = odd.to_file().expect("written");
         assert_eq!(GameData::read_scenario(&file), Ok(odd));
         assert!(GameData::read_scenario("turns = 3").is_err());

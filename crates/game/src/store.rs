@@ -6,11 +6,12 @@ use std::time::SystemTime;
 use std::{env, fs, io};
 
 use bevy::prelude::Resource;
-use lisiere_rules::data::{GameData, Scenario};
+use lisiere_rules::data::{GameData, Lang, Scenario};
 use lisiere_rules::map::Map;
 use lisiere_rules::save::{Save, Stage, Unusable};
 use lisiere_rules::veterans::Roster;
 
+use crate::lang::Say;
 use crate::texts;
 
 /// The game under way, written after each order.
@@ -22,6 +23,8 @@ const REPLACED: usize = 3;
 const CAMPAIGNS: &str = "campagnes.json";
 const VETERANS: &str = "veterans.json";
 const SAVES: &str = "parties";
+/// The language chosen in the settings: `fr` or `en`.
+const LANGUAGE: &str = "langue.txt";
 /// The maps that the player has drawn.
 const MAPS: &str = "cartes";
 /// The scenarios that the player has made.
@@ -129,6 +132,17 @@ impl Store {
         Ok(folder.join(name))
     }
 
+    /// The language that the player chose last time.
+    pub fn language(&self) -> Option<Lang> {
+        let text = fs::read_to_string(self.file(LANGUAGE).ok()?).ok()?;
+        Lang::ALL.into_iter().find(|lang| lang.code() == text.trim())
+    }
+
+    /// Keeps the language for the next time.
+    pub fn keep_language(&self, lang: Lang) -> io::Result<()> {
+        write(&self.file(LANGUAGE)?, lang.code())
+    }
+
     /// Keeps the game under way.
     pub fn follow(&self, save: &Save) -> io::Result<()> {
         write(&self.file(CURRENT)?, &save.write())
@@ -206,7 +220,7 @@ impl Store {
     /// The maps of the player with their names, or why they cannot be read, the latest first.
     pub fn maps(&self, data: &GameData) -> Vec<(PathBuf, Result<String, String>)> {
         let named = |path: PathBuf| {
-            let name = self.read_map(data, &path).map(|map| map.name.fr);
+            let name = self.read_map(data, &path).map(|map| map.name.say().to_owned());
             (path, name)
         };
         written(self.file(MAPS)).into_iter().map(named).collect()
@@ -260,7 +274,7 @@ impl Store {
         if data.maps.contains_key(key) {
             Ok(())
         } else {
-            Err(texts::NO_MAP.into())
+            Err(texts::NO_MAP.say().into())
         }
     }
 
@@ -297,9 +311,9 @@ impl Store {
 
     /// Reads a scenario of the player, sound or not.
     pub fn read_scenario(&self, key: &str) -> Result<Scenario, String> {
-        let path = self.own(SCENARIOS, key).ok_or(texts::NO_SCENARIO)?;
+        let path = self.own(SCENARIOS, key).ok_or(texts::NO_SCENARIO.say())?;
         let text = fs::read_to_string(path).map_err(|error| match error.kind() {
-            io::ErrorKind::NotFound => texts::NO_SCENARIO.into(),
+            io::ErrorKind::NotFound => texts::NO_SCENARIO.say().into(),
             _ => error.to_string(),
         })?;
         GameData::read_scenario(&text)
@@ -331,7 +345,7 @@ impl Store {
             .filter_map(|(_, scenario)| scenario.ok());
         scenarios
             .find(|scenario| scenario.map == key)
-            .map(|scenario| scenario.name.fr)
+            .map(|scenario| scenario.name.say().to_owned())
     }
 
     /// A name that no scenario has yet, of the player or of the game: with a number if need be.
@@ -340,8 +354,8 @@ impl Store {
         // Those of the player come from their files: the ones in memory may be old.
         let of_the_game = data.scenarios.iter().filter(|(key, _)| !key.starts_with(OWN));
         let taken: Vec<String> = scenarios
-            .filter_map(|(_, scenario)| Some(scenario.ok()?.name.fr))
-            .chain(of_the_game.map(|(_, scenario)| scenario.name.fr.clone()))
+            .filter_map(|(_, scenario)| Some(scenario.ok()?.name.say().to_owned()))
+            .chain(of_the_game.map(|(_, scenario)| scenario.name.say().to_owned()))
             .collect();
         unused(&taken, wanted)
     }
@@ -451,10 +465,10 @@ pub mod tests {
         store.bring(&mut data, &key).expect("sound");
         assert_eq!(data.scenarios[&key], scenario);
         assert_eq!(data.maps[&scenario.map], data.maps["farm"]);
-        assert_eq!(store.user_of(&map), Some(scenario.name.fr.clone()));
+        assert_eq!(store.user_of(&map), Some(scenario.name.say().to_owned()));
         assert_eq!(
-            store.new_scenario_name(&data, &scenario.name.fr),
-            scenario.name.fr.clone() + " 2"
+            store.new_scenario_name(&data, scenario.name.say()),
+            scenario.name.say().to_owned() + " 2"
         );
         // One that is not finished stays out.
         scenario.objectives.clear();

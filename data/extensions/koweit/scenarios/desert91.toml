@@ -1,12 +1,15 @@
 # Combat imaginaire : février 1991, une charge de six kilomètres.
 name.fr = "La grande charge"
+name.en = "The great charge"
 briefing.fr = "Février 1991. Six kilomètres de sable devant vous, et une brigade entière au bout. Vos Abrams voient et tirent plus loin que tout ce qui leur fait face : arrêtez-vous à bonne distance, tirez, avancez. Les Bradley portent l'infanterie qui prendra les deux carrefours."
+briefing.en = "February 1991. Six kilometres of sand in front of you, and a whole brigade at the far end. Your Abrams see and fire farther than anything that faces them: stop at a good distance, fire, move on. The Bradleys carry the infantry that will take the two crossroads."
 map = "desert91"
 turns = 22
 attacker = 1
 
 [[sides]]
 name.fr = "Brigade américaine"
+name.en = "American brigade"
 nation = "us_1991"
 team = 1
 control = "human"
@@ -32,6 +35,7 @@ units = [
 
 [[sides]]
 name.fr = "Garde républicaine"
+name.en = "Republican Guard"
 nation = "iraq_1991"
 team = 2
 control = "computer"
@@ -67,8 +71,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le carrefour des ruines"
+name.en = "The crossroads in the ruins"
 at = "BT40"
 
 [[objectives]]
 name.fr = "La croisée des pistes"
+name.en = "The crossing of the tracks"
 at = "CM39"

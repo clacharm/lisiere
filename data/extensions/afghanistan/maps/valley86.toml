@@ -1,5 +1,6 @@
 # Une vallée étroite, une rivière, un pont, un gué et deux villages au pied des pentes.
 name.fr = "La vallée aux deux villages"
+name.en = "The valley with two villages"
 arid = true
 grid = '''
 ssssssssrsssssssrsssssssssssrrrsss

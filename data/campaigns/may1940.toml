@@ -3,6 +3,8 @@
 # Les équipes qui finissent une bataille gagnée avec la moitié de leurs hommes sont vétéranes dans la suivante : gardez les mêmes unités d'une bataille à l'autre.
 # Le joueur y tient le camp marqué « human » dans chaque scénario.
 name.fr = "Mai 1940"
+name.en = "May 1940"
 year = 1940
 briefing.fr = "D'une ferme à la lisière d'un bois jusqu'aux dernières collines de juin : cinq batailles, de plus en plus grandes."
+briefing.en = "From a farm at the edge of a wood to the last hills of June: five battles, larger and larger."
 battles = ["farm", "village", "plateau", "bridge40", "hills40"]

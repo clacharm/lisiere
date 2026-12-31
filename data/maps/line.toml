@@ -1,5 +1,6 @@
 # Une lettre par hexagone (voir terrains.toml et farm.toml). Faite avec « generer », plaine, graine 5.
 name.fr = "La ligne barbelée"
+name.en = "The wire line"
 grid = '''
 cc..bbcc.=ccbbccc...bbbbcc...ccc
 cc..b.c.c=c.ccc.c..cbbbccccc..c.

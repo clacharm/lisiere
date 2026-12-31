@@ -3,6 +3,7 @@
 
 [fic_legion]
 name.fr = "Légionnaires"
+name.en = "Legionnaires"
 nation = "french_union"
 weapon = "rifles"
 figures = "squad"
@@ -15,6 +16,7 @@ beret = "#3f8f4a"
 
 [fic_legion_leader]
 name.fr = "Chef de section de la Légion"
+name.en = "Legion platoon leader"
 nation = "french_union"
 weapon = "rifles"
 figures = "leader"
@@ -28,6 +30,7 @@ beret = "#3f8f4a"
 
 [fic_legion_machine_gun]
 name.fr = "Mitrailleuse AA 52 de la Légion"
+name.en = "Legion AA 52 machine gun"
 nation = "french_union"
 weapon = "machinegun"
 figures = "gunners"
@@ -41,6 +44,7 @@ beret = "#3f8f4a"
 
 [fic_legion_engineers]
 name.fr = "Sapeurs de la Légion"
+name.en = "Legion engineers"
 nation = "french_union"
 weapon = "rifles"
 figures = "engineers"
@@ -57,6 +61,7 @@ beret = "#3f8f4a"
 
 [fic_legion_mortar]
 name.fr = "Mortier de 81 de la Légion"
+name.en = "Legion 81 mm mortar"
 nation = "french_union"
 weapon = "bombardment"
 figures = "mortar"
@@ -74,6 +79,7 @@ beret = "#3f8f4a"
 
 [fic_paras]
 name.fr = "Parachutistes"
+name.en = "Paratroopers"
 nation = "french_union"
 weapon = "rifles"
 figures = "scouts"
@@ -87,6 +93,7 @@ beret = "#c23a3a"
 
 [fic_para_leader]
 name.fr = "Chef de section parachutiste"
+name.en = "Paratrooper platoon leader"
 nation = "french_union"
 weapon = "rifles"
 figures = "leader"
@@ -100,6 +107,7 @@ beret = "#c23a3a"
 
 [fic_para_machine_gun]
 name.fr = "Mitrailleuse AA 52 parachutiste"
+name.en = "Paratrooper AA 52 machine gun"
 nation = "french_union"
 weapon = "machinegun"
 figures = "gunners"
@@ -113,6 +121,7 @@ beret = "#c23a3a"
 
 [fic_para_sniper]
 name.fr = "Tireur d'élite parachutiste"
+name.en = "Paratrooper sniper"
 nation = "french_union"
 weapon = "rifles"
 figures = "sniper"
@@ -129,6 +138,7 @@ beret = "#c23a3a"
 
 [fic_bazooka]
 name.fr = "Lance-roquettes de 89"
+name.en = "89 mm rocket launcher"
 nation = "french_union"
 weapon = "rifles"
 figures = "rocket"
@@ -142,6 +152,7 @@ pierce = 14
 
 [fic_recoilless]
 name.fr = "Canon sans recul de 75"
+name.en = "75 mm recoilless rifle"
 nation = "french_union"
 weapon = "bombardment"
 figures = "gun"
@@ -157,6 +168,7 @@ heavy = true
 
 [fic_howitzer]
 name.fr = "Canon de 105"
+name.en = "105 mm gun"
 nation = "french_union"
 weapon = "bombardment"
 figures = "gun"
@@ -174,6 +186,7 @@ heavy = true
 
 [fic_halftrack]
 name.fr = "Semi-chenillé"
+name.en = "Half-track"
 nation = "french_union"
 weapon = "machinegun"
 figures = "halftrack"
@@ -188,6 +201,7 @@ carries = 2
 
 [fic_chaffee]
 name.fr = "Char M24 Chaffee"
+name.en = "M24 Chaffee tank"
 nation = "french_union"
 weapon = "bombardment"
 figures = "lighttank"
@@ -203,6 +217,7 @@ armour = { front = 4, side = 3 }
 
 [fic_truck]
 name.fr = "Camion"
+name.en = "Truck"
 nation = "french_union"
 weapon = "rifles"
 figures = "truck"
@@ -217,6 +232,7 @@ carries = 2
 
 [vm_regulars]
 name.fr = "Fantassins réguliers"
+name.en = "Regular infantry"
 nation = "viet_minh"
 weapon = "rifles"
 figures = "squad"
@@ -229,6 +245,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [vm_guerrillas]
 name.fr = "Partisans"
+name.en = "Partisans"
 nation = "viet_minh"
 weapon = "rifles"
 figures = "scouts"
@@ -243,6 +260,7 @@ stealth = { quiet = 25, firing = 60 }
 
 [vm_volunteers]
 name.fr = "Volontaires aux explosifs"
+name.en = "Volunteers with explosives"
 nation = "viet_minh"
 weapon = "rifles"
 figures = "engineers"
@@ -259,6 +277,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [vm_machine_gun]
 name.fr = "Mitrailleuse"
+name.en = "Machine gun"
 nation = "viet_minh"
 weapon = "machinegun"
 figures = "gunners"
@@ -273,6 +292,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [vm_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "viet_minh"
 weapon = "rifles"
 figures = "leader"
@@ -286,6 +306,7 @@ stealth = { quiet = 35, firing = 70 }
 
 [vm_bazooka]
 name.fr = "Lance-roquettes"
+name.en = "Rocket launcher"
 nation = "viet_minh"
 weapon = "rifles"
 figures = "rocket"
@@ -300,6 +321,7 @@ stealth = { quiet = 25, firing = 60 }
 
 [vm_mortar]
 name.fr = "Mortier de 82"
+name.en = "82 mm mortar"
 nation = "viet_minh"
 weapon = "bombardment"
 figures = "mortar"
@@ -316,6 +338,7 @@ heavy = true
 
 [vm_recoilless]
 name.fr = "Canon sans recul de 75"
+name.en = "75 mm recoilless rifle"
 nation = "viet_minh"
 weapon = "bombardment"
 figures = "gun"
@@ -331,6 +354,7 @@ heavy = true
 
 [vm_howitzer]
 name.fr = "Canon de 105 enterré"
+name.en = "Dug-in 105 mm gun"
 nation = "viet_minh"
 weapon = "bombardment"
 figures = "gun"
@@ -349,6 +373,7 @@ stealth = { quiet = 15, firing = 60 }
 
 [vm_flak]
 name.fr = "Canon antiaérien de 37"
+name.en = "37 mm anti-aircraft gun"
 nation = "viet_minh"
 weapon = "machinegun"
 figures = "flak"

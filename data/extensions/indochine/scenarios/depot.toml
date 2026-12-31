@@ -1,12 +1,15 @@
 # Combat imaginaire : 1953, un raid de parachutistes.
 name.fr = "Les dépôts dans la jungle"
+name.en = "The depots in the jungle"
 briefing.fr = "Été 1953. Trois compagnies de parachutistes ont sauté à l'aube, loin derrière l'ennemi. Deux dépôts, une piste, et pas d'aide avant la nuit. Frappez vite : plus vous attendez, plus il en vient. La Légion, partie par la piste, vous rejoint au tour 5."
+briefing.en = "Summer 1953. Three companies of paratroopers jumped at dawn, far behind the enemy. Two depots, one track, and no help before nightfall. Strike fast: the longer you wait, the more of them come. The Legion, which set off along the track, joins you on turn 5."
 map = "depot53"
 turns = 11
 attacker = 1
 
 [[sides]]
 name.fr = "Parachutistes"
+name.en = "Paratroopers"
 nation = "french_union"
 team = 1
 control = "human"
@@ -30,6 +33,7 @@ units = [
 
 [[sides]]
 name.fr = "Garde des dépôts"
+name.en = "Depot guard"
 nation = "viet_minh"
 team = 2
 control = "computer"
@@ -56,8 +60,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le dépôt de la piste"
+name.en = "The depot on the track"
 at = "Q8"
 
 [[objectives]]
 name.fr = "Le grand dépôt"
+name.en = "The main depot"
 at = "Y12"

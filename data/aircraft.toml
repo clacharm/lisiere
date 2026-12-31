@@ -7,6 +7,7 @@
 # napalm = true : aucun abri n'en protège.
 [stuka]
 name.fr = "Stuka"
+name.en = "Stuka"
 fire = 16
 pierce = 6
 drift = 25
@@ -14,6 +15,7 @@ hexes = 2
 
 [junkers88]
 name.fr = "Junkers 88"
+name.en = "Junkers 88"
 fire = 14
 pierce = 5
 drift = 40
@@ -21,6 +23,7 @@ hexes = 3
 
 [sturmovik]
 name.fr = "Iliouchine Il-2"
+name.en = "Ilyushin Il-2"
 fire = 12
 pierce = 6
 drift = 35
@@ -28,6 +31,7 @@ hexes = 2
 
 [havoc]
 name.fr = "A-20 Havoc"
+name.en = "A-20 Havoc"
 fire = 14
 pierce = 5
 drift = 35
@@ -35,18 +39,21 @@ hexes = 3
 
 [thunderbolt]
 name.fr = "P-47 Thunderbolt"
+name.en = "P-47 Thunderbolt"
 fire = 15
 pierce = 3
 drift = 15
 
 [hurricane]
 name.fr = "Hurricane"
+name.en = "Hurricane"
 fire = 12
 pierce = 3
 drift = 15
 
 [falco]
 name.fr = "Fiat CR.42"
+name.en = "Fiat CR.42"
 fire = 11
 pierce = 2
 drift = 15
@@ -54,12 +61,14 @@ drift = 15
 # Un chasseur armé de roquettes : redoutable contre les chars.
 [typhoon]
 name.fr = "Hawker Typhoon"
+name.en = "Hawker Typhoon"
 fire = 15
 pierce = 7
 drift = 30
 
 [mosquito]
 name.fr = "Mosquito"
+name.en = "Mosquito"
 fire = 14
 pierce = 4
 drift = 20

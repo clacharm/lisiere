@@ -1,12 +1,15 @@
 # Combat imaginaire : 1954, une colonne en retraite.
 name.fr = "La colonne"
+name.en = "The column"
 briefing.fr = "Été 1954. La colonne se replie par la route des hauts plateaux, camions et canons compris. L'ennemi est de chaque côté. Vos légionnaires tiennent le hameau et la hauteur le temps que tout passe : gardez-en au moins un."
+briefing.en = "Summer 1954. The column withdraws along the road of the high plateaux, trucks and guns included. The enemy is on either side. Your legionnaires hold the hamlet and the height while everything goes through: keep at least one of them."
 map = "route"
 turns = 11
 attacker = 1
 
 [[sides]]
 name.fr = "Régiments viêt-minh"
+name.en = "Viet Minh regiments"
 nation = "viet_minh"
 team = 1
 control = "computer"
@@ -29,6 +32,7 @@ units = [
 
 [[sides]]
 name.fr = "Arrière-garde"
+name.en = "Rearguard"
 nation = "french_union"
 team = 2
 control = "human"
@@ -59,8 +63,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "V9"
 
 [[objectives]]
 name.fr = "La hauteur"
+name.en = "The height"
 at = "Y5"

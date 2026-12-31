@@ -1,4 +1,6 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "Les portes"
+name.en = "The gates"
 briefing.fr = "Hors du temps : quatre fois, une porte s'ouvre sur la Seconde Guerre mondiale. Seules les troupes d'une même époque se retrouvent d'une bataille à l'autre."
+briefing.en = "Out of time: four times, a gate opens onto the Second World War. Only troops of the same era meet again from one battle to the next."
 battles = ["gate", "gate_night", "gate_last", "gate_steppe"]

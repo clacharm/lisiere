@@ -274,9 +274,9 @@ impl Volume {
 
     pub fn text(&self) -> String {
         if self.muted {
-            texts::MUTED.into()
+            texts::MUTED.say().into()
         } else {
-            format!("{} %", u32::from(self.level) * 100 / u32::from(LOUDEST))
+            texts::percent(u32::from(self.level) * 100 / u32::from(LOUDEST))
         }
     }
 

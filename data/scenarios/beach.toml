@@ -1,12 +1,15 @@
 # Combat imaginaire de juin 1944 : un débarquement, par vagues. Une unité posée en mer est à bord de la barge de sa case.
 name.fr = "La plage aux deux sorties"
+name.en = "The beach with two exits"
 briefing.fr = "Juin 1944, à l'aube. Les barges approchent d'une plage dominée par une falaise. Deux ravins mènent à l'intérieur : les seuls passages pour les chars. Échouez les barges sur le sable, débarquez, puis renvoyez-les au large pour faire place aux vagues suivantes : des hommes et du matériel arrivent tous les deux ou trois tours. Vos navires, au large, tirent là où un de vos hommes voit l'ennemi ; chasseurs et bombardiers répondent à votre appel. Prenez le carrefour de la sortie ouest, puis le village."
+briefing.en = "June 1944, at dawn. The landing craft approach a beach overlooked by a cliff. Two ravines lead inland: the only ways through for tanks. Beach the landing craft on the sand, unload, then send them back out to sea to make room for the next waves: men and equipment arrive every two or three turns. Your ships, offshore, fire wherever one of your men sees the enemy; fighters and bombers answer your call. Take the crossroads of the west exit, then the village."
 map = "beach"
 turns = 16
 attacker = 1
 
 [[sides]]
 name.fr = "Vagues d'assaut"
+name.en = "Assault waves"
 nation = "usa"
 team = 1
 control = "human"
@@ -54,6 +57,7 @@ units = [
 
 [[sides]]
 name.fr = "Défenseurs de la côte"
+name.en = "Coast defenders"
 nation = "germany"
 team = 2
 control = "computer"
@@ -94,8 +98,10 @@ works = [
 
 [[objectives]]
 name.fr = "La sortie ouest"
+name.en = "The west exit"
 at = "J16"
 
 [[objectives]]
 name.fr = "Le village"
+name.en = "The village"
 at = "R19"

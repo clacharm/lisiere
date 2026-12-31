@@ -34,14 +34,86 @@ pub struct Problem {
     pub message: String,
 }
 
+/// A language of the game.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Lang {
+    /// French, the language every text has.
+    #[default]
+    Fr,
+    /// English.
+    En,
+}
+
+impl Lang {
+    pub const ALL: [Self; 2] = [Self::Fr, Self::En];
+
+    /// Its short name, as in the files: `fr` or `en`.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Fr => "fr",
+            Self::En => "en",
+        }
+    }
+
+    /// The language with this short name. A longer one, like `en_GB.UTF-8`, counts by its beginning.
+    #[must_use]
+    pub fn named(code: &str) -> Option<Self> {
+        let code = code.trim().to_lowercase();
+        let short = code.split(['-', '_', '.']).next().unwrap_or_default();
+        Self::ALL.into_iter().find(|lang| lang.code() == short)
+    }
+}
+
 /// A text shown to the player, in each language. French is required.
+///
+/// Nobody reads a language directly: [`Text::get`] falls back on French when English is missing.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Text {
     /// French.
-    pub fr: String,
+    fr: String,
     /// English.
-    pub en: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    en: Option<String>,
+}
+
+impl Text {
+    /// A text that only exists in French: it is shown as it is in every language.
+    pub fn new(french: impl Into<String>) -> Self {
+        Self {
+            fr: french.into(),
+            en: None,
+        }
+    }
+
+    /// The same with its English.
+    #[must_use]
+    pub fn with_english(mut self, english: impl Into<String>) -> Self {
+        self.en = Some(english.into());
+        self
+    }
+
+    /// What to show in a language: French when the text has nothing else.
+    #[must_use]
+    pub fn get(&self, lang: Lang) -> &str {
+        match (lang, &self.en) {
+            (Lang::En, Some(english)) if !english.is_empty() => english,
+            _ => &self.fr,
+        }
+    }
+
+    /// The French text, for the files and for the tool, which only speaks French.
+    #[must_use]
+    pub fn french(&self) -> &str {
+        &self.fr
+    }
+
+    /// Whether the text has its own English.
+    #[must_use]
+    pub fn has_english(&self) -> bool {
+        self.en.as_ref().is_some_and(|english| !english.is_empty())
+    }
 }
 
 /// The mark of a nation on its counters.
@@ -1117,7 +1189,7 @@ impl GameData {
             }
         }
         for (number, side) in scenario.sides.iter().enumerate() {
-            let name = &side.name.fr;
+            let name = side.name.french();
             if !self.nations.contains_key(&side.nation) {
                 messages.push(format!("{name} : nation « {} » inconnue", side.nation));
             }
@@ -1222,7 +1294,7 @@ impl GameData {
             }
         }
         for objective in &scenario.objectives {
-            let name = &objective.name.fr;
+            let name = objective.name.french();
             match position_on(map, &objective.at) {
                 Err(message) => messages.push(format!("objectif « {name} » : {message}")),
                 Ok(hex) if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) => {
@@ -1449,6 +1521,88 @@ mod tests {
             .collect()
     }
 
+    /// Every TOML file under a folder, with its text.
+    fn written(folder: &Path, found: &mut Vec<(String, String)>) {
+        let mut entries: Vec<_> = fs::read_dir(folder).expect("folder").flatten().collect();
+        entries.sort_by_key(fs::DirEntry::path);
+        for entry in entries {
+            let path = entry.path();
+            if path.is_dir() {
+                written(&path, found);
+            } else if path.extension().is_some_and(|end| end == "toml") {
+                let text = fs::read_to_string(&path).expect("file");
+                found.push((path.display().to_string(), text));
+            }
+        }
+    }
+
+    /// The French texts of a file that have no English, wherever they are.
+    fn untranslated(value: &toml::Value, missing: &mut Vec<String>) {
+        match value {
+            toml::Value::Table(table) => {
+                if let Some(toml::Value::String(french)) = table.get("fr") {
+                    let english = table.get("en").and_then(toml::Value::as_str);
+                    if english.is_none_or(|english| english.trim().is_empty()) {
+                        missing.push(french.clone());
+                    }
+                }
+                for inner in table.values() {
+                    untranslated(inner, missing);
+                }
+            }
+            toml::Value::Array(items) => {
+                for inner in items {
+                    untranslated(inner, missing);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    #[test]
+    fn every_text_of_the_game_has_its_english() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let mut files = Vec::new();
+        written(&folder, &mut files);
+        assert!(files.len() > 100);
+        let mut texts = 0;
+        for (path, text) in files {
+            let value: toml::Value = toml::from_str(&text).expect(&path);
+            let mut missing = Vec::new();
+            untranslated(&value, &mut missing);
+            assert!(missing.is_empty(), "{path} : sans anglais : {missing:?}");
+            texts += text.matches(".fr = ").count();
+            assert_eq!(
+                text.matches(".fr = ").count(),
+                text.matches(".en = ").count(),
+                "{path}"
+            );
+        }
+        assert!(texts > 600);
+    }
+
+    #[test]
+    fn a_text_without_english_is_shown_in_french() {
+        let mut text = Text::new("Le gué");
+        assert_eq!((text.get(Lang::Fr), text.get(Lang::En)), ("Le gué", "Le gué"));
+        assert!(!text.has_english());
+        text = text.with_english("The ford");
+        assert_eq!((text.get(Lang::Fr), text.get(Lang::En)), ("Le gué", "The ford"));
+        assert_eq!(text.french(), "Le gué");
+        // An empty English text is no text.
+        assert_eq!(Text::new("Le gué").with_english("").get(Lang::En), "Le gué");
+    }
+
+    #[test]
+    fn a_language_is_known_by_the_beginning_of_its_name() {
+        assert_eq!(Lang::named("en_GB.UTF-8"), Some(Lang::En));
+        assert_eq!(Lang::named("fr-FR"), Some(Lang::Fr));
+        assert_eq!(Lang::named("EN"), Some(Lang::En));
+        assert_eq!(Lang::named("de_DE"), None);
+        assert_eq!(Lang::named("english"), None);
+        assert_eq!(Lang::default(), Lang::Fr);
+    }
+
     /// The problems found once `old` is replaced by `new` in one of the real files.
     fn problems(file: &str, old: &str, new: &str) -> String {
         let mut files = files();
@@ -1482,7 +1636,7 @@ mod tests {
         let french = own.replacen("nation = \"france\"", "nation = \"elsewhere\"", 1);
         assert_ne!(own, french);
         let data = GameData::parse(&files).expect("sound");
-        assert_eq!(data.eras["other"].name.fr, "Une autre guerre");
+        assert_eq!(data.eras["other"].name.french(), "Une autre guerre");
         assert_eq!(data.nations["elsewhere"].era.as_deref(), Some("other"));
         assert_eq!(data.nations["france"].era, None);
         assert_eq!(data.era(&data.scenarios["farm"]), None);

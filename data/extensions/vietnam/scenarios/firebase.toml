@@ -1,7 +1,9 @@
 # Combat imaginaire de 1968 : une base isolée attaquée la nuit, de trois côtés.
 # night : tours de nuit depuis le début. flares : fusées éclairantes d'un camp.
 name.fr = "La base dans la nuit"
+name.en = "The base in the night"
 briefing.fr = "1968, une base américaine sur une butte, en pleine jungle. Il fait nuit noire : on ne voit qu'à trois cases, et l'ennemi approche de partout. Vos fusées éclairent une zone, mais elles sont comptées. Tenez le poste de commandement ou la batterie jusqu'au bout ; à l'aube, au tour 8, les avions et les hélicoptères arrivent."
+briefing.en = "1968, an American base on a knoll, deep in the jungle. It is pitch dark: you only see three hexes away, and the enemy is closing in from everywhere. Your flares light an area, but you have only a few. Hold the command post or the battery to the end; at dawn, on turn 8, the aircraft and the helicopters arrive."
 map = "firebase"
 turns = 10
 night = 7
@@ -9,6 +11,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Assaillants"
+name.en = "Attackers"
 nation = "north_vietnam"
 team = 1
 control = "computer"
@@ -37,6 +40,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison de la base"
+name.en = "Garrison of the base"
 nation = "us_vietnam"
 team = 2
 control = "human"
@@ -63,8 +67,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le poste de commandement"
+name.en = "The command post"
 at = "Q12"
 
 [[objectives]]
 name.fr = "La batterie"
+name.en = "The battery"
 at = "S13"

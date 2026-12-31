@@ -1,12 +1,15 @@
 # Combat imaginaire de l'été 1944, avec des renforts des deux côtés.
 name.fr = "Le pont intact"
+name.en = "The bridge intact"
 briefing.fr = "Été 1944. Les Américains veulent prendre un pont avant qu'il ne saute, puis le village de l'autre rive. Un gué, au sud, permet de contourner. Un Sherman et un chasseur de chars arrivent en renfort ; deux Panzer IV et des grenadiers sont en route pour les Allemands."
+briefing.en = "Summer 1944. The Americans want to take a bridge before it is blown, then the village on the other bank. A ford, to the south, offers a way round. A Sherman and a tank destroyer arrive as reinforcements; two Panzer IVs and grenadiers are on their way for the Germans."
 map = "bridge"
 turns = 11
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie américaine"
+name.en = "American company"
 nation = "usa"
 team = 1
 control = "human"
@@ -30,6 +33,7 @@ units = [
 
 [[sides]]
 name.fr = "Garde du pont"
+name.en = "Bridge guard"
 nation = "germany"
 team = 2
 control = "computer"
@@ -52,8 +56,10 @@ units = [
 
 [[objectives]]
 name.fr = "Le pont"
+name.en = "The bridge"
 at = "W11"
 
 [[objectives]]
 name.fr = "Le village"
+name.en = "The village"
 at = "AA11"

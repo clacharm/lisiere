@@ -8,12 +8,13 @@ use bevy::input::keyboard::KeyboardInput;
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::battle::Battle;
-use lisiere_rules::data::{Aircraft, MIXED, Nation, Obstacle, Scenario};
+use lisiere_rules::data::{Aircraft, MIXED, Nation, Obstacle, Scenario, Text as Words};
 use lisiere_rules::draft::SIDES;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
 
 use crate::editor::{NAME, Typed, line, of_the_game, wrapped, write};
+use crate::lang::Say;
 use crate::menu::{Menu, Request, ask, said, wars};
 use crate::play::{News, Tone};
 use crate::store::{OWN, Store, own_key};
@@ -89,14 +90,14 @@ pub enum Field {
 }
 
 impl Field {
-    fn of(self, scenario: &mut Scenario) -> Option<&mut String> {
+    fn of(self, scenario: &mut Scenario) -> Option<&mut Words> {
         let text = match self {
             Self::Name => &mut scenario.name,
             Self::Briefing => &mut scenario.briefing,
             Self::Side(side) => &mut scenario.sides.get_mut(side)?.name,
             Self::Goal(goal) => &mut scenario.objectives.get_mut(goal)?.name,
         };
-        Some(&mut text.fr)
+        Some(text)
     }
 
     const fn longest(self) -> usize {
@@ -202,12 +203,12 @@ impl Draft {
                     (of(&of_the_war, 0), of(&of_the_war, 1))
                 };
                 let (Some(first), Some(second)) = pair else {
-                    return Err(texts::NO_SCENARIO.into());
+                    return Err(texts::NO_SCENARIO.say().into());
                 };
                 fresh.unsaved = true;
-                let sides = [(texts::ATTACKERS, first), (texts::DEFENDERS, second)];
+                let sides = [(texts::ATTACKERS.say(), first), (texts::DEFENDERS.say(), second)];
                 Scenario::blank(
-                    &store.new_scenario_name(&game.data, texts::MY_SCENARIO),
+                    &store.new_scenario_name(&game.data, texts::MY_SCENARIO.say()),
                     map,
                     sides,
                 )
@@ -217,10 +218,10 @@ impl Draft {
                 store.read_scenario(key)?
             }
             Source::Game(key) => {
-                let scenario = game.data.scenarios.get(key).ok_or(texts::NO_SCENARIO)?;
+                let scenario = game.data.scenarios.get(key).ok_or(texts::NO_SCENARIO.say())?;
                 let mut scenario = scenario.clone();
-                scenario.name.fr = store.new_scenario_name(&game.data, &scenario.name.fr);
-                scenario.name.en = None;
+                let name = store.new_scenario_name(&game.data, scenario.name.say());
+                scenario.name = Words::new(name);
                 fresh.unsaved = true;
                 scenario
             }
@@ -429,7 +430,8 @@ impl Draft {
         if !text.is_empty() || field == Field::Briefing {
             self.edit(game, |next| {
                 if let Some(place) = field.of(next) {
-                    *place = text;
+                    // What the player writes has one language: it is shown as it is in both.
+                    *place = Words::new(text);
                 }
             });
         }
@@ -445,7 +447,7 @@ impl Draft {
     /// Writes this scenario in the file of the present one. Whether that is done.
     fn write_down(&mut self, scenario: &Scenario, game: &mut Game, store: &Store) -> bool {
         if store.0.is_none() {
-            tell(game, texts::SCENARIO_NOT_KEPT.into());
+            tell(game, texts::SCENARIO_NOT_KEPT.say().into());
             return false;
         }
         let kept = scenario.to_file().and_then(|text| {
@@ -522,7 +524,7 @@ impl Draft {
 
 fn tell(game: &mut Game, why: String) {
     game.news = vec![News {
-        what: texts::DRAFTS.into(),
+        what: texts::DRAFTS.say().into(),
         effect: why,
         tone: Tone::Bad,
     }];
@@ -641,7 +643,7 @@ fn tool(change: impl Fn(&mut Draft, &mut Game) + Send + Sync + 'static) -> impl 
 /// A button that begins to type a text, or gives up.
 fn typing(field: Field) -> impl Bundle {
     tool(move |draft, game| {
-        let now = field.of(&mut game.scenario).cloned();
+        let now = field.of(&mut game.scenario).map(|text| text.say().to_owned());
         draft.typing = match &draft.typing {
             Some((other, _)) if *other == field => None,
             _ => now.map(|text| (field, text)),
@@ -687,7 +689,7 @@ fn stepped(value: u32, more: bool, most: u32) -> u32 {
 pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
     if let Some((_, text)) = &draft.typing {
         body.spawn(pen.bold(format!("{text}_"), 15.0, INK));
-        body.spawn(pen.plain(texts::TYPING, 12.0, FADED));
+        body.spawn(pen.plain(texts::TYPING.say(), 12.0, FADED));
     }
     body.spawn(wrapped()).with_children(|line| {
         for tab in Tab::ALL {
@@ -700,7 +702,7 @@ pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dr
             ));
         }
         if draft.can_undo() {
-            line.spawn((pen.button(texts::UNDO, false), tool(Draft::undo)));
+            line.spawn((pen.button(texts::UNDO.say(), false), tool(Draft::undo)));
         }
     });
     match draft.tab {
@@ -711,7 +713,7 @@ pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dr
             which_side(body, pen, game, draft);
             body.spawn(wrapped()).with_children(|line| {
                 for work in OBSTACLES.map(Some).into_iter().chain([None]) {
-                    let text = work.map_or(texts::REMOVE, texts::obstacle_name);
+                    let text = work.map_or(texts::REMOVE.say(), texts::obstacle_name);
                     line.spawn((
                         pen.button(text, draft.work == work),
                         tool(move |draft, _| draft.work = work),
@@ -719,23 +721,26 @@ pub fn tools(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dr
                 }
             });
             let how = if draft.work.is_some() {
-                texts::PUT_WORKS
+                texts::PUT_WORKS.say()
             } else {
-                texts::TAKE_WORKS
+                texts::TAKE_WORKS.say()
             };
             body.spawn(pen.plain(how, 12.0, FADED));
         }
         Tab::Air => aircraft(body, pen, game, draft),
         Tab::Goals => {
-            body.spawn(pen.plain(texts::PUT_GOALS, 12.0, FADED));
+            body.spawn(pen.plain(texts::PUT_GOALS.say(), 12.0, FADED));
             if game.scenario.objectives.is_empty() {
-                body.spawn(pen.plain(texts::NO_GOAL, 13.0, INK));
+                body.spawn(pen.plain(texts::NO_GOAL.say(), 13.0, INK));
             }
             for (number, goal) in game.scenario.objectives.iter().enumerate() {
                 body.spawn(spread()).with_children(|line| {
-                    line.spawn(pen.plain(format!("{} : {}", goal.at, goal.name.fr), 13.0, INK));
+                    line.spawn(pen.plain(texts::goal_at(&goal.at, goal.name.say()), 13.0, INK));
                     let field = Field::Goal(number);
-                    line.spawn((pen.button(texts::RENAME, is_typed(draft, field)), typing(field)));
+                    line.spawn((
+                        pen.button(texts::RENAME.say(), is_typed(draft, field)),
+                        typing(field),
+                    ));
                 });
             }
         }
@@ -750,32 +755,32 @@ fn is_typed(draft: &Draft, field: Field) -> bool {
 fn battle(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft) {
     let problems = game.data.scenario_problems(&game.scenario);
     if !problems.is_empty() {
-        body.spawn(pen.bold(texts::TO_FINISH, 13.0, INK));
+        body.spawn(pen.bold(texts::TO_FINISH.say(), 13.0, INK));
         for problem in problems.iter().take(LISTED) {
             body.spawn(pen.plain(format!("•  {problem}"), 12.0, RED));
         }
     } else if let Some(key) = &draft.key {
-        body.spawn(pen.bold(texts::TRY, 13.0, INK));
+        body.spawn(pen.bold(texts::TRY.say(), 13.0, INK));
         body.spawn(wrapped()).with_children(|line| {
             for (number, side) in game.scenario.sides.iter().enumerate() {
                 line.spawn((
-                    pen.button(&side.name.fr, false),
+                    pen.button(side.name.say(), false),
                     ask(Request::Start(key.clone(), number, None)),
                 ));
             }
         });
     }
     body.spawn(spread()).with_children(|line| {
-        line.spawn(pen.plain(texts::NAME, 13.0, INK));
+        line.spawn(pen.plain(texts::NAME.say(), 13.0, INK));
         line.spawn((
-            pen.button(texts::RENAME, is_typed(draft, Field::Name)),
+            pen.button(texts::RENAME.say(), is_typed(draft, Field::Name)),
             typing(Field::Name),
         ));
     });
     knob(
         body,
         pen,
-        (texts::TURNS, game.scenario.turns),
+        (texts::TURNS.say(), game.scenario.turns),
         |draft, game, more| {
             draft.attempt(game, |next| next.turns = stepped(next.turns, more, TURNS));
         },
@@ -783,21 +788,21 @@ fn battle(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft
     knob(
         body,
         pen,
-        (texts::NIGHT_TURNS, game.scenario.night),
+        (texts::NIGHT_TURNS.say(), game.scenario.night),
         |draft, game, more| {
             draft.attempt(game, |next| next.night = counted(next.night, more, next.turns));
         },
     );
     body.spawn(spread()).with_children(|line| {
-        line.spawn(pen.plain(texts::BRIEFING, 13.0, INK));
+        line.spawn(pen.plain(texts::BRIEFING.say(), 13.0, INK));
         line.spawn((
-            pen.button(texts::WRITE, is_typed(draft, Field::Briefing)),
+            pen.button(texts::WRITE.say(), is_typed(draft, Field::Briefing)),
             typing(Field::Briefing),
         ));
     });
-    let briefing = &game.scenario.briefing.fr;
+    let briefing = game.scenario.briefing.say();
     let briefing = if briefing.is_empty() {
-        texts::NO_BRIEFING
+        texts::NO_BRIEFING.say()
     } else {
         briefing
     };
@@ -809,7 +814,7 @@ fn which_side(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &D
     body.spawn(wrapped()).with_children(|line| {
         for (number, side) in game.scenario.sides.iter().enumerate() {
             line.spawn((
-                pen.button(&side.name.fr, draft.side == number),
+                pen.button(side.name.say(), draft.side == number),
                 tool(move |draft, game| {
                     draft.side = number;
                     draft.typing = None;
@@ -824,20 +829,23 @@ fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
     let (number, count) = (draft.side, game.scenario.sides.len());
     let side = &game.scenario.sides[number];
     which_side(body, pen, game, draft);
-    body.spawn(pen.plain(texts::ORDER, 12.0, FADED));
+    body.spawn(pen.plain(texts::ORDER.say(), 12.0, FADED));
     body.spawn(row(5.0)).with_children(|line| {
         let field = Field::Side(number);
-        line.spawn((pen.button(texts::RENAME, is_typed(draft, field)), typing(field)));
+        line.spawn((
+            pen.button(texts::RENAME.say(), is_typed(draft, field)),
+            typing(field),
+        ));
         if count > *SIDES.start() {
             line.spawn((
-                pen.button(texts::REMOVE_SIDE, false),
+                pen.button(texts::REMOVE_SIDE.say(), false),
                 tool(move |draft, game| draft.edit(game, |next| next.remove_side(number))),
             ));
         }
         if count < *SIDES.end() {
             let nation = side.nation.clone();
             line.spawn((
-                pen.button(texts::ADD_SIDE, false),
+                pen.button(texts::ADD_SIDE.say(), false),
                 tool(move |draft, game| {
                     draft.side = count;
                     draft.edit(game, |next| {
@@ -847,7 +855,7 @@ fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
             ));
         }
     });
-    body.spawn(pen.plain(texts::NATION, 12.0, FADED));
+    body.spawn(pen.plain(texts::NATION.say(), 12.0, FADED));
     body.spawn(wrapped()).with_children(|line| {
         // Those of every war: nothing forbids to make them meet.
         let mut nations: Vec<_> = game.data.nations.iter().collect();
@@ -855,12 +863,12 @@ fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
         for (key, nation) in nations {
             let key = key.clone();
             line.spawn((
-                pen.button(&nation.name.fr, side.nation == key),
+                pen.button(nation.name.say(), side.nation == key),
                 tool(move |draft, game| draft.edit(game, |next| next.set_nation(number, &key))),
             ));
         }
     });
-    body.spawn(pen.plain(texts::TEAM, 12.0, FADED));
+    body.spawn(pen.plain(texts::TEAM.say(), 12.0, FADED));
     body.spawn(row(5.0)).with_children(|line| {
         for team in (1u8..).take(*SIDES.end()) {
             line.spawn((
@@ -871,11 +879,15 @@ fn sides(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
     });
     let (team, attacks) = (side.team, side.team == game.scenario.attacker);
     body.spawn(spread()).with_children(|line| {
-        let text = if attacks { texts::ATTACKS } else { texts::DEFENDS };
+        let text = if attacks {
+            texts::ATTACKS.say()
+        } else {
+            texts::DEFENDS.say()
+        };
         line.spawn(pen.plain(text, 13.0, INK));
         if !attacks {
             line.spawn((
-                pen.button(texts::LET_ATTACK, false),
+                pen.button(texts::LET_ATTACK.say(), false),
                 tool(move |draft, game| draft.edit(game, |next| next.attacker = team)),
             ));
         }
@@ -886,7 +898,7 @@ fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
     let side = &game.scenario.sides[draft.side];
     which_side(body, pen, game, draft);
     body.spawn(grid(2)).with_children(|line| {
-        for (listing, text) in [(false, texts::PUT), (true, texts::ARRIVALS)] {
+        for (listing, text) in [(false, texts::PUT.say()), (true, texts::ARRIVALS.say())] {
             line.spawn((
                 pen.segment(text, draft.listing == listing),
                 tool(move |draft, _| draft.listing = listing),
@@ -897,10 +909,15 @@ fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
         arrivals(body, pen, game, draft);
         return;
     }
-    knob(body, pen, (texts::ARRIVAL, draft.turn), |draft, game, more| {
-        draft.turn = stepped(draft.turn, more, game.scenario.turns.max(1));
-        draft.show(game);
-    });
+    knob(
+        body,
+        pen,
+        (texts::ARRIVAL.say(), draft.turn),
+        |draft, game, more| {
+            draft.turn = stepped(draft.turn, more, game.scenario.turns.max(1));
+            draft.show(game);
+        },
+    );
     let mut waves: BTreeMap<u32, usize> = BTreeMap::new();
     for placement in &side.units {
         *waves.entry(placement.turn).or_default() += placement.at.len();
@@ -908,18 +925,18 @@ fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
     body.spawn(pen.plain(texts::waves(&waves), 12.0, FADED));
     let chosen = draft.unit.as_ref().and_then(|unit| game.data.units.get(unit));
     let how = if chosen.is_some() {
-        texts::PUT_UNITS
+        texts::PUT_UNITS.say()
     } else {
-        texts::TAKE_UNITS
+        texts::TAKE_UNITS.say()
     };
     body.spawn(pen.plain(how, 12.0, FADED));
     if let Some(unit) = chosen {
         body.spawn(pen.plain(texts::figures(unit), 12.0, INK));
     }
-    body.spawn(pen.plain(texts::SCROLLS, 12.0, FADED));
+    body.spawn(pen.plain(texts::SCROLLS.say(), 12.0, FADED));
     body.spawn(wrapped()).with_children(|line| {
         line.spawn((
-            pen.button(texts::REMOVE, draft.unit.is_none()),
+            pen.button(texts::REMOVE.say(), draft.unit.is_none()),
             tool(|draft, _| draft.unit = None),
         ));
         let units = game.data.units.iter();
@@ -927,7 +944,7 @@ fn units(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft)
             let on = draft.unit.as_ref() == Some(key);
             let key = key.clone();
             line.spawn((
-                pen.button(&unit.name.fr, on),
+                pen.button(unit.name.say(), on),
                 tool(move |draft, _| draft.unit = Some(key.clone())),
             ));
         }
@@ -940,9 +957,9 @@ fn arrivals(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
     let mut entries: Vec<_> = game.scenario.sides[side].units.iter().enumerate().collect();
     entries.sort_by_key(|(_, placement)| placement.turn);
     let help = if entries.is_empty() {
-        texts::NOBODY_YET
+        texts::NOBODY_YET.say()
     } else {
-        texts::ARRIVALS_HELP
+        texts::ARRIVALS_HELP.say()
     };
     body.spawn(pen.plain(help, 12.0, FADED));
     for (rank, placement) in entries {
@@ -953,7 +970,7 @@ fn arrivals(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
         body.spawn(column(1.0)).with_children(|entry| {
             entry.spawn(row(0.0)).with_children(|line| {
                 line.spawn((
-                    pen.button(&texts::entry(&unit.name.fr, &placement.at), draft.turn == turn),
+                    pen.button(&texts::entry(unit.name.say(), &placement.at), draft.turn == turn),
                     tool(move |draft, game| {
                         draft.turn = turn;
                         draft.unit = Some(key.clone());
@@ -996,7 +1013,7 @@ fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
         knob(
             body,
             pen,
-            (texts::FLARES, camp.flares.into()),
+            (texts::FLARES.say(), camp.flares.into()),
             move |draft, game, more| {
                 draft.attempt(game, |next| {
                     if let Some(camp) = next.sides.get_mut(side) {
@@ -1017,7 +1034,7 @@ fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
         knob(
             body,
             pen,
-            (&aircraft.name.fr, count.into()),
+            (aircraft.name.say(), count.into()),
             move |draft, game, more| {
                 let key = key(game, rank);
                 draft.attempt(game, |next| {
@@ -1032,13 +1049,18 @@ fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
             },
         );
         if count > 0 {
-            knob(body, pen, (texts::FROM_TURN, turn), move |draft, game, more| {
-                let key = key(game, rank);
-                draft.attempt(game, |next| {
-                    let (count, turn) = next.air(side, &key);
-                    next.set_air(side, &key, count, stepped(turn, more, next.turns.max(1)));
-                });
-            });
+            knob(
+                body,
+                pen,
+                (texts::FROM_TURN.say(), turn),
+                move |draft, game, more| {
+                    let key = key(game, rank);
+                    draft.attempt(game, |next| {
+                        let (count, turn) = next.air(side, &key);
+                        next.set_air(side, &key, count, stepped(turn, more, next.turns.max(1)));
+                    });
+                },
+            );
         }
     }
 }
@@ -1048,48 +1070,52 @@ fn aircraft(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Dra
 pub fn list(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     said(body, pen, menu);
     wars(body, pen, game, menu);
-    body.spawn(pen.bold(texts::MY_SCENARIOS, 15.0, INK));
+    body.spawn(pen.bold(texts::MY_SCENARIOS.say(), 15.0, INK));
     if menu.scenarios.is_empty() {
-        body.spawn(pen.plain(texts::NO_OWN_SCENARIO, 14.0, FADED));
+        body.spawn(pen.plain(texts::NO_OWN_SCENARIO.say(), 14.0, FADED));
     }
     for (key, scenario) in &menu.scenarios {
         body.spawn(sheet()).with_children(|card| {
             card.spawn(spread()).with_children(|line| {
                 let name = match scenario {
-                    Ok(scenario) => &scenario.name.fr,
+                    Ok(scenario) => scenario.name.say(),
                     Err(why) => why,
                 };
-                line.spawn(pen.plain(name.clone(), 14.0, INK));
+                line.spawn(pen.plain(name, 14.0, INK));
                 line.spawn(row(8.0)).with_children(|end| {
                     if scenario.is_ok() {
                         end.spawn((
-                            pen.button(texts::OPEN, false),
+                            pen.button(texts::OPEN.say(), false),
                             ask(Request::Draft(Source::Own(key.clone()))),
                         ));
                     }
                     let sure = menu.is_sure(key.as_ref());
-                    let text = if sure { texts::SURE } else { texts::DELETE };
+                    let text = if sure {
+                        texts::SURE.say()
+                    } else {
+                        texts::DELETE.say()
+                    };
                     end.spawn((pen.button(text, sure), ask(Request::DeleteScenario(key.clone()))));
                 });
             });
         });
     }
-    body.spawn(pen.bold(texts::NEW_SCENARIO, 15.0, INK));
+    body.spawn(pen.bold(texts::NEW_SCENARIO.say(), 15.0, INK));
     body.spawn(wrapped()).with_children(|line| {
         let own = menu.maps.iter();
-        let own = own.filter_map(|(path, name)| Some((own_key(path), name.as_ref().ok()?)));
-        let maps = of_the_game(game).map(|(key, map)| (key.clone(), &map.name.fr));
+        let own = own.filter_map(|(path, name)| Some((own_key(path), name.as_ref().ok()?.as_str())));
+        let maps = of_the_game(game).map(|(key, map)| (key.clone(), map.name.say()));
         for (key, name) in own.chain(maps) {
             line.spawn((pen.button(name, false), ask(Request::Draft(Source::On(key)))));
         }
     });
-    body.spawn(pen.bold(texts::GAME_SCENARIOS, 15.0, INK));
+    body.spawn(pen.bold(texts::GAME_SCENARIOS.say(), 15.0, INK));
     body.spawn(wrapped()).with_children(|line| {
         let scenarios = game.data.scenarios.iter();
         let shown = |key: &str, scenario: &Scenario| !key.starts_with(OWN) && menu.shows(game, scenario);
         for (key, scenario) in scenarios.filter(|(key, scenario)| shown(key, scenario)) {
             line.spawn((
-                pen.button(&scenario.name.fr, false),
+                pen.button(scenario.name.say(), false),
                 ask(Request::Draft(Source::Game(key.clone()))),
             ));
         }
@@ -1216,7 +1242,7 @@ mod tests {
         app.world_mut().trigger(Activate { entity: button });
         app.update();
         assert_eq!(files(&app).len(), 1);
-        assert_eq!(game(&app).scenario.name.fr, "Le gué");
+        assert_eq!(game(&app).scenario.name.french(), "Le gué");
         assert!(game(&app).news[0].tone == Tone::Good);
     }
 
@@ -1392,7 +1418,7 @@ mod tests {
                 app.update();
             }
             let mut written = files(&app).remove(0).1;
-            assert_eq!(field.of(&mut written).map(|text| text.as_str()), Some(text));
+            assert_eq!(field.of(&mut written).map(|text| text.french()), Some(text));
         }
     }
 

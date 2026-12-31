@@ -1,12 +1,15 @@
 # Combat imaginaire : février 1991, la dernière contre-attaque.
 name.fr = "La butte"
+name.en = "The knoll"
 briefing.fr = "Février 1991, dernier jour. La Garde républicaine se retourne pour sauver ce qui peut l'être. Elle est nombreuse et vous êtes loin devant les autres. Tenez la butte ou le poste ; votre portée fait toute la différence, ne la laissez pas approcher."
+briefing.en = "February 1991, the last day. The Republican Guard turns round to save what can be saved. It is numerous and you are far ahead of the others. Hold the knoll or the post; your range makes all the difference, do not let it come close."
 map = "berm91"
 turns = 10
 attacker = 1
 
 [[sides]]
 name.fr = "Garde républicaine"
+name.en = "Republican Guard"
 nation = "iraq_1991"
 team = 1
 control = "computer"
@@ -29,6 +32,7 @@ units = [
 
 [[sides]]
 name.fr = "Américains"
+name.en = "Americans"
 nation = "us_1991"
 team = 2
 control = "human"
@@ -57,8 +61,10 @@ works = [
 
 [[objectives]]
 name.fr = "La butte"
+name.en = "The knoll"
 at = "AB12"
 
 [[objectives]]
 name.fr = "Le poste"
+name.en = "The post"
 at = "S11"

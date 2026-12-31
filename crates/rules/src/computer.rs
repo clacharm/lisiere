@@ -218,6 +218,29 @@ impl Battle {
         }
     }
 
+    /// What someone else could choose from: the orders worth a thought, the most promising first,
+    /// and always the end of the phase, last. At most `most` of them, and no more than three
+    /// moves for the same units.
+    #[must_use]
+    pub fn options(&self, data: &GameData, most: usize) -> Vec<Order> {
+        let mut orders = Vec::new();
+        let mut moves = BTreeMap::new();
+        for (_, order) in self.ideas(data, &USUAL, true) {
+            if let Order::Move { units, .. } = &order {
+                let count = moves.entry(units.clone()).or_insert(0);
+                *count += 1;
+                if *count > 3 {
+                    continue;
+                }
+            }
+            if orders.len() + 1 < most && order != Order::EndPhase && !orders.contains(&order) {
+                orders.push(order);
+            }
+        }
+        orders.push(Order::EndPhase);
+        orders
+    }
+
     /// Whether the side that acts can do anything but end the phase.
     #[must_use]
     pub fn has_choice(&self, data: &GameData) -> bool {

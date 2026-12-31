@@ -1,6 +1,7 @@
 # Voir data/terrains.toml. Dessin de plus : "gate", une porte vers une autre époque. Des renforts peuvent y arriver.
 [gate]
 name.fr = "Porte dimensionnelle"
+name.en = "Dimensional gate"
 symbol = "O"
 color = "#4fa8e8"
 drawing = "gate"

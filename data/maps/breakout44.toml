@@ -1,5 +1,6 @@
 # Cent cases sur soixante : des villages le long des routes, une rivière et un pont, puis l'autre rive.
 name.fr = "La percée"
+name.en = "The breakout"
 grid = '''
 c.....bbbb......b..bbb....c...bbbbbbbbbbbb=bc.....cccc........ccM==M..c................bbbb.b.......
 c......bbbb..c.bb..bbb.b.b.b....bcbbbbbbbb=......b.cc.c......b.==MM.ccc.......................ccc...

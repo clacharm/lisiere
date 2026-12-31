@@ -1,12 +1,15 @@
 # Combat imaginaire du printemps 1942 : une colonne italienne contre un point d'eau tenu par des Français.
 name.fr = "Le puits du désert"
+name.en = "The desert well"
 briefing.fr = "Printemps 1942. Une colonne italienne vient prendre un puits et la hauteur qui le domine. Les Français Libres n'ont que des rochers, quelques maisons et leurs canons ; des chars et un Hurricane sont en route."
+briefing.en = "Spring 1942. An Italian column comes to take a well and the height above it. The Free French have only rocks, a few houses and their guns; tanks and a Hurricane are on their way."
 map = "desert"
 turns = 10
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne italienne"
+name.en = "Italian column"
 nation = "italy"
 team = 1
 control = "computer"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Français Libres"
+name.en = "Free French"
 nation = "france"
 team = 2
 control = "human"
@@ -52,8 +56,10 @@ units = [
 
 [[objectives]]
 name.fr = "Le puits"
+name.en = "The well"
 at = "R13"
 
 [[objectives]]
 name.fr = "La hauteur"
+name.en = "The height"
 at = "L10"

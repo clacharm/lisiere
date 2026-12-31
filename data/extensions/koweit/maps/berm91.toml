@@ -1,5 +1,6 @@
 # Un long remblai de sable, un poste derrière lui et une butte à l'est.
 name.fr = "Le remblai"
+name.en = "The berm"
 arid = true
 grid = '''
 ......................r.............

@@ -1,12 +1,15 @@
 # Combat imaginaire de février 1991 : la Garde républicaine couvre la retraite, au sud du carrefour.
 name.fr = "La poursuite"
+name.en = "The pursuit"
 briefing.fr = "Février 1991, le lendemain. Le carrefour est pris et la Garde républicaine se replie vers le sud en laissant ses meilleurs chars derrière elle. En plein jour et en terrain nu, tout se joue à la portée : vos Abrams tirent à trente cases, les T-72 à vingt-deux. Prenez la colline et coupez la route."
+briefing.en = "February 1991, the next day. The crossroads is taken and the Republican Guard withdraws to the south, leaving its best tanks behind it. In broad daylight and on bare ground, range decides everything: your Abrams fire at thirty hexes, the T-72s at twenty-two. Take the hill and cut the road."
 map = "sands"
 turns = 10
 attacker = 1
 
 [[sides]]
 name.fr = "Américains"
+name.en = "Americans"
 nation = "us_1991"
 team = 1
 control = "human"
@@ -25,6 +28,7 @@ units = [
 
 [[sides]]
 name.fr = "Garde républicaine"
+name.en = "Republican Guard"
 nation = "iraq_1991"
 team = 2
 control = "computer"
@@ -46,8 +50,10 @@ works = [
 
 [[objectives]]
 name.fr = "La colline"
+name.en = "The hill"
 at = "Z20"
 
 [[objectives]]
 name.fr = "La route du sud"
+name.en = "The road south"
 at = "AB18"

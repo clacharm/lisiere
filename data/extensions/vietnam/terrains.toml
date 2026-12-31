@@ -1,6 +1,7 @@
 # Voir data/terrains.toml. Dessins de plus : "jungle", "paddy" (rizière) et "hut" (paillote).
 [jungle]
 name.fr = "Jungle"
+name.en = "Jungle"
 landscapes = ["jungle"]
 symbol = "j"
 color = "#3c6130"
@@ -12,6 +13,7 @@ blocks_sight = true
 
 [paddy]
 name.fr = "Rizière"
+name.en = "Rice paddy"
 landscapes = ["jungle"]
 symbol = "p"
 color = "#7fa06a"
@@ -23,6 +25,7 @@ blocks_sight = false
 
 [hut]
 name.fr = "Paillote"
+name.en = "Thatched hut"
 landscapes = ["jungle"]
 symbol = "h"
 color = "#b39a62"

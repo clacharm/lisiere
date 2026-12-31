@@ -1,12 +1,15 @@
 # Combat imaginaire : août 1944, une percée sur cinq kilomètres.
 name.fr = "La percée"
+name.en = "The breakout"
 briefing.fr = "Août 1944. Le front a craqué, et la route est ouverte sur cinq kilomètres. Vos camions et vos semi-chenillés foncent vers la rivière : le village du carrefour d'abord, le pont ensuite, puis l'autre rive. Restez sur la route pour aller vite, mais descendez avant d'être à portée. Il y a loin d'un combat à l'autre : ne laissez pas vos fantassins à pied derrière."
+briefing.en = "August 1944. The front has cracked, and the road is open for five kilometres. Your trucks and half-tracks race for the river: first the crossroads village, then the bridge, then the far bank. Stay on the road to go fast, but get out before you are within range. It is a long way from one fight to the next: do not leave your infantry behind on foot."
 map = "breakout44"
 turns = 36
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne américaine"
+name.en = "American column"
 nation = "usa"
 team = 1
 control = "human"
@@ -46,6 +49,7 @@ units = [
 
 [[sides]]
 name.fr = "Arrière-garde allemande"
+name.en = "German rearguard"
 nation = "germany"
 team = 2
 control = "computer"
@@ -86,12 +90,15 @@ works = [
 
 [[objectives]]
 name.fr = "Le village du carrefour"
+name.en = "The crossroads village"
 at = "AR30"
 
 [[objectives]]
 name.fr = "Le bourg du pont"
+name.en = "The town by the bridge"
 at = "BE28"
 
 [[objectives]]
 name.fr = "L'autre rive"
+name.en = "The far bank"
 at = "BQ24"

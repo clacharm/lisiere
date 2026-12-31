@@ -1,5 +1,6 @@
 # Une rivière, un pont, un gué au sud et un village sur la rive ouest.
 name.fr = "La rivière au pont de pierre"
+name.en = "The river with the stone bridge"
 grid = '''
 ...........=......~~.....b....
 .b.bbb.....=......~~...bbb.b..

@@ -1,5 +1,6 @@
 # Une clairière et son hameau au croisement de deux routes, en pleine forêt.
 name.fr = "Le carrefour dans la forêt"
+name.en = "The crossroads in the forest"
 grid = '''
 bbbbbbbbbbbbbbbb=bbbbbbbbbbbbbbb
 bbbbbbbbbbbbbbb.=.bbbbbbbbbbbbbb
