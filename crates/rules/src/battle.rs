@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::air::{Raid, Support};
 use crate::assault::Fight;
 use crate::building::{Changes, Done, Task};
-use crate::data::{Counted, GameData, Obstacle, Scenario};
+use crate::data::{Closed, Counted, GameData, Obstacle, Scenario};
 use crate::divers::SWIM;
 use crate::engineers::{SHELTER, TUNNEL, Work};
 use crate::fire::{Dice, Impact};
@@ -879,12 +879,12 @@ impl Battle {
     /// helicopters.
     fn points(&self, data: &GameData, units: &[usize], ground: Ground) -> Option<u8> {
         if units.iter().any(|unit| data.units[&self.units[*unit].kind].flies) {
-            return self.fly(data, units).then_some(1);
+            return (ground.closed != Some(Closed::All) && self.fly(data, units)).then_some(1);
         }
         let boats = units.iter().filter(|unit| self.is_boat(data, **unit)).count();
         match boats {
             // In deep water, only if they all swim.
-            0 if ground.foot.is_none() => {
+            0 if ground.is_deep() => {
                 let mut kinds = units.iter().map(|unit| &data.units[&self.units[*unit].kind]);
                 kinds.all(|kind| kind.swims).then_some(SWIM)
             }

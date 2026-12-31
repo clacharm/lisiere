@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use crate::building::Changes;
-use crate::data::{Lang, Terrain, Text, said};
+use crate::data::{Closed, Lang, Terrain, Text, World, said};
 use crate::fire::clear_line;
 use crate::hex::Hex;
 
@@ -33,6 +33,8 @@ pub(crate) struct Ground {
     pub cover: u8,
     /// Whether boats can run aground there.
     pub landing: bool,
+    /// Whom it stops, when it is not water.
+    pub closed: Option<Closed>,
 }
 
 impl Ground {
@@ -42,7 +44,13 @@ impl Ground {
             vehicles: terrain.vehicles(),
             cover: terrain.cover,
             landing: terrain.landing,
+            closed: terrain.closed,
         }
+    }
+
+    /// Whether it is deep water.
+    pub(crate) fn is_deep(&self) -> bool {
+        self.foot.is_none() && self.closed.is_none()
     }
 
     /// Movement points for units that go together, with or without vehicles.
@@ -58,6 +66,8 @@ pub struct Map {
     pub name: Text,
     /// A dry country: only its look changes.
     pub arid: bool,
+    /// Another world than the Earth: only its look changes.
+    pub world: Option<World>,
     /// Terrain keys, row by row. All the rows have the same length.
     rows: Vec<Vec<String>>,
     /// How high each hexagon is, in the order of [`Map::hexes`].
@@ -115,6 +125,7 @@ impl Map {
             Ok(Self {
                 name,
                 arid: false,
+                world: None,
                 levels: vec![0; width * rows.len()],
                 rows,
                 sight: Vec::new(),
@@ -181,6 +192,7 @@ impl Map {
     ) -> Self {
         let mut map = Self {
             arid: false,
+            world: None,
             name,
             rows,
             levels,
@@ -202,6 +214,7 @@ impl Map {
         }
         Self {
             arid: self.arid,
+            world: self.world,
             name: self.name.clone(),
             rows,
             levels: self.levels.clone(),
@@ -232,7 +245,10 @@ impl Map {
         if self.name.has_english() {
             name.push_str(&format!("name.en = {:?}\n", self.name.get(Lang::En)));
         }
-        let mut file = format!("{name}{arid}grid = '''\n{grid}'''\n");
+        let world = self
+            .world
+            .map_or_else(String::new, |world| format!("world = {:?}\n", world.key()));
+        let mut file = format!("{name}{arid}{world}grid = '''\n{grid}'''\n");
         if self.is_hilly() {
             let row = |levels: &[u8]| -> String {
                 let digits = levels.iter().map(|level| char::from(b'0' + level));

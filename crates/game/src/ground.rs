@@ -7,12 +7,13 @@ use std::f32::consts::FRAC_PI_3;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use bevy::math::{Rect, Vec2, Vec3};
-use lisiere_rules::data::{Drawing, Terrain};
+use lisiere_rules::data::{Drawing, Terrain, World};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{Map, to_grid};
 
 use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at};
 use crate::noise::{cloudy, fade, hash, smooth, to_segment};
+use crate::worlds::{self, Thing};
 
 /// Pixels per unit of the board, on maps of an ordinary size.
 const DETAIL: f32 = 2.5;
@@ -45,7 +46,7 @@ const TARMAC: Vec3 = Vec3::new(0.47, 0.44, 0.4);
 const CONTOUR: Vec3 = Vec3::new(0.36, 0.22, 0.1);
 
 /// Every drawing, in the order of their declaration.
-const DRAWINGS: [Drawing; 13] = [
+const DRAWINGS: [Drawing; 25] = [
     Drawing::Road,
     Drawing::Trees,
     Drawing::Wheat,
@@ -59,6 +60,18 @@ const DRAWINGS: [Drawing; 13] = [
     Drawing::Paddy,
     Drawing::Hut,
     Drawing::Gate,
+    Drawing::Crater,
+    Drawing::Crystal,
+    Drawing::Lava,
+    Drawing::Chasm,
+    Drawing::Mushroom,
+    Drawing::Spire,
+    Drawing::Eggs,
+    Drawing::Dome,
+    Drawing::Bulkhead,
+    Drawing::Door,
+    Drawing::Gear,
+    Drawing::Void,
 ];
 
 /// Bridges and fords are water too.
@@ -69,7 +82,7 @@ const fn family(drawing: Option<Drawing>) -> Option<Drawing> {
     }
 }
 
-const fn bit(drawing: Drawing) -> u16 {
+const fn bit(drawing: Drawing) -> u32 {
     1 << drawing as u16
 }
 
@@ -207,11 +220,13 @@ struct Cell {
     alike: Vec<Vec2>,
     /// How high it is.
     level: f32,
+    /// What stands there on other worlds.
+    things: Vec<Thing>,
     /// Pieces of road.
     road: Vec<[Vec2; 2]>,
     /// Families of drawings up to two hexagons away, one bit each: the others have no effect here,
     /// and need no computing.
-    near: u16,
+    near: u32,
     /// Whether the ground is flat up to two hexagons away.
     flat: bool,
 }
@@ -228,6 +243,7 @@ struct Painter {
     grass: Vec3,
     /// Whether the houses are made of earth.
     arid: bool,
+    world: Option<World>,
     /// Whether there are heights to draw.
     hilly: bool,
     /// In the order of [`DRAWINGS`].
@@ -396,6 +412,7 @@ impl Painter {
                     } else {
                         Vec::new()
                     },
+                    things: worlds::things(hex, map, terrains),
                     near: 0,
                     flat: true,
                 }
@@ -408,8 +425,12 @@ impl Painter {
             wood: ((0, 0), 1),
             grass: if map.arid { DUST } else { color(None) },
             arid: map.arid,
+            world: map.world,
             hilly: map.is_hilly(),
-            colors: DRAWINGS.map(|drawing| color(Some(drawing))),
+            colors: DRAWINGS.map(|drawing| {
+                let own = map.world.and_then(|world| worlds::tint(world, drawing));
+                own.unwrap_or_else(|| color(Some(drawing)))
+            }),
         };
         painter.look_around(map);
         // Trees just outside still spread their leaves and their shadow inside.
@@ -518,6 +539,7 @@ impl Painter {
         color = self.wheat(point, color);
         color = self.paddy(point, color);
         color = self.crags(point, color);
+        color = self.hollows(point, hex, color);
         color = self.water(point, color);
         color = self.track(point, color);
         color = self.deck(point, color);
@@ -537,8 +559,15 @@ impl Painter {
             color = leaves;
         }
         color = self.gate(point, hex, color);
+        let shade = self.thing(point + towards_sun * 7.0).is_some();
+        color = self
+            .thing(point)
+            .unwrap_or(if shade { color * 0.6 } else { color });
         if self.hilly && !flat {
             color = self.relief(point, color);
+        }
+        if self.cell(hex)?.drawing == Some(Drawing::Void) {
+            return Some(color);
         }
         Some(grid(point, hex, color).clamp(Vec3::ZERO, Vec3::ONE))
     }
@@ -574,6 +603,9 @@ impl Painter {
     }
 
     fn meadow(&self, point: Vec2) -> Vec3 {
+        if let Some(world) = self.world {
+            return worlds::soil(world, point);
+        }
         let dry = fade(0.5, 0.75, cloudy(point / 90.0, 21));
         let change = if self.arid {
             Vec3::new(1.05, 0.99, 0.92)
@@ -597,6 +629,46 @@ impl Painter {
         let dunes = cloudy(point / 45.0, 82) - cloudy((point + Vec2::new(-9.0, 9.0)) / 45.0, 82);
         let light = 1.0 + 0.045 * ripples + 1.5 * dunes + 0.08 * (smooth(point * 1.4, 83) - 0.5);
         under.lerp(self.tint(Drawing::Sand) * light, fade(6.0, -6.0, edge))
+    }
+
+    /// What opens in the ground of other worlds: craters, lava, crevasses, and the void around ships.
+    fn hollows(&self, point: Vec2, hex: Hex, mut color: Vec3) -> Vec3 {
+        if self.may_have(point, Drawing::Crater) {
+            for (centre, cell) in self.around(point) {
+                if cell.drawing == Some(Drawing::Crater) {
+                    color *= worlds::crater(point - centre);
+                }
+            }
+        }
+        color = worlds::lava(
+            point,
+            self.outside(point, Drawing::Lava, 34.0, 30.0, 9.0),
+            self.tint(Drawing::Lava),
+            color,
+        );
+        color = worlds::chasm(
+            point,
+            |point| self.outside(point, Drawing::Chasm, 29.0, 29.0, 11.0),
+            self.tint(Drawing::Chasm),
+            color,
+        );
+        if self.cell(hex).and_then(|cell| cell.drawing) == Some(Drawing::Void) {
+            color = worlds::stars(point, self.tint(Drawing::Void));
+        }
+        color
+    }
+
+    /// What stands on the ground of other worlds, or in ships.
+    fn thing(&self, point: Vec2) -> Option<Vec3> {
+        let around = self.around(point);
+        let things = around.flat_map(|(_, cell)| cell.things.iter().map(|thing| (thing, cell.drawing)));
+        let seen = things.filter_map(|(thing, drawing)| {
+            let color = self.tint(drawing?);
+            thing.seen_from_above(point, self.world, color)
+        });
+        // The highest hides the others.
+        seen.max_by(|one, other| one.0.total_cmp(&other.0))
+            .map(|(_, color)| color)
     }
 
     /// Bare rocks, lit from the upper left.

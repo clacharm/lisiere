@@ -257,6 +257,7 @@ pub fn redraw(
         terrains,
     );
     again.arid = map.arid;
+    again.world = map.world;
     Ok(again)
 }
 
@@ -294,7 +295,24 @@ impl<'data> Palette<'data> {
         });
         let mut palette = found.collect::<Result<Vec<_>, _>>()?;
         // Those of an extension are only there to stay where they were.
-        for drawing in [Drawing::Jungle, Drawing::Paddy, Drawing::Hut, Drawing::Gate] {
+        for drawing in [
+            Drawing::Jungle,
+            Drawing::Paddy,
+            Drawing::Hut,
+            Drawing::Gate,
+            Drawing::Crater,
+            Drawing::Crystal,
+            Drawing::Lava,
+            Drawing::Chasm,
+            Drawing::Mushroom,
+            Drawing::Spire,
+            Drawing::Eggs,
+            Drawing::Dome,
+            Drawing::Bulkhead,
+            Drawing::Door,
+            Drawing::Gear,
+            Drawing::Void,
+        ] {
             let known = terrains
                 .iter()
                 .find(|(_, terrain)| terrain.drawing == Some(drawing));

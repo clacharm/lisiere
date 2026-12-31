@@ -118,10 +118,7 @@ impl Battle {
     /// The bridges that have been blown up.
     pub(crate) fn ruins(&self, data: &GameData) -> Vec<Hex> {
         let bridge = |hex: &Hex| self.drawing_before(data, *hex) == Some(Drawing::Bridge);
-        let gone = |hex: &Hex| {
-            self.ground(data, *hex)
-                .is_some_and(|ground| ground.foot.is_none())
-        };
+        let gone = |hex: &Hex| self.ground(data, *hex).is_some_and(|ground| ground.is_deep());
         let changed = self.changed.keys().copied();
         changed.filter(|hex| bridge(hex) && gone(hex)).collect()
     }
@@ -196,7 +193,7 @@ impl Battle {
                     .works_at(self.clock.acting, at)
                     .any(|work| Some(work.kind) == task.obstacle());
                 let covered = task == Task::Shelter && ground.cover >= crate::engineers::SHELTER;
-                if wet || there || covered {
+                if wet || there || covered || ground.closed.is_some() {
                     return Err(Refusal::NotHere);
                 }
                 Ok(100)

@@ -1,0 +1,37 @@
+# Carte inventée : un pont du croiseur de la Coalition. Une passerelle, un couloir, des salles, les machines.
+name.fr = "Le croiseur"
+name.en = "The cruiser"
+world = "ship"
+grid = '''
+_________________
+_______XXX_______
+_____XX...XX_____
+___XX.q...q.XX___
+__X.q...q...q.X__
+__Xq.........qX__
+__Xq...XPX...qX__
+__X..XX...XX..X__
+__XXX.X...X.XXX__
+__X...X..qP...X__
+__Xq..P...X..qX__
+__X...Xq..X...X__
+__X...X...XX.qX__
+__Xq..XXPXX.XXX__
+__X..XX...X...X__
+__XXX.X...P..qX__
+__X...X...X...X__
+__Xq..P..qXX.qX__
+__X...X...X.XXX__
+__X...Xq..X...X__
+__Xq..X...P..qX__
+__X...XXPXX...X__
+__Xq.XX...XX.qX__
+__XXX.......XXX__
+__X..q.....q..X__
+__Xq.q.....q.qX__
+__X....XXX....X__
+__X..XX___XX..X__
+__XXX_______XXX__
+__X___________X__
+_________________
+'''
