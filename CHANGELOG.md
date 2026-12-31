@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Fire: 50% more fire point-blank, fire doubled in an ambush at 3 hexes or less, and fire tripled for the first shot of a hidden sniper, at any distance. The panel explains each chance (distance, cover, stack, movement) and gives the chance to hit at least one unit. Games under way may no longer be resumed.
+- Assaults are shown: during the advance, an orange dot marks the units that can enter an enemy hex. The positions within their reach are in red, with the chance to win, on the hex and on a button. During movement, the game explains why you cannot enter yet.
 - The spy: a civilian without a weapon whom only an enemy next door spots, and who observes for your mortars. A Resistance agent in the hedgerows of 1944, an undercover agent at the depots of Indochina and another at the canal of Vietnam. A game under way in one of these three battles can no longer be resumed.
 - A “Hide” order (H key): during movement, snipers, commandos and rifle teams in cover can disappear instead of moving. The computer does not give this order yet.
 - Between two battles of a campaign, a page sums things up: losses, veteran teams that go on, progress, and the briefing of the next battle. After a defeat, it offers to play again with the same teams. Each battle of a campaign opens on its mission.

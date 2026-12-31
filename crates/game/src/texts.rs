@@ -10,7 +10,7 @@ use lisiere_rules::battle::{BattleUnit, Order, Refusal, STACK_LIMIT, State};
 use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{Aircraft, Armour, Flak, Landscape, Lang, Obstacle, Terrain, Unit};
-use lisiere_rules::fire::Impact;
+use lisiere_rules::fire::{Factor, Impact};
 use lisiere_rules::generator::{self, Kind, Trouble};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
@@ -906,6 +906,69 @@ pub fn shot(units: usize) -> String {
             format!("Clic : tirer à {units} unités"),
             format!("Click: fire with {units} units"),
         ),
+    }
+}
+
+pub fn at_least_one(chance: u8) -> String {
+    t!(
+        format!("Au moins une unité touchée : {chance} %"),
+        format!("At least one unit hit: {chance}%"),
+    )
+}
+
+/// Why a chance is high or low, and whether it helps.
+pub fn factor(factor: Factor) -> (String, bool) {
+    match factor {
+        Factor::FirstShot => (
+            t!(
+                "Premier tir, ennemi surpris : feu × 3, sans effet de la distance",
+                "First shot, enemy surprised: fire × 3, whatever the distance",
+            )
+            .into(),
+            true,
+        ),
+        Factor::Ambush => (t!("Embuscade : feu × 2", "Ambush: fire × 2").into(), true),
+        Factor::PointBlank => (t!("À bout portant : +50 %", "Point-blank: +50%").into(), true),
+        Factor::Distance(lost) => (
+            t!(format!("Distance : −{lost} %"), format!("Distance: −{lost}%")),
+            false,
+        ),
+        Factor::Moved => (
+            t!("Après un mouvement : feu ÷ 2", "After moving: fire ÷ 2").into(),
+            false,
+        ),
+        Factor::Pile(shared) => {
+            let whole = shared / 100;
+            let shared = if shared % 100 == 0 {
+                whole.to_string()
+            } else {
+                let tenths = shared % 100 / 10;
+                t!(format!("{whole},{tenths}"), format!("{whole}.{tenths}"))
+            };
+            (
+                t!(
+                    format!("Balles partagées dans la pile : feu ÷ {shared}"),
+                    format!("Bullets shared in the stack: fire ÷ {shared}"),
+                ),
+                false,
+            )
+        }
+        Factor::Cover(cover) => (
+            t!(
+                format!("Cible à l'abri : {cover}"),
+                format!("Target in cover: {cover}")
+            ),
+            false,
+        ),
+        Factor::Ranged(more) => (
+            t!(format!("Tir réglé : +{more} %"), format!("Ranged in: +{more}%")),
+            true,
+        ),
+        Factor::High => (
+            t!("Tir vers le bas : +10 %", "Firing downwards: +10%").into(),
+            true,
+        ),
+        Factor::Led => (t!("Avec un chef : +15 %", "With a leader: +15%").into(), true),
     }
 }
 

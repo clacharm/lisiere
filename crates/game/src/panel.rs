@@ -8,6 +8,7 @@ use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, State};
 use lisiere_rules::building::Task;
 use lisiere_rules::data::Obstacle;
+use lisiere_rules::fire::at_least_one;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
@@ -647,7 +648,7 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
         }
         return;
     }
-    if let Some((_, threats)) = selection.targets.get(&hex) {
+    if let Some((units, threats)) = selection.targets.get(&hex) {
         for threat in threats {
             body.spawn(spread()).with_children(|line| {
                 line.spawn(pen.plain(texts::name(game, threat.unit), 13.0, INK));
@@ -661,6 +662,13 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
                     .shows_front(threat.unit, game.battle.units[*shooter].hex);
                 body.spawn(pen.plain(texts::hit_side(front), 12.0, if front { RED } else { GREEN }));
             }
+        }
+        if threats.len() > 1 {
+            body.spawn(pen.bold(texts::at_least_one(at_least_one(threats)), 13.0, INK));
+        }
+        for factor in game.battle.factors(&game.data, units, hex) {
+            let (text, good) = texts::factor(factor);
+            body.spawn(pen.plain(text, 12.0, if good { GREEN } else { RED }));
         }
         // The targets have just been listed with their chances.
         return;

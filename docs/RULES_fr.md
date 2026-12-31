@@ -137,9 +137,19 @@ L'explosion d'un pont ou d'un sabotage révèle l'unité.
 
 Chance de toucher = feu ÷ (feu + moral de la cible + 2 × son abri). Les feux d'une pile s'additionnent.
 
-Le feu baisse avec les hommes perdus, et avec la distance : la moitié à portée maximale. Une pile visée partage les balles entre ses unités, mais chacune reçoit tout le feu d'un obus. Contre un tir de canon antichar ou de fusil lourd, l'abri compte deux fois moins.
+Le feu baisse avec les hommes perdus, et avec la distance : la moitié à portée maximale. Sur une case voisine, à bout portant, il augmente de 50 %. Une pile visée partage les balles entre ses unités, mais chacune reçoit tout le feu d'un obus. Contre un tir de canon antichar ou de fusil lourd, l'abri compte deux fois moins.
 
 Un coup au but coûte au plus 1 homme par tranche de 2 points de feu, au hasard.
+
+## Embuscade et premier tir
+<!-- pour : tous -->
+
+- **Embuscade** : une unité que l'ennemi ne voit pas a un feu doublé à 3 cases ou moins.
+- **Premier tir d'un tireur d'élite caché** : feu triplé, à toute distance de sa portée, sans rien perdre avec l'éloignement. Il ne tire qu'à coup sûr. Ses tirs suivants sont normaux.
+
+La surprise ne sert qu'une fois par position : après un tir, il faut changer de case, sans être vu, pour surprendre de nouveau. Elle ne s'ajoute pas au tir à bout portant, et ne sert ni aux mortiers ni aux canons qui tirent par-dessus les obstacles.
+
+En visant une cible, le panneau dit ce qui aide ou gêne le tir.
 
 ## Hauteurs
 <!-- pour : tous -->
@@ -253,6 +263,9 @@ Pour changer une option, il suffit de dire laquelle. Les valeurs du code sont da
 | Ralliement : chef | +30 points | `fire.rs`, `LEADER` |
 | Jonction : tir, par équipe ajoutée | +10 % | `fire.rs`, `JOINED_FIRE` |
 | Tir vers le bas | +10 % | `fire.rs`, `HIGH_FIRE` |
+| Tir à bout portant | +50 % | `fire.rs`, `POINT_BLANK` |
+| Embuscade | +100 %, à 3 cases | `fire.rs`, `AMBUSH`, `AMBUSH_RANGE` |
+| Premier tir d'un tireur d'élite caché | +200 % | `fire.rs`, `FIRST_SHOT` |
 | Montée, par niveau | +1 point à pied, +2 en véhicule | `map.rs`, `CLIMB` |
 | Vue la nuit | 3 cases | `night.rs`, `NIGHT_SIGHT` |
 | Vue avec des lunettes de nuit | 14 cases | `night.rs`, `NIGHT_VISION` |

@@ -137,9 +137,19 @@ Blowing up a bridge or sabotaging gives the unit away.
 
 Chance to hit = fire ÷ (fire + morale of the target + 2 × its cover). The fires of a stack add up.
 
-Fire goes down with the men lost, and with distance: half at maximum range. A stack fired at shares the bullets between its units, but each one takes the full fire of a shell. Against the fire of an anti-tank gun or a heavy rifle, cover counts half as much.
+Fire goes down with the men lost, and with distance: half at maximum range. At the next hex, point-blank, it goes up by 50%. A stack fired at shares the bullets between its units, but each one takes the full fire of a shell. Against the fire of an anti-tank gun or a heavy rifle, cover counts half as much.
 
 A hit costs at most 1 man per 2 points of fire, at random.
+
+## Ambush and first shot
+<!-- pour : tous -->
+
+- **Ambush**: a unit that the enemy does not see has its fire doubled at 3 hexes or less.
+- **First shot of a hidden sniper**: fire tripled, at any distance within range, losing nothing with distance. He only fires when he is sure. His next shots are normal.
+
+Surprise works only once per position: after a shot, the unit must change hex, without being seen, to surprise again. It does not add to point-blank fire, and is of no use to mortars and guns that fire over obstacles.
+
+When you aim at a target, the panel says what helps or hinders the shot.
 
 ## Heights
 <!-- pour : tous -->
@@ -253,6 +263,9 @@ To change an option, just say which one. The values of the code are in `crates/r
 | Rally: leader | +30 points | `fire.rs`, `LEADER` |
 | Joining: fire, per team added | +10% | `fire.rs`, `JOINED_FIRE` |
 | Firing downwards | +10% | `fire.rs`, `HIGH_FIRE` |
+| Point-blank fire | +50% | `fire.rs`, `POINT_BLANK` |
+| Ambush | +100%, at 3 hexes | `fire.rs`, `AMBUSH`, `AMBUSH_RANGE` |
+| First shot of a hidden sniper | +200% | `fire.rs`, `FIRST_SHOT` |
 | Climbing, per level | +1 point on foot, +2 in a vehicle | `map.rs`, `CLIMB` |
 | Sight at night | 3 hexes | `night.rs`, `NIGHT_SIGHT` |
 | Sight with night-vision goggles | 14 hexes | `night.rs`, `NIGHT_VISION` |
