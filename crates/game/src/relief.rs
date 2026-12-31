@@ -631,7 +631,11 @@ pub fn fly(
 ) {
     for (entity, flight) in &flights {
         commands.entity(entity).insert(Doubled).with_child((
-            Mesh3d(meshes.add(statues::aircraft(flight.bomber))),
+            Mesh3d(meshes.add(if flight.spaceship {
+                statues::spaceship()
+            } else {
+                statues::aircraft(flight.bomber)
+            })),
             MeshMaterial3d(materials.add(matt(Color::WHITE))),
             Transform::from_xyz(0.0, 0.0, 95.0),
         ));

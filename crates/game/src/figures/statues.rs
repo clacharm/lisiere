@@ -576,6 +576,38 @@ pub fn aircraft(bomber: bool) -> Mesh {
     solid.mesh()
 }
 
+/// The same for a fighter that comes from space: a needle, short wings swept back, two engines.
+pub fn spaceship() -> Mesh {
+    let (hull, edge) = (Vec3::new(0.62, 0.64, 0.66), Vec3::new(0.85, 0.35, 0.14));
+    let (amber, beam) = (Vec3::new(0.92, 0.66, 0.16), Vec3::new(0.45, 0.78, 1.0));
+    let mut solid = Solid::default();
+    solid.stand(Transform::from_scale(Vec3::splat(1.4)));
+    solid.bar((Vec3::X * 26.0, 0.5), (Vec3::X * 4.0, 3.6), 10, hull);
+    solid.bar((Vec3::X * 4.0, 3.6), (Vec3::X * -20.0, 2.8), 10, hull);
+    solid.ball(Vec3::new(6.0, 0.0, 2.6), Vec3::new(5.5, 1.8, 1.8), 0.0, 9, amber);
+    for side in [-1.0, 1.0] {
+        let at = |x: f32, y: f32, z: f32| Vec3::new(x, y * side, z);
+        // Wings and fins are rows of bars that touch, shorter and further back towards the tip.
+        for step in 0u8..15 {
+            let far = f32::from(step) * 0.9;
+            let (front, back) = (3.0 - 1.4 * far, -18.0 - 0.3 * far);
+            let y = 3.0 + far;
+            solid.bar((at(front, y, 0.2), 0.6), (at(back, y, 0.2), 0.6), 6, hull);
+        }
+        for step in 0u8..8 {
+            let far = f32::from(step) * 0.9;
+            let (y, z) = (5.0 + 0.4 * far, 3.0 + far);
+            let color = if step < 6 { hull } else { edge };
+            let (front, back) = (-13.0 - 1.1 * far, -23.0 - 0.3 * far);
+            solid.bar((at(front, y, z), 0.6), (at(back, y, z), 0.6), 6, color);
+        }
+        solid.bar((at(-14.0, 16.0, 0.4), 0.7), (at(-23.0, 16.0, 0.4), 1.0), 6, edge);
+        solid.bar((at(-2.0, 5.0, 1.0), 2.0), (at(-23.0, 5.0, 1.0), 2.8), 10, hull);
+        solid.ball(at(-23.5, 5.0, 1.0), Vec3::new(2.2, 2.0, 2.0), 0.0, 9, beam);
+    }
+    solid.mesh()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

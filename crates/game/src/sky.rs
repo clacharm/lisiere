@@ -47,6 +47,8 @@ pub struct Flight {
     downed: bool,
     /// Large, with two engines.
     pub bomber: bool,
+    /// It comes from space.
+    pub spaceship: bool,
 }
 
 /// A cloud, or a text, that shows up at zero then goes away.
@@ -129,17 +131,12 @@ pub fn take_off(
         let bomber = aircraft.hexes > 1 || craft == Craft::Orbit;
         if craft != Craft::Orbit {
             game.sounds.play_after(wait, Sound::Dive);
-            let shape = if craft == Craft::Spaceship {
-                spaceship()
-            } else {
-                shape(bomber)
-            };
             launch(
                 &mut commands,
                 (&mut meshes, &mut materials),
                 raid,
                 wait,
-                (bomber, shape),
+                (bomber, craft == Craft::Spaceship),
             );
         }
         for burst in 0..u8::try_from(raid.flak.len()).unwrap_or(u8::MAX).min(4) * 4 {
@@ -256,8 +253,13 @@ fn launch(
     (meshes, materials): (&mut Assets<Mesh>, &mut Assets<ColorMaterial>),
     raid: &Raid,
     wait: f32,
-    (bomber, shape): (bool, Vec<(Vec2, Vec2, Color)>),
+    (bomber, spaceship): (bool, bool),
 ) {
+    let shape = if spaceship {
+        self::spaceship()
+    } else {
+        shape(bomber)
+    };
     let over = centre(*raid.fell.first().unwrap_or(&raid.aimed));
     let way = heading(raid);
     let turn = Quat::from_rotation_z(way.to_angle());
@@ -267,6 +269,7 @@ fn launch(
         way,
         downed: raid.downed,
         bomber,
+        spaceship,
     };
     let body = (
         Transform::from_rotation(turn).with_scale(Vec3::new(1.4, 1.4, 1.0)),
