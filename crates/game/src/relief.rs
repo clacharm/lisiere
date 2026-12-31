@@ -751,7 +751,7 @@ pub fn carve(
             let picture = images.add(board::image(side, side, pixels));
             Models {
                 base: meshes.add(statues::base(&look)),
-                figures: meshes.add(statues::statue(&look)),
+                figures: meshes.add(statues::statue(&look, &kind.nation)),
                 badge: materials.add(paper(picture, AlphaMode::Opaque)),
             }
         });

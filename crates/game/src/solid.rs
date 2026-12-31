@@ -134,6 +134,65 @@ impl Solid {
         }
     }
 
+    /// Something round that changes along the way: a trunk, a coat, a helmet, a barrel. Each ring is
+    /// its middle and its two half widths, across each other. Both ends are closed.
+    pub fn tube(&mut self, rings: &[(Vec3, Vec3, Vec3)], sides: u8, color: Vec3) {
+        let Some(((first, ..), (last, ..))) = rings.first().zip(rings.last()) else {
+            return;
+        };
+        let around = |(middle, one, other): (Vec3, Vec3, Vec3), side: u8| {
+            let turn = Vec2::from_angle(TAU * f32::from(side) / f32::from(sides));
+            middle + one * turn.x + other * turn.y
+        };
+        let shade = linear(color);
+        // Seen from the first ring, the sides must turn the right way.
+        let (_, one, other) = rings[0];
+        let forward = one.cross(other).dot(*last - *first) >= 0.0;
+        let mut before: Option<Vec<u32>> = None;
+        for (rank, ring) in rings.iter().enumerate() {
+            let (low, high) = (
+                rings[rank.saturating_sub(1)],
+                rings[(rank + 1).min(rings.len() - 1)],
+            );
+            let numbers: Vec<u32> = (0..=sides)
+                .map(|side| {
+                    let turn = TAU * f32::from(side) / f32::from(sides);
+                    let along = around(high, side) - around(low, side);
+                    let across = ring.2 * turn.cos() - ring.1 * turn.sin();
+                    let away = around(*ring, side) - ring.0;
+                    let normal = across.cross(along);
+                    let normal = if normal.dot(away) < 0.0 { -normal } else { normal };
+                    self.point(
+                        around(*ring, side),
+                        normal
+                            .try_normalize()
+                            .unwrap_or_else(|| away.normalize_or(Vec3::Z)),
+                        shade,
+                    )
+                })
+                .collect();
+            if forward {
+                self.join(before.as_deref(), &numbers);
+            } else if let Some(low) = &before {
+                self.join(Some(&numbers), low);
+            }
+            before = Some(numbers);
+        }
+        let inside = rings.iter().map(|ring| ring.0).sum::<Vec3>() / rings.len() as f32;
+        for end in [rings[0], rings[rings.len() - 1]] {
+            let face: Vec<Vec3> = (0..sides).map(|side| around(end, side)).collect();
+            self.side(&face, inside, color);
+        }
+    }
+
+    /// Builds pieces in a place of their own, inside the current one.
+    pub fn within(&mut self, place: Transform, build: impl FnOnce(&mut Self)) {
+        let before = self.place;
+        self.place = before.mul_transform(place);
+        build(self);
+        self.place = before;
+    }
+
     /// A pointed hat, or a disc when it is not tall.
     pub fn cone(&mut self, base: Vec3, radius: f32, tall: f32, sides: u8, color: Vec3) {
         let around = |side: u8| {
@@ -199,6 +258,8 @@ mod tests {
         solid.bar((Vec3::ZERO, 1.0), (Vec3::Z * 4.0, 0.5), 8, Vec3::ONE);
         solid.ball(Vec3::ZERO, Vec3::ONE, 1.0, 8, Vec3::ONE);
         solid.cone(Vec3::ZERO, 2.0, 3.0, 6, Vec3::ONE);
+        let ring = |z: f32, wide: f32| (Vec3::Z * z, Vec3::X * wide, Vec3::Y * wide);
+        solid.tube(&[ring(0.0, 1.0), ring(2.0, 2.0), ring(3.0, 0.5)], 8, Vec3::ONE);
         assert!(!solid.is_empty());
         assert_eq!(solid.points.len(), solid.normals.len());
         assert!(
@@ -213,6 +274,17 @@ mod tests {
                 .iter()
                 .all(|corner| (*corner as usize) < solid.points.len())
         );
+
+        // A tube is seen from outside, whichever way it goes.
+        for way in [-1.0, 1.0] {
+            let ring = |z: f32| (Vec3::Z * z * way, Vec3::X, Vec3::Y);
+            let mut tube = Solid::default();
+            tube.tube(&[ring(-1.0), ring(1.0)], 8, Vec3::ONE);
+            for corner in tube.corners.as_chunks::<3>().0 {
+                let [a, b, c] = corner.map(|corner| tube.points[corner as usize]);
+                assert!((b - a).cross(c - a).dot(a + b + c) > 0.0, "seen from outside");
+            }
+        }
 
         let mut block = Solid::default();
         block.block(Vec3::ZERO, Vec3::ONE, Vec3::ONE);

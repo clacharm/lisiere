@@ -1,6 +1,10 @@
 //! The figures of the counters in three dimensions, made from the same drawings: machines get a
 //! width, men get two sides. They look towards `x`, and `z` goes up.
 
+mod kits;
+#[cfg(test)]
+mod sheet;
+
 use bevy::prelude::*;
 use lisiere_rules::data::{Figures, Headgear, Model};
 
@@ -27,7 +31,7 @@ pub fn base(look: &Look) -> Mesh {
 }
 
 /// What stands on the base.
-pub fn statue(look: &Look) -> Mesh {
+pub fn statue(look: &Look, nation: &str) -> Mesh {
     // Real light leaves small figures darker than a drawing.
     let bright = look.uniform.lerp(Vec3::ONE, 0.1) * 1.3;
     let palette = Palette::new(bright, look.headgear, look.beret);
@@ -35,6 +39,7 @@ pub fn statue(look: &Look) -> Mesh {
     let machine = Machine::of(look.figures, look.model)
         .filter(|_| !matches!(look.model, Some(Model::HeavyRifle | Model::Grenadiers)));
     let men = super::crew(look);
+    let mut made = 0;
     for (rank, (x, scale, pose, held)) in men.iter().enumerate() {
         // In a line on the counter, spread out on the base. Those who serve a weapon stand beside it.
         let sides: &[f32] = match (machine.is_some(), rank) {
@@ -46,7 +51,17 @@ pub fn statue(look: &Look) -> Mesh {
         for y in sides {
             let at = Vec3::new(0.95 * x, *y, THICK);
             solid.stand(Transform::from_translation(at).with_scale(Vec3::splat(0.95 * scale)));
-            man(&mut solid, pose, &palette, held);
+            let soldier = Soldier {
+                nation,
+                look,
+                palette: &palette,
+                rank: made,
+                pose,
+                held,
+                body: Body::of(pose),
+            };
+            man(&mut solid, &soldier);
+            made += 1;
         }
     }
     if look.figures == Figures::Leader {
@@ -74,9 +89,26 @@ pub fn statue(look: &Look) -> Mesh {
         };
         let place = Transform::from_xyz(0.0, 0.0, THICK + lift);
         solid.stand(place.with_scale(Vec3::splat(machine.scale)));
-        assemble(&mut solid, machine, look, &palette);
+        let engine = Engine {
+            nation,
+            look,
+            palette: &palette,
+        };
+        if !kits::Kit::machine(&mut solid, &engine) {
+            assemble(&mut solid, machine, look, &palette);
+        }
     }
     solid.mesh()
+}
+
+/// A vehicle, an aircraft or a heavy weapon being made, for the kit of its army. The place of the
+/// solid is that of its drawing in [`super::machines`], with the same measures: it looks towards `x`
+/// and the ground is at 0. Its crew is made apart.
+#[derive(Debug)]
+pub struct Engine<'a> {
+    pub nation: &'a str,
+    pub look: &'a Look,
+    pub palette: &'a Palette,
 }
 
 /// A machine: its pieces are drawn from the side, their width depends on what they are.
@@ -261,47 +293,112 @@ fn plate(solid: &mut Solid, corners: &[(f32, f32)], half: impl Fn((f32, f32)) ->
     solid.between(&side(-1.0), &side(1.0), color);
 }
 
-/// A man: his near side is on his right.
-fn man(solid: &mut Solid, pose: &Pose, palette: &Palette, held: &super::Held) {
-    let at = |(x, z): Joint, y: f32| Vec3::new(x, y, z);
-    let (cloth, boots) = (palette.cloth, palette.cloth * 0.45);
-    for (side, leg, arm) in [
-        (-1.0, pose.near_leg, pose.near_arm),
-        (1.0, pose.far_leg, pose.far_arm),
-    ] {
-        let [knee, ankle, toe] = leg.map(|joint| at(joint, 1.1 * side));
-        let hip = at(pose.hip, 0.8 * side);
-        solid.bar((hip, 1.25), (knee, 0.98), 6, cloth);
-        solid.bar((knee, 0.95), (ankle, 0.75), 6, cloth);
-        solid.bar((ankle, 0.8), (toe, 0.62), 6, boots);
-        // The hands come together on what they hold.
-        let [shoulder, elbow, hand] = arm;
-        let (shoulder, elbow, hand) = (
-            at(shoulder, 1.9 * side),
-            at(elbow, 1.9 * side),
-            at(hand, 0.5 * side),
-        );
-        solid.bar((shoulder, 0.9), (elbow, 0.76), 6, cloth);
-        solid.bar((elbow, 0.74), (hand, 0.6), 6, cloth);
-        solid.ball(hand, Vec3::splat(0.75), 0.0, 6, palette.skin);
-    }
-    let (hip, chest, head) = (at(pose.hip, 0.0), at(pose.chest, 0.0), at(pose.head, 0.0));
-    for side in [-0.7, 0.7] {
-        let aside = Vec3::Y * side;
-        solid.bar((hip + aside, 1.3), (chest + aside, 1.6), 7, cloth);
-    }
-    if pose.pack {
+/// A man being made, for the kit of his army. The place of the solid is his own: his feet are at the
+/// middle, he looks towards `x`, his right side is towards `-y`, and he is about 18 high.
+#[derive(Debug)]
+pub struct Soldier<'a> {
+    pub nation: &'a str,
+    pub look: &'a Look,
+    pub palette: &'a Palette,
+    /// His place among the men of the statue, from 0.
+    pub rank: usize,
+    /// Compare them with the constants of [`super::men`] to know what he does.
+    pub pose: &'a Pose,
+    pub held: &'a super::Held,
+    pub body: Body,
+}
+
+/// Where the parts of a man are. Pairs are his right side, then his left side.
+#[derive(Debug, Clone, Copy)]
+pub struct Body {
+    pub hip: Vec3,
+    pub chest: Vec3,
+    pub head: Vec3,
+    /// From the hip to the chest, and out of his chest: both of length 1.
+    pub up: Vec3,
+    pub front: Vec3,
+    pub knees: [Vec3; 2],
+    pub ankles: [Vec3; 2],
+    pub toes: [Vec3; 2],
+    pub shoulders: [Vec3; 2],
+    pub elbows: [Vec3; 2],
+    pub hands: [Vec3; 2],
+}
+
+impl Body {
+    fn of(pose: &Pose) -> Self {
+        let at = |(x, z): Joint, y: f32| Vec3::new(x, y, z);
+        let both = |near: Joint, far: Joint, y: f32| [at(near, -y), at(far, y)];
+        let (hip, chest) = (at(pose.hip, 0.0), at(pose.chest, 0.0));
         let up = (chest - hip).normalize_or(Vec3::Z);
-        let back = Vec3::new(-up.z, 0.0, up.x);
-        let (top, bottom) = (chest - up * 0.3 + back * 1.8, chest - up * 2.7 + back * 1.6);
-        solid.bar((top, 1.2), (bottom, 1.3), 6, cloth * 0.6);
+        Self {
+            hip,
+            chest,
+            head: at(pose.head, 0.0),
+            up,
+            front: Vec3::new(up.z, 0.0, -up.x),
+            knees: both(pose.near_leg[0], pose.far_leg[0], 1.35),
+            ankles: both(pose.near_leg[1], pose.far_leg[1], 1.45),
+            toes: both(pose.near_leg[2], pose.far_leg[2], 1.75),
+            shoulders: both(pose.near_arm[0], pose.far_arm[0], 2.25),
+            elbows: both(pose.near_arm[1], pose.far_arm[1], 2.3),
+            // They come together on what they hold.
+            hands: both(pose.near_arm[2], pose.far_arm[2], 0.55),
+        }
     }
-    solid.bar((chest, 0.7), (head, 0.7), 6, palette.skin);
-    solid.ball(head, Vec3::splat(1.45), 0.0, 9, palette.skin);
-    hat(solid, head, palette);
-    for (made, (ax, az, thick, bx, bz, thin)) in held {
-        let ends = (Vec3::new(*ax, 0.0, *az), Vec3::new(*bx, 0.0, *bz));
-        solid.bar((ends.0, *thick), (ends.1, *thin), 6, palette.made(*made));
+}
+
+/// A man: his body in his uniform, then what his army gives him.
+fn man(solid: &mut Solid, soldier: &Soldier) {
+    let (palette, body) = (soldier.palette, &soldier.body);
+    let (cloth, boots) = (palette.cloth, palette.cloth * 0.42);
+    let (up, front, side) = (body.up, body.front, Vec3::Y);
+    for (rank, way) in [(0, -1.0), (1, 1.0)] {
+        let hip = body.hip + side * 0.95 * way;
+        let (knee, ankle, toe) = (body.knees[rank], body.ankles[rank], body.toes[rank]);
+        solid.bar((hip, 1.4), (knee, 1.05), 8, cloth);
+        solid.bar((knee, 1.02), (ankle, 0.78), 8, cloth);
+        solid.bar((knee.lerp(ankle, 0.62), 0.94), (ankle, 0.86), 8, boots);
+        solid.bar((ankle - Vec3::X * 0.2, 0.86), (toe, 0.68), 8, boots);
+        let (shoulder, elbow, hand) = (body.shoulders[rank], body.elbows[rank], body.hands[rank]);
+        solid.bar((shoulder, 1.05), (elbow, 0.82), 8, cloth);
+        solid.bar((elbow, 0.8), (hand.lerp(elbow, 0.2), 0.62), 8, cloth);
+        solid.ball(hand, Vec3::splat(0.72), 0.0, 7, palette.skin);
+    }
+    // The trunk, wider than it is deep.
+    let ring = |at: Vec3, deep: f32, wide: f32| (at, front * deep, side * wide);
+    let trunk = [
+        ring(body.hip - up * 1.3, 0.8, 1.2),
+        ring(body.hip - up * 0.5, 1.4, 2.0),
+        ring(body.hip + up * 0.8, 1.3, 1.85),
+        ring(body.hip.lerp(body.chest, 0.75), 1.6, 2.15),
+        ring(body.chest + up * 0.8, 1.45, 2.3),
+        ring(body.chest + up * 1.6, 0.9, 1.4),
+    ];
+    solid.tube(&trunk, 12, cloth);
+    solid.bar((body.chest + up, 0.75), (body.head, 0.7), 7, palette.skin);
+    solid.ball(body.head, Vec3::new(1.4, 1.25, 1.6), 0.0, 10, palette.skin);
+    // A nose tells where he looks.
+    solid.ball(
+        body.head + Vec3::new(1.35, 0.0, -0.1),
+        Vec3::new(0.35, 0.25, 0.4),
+        0.0,
+        5,
+        palette.skin,
+    );
+    let kit = kits::Kit::of(soldier.nation);
+    if !(kit.hat)(solid, soldier) {
+        hat(solid, body.head, palette);
+    }
+    if !(kit.dress)(solid, soldier) && soldier.pose.pack {
+        let back = body.chest - front * 1.9;
+        solid.bar((back - up * 0.2, 1.2), (back - up * 2.6, 1.3), 7, cloth * 0.6);
+    }
+    if !(kit.weapon)(solid, soldier) {
+        for (made, (ax, az, thick, bx, bz, thin)) in soldier.held {
+            let ends = (Vec3::new(*ax, 0.0, *az), Vec3::new(*bx, 0.0, *bz));
+            solid.bar((ends.0, *thick), (ends.1, *thin), 6, palette.made(*made));
+        }
     }
 }
 
@@ -421,12 +518,15 @@ mod tests {
         let data = GameData::load(&folder).expect("data folder");
         for (key, kind) in &data.units {
             let look = Look::of(kind, &data.nations[&kind.nation]);
-            let mesh = statue(&look);
+            let mesh = statue(&look, &kind.nation);
             let points = mesh
                 .attribute(Mesh::ATTRIBUTE_POSITION)
                 .and_then(|points| points.as_float3())
                 .expect(key);
             assert!(points.len() > 100, "{key} is almost empty");
+            // A battle has two hundred of them.
+            let triangles = mesh.indices().map_or(0, |corners| corners.len() / 3);
+            assert!(triangles < 14_000, "{key} is too heavy: {triangles}");
             for [x, y, z] in points {
                 assert!(x.abs() < 40.0 && y.abs() < 40.0, "{key} is too large: {x} {y}");
                 assert!((-1.0..60.0).contains(z), "{key}: {z}");

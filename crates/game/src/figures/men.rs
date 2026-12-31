@@ -9,7 +9,7 @@ use super::shapes::{INK, Limb, Scene, Style};
 pub type Joint = (f32, f32);
 
 /// How a man holds himself. Legs: knee, ankle, toe. Arms: shoulder, elbow, hand.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pose {
     pub hip: Joint,
     pub chest: Joint,
