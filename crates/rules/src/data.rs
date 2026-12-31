@@ -360,6 +360,8 @@ pub enum Figures {
     Ship,
     /// A man kneeling with a mine detector, and another one running.
     Engineers,
+    /// A man alone, on his feet, with field glasses.
+    Spy,
 }
 
 /// What the soldiers of a counter wear on their heads.
@@ -625,6 +627,9 @@ pub struct Unit {
     /// Whether it helps the units around to rally.
     #[serde(default)]
     pub leader: bool,
+    /// Whether it passes for a civilian: it takes no objective, and joins no team.
+    #[serde(default)]
+    pub civilian: bool,
     /// Whether it can hide, where the terrain gives cover.
     pub stealth: Option<Stealth>,
     /// The soldiers on its counter.

@@ -43,6 +43,7 @@ pub fn traits(unit: &Unit) -> Vec<&'static str> {
             unit.stealth.is_some() || unit.reconnaissance && !vehicle,
         ),
         ("chef", unit.leader),
+        ("espion", unit.civilian),
         ("véhicule", vehicle),
         ("transport", unit.carries > 0 || !vehicle),
         ("barge", unit.boat && unit.carries > 0),

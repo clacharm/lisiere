@@ -195,7 +195,10 @@ impl Battle {
             // Nobody holds the ground from a helicopter.
             let flies = |unit: usize| data.units[&self.units[unit].kind].flies;
             let above = |unit: usize| flies(unit) || self.units[unit].aboard.is_some_and(flies);
-            let there = self.alive_at(hex).filter(|unit| !above(*unit));
+            let civilian = |unit: usize| data.units[&self.units[unit].kind].civilian;
+            let there = self
+                .alive_at(hex)
+                .filter(|unit| !above(*unit) && !civilian(*unit));
             let teams: Vec<u8> = there.map(|unit| self.team(unit)).collect();
             if let Some(first) = teams.first()
                 && teams.iter().all(|team| team == first)
@@ -271,6 +274,23 @@ mod tests {
         assert!(reach.cost(at("G5")).is_some(), "even held by enemies");
         battle.apply(&data, go(&[0], "F3")).expect("advance");
         assert_eq!(battle.apply(&data, go(&[0], "F2")), Err(Refusal::TooFar));
+    }
+
+    #[test]
+    fn a_civilian_takes_no_objective() {
+        let (mut data, mut battle) = advancing(1);
+        let kind = battle.units[0].kind.clone();
+        for unit in &mut battle.units {
+            if unit.side == 1 {
+                unit.state = State::Lost;
+            }
+        }
+        for (civilian, holder) in [(true, Some(2)), (false, Some(1))] {
+            data.units.get_mut(&kind).expect("its kind").civilian = civilian;
+            battle.units[0].hex = at("G5");
+            battle.occupy(&data);
+            assert_eq!(battle.objectives[0].1, holder);
+        }
     }
 
     #[test]

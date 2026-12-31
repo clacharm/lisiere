@@ -13,6 +13,7 @@ use crate::{Game, texts};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Role {
     Leader,
+    Spy,
     Sniper,
     Mortar,
     MachineGun,
@@ -45,6 +46,8 @@ pub fn role(unit: &Unit) -> Role {
         } else {
             Role::Tank
         }
+    } else if unit.civilian {
+        Role::Spy
     } else if unit.leader {
         Role::Leader
     } else if unit.precise {
@@ -99,7 +102,7 @@ fn merit(shooter: &Unit, target: &Unit) -> u32 {
         };
     }
     match (role(target), own) {
-        (_, Role::Leader | Role::Carrier | Role::Boat | Role::Rocket | Role::Flak) => 0,
+        (_, Role::Leader | Role::Spy | Role::Carrier | Role::Boat | Role::Rocket | Role::Flak) => 0,
         // Few men, worth a lot: a shot at them alone.
         (Role::Leader | Role::Sniper | Role::MachineGun | Role::Rocket, Role::Sniper) => 100,
         // They do not move: shells have time to find them.
@@ -238,6 +241,7 @@ mod tests {
         let data = data();
         for (key, expected) in [
             ("us_leader", Role::Leader),
+            ("us_spy", Role::Spy),
             ("german_sniper", Role::Sniper),
             ("french_mortar", Role::Mortar),
             ("german_machine_gun", Role::MachineGun),

@@ -1555,6 +1555,10 @@ pub fn tip(role: Role) -> &'static str {
             "Gardez-le avec vos meilleures équipes, jamais seul en tête : sur sa case, 15 % de feu et 1 point de moral en plus. Il aide aussi au ralliement sur les cases voisines.",
             "Keep him with your best teams, never alone in front: in his hex, 15% more fire and 1 more point of morale. He also helps to rally in the next hexes.",
         ),
+        Role::Spy => t!(
+            "Glissez-le près de l'ennemi avant l'attaque, à deux cases au moins : ce qu'il voit, vos mortiers et votre artillerie peuvent le viser. Il ne combat pas et ne prend pas d'objectif.",
+            "Slip him close to the enemy before the attack, at least two hexes away: what he sees, your mortars and artillery can aim at. He does not fight and takes no objective.",
+        ),
         Role::Sniper => t!(
             "Visez un chef, une mitrailleuse ou un lance-roquettes : il ne touche qu'une unité, mais la bonne. L'abri ne protège plus une cible qui vient de tirer. Gardez-le loin, et à l'abri pour qu'il reste caché.",
             "Aim at a leader, a machine gun or a rocket launcher: he hits only one unit, but the right one. Cover no longer protects a target that has just fired. Keep him far away, and in cover so that he stays hidden.",
@@ -1698,6 +1702,10 @@ pub fn why_move(role: Role) -> &'static str {
         Role::MachineGun => t!(
             "Astuce : cherchez une longue vue, puis ne bougez plus.",
             "Tip: look for a long field of view, then stay put.",
+        ),
+        Role::Spy => t!(
+            "Astuce : ne passez jamais à côté d'un ennemi.",
+            "Tip: never go next to an enemy.",
         ),
         Role::Sniper => t!(
             "Astuce : restez à l'abri pour ne pas être vu.",

@@ -1409,7 +1409,7 @@ impl Battle {
         }
         let team = |unit: &usize| {
             let kind = &data.units[&self.units[*unit].kind];
-            kind.counted == Counted::Men && !kind.precise && !kind.leader
+            kind.counted == Counted::Men && !kind.precise && !kind.leader && !kind.civilian
         };
         if !units.iter().all(team) {
             return Err(Refusal::NotTeams);

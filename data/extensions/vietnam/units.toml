@@ -580,3 +580,20 @@ pierce = 4
 piercing = true
 charges = 2
 stealth = { quiet = 30, firing = 60, open = 60 }
+
+# Civil qui renseigne les Américains. Voir us_spy dans data/units.toml.
+[vn_us_spy]
+name.fr = "Agent infiltré"
+name.en = "Undercover agent"
+nation = "us_vietnam"
+weapon = "rifles"
+figures = "spy"
+headgear = "conical"
+uniform = "#2f2f36"
+strength = 1
+fire = 0
+range = 0
+morale = 8
+movement = 7
+civilian = true
+stealth = { quiet = 0, firing = 100, open = 0 }
