@@ -227,15 +227,18 @@ fn sow(solid: &mut Solid, map: &Map, hex: Hex, (crop, color): (Drawing, Vec3), s
             solid.stand(Transform::from_translation(at.extend(height(map, at))));
             if crop == Drawing::Wheat {
                 // Trampled where the units stand.
-                let (rise, thick) = if away.length() < CLEARING {
-                    (0.0, 1.8)
-                } else {
-                    (1.4, 2.6)
-                };
-                // A length of a row, up to the next one.
-                let end = |side: f32| (lie * side * step * 0.6).extend(rise);
-                let shade = color * (1.02 + 0.2 * own);
-                solid.bar((end(-1.0), thick), (end(1.0), thick), 6, shade);
+                let tall = if away.length() < CLEARING { 1.8 } else { 3.6 };
+                let spin = Quat::from_rotation_z(lie.to_angle());
+                solid.stand(Transform::from_translation(at.extend(height(map, at))).with_rotation(spin));
+                // Each row has its shade, and a few ears stand out of it.
+                let shade = color * (1.06 + 0.05 * (row as f32 * 1.7).sin());
+                let half = Vec2::new(0.6 * step, 0.36 * step);
+                solid.gable(Vec3::ZERO, half, tall, shade);
+                for (ear, x) in [-0.3, 0.05, 0.35].into_iter().enumerate() {
+                    let foot = Vec3::new((x + 0.3 * (own - 0.5)) * step, 0.25 * (own - 0.5) * step, 0.0);
+                    let ripe = shade * (1.0 + 0.12 * ear as f32);
+                    solid.cone(foot, 0.75, 1.25 * tall + own, 4, ripe);
+                }
             } else if away.length() >= CLEARING || own < 0.4 {
                 let tall = if away.length() < CLEARING {
                     2.0
