@@ -1287,13 +1287,19 @@ mod tests {
     fn the_computer_plays_whole_battles_by_the_rules() {
         for folder in ["tests/data", "../../data"] {
             let data = load(folder);
-            // A very large battle has thousands of orders: once for each level is enough.
+            // A very large battle has thousands of orders: once for each level is enough. Measuring
+            // the coverage would take them more than an hour: the usual tests play them.
+            let large = if std::env::var_os("CARGO_LLVM_COV").is_some() {
+                0
+            } else {
+                2
+            };
             let games: Vec<(&String, u64)> = data
                 .scenarios
                 .iter()
                 .flat_map(|(key, scenario)| {
                     let (width, height) = data.maps[&scenario.map].size();
-                    (0..if width * height > 4_000 { 2 } else { 5 }).map(move |seed| (key, seed))
+                    (0..if width * height > 4_000 { large } else { 5 }).map(move |seed| (key, seed))
                 })
                 .collect();
             let next = AtomicUsize::new(0);
