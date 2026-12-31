@@ -1133,6 +1133,31 @@ pub fn spotted(unit: &Unit) -> News {
     }
 }
 
+/// The button that hides the chosen units.
+pub fn hide(chance: u8) -> String {
+    t!(
+        format!("Se cacher sans bouger, {chance} % (H)"),
+        format!("Hide without moving, {chance}% (H)"),
+    )
+}
+
+/// Whether a unit that has tried to hide is out of sight.
+pub fn hidden(unit: &Unit, unseen: bool) -> News {
+    News {
+        what: unit.name.say().to_owned(),
+        effect: if unseen {
+            t!(
+                "Cachée : l'ennemi ne vous voit plus",
+                "Hidden: the enemy no longer sees you"
+            )
+            .into()
+        } else {
+            t!("L'ennemi vous voit encore", "The enemy still sees you").into()
+        },
+        tone: if unseen { Tone::Good } else { Tone::Bad },
+    }
+}
+
 pub const TURN_LEFT: Tr = tr("Pivoter à gauche", "Turn left");
 pub const TURN_RIGHT: Tr = tr("à droite (R)", "right (R)");
 
@@ -1530,6 +1555,10 @@ pub fn tip(role: Role) -> &'static str {
             "Gardez-le avec vos meilleures équipes, jamais seul en tête : sur sa case, 15 % de feu et 1 point de moral en plus. Il aide aussi au ralliement sur les cases voisines.",
             "Keep him with your best teams, never alone in front: in his hex, 15% more fire and 1 more point of morale. He also helps to rally in the next hexes.",
         ),
+        Role::Spy => t!(
+            "Glissez-le près de l'ennemi avant l'attaque, à deux cases au moins : ce qu'il voit, vos mortiers et votre artillerie peuvent le viser. Il ne combat pas et ne prend pas d'objectif.",
+            "Slip him close to the enemy before the attack, at least two hexes away: what he sees, your mortars and artillery can aim at. He does not fight and takes no objective.",
+        ),
         Role::Sniper => t!(
             "Visez un chef, une mitrailleuse ou un lance-roquettes : il ne touche qu'une unité, mais la bonne. L'abri ne protège plus une cible qui vient de tirer. Gardez-le loin, et à l'abri pour qu'il reste caché.",
             "Aim at a leader, a machine gun or a rocket launcher: he hits only one unit, but the right one. Cover no longer protects a target that has just fired. Keep him far away, and in cover so that he stays hidden.",
@@ -1673,6 +1702,10 @@ pub fn why_move(role: Role) -> &'static str {
         Role::MachineGun => t!(
             "Astuce : cherchez une longue vue, puis ne bougez plus.",
             "Tip: look for a long field of view, then stay put.",
+        ),
+        Role::Spy => t!(
+            "Astuce : ne passez jamais à côté d'un ennemi.",
+            "Tip: never go next to an enemy.",
         ),
         Role::Sniper => t!(
             "Astuce : restez à l'abri pour ne pas être vu.",
@@ -1834,6 +1867,7 @@ pub fn advice(game: &Game, selection: &Selection, order: &Order, goal: Option<(&
             format!("{who} : {} en {}.", self::task(*task).to_lowercase(), place(*at)),
             format!("{who}: {} at {}.", self::task(*task).to_lowercase(), place(*at)),
         ),
+        Order::Hide { .. } => t!(format!("{who} : cachez-vous."), format!("{who}: hide."),),
         Order::EndPhase | Order::Pursue => t!(
             "Rien de mieux à faire maintenant : finissez la phase.",
             "Nothing better to do now: end the phase.",
@@ -2220,6 +2254,9 @@ pub fn refusal(why: Refusal) -> String {
             Refusal::Impassable => "no way through here".into(),
             Refusal::Steep => "slope too steep for a vehicle".into(),
             Refusal::NotVehicle => "only vehicles turn".into(),
+            Refusal::NotHiding => {
+                "only discreet units and rifle teams hide, in cover, instead of moving".into()
+            }
             Refusal::Aboard => "this unit is aboard a vehicle: unload it first".into(),
             Refusal::NotLoading => "units only board and unload during movement".into(),
             Refusal::NotCarrier => "this vehicle carries nobody".into(),

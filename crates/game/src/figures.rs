@@ -185,6 +185,7 @@ fn crew(look: &Look) -> Vec<Man> {
             (14.0, 1.1, &men::WATCHING, men::BINOCULARS),
             (-4.0, 1.6, &men::LEADING, men::FIELD_GLASSES),
         ],
+        (Figures::Spy, _) => vec![(0.0, 1.65, &men::LEADING, men::FIELD_GLASSES)],
         (Figures::Mortar, _) => vec![(-8.0, 1.35, &men::LOADING, &[])],
         (Figures::Gun, _) => vec![(-14.0, 1.2, &men::TENDING, &[])],
         (Figures::Flak, Some(M::Dshk)) => vec![(-6.0, 1.3, &men::SERVING, &[])],
@@ -416,6 +417,7 @@ mod tests {
             Figures::Scouts,
             Figures::Gunners,
             Figures::Leader,
+            Figures::Spy,
             Figures::Sniper,
         ] {
             let greens = |beret| {

@@ -1,8 +1,8 @@
 # Combat imaginaire : 1953, un raid de parachutistes.
 name.fr = "Les dépôts dans la jungle"
 name.en = "The depots in the jungle"
-briefing.fr = "Été 1953. Trois compagnies de parachutistes ont sauté à l'aube, loin derrière l'ennemi. Deux dépôts, une piste, et pas d'aide avant la nuit. Frappez vite : plus vous attendez, plus il en vient. La Légion, partie par la piste, vous rejoint au tour 5."
-briefing.en = "Summer 1953. Three companies of paratroopers jumped at dawn, far behind the enemy. Two depots, one track, and no help before nightfall. Strike fast: the longer you wait, the more of them come. The Legion, which set off along the track, joins you on turn 5."
+briefing.fr = "Été 1953. Trois compagnies de parachutistes ont sauté à l'aube, loin derrière l'ennemi. Deux dépôts, une piste, et pas d'aide avant la nuit. Frappez vite : plus vous attendez, plus il en vient. La Légion, partie par la piste, vous rejoint au tour 5. Un agent infiltré vous attend près du premier dépôt."
+briefing.en = "Summer 1953. Three companies of paratroopers jumped at dawn, far behind the enemy. Two depots, one track, and no help before nightfall. Strike fast: the longer you wait, the more of them come. The Legion, which set off along the track, joins you on turn 5. An undercover agent awaits you near the first depot."
 map = "depot53"
 turns = 11
 attacker = 1
@@ -23,6 +23,7 @@ units = [
   { unit = "fic_para_machine_gun", at = ["H12", "H12"] },
   { unit = "fic_para_machine_gun", at = ["N16"] },
   { unit = "fic_para_sniper", at = ["K8"] },
+  { unit = "fic_spy", at = ["N8"] },
   { unit = "fic_legion_engineers", at = ["G11"] },
   { unit = "fic_recoilless", at = ["F11"] },
   { unit = "fic_bazooka", at = ["G12"] },

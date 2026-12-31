@@ -271,6 +271,23 @@ pub fn load(game: &mut Game, selection: &mut Selection) {
     }
 }
 
+/// The chosen units that can hide now, and their chance.
+pub fn hiding(game: &Game, selection: &Selection) -> Option<(Vec<usize>, u8)> {
+    let able = |unit: &usize| game.battle.can_lie_low(&game.data, &[*unit]).is_ok();
+    let units: Vec<usize> = selection.units.iter().copied().filter(able).collect();
+    let chance = game.battle.can_lie_low(&game.data, &units).ok()?;
+    Some((units, chance))
+}
+
+/// Hides the chosen units that can.
+pub fn hide(game: &mut Game, selection: &mut Selection) {
+    if let Some((units, _)) = hiding(game, selection) {
+        game.news.clear();
+        carry_out(game, Order::Hide { units });
+        *selection = Selection::default();
+    }
+}
+
 /// Engineers try to clear a hexagon.
 pub fn clear(game: &mut Game, selection: &mut Selection, unit: usize, at: Hex) {
     game.news.clear();
@@ -472,6 +489,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         Order::Fire { units, .. }
         | Order::Move { units, .. }
         | Order::Join { units }
+        | Order::Hide { units }
         | Order::Board { units, .. } => game.battle.units.get(*units.first()?)?.hex,
         Order::Rally { unit }
         | Order::Split { unit }
@@ -629,6 +647,13 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             }
         }
         Event::Lit { at } => tell(game, texts::lit(at, own)),
+        Event::Hidden { units, unseen } => {
+            for unit in units.into_iter().filter(|_| own) {
+                let kind = &game.data.units[&game.battle.units[unit].kind];
+                let news = texts::hidden(kind, unseen.contains(&unit));
+                tell(game, news);
+            }
+        }
         Event::Turned { .. }
         | Event::Regrouped { .. }
         | Event::PhaseBegan { .. }
@@ -891,6 +916,10 @@ pub fn act(
     if keys.just_pressed(KeyCode::Tab) {
         let pile = next_pile(&game, &selection);
         selection.choose(&game, pile.clone(), pile);
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyH) {
+        hide(&mut game, &mut selection);
         return;
     }
     if keys.just_pressed(KeyCode::KeyE) {
@@ -1959,6 +1988,29 @@ mod tests {
             );
         }
         assert_eq!(attack(game, &Order::EndPhase), None);
+    }
+
+    #[test]
+    fn a_key_hides_the_chosen_scouts() {
+        let mut app = app();
+        let mut scout = 0;
+        app.world_mut().resource_scope(|world, mut game: Mut<Game>| {
+            while game.battle.clock.phase != Phase::Movement {
+                end_phase(&mut game);
+            }
+            let mut units = 0..game.battle.units.len();
+            let able = |unit: &usize| game.battle.can_lie_low(&game.data, &[*unit]).is_ok();
+            scout = units.find(able).expect("someone who can hide");
+            let mut selection = world.resource_mut::<Selection>();
+            selection.choose(&game, vec![scout], vec![scout]);
+            assert_eq!(hiding(&game, &selection).expect("can hide").0, [scout]);
+        });
+        press(&mut app, KeyCode::KeyH);
+        let game = app.world().resource::<Game>();
+        let order = Order::Hide { units: vec![scout] };
+        assert_eq!(game.battle.orders.last(), Some(&order));
+        assert_eq!(game.news.len(), 1);
+        assert!(app.world().resource::<Selection>().units.is_empty());
     }
 
     #[test]

@@ -387,3 +387,20 @@ movement = 2
 pierce = 5
 heavy = true
 flak = { range = 12, chance = 30 }
+
+# Civil qui renseigne les parachutistes. Voir us_spy dans data/units.toml.
+[fic_spy]
+name.fr = "Agent infiltré"
+name.en = "Undercover agent"
+nation = "french_union"
+weapon = "rifles"
+figures = "spy"
+headgear = "conical"
+uniform = "#2f2f36"
+strength = 1
+fire = 0
+range = 0
+morale = 8
+movement = 7
+civilian = true
+stealth = { quiet = 0, firing = 100, open = 0 }

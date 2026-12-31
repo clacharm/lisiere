@@ -52,6 +52,15 @@ L'ennemi ne voit pas cette unité tant qu'il ne l'a pas repérée. Elle risque d
 
 Un tireur d'élite ne se cache qu'à l'abri. Les commandos et le corps franc se cachent aussi à découvert, mais moins bien.
 
+**Se cacher sur ordre** (touche H) : pendant le mouvement, une unité discrète ou une équipe de voltige à l'abri, qui n'a ni bougé ni tiré, peut se cacher au lieu de bouger. Si aucun ennemi ne la voit, elle disparaît à coup sûr. Sinon, elle a la chance affichée d'y arriver, et aucune face à un ennemi voisin. Tant qu'elle ne bouge pas et ne tire pas, elle est deux fois plus difficile à repérer.
+
+## Espion
+<!-- pour : espion -->
+
+Il passe pour un civil : seul un ennemi sur une case voisine le repère, même à découvert. Il redevient discret au tour suivant s'il s'éloigne.
+
+Il ne tire pas et ne prend pas d'objectif, mais ce qu'il voit, vos mortiers et votre artillerie peuvent le viser.
+
 ## Chef
 <!-- pour : chef, pied -->
 

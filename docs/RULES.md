@@ -52,6 +52,15 @@ The enemy does not see this unit until he has spotted it. It may be spotted in e
 
 A sniper only hides in cover. Commandos and raiders also hide in the open, but less well.
 
+**Hiding on order** (H key): during movement, a discreet unit or a rifle team in cover, which has neither moved nor fired, can hide instead of moving. If no enemy sees it, it disappears for sure. Otherwise it has the chance shown, and none with an enemy in the next hex. As long as it neither moves nor fires, it is twice as hard to spot.
+
+## Spy
+<!-- pour : espion -->
+
+He passes for a civilian: only an enemy in the next hex spots him, even in the open. He is inconspicuous again in the next turn if he moves away.
+
+He does not fire and takes no objective, but what he sees, your mortars and artillery can aim at.
+
 ## Leader
 <!-- pour : chef, pied -->
 

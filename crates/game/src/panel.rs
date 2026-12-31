@@ -504,6 +504,16 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
             ),
         ));
     }
+    if let Some((_, chance)) = play::hiding(game, selection) {
+        body.spawn((
+            pen.button(&texts::hide(chance), false),
+            observe(
+                |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                    play::hide(&mut game, &mut selection);
+                },
+            ),
+        ));
+    }
     for unit in selection.units.iter().copied() {
         for (at, chance) in play::clearable(game, unit) {
             let kinds = game.battle.works_at(game.viewer, at).map(|work| work.kind);

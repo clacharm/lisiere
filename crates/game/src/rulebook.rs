@@ -38,8 +38,12 @@ pub fn traits(unit: &Unit) -> Vec<&'static str> {
         ("lourde", unit.heavy),
         ("indirecte", unit.indirect),
         ("précise", unit.precise),
-        ("discrète", unit.stealth.is_some()),
+        (
+            "discrète",
+            unit.stealth.is_some() || unit.reconnaissance && !vehicle,
+        ),
         ("chef", unit.leader),
+        ("espion", unit.civilian),
         ("véhicule", vehicle),
         ("transport", unit.carries > 0 || !vehicle),
         ("barge", unit.boat && unit.carries > 0),

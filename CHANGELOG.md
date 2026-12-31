@@ -2,6 +2,8 @@
 
 ## Non publié
 
+- L'espion : un civil sans arme que seul un ennemi voisin repère, et qui voit pour vos mortiers. Un résistant dans les haies de 1944, un agent infiltré aux dépôts d'Indochine et un autre au canal du Vietnam. Une partie en cours dans une de ces trois batailles ne peut plus se reprendre.
+- Un ordre « Se cacher » (touche H) : pendant le mouvement, tireurs d'élite, commandos et équipes de voltige à l'abri peuvent disparaître au lieu de bouger. L'ordinateur ne donne pas encore cet ordre.
 - Entre deux batailles d'une campagne, une page fait le bilan : pertes, équipes de vétérans qui continuent, avancement, et présentation de la bataille suivante. Après une défaite, elle propose de rejouer avec les mêmes équipes. Chaque bataille de campagne s'ouvre sur sa mission.
 - Une fois l'ennemi éliminé, la bataille est gagnée mais ne se ferme plus : un bouton permet de prendre les drapeaux restants, tant qu'il reste des tours.
 - Sous Linux, l'icône du jeu s'affiche dans le menu des applications et dans la barre des tâches.
