@@ -373,12 +373,12 @@ pub fn machine_gun(solid: &mut Solid, engine: &Engine, army: Army) {
             solid.bar((at(7.8, 0.1), 0.34), (at(8.6, 0.1), 0.5), 8, STEEL);
             drum(
                 solid,
-                Vec3::new(5.4, -3.4, 0.1),
-                Vec3::new(5.4, -3.4, 2.3),
+                Vec3::new(7.6, -4.2, 0.1),
+                Vec3::new(7.6, -4.2, 2.3),
                 0.9,
                 hull * 0.8,
             );
-            rod(solid, at(7.2, -0.7), Vec3::new(5.4, -3.4, 2.3), 0.12, STEEL * 1.6);
+            rod(solid, at(7.2, -0.7), Vec3::new(7.6, -4.2, 2.3), 0.12, STEEL * 1.6);
             belt(solid, at(0.2, 0.0), -1.0, hull);
         }
         // A thin pierced jacket on the American one, and a tall square body.

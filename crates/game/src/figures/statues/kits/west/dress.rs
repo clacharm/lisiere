@@ -21,6 +21,8 @@ const LINEN: Vec3 = Vec3::new(0.74, 0.68, 0.52);
 const WIRELESS: Vec3 = Vec3::new(0.3, 0.33, 0.25);
 /// The light poplin of the American field jacket, to mix with the uniform.
 const POPLIN: Vec3 = Vec3::new(0.8, 0.74, 0.54);
+/// What makes the cloth of American trousers out of that of the uniform.
+const TROUSERS: Vec3 = Vec3::new(0.84, 0.78, 0.74);
 /// Russet shoes.
 const RUSSET: Vec3 = Vec3::new(0.38, 0.22, 0.13);
 
@@ -210,8 +212,13 @@ fn british(solid: &mut Solid, soldier: &Soldier) {
 fn american(solid: &mut Solid, soldier: &Soldier) {
     let (body, cloth) = (&soldier.body, soldier.palette.cloth);
     let grade = Grade::of(soldier);
-    jacket(solid, body, cloth.lerp(POPLIN, 0.45));
-    shins(solid, body, (0.18, 0.92), (1.07, 0.95), CANVAS);
+    jacket(solid, body, cloth.lerp(POPLIN, 0.3));
+    // The wool of the trousers is browner and darker.
+    for rank in 0..2 {
+        let hip = body.hip + Vec3::Y * if rank == 0 { -0.95 } else { 0.95 };
+        solid.bar((hip, 1.44), (body.knees[rank], 1.09), 8, cloth * TROUSERS);
+    }
+    shins(solid, body, (0.18, 0.92), (1.07, 0.95), CANVAS * 0.86);
     for rank in 0..2 {
         let (ankle, toe) = (body.ankles[rank], body.toes[rank]);
         solid.bar((ankle - Vec3::X * 0.2, 0.9), (toe, 0.72), 8, RUSSET);

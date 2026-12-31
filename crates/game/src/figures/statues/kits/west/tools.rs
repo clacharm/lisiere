@@ -13,7 +13,7 @@ pub const LEATHER: Vec3 = Vec3::new(0.42, 0.25, 0.13);
 /// British webbing, scrubbed pale.
 pub const WEBBING: Vec3 = Vec3::new(0.76, 0.77, 0.56);
 /// The khaki canvas of American belts, packs and leggings.
-pub const CANVAS: Vec3 = Vec3::new(0.74, 0.69, 0.5);
+pub const CANVAS: Vec3 = Vec3::new(0.8, 0.76, 0.58);
 pub const BRASS: Vec3 = Vec3::new(0.74, 0.57, 0.24);
 /// Bare steel: bayonets, tracks that shine, mess tins.
 pub const BRIGHT: Vec3 = Vec3::new(0.56, 0.58, 0.6);
