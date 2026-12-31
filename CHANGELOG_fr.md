@@ -4,6 +4,10 @@
 
 ## Non publié
 
+## 0.1.3 (2026-12-31)
+
+- Des lance-flammes : le Flammenwerfer 35 allemand et le M1A1 américain. Aucun abri n'arrête leur feu, sur la case voisine seulement. Une bataille, « Le faubourg en flammes », en octobre 1944.
+
 ## 0.1.2 (2026-12-31)
 
 - L'Essaim est au complet : les coureurs, les cracheurs dont l'acide retombe par-dessus les bois et ronge les blindages légers, les fouisseurs qui attendent sous terre même à découvert, les volants, le colosse gros comme un char, et la matriarche.

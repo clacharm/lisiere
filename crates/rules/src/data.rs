@@ -534,6 +534,9 @@ pub enum Model {
     Grenadiers,
     /// A very long rifle on a bipod.
     HeavyRifle,
+    // Flamethrowers: the German one with a single tank, the American one with two.
+    Flammenwerfer,
+    FlameBottles,
     /// A tube with a fat head, fired from under the arm.
     Panzerfaust,
     /// A thin tube with a pointed rocket.
@@ -644,6 +647,9 @@ pub struct Unit {
     /// Whether cover only protects half as well from it.
     #[serde(default)]
     pub piercing: bool,
+    /// Whether it throws fire, that no cover stops.
+    #[serde(default)]
+    pub flames: bool,
     /// For vehicles: their protection.
     pub armour: Option<Armour>,
     /// The armour that its fire goes through half of the time. 0: it does nothing to vehicles.

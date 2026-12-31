@@ -226,6 +226,8 @@ def values(kind: dict) -> tuple[str, str]:
         )
     if kind.get("pierce"):
         traits.append(say(f"perce {kind['pierce']}", f"pierces {kind['pierce']}"))
+    if kind.get("flames"):
+        traits.append(say("aucun abri n'arrête ses flammes", "no cover stops its flames"))
     if kind.get("piercing"):
         traits.append(say("l'abri compte deux fois moins", "cover counts half as much"))
     if kind.get("indirect"):

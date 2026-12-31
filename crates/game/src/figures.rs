@@ -181,6 +181,17 @@ fn crew(look: &Look) -> Vec<Man> {
                 (4.0, 1.5, &men::SHOULDERING, tube),
             ]
         }
+        (Figures::Engineers, Some(model @ (M::Flammenwerfer | M::FlameBottles))) => {
+            let held = if model == M::Flammenwerfer {
+                men::FLAMMENWERFER
+            } else {
+                men::FLAME_BOTTLES
+            };
+            vec![
+                (-17.0, 1.2, &men::RUNNING, men::RIFLE_RUNNING),
+                (-2.0, 1.4, &men::BURNING, held),
+            ]
+        }
         (Figures::Engineers, _) => vec![
             (-14.0, 1.25, &men::RUNNING, men::RIFLE_RUNNING),
             (2.0, 1.38, &men::SWEEPING, men::DETECTOR),

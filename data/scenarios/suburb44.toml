@@ -1,0 +1,58 @@
+# Combat imaginaire de l'automne 1944 : un faubourg repris maison par maison, au lance-flammes.
+name.fr = "Le faubourg en flammes"
+name.en = "The burning suburb"
+briefing.fr = "Octobre 1944. Le faubourg est une forteresse : une mitrailleuse à chaque fenêtre, et les murs arrêtent presque tout. Vos deux équipes de lance-flammes M1A1 changent cela : aucun abri ne protège du feu, mais il faut arriver à la case voisine. Couvrez-les, avancez de maison en maison, et prenez l'usine puis la gare. L'ennemi a aussi un lance-flammes, un modèle 35, et il attend dans les ruines."
+briefing.en = "October 1944. The suburb is a fortress: a machine gun at every window, and walls that stop almost anything. Your two M1A1 flamethrower teams change that: no cover protects from fire, but they have to reach the hex next door. Cover them, move from house to house, and take the factory, then the station. The enemy also has a flamethrower, a model 35, and it waits in the ruins."
+map = "ruins"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Compagnie américaine"
+name.en = "American company"
+nation = "usa"
+team = 1
+control = "human"
+units = [
+  { unit = "us_leader", at = ["C6", "C11"] },
+  { unit = "us_flamethrower", at = ["D7", "D10"] },
+  { unit = "us_assault", at = ["C6", "D7", "D10", "C11", "C12"] },
+  { unit = "us_support", at = ["B6", "B11", "C12"] },
+  { unit = "us_flankers", at = ["D3", "D13"] },
+  { unit = "us_machine_gun", at = ["C5", "C10"] },
+  { unit = "us_engineers", at = ["D11"] },
+  { unit = "us_mortar", at = ["A7"] },
+  { unit = "us_sniper", at = ["E4"] },
+  { unit = "us_sherman", at = ["B8"] },
+]
+
+[[sides]]
+name.fr = "Garnison du faubourg"
+name.en = "Garrison of the suburb"
+nation = "germany"
+team = 2
+control = "computer"
+units = [
+  { unit = "german_leader", at = ["N7"] },
+  { unit = "german_late_assault", at = ["I6", "K10", "N7"] },
+  { unit = "german_late_support", at = ["J3", "I10", "P9"] },
+  { unit = "german_late_machine_gun", at = ["I6", "J9", "N6"] },
+  { unit = "german_flamethrower", at = ["L6"] },
+  { unit = "german_panzerfaust", at = ["J9"] },
+  { unit = "german_sniper", at = ["M4"] },
+  { unit = "german_late_assault", at = ["K6"] },
+  { unit = "german_late_machine_gun", at = ["K6"] },
+  { unit = "german_mortar", at = ["T6"] },
+  # La réserve, par la rue de la gare.
+  { unit = "german_late_assault", at = ["W2", "W5"], turn = 3 },
+]
+
+[[objectives]]
+name.fr = "L'usine"
+name.en = "The factory"
+at = "K6"
+
+[[objectives]]
+name.fr = "La gare"
+name.en = "The station"
+at = "N7"

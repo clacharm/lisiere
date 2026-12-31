@@ -10,7 +10,7 @@
 # stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
 # Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
 #   indirect : tire par-dessus les obstacles, si une unité de son camp voit la cible. nearest : portée au plus court.
-#   heavy : ne tire pas pendant un tour où elle a bougé. piercing : l'abri protège deux fois moins.
+#   heavy : ne tire pas pendant un tour où elle a bougé. piercing : l'abri protège deux fois moins. flames : il ne protège pas du tout.
 #   pierce : blindage que l'arme perce une fois sur deux ; 20 points de chance de plus ou de moins par cran d'écart.
 #     Sans pierce, l'arme ne fait rien aux véhicules, sauf au corps à corps.
 #   armour : pour les véhicules, blindage de face (front), de flanc et d'arrière (side), un cran par centimètre environ.
@@ -36,7 +36,7 @@
 #     "carrier". Semi-chenillés : "sdkfz251", "m16". Automitrailleuses : "panhard", "sdkfz222", "m8", "ba64", "ab41", "daimler", "vab",
 #     "amx10", "humvee". Hélicoptères : "huey", "gunship", "mi8", "mi24", "apache", "blackhawk", "gazelle". Canons : "infantrygun",
 #     "longgun", "fieldgun", "howitzer", "recoilless". Antiaériens : "bofors", "dshk", "shilka". Infanterie : "tripod" (mitrailleuse
-#     sur trépied), "grenadiers", "heavyrifle", "panzerfaust", "rpg", "missile" (sur son poste de tir), "javelin", "stinger".
+#     sur trépied), "grenadiers", "heavyrifle", "panzerfaust", "rpg", "missile" (sur son poste de tir), "javelin", "stinger". Avec "engineers" : "flammenwerfer", "flamebottles" (lance-flammes américain).
 #     Navires et bateaux : "cruiser", "zodiac", "etraco". Créatures : "warrior", "runner", "spitter", "burrower", "flyer",
 #     "colossus", "matriarch".
 #   headgear : la coiffure de ses soldats, si ce n'est pas celle de leur nation (liste dans nations.toml).
@@ -1307,6 +1307,40 @@ movement = 6
 piercing = true
 engineer = true
 charges = 3
+
+# Le Flammenwerfer 35 sert dès mai 1940.
+[german_flamethrower]
+name.fr = "Lance-flammes 35"
+name.en = "Flammenwerfer 35"
+nation = "germany"
+weapon = "rifles"
+figures = "engineers"
+model = "flammenwerfer"
+strength = 2
+counted = "weapons"
+fire = 22
+range = 1
+pierce = 2
+morale = 7
+movement = 5
+flames = true
+
+# Le M1A1 arrive en 1943.
+[us_flamethrower]
+name.fr = "Lance-flammes M1A1"
+name.en = "M1A1 flamethrower"
+nation = "usa"
+weapon = "rifles"
+figures = "engineers"
+model = "flamebottles"
+strength = 2
+counted = "weapons"
+fire = 22
+range = 1
+pierce = 2
+morale = 7
+movement = 6
+flames = true
 
 [us_engineers]
 name.fr = "Sapeurs"

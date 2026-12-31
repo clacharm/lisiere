@@ -28,6 +28,9 @@ pub enum Made {
     Steel,
     /// Painted like the vehicles.
     Painted,
+    Fire,
+    /// The heart of the fire.
+    Glow,
 }
 
 /// A thing in the hands: its pieces.
@@ -152,6 +155,12 @@ pub const SWEEPING: Pose = Pose {
     pack: true,
 };
 
+/// Walking bent under the tanks of a flamethrower.
+pub const BURNING: Pose = Pose {
+    pack: false,
+    ..SWEEPING
+};
+
 pub const RIFLE_RUNNING: &Held = &[
     (Made::Wood, (-1.4, 9.2, 0.55, 2.0, 10.3, 0.5)),
     (Made::Steel, (2.0, 10.3, 0.32, 8.4, 12.9, 0.28)),
@@ -194,6 +203,27 @@ pub const LIGHT_MACHINE_GUN: &Held = &[
 pub const DETECTOR: &Held = &[
     (Made::Steel, (3.6, 10.6, 0.3, 10.2, 1.6, 0.3)),
     (Made::Steel, (8.4, 1.0, 0.6, 12.2, 1.0, 0.6)),
+];
+/// The German flamethrower: a single large tank on the back, and a long lance.
+pub const FLAMMENWERFER: &Held = &[
+    (Made::Painted, (-2.1, 9.4, 1.5, -1.5, 14.0, 1.5)),
+    (Made::Steel, (3.2, 9.3, 0.5, 10.4, 10.9, 0.42)),
+    (Made::Fire, (10.9, 10.9, 0.45, 13.3, 11.7, 1.0)),
+    (Made::Fire, (13.3, 11.7, 1.0, 16.3, 12.6, 1.7)),
+    (Made::Fire, (16.1, 13.3, 1.2, 18.3, 15.2, 0.3)),
+    (Made::Fire, (16.5, 12.1, 1.1, 19.1, 12.4, 0.3)),
+    (Made::Glow, (11.3, 11.0, 0.3, 15.9, 12.5, 0.85)),
+];
+/// The American one: two bottles side by side, and a short lance.
+pub const FLAME_BOTTLES: &Held = &[
+    (Made::Painted, (-3.2, 9.6, 1.0, -2.6, 13.6, 1.0)),
+    (Made::Painted, (-1.4, 9.4, 1.0, -0.8, 13.8, 1.0)),
+    (Made::Steel, (3.2, 9.4, 0.6, 9.0, 10.5, 0.36)),
+    (Made::Fire, (9.5, 10.9, 0.45, 11.9, 11.7, 1.0)),
+    (Made::Fire, (11.9, 11.7, 1.0, 14.9, 12.6, 1.7)),
+    (Made::Fire, (14.7, 13.3, 1.2, 16.9, 15.2, 0.3)),
+    (Made::Fire, (15.1, 12.1, 1.1, 17.7, 12.4, 0.3)),
+    (Made::Glow, (9.9, 11.0, 0.3, 14.5, 12.5, 0.85)),
 ];
 /// A short and fat grenade launcher, fired standing, then kneeling.
 pub const LAUNCHER_FIRING: &Held = &[
@@ -265,6 +295,8 @@ impl Palette {
             Made::Wood => WOOD,
             Made::Steel => STEEL,
             Made::Painted => self.hull * 0.8,
+            Made::Fire => Vec3::new(0.95, 0.45, 0.1),
+            Made::Glow => Vec3::new(1.0, 0.84, 0.36),
         }
     }
 
@@ -336,8 +368,15 @@ impl Scene {
             ],
         );
         self.hat(head, palette);
-        for &(made, limb) in held {
-            self.limbs(palette.made(made), Style::Solid, &[limb]);
+        // The tongues of a flame make a single shape.
+        for pieces in held.chunk_by(|one, other| one.0 == Made::Fire && other.0 == Made::Fire) {
+            let limbs: Vec<Limb> = pieces.iter().map(|piece| piece.1).collect();
+            let style = if pieces[0].0 == Made::Glow {
+                Style::Flat
+            } else {
+                Style::Solid
+            };
+            self.limbs(palette.made(pieces[0].0), style, &limbs);
         }
         self.limbs(palette.skin, Style::Solid, &hand(pose.far_arm));
         self.limbs(cloth, Style::Solid, &arm(pose.near_arm));
