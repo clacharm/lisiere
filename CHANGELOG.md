@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- "The town under the bombs", "The base in the night" and "The convoy": more attackers, as these battles had become too easy to defend.
 - Windows: `scripts/installer.ps1` installs the game, with an entry in the Start menu. Built and tested automatically, not yet played by anyone.
 - Fire: 50% more fire point-blank, fire doubled in an ambush at 3 hexes or less, and fire tripled for the first shot of a hidden sniper, at any distance. The panel explains each chance (distance, cover, stack, movement) and gives the chance to hit at least one unit. Games under way may no longer be resumed.
 - Assaults are shown: during the advance, an orange dot marks the units that can enter an enemy hex. The positions within their reach are in red, with the chance to win, on the hex and on a button. During movement, the game explains why you cannot enter yet.

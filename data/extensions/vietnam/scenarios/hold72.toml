@@ -28,6 +28,11 @@ units = [
   { unit = "arvn_m113", at = ["Y20"] },
   { unit = "arvn_rifles", at = ["A12", "A12", "A12"], turn = 4 },
   { unit = "arvn_rangers", at = ["X22", "X22"], turn = 5 },
+  { unit = "arvn_machine_gun", at = ["X22"], turn = 5 },
+  { unit = "arvn_m113", at = ["A12", "A12"], turn = 3 },
+  { unit = "arvn_mortar", at = ["H12"] },
+  { unit = "arvn_rangers", at = ["A12", "A12", "A12"], turn = 5 },
+  { unit = "arvn_rangers", at = ["X22", "X22"], turn = 6 },
 ]
 
 [[sides]]

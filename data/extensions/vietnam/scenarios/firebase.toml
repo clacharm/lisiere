@@ -36,6 +36,8 @@ units = [
   { unit = "nva_rifles", at = ["H8"], turn = 3 },
   { unit = "nva_support", at = ["Z12"], turn = 3 },
   { unit = "nva_support", at = ["Q23"], turn = 5 },
+  { unit = "nva_rifles", at = ["Q23", "Q23"], turn = 5 },
+  { unit = "nva_rifles", at = ["H8"], turn = 3 },
 ]
 
 [[sides]]

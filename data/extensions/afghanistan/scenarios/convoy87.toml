@@ -62,6 +62,10 @@ units = [
   { unit = "muj_stinger", at = ["P2"] },
   { unit = "muj_fighters", at = ["H20", "H20", "H20"], turn = 4 },
   { unit = "muj_fighters", at = ["AH18", "AH18", "AH18"], turn = 5 },
+  { unit = "muj_mortar", at = ["R2"] },
+  { unit = "muj_fighters", at = ["K5", "AB5"] },
+  { unit = "muj_leader", at = ["T18"] },
+  { unit = "muj_rpg", at = ["H20", "AH18"], turn = 6 },
 ]
 
 [[objectives]]
