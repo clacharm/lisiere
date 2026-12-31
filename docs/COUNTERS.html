@@ -133,7 +133,7 @@ footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
 <main>
 <header class="titre"><button class="clair-sombre" type="button">Light / dark</button>
 <h1>The counters of Lisière</h1>
-<p class="sous">The 295 units of the game, by era and by army: the old counter, the new one, and for each its strong points, its weak points and how to use it.</p><p class="note"><a href="COUNTERS_fr.html" lang="fr">Version française</a></p></header>
+<p class="sous">The 296 units of the game, by era and by army: the old counter, the new one, and for each its strong points, its weak points and how to use it.</p><p class="note"><a href="COUNTERS_fr.html" lang="fr">Version française</a></p></header>
 <div class="avant-propos"><section><h2>What has changed</h2><ul>
 <li>Soldiers are no longer black silhouettes: they have the uniform of their army, a face, and a volume lit from the top left.</li>
 <li>Each army has its headgear: Adrian helmet, German helmet, flat British helmet, pith helmet, conical hat, bush hat, pakol, turban, modern helmet. The Legion keeps its green beret, the paratroopers their red one.</li>
@@ -178,6 +178,9 @@ footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
 <li><span class="pastille" style="background:#c2b594"></span><a href="#us_modern">United States (2000s)</a><small>13</small></li>
 <li><span class="pastille" style="background:#9d9384"></span><a href="#insurgents">Afghan insurgents</a><small>8</small></li>
 <li><span class="pastille" style="background:#9db3cb"></span><a href="#france_modern">France (2000s)</a><small>22</small></li>
+</ul></li>
+<li><a class="epoque" href="#invasion">The invasion</a><ul>
+<li><span class="pastille" style="background:#b9a08c"></span><a href="#swarm">The Swarm</a><small>1</small></li>
 </ul></li>
 </ol></nav>
 <section class="epoque" id="base"><header>
@@ -2013,6 +2016,20 @@ footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
 </div><div><h4>ETRACO fast boat</h4><div class="valeurs"><span><b>2</b> vehicles</span><span><b>14</b> fire</span><span><b>16</b> range</span><span><b>9</b> morale</span><span><b>28</b> movement</span></div>
 <ul class="traits"><li>armour 0 in front, 0 on the side</li><li>pierces 3</li><li>sees at night</li><li>carries 2 units</li><li>on deep water</li></ul>
 <p>A large rigid inflatable with twenty-eight movement points, two teams aboard, a heavy machine gun: a fire of 14 at sixteen hexes, a piercing strength of 3. It only lands on beaches, and nothing protects it. Fire from the open sea, change places every turn, and come back for your swimmers.</p></div></article>
+</div></section>
+</section>
+<section class="epoque" id="invasion"><header>
+<a class="retour" href="#sommaire">↑ Contents</a>
+<h2>The invasion</h2><p>A threat from elsewhere, against the armies of the Earth. It does not fire: it runs, it takes blows, and it overwhelms. Everything is decided before contact.</p></header>
+<section class="armee" id="swarm" style="--nation:#b9a08c"><header><div>
+<h3>The Swarm</h3>
+<p>Creatures without weapons or vehicles, taller than a horse and far faster than a man. Their strength is their number, their weakness is distance: as long as they run, they do no harm.</p></div></header>
+<div class="unites">
+<article class="unite" id="swarm_warrior"><div class="pions">
+<figure><span class="pion"><img src="pions/apres/swarm_warrior.png" alt="New counter: Warriors" loading="lazy"><b class="v" aria-hidden="true">20-0-9</b><b class="h" aria-hidden="true">8</b></span><figcaption>After</figcaption><span class="pion petit"><img src="pions/apres/swarm_warrior.png" alt="" loading="lazy"><b class="v" aria-hidden="true">20-0-9</b><b class="h" aria-hidden="true">8</b></span></figure>
+</div><div><h4>Warriors</h4><div class="valeurs"><span><b>8</b> creatures</span><span><b>20</b> fire</span><span><b>0</b> range</span><span><b>9</b> morale</span><span><b>10</b> movement</span></div>
+<ul class="traits"><li>close combat only</li><li>shell: stops 60% of fire that does not pierce</li></ul>
+<p>Six legs, two scythes, a shell that stops 60% of the bullets: eight warriors with a fire of 20, for close combat only, and a morale of 9. They have ten movement points per turn. Fire from as far as possible, several teams at the same group. Weapons that pierce armour ignore their shell. At one hex, it is already late.</p></div></article>
 </div></section>
 </section>
 <footer>Lisière, free software under the GPL‑3.0-or-later licence. All the counters are drawn by the code of the game (crates/game/src/figures.rs), without any picture. Page put together by scripts/pions.py from data/ and docs/pions/textes_en.toml. Titles in Special Elite (Apache 2.0 licence).</footer>

@@ -133,7 +133,7 @@ footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
 <main>
 <header class="titre"><button class="clair-sombre" type="button">Clair / sombre</button>
 <h1>Les pions de Lisière</h1>
-<p class="sous">Les 295 unités du jeu, par époque et par armée : l’ancien pion, le nouveau, et pour chacune ses forces, ses faiblesses et la façon de s’en servir.</p><p class="note"><a href="COUNTERS.html" lang="en">English version</a></p></header>
+<p class="sous">Les 296 unités du jeu, par époque et par armée : l’ancien pion, le nouveau, et pour chacune ses forces, ses faiblesses et la façon de s’en servir.</p><p class="note"><a href="COUNTERS.html" lang="en">English version</a></p></header>
 <div class="avant-propos"><section><h2>Ce qui a changé</h2><ul>
 <li>Les soldats ne sont plus des silhouettes noires : ils portent la tenue de leur armée, un visage, et un volume éclairé d’en haut à gauche.</li>
 <li>Chaque armée a sa coiffure : casque Adrian, casque allemand, casque plat britannique, casque colonial, chapeau conique, chapeau de brousse, pakol, turban, casque moderne. La Légion garde son béret vert, les parachutistes leur béret rouge.</li>
@@ -178,6 +178,9 @@ footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
 <li><span class="pastille" style="background:#c2b594"></span><a href="#us_modern">États-Unis (années 2000)</a><small>13</small></li>
 <li><span class="pastille" style="background:#9d9384"></span><a href="#insurgents">Insurgés afghans</a><small>8</small></li>
 <li><span class="pastille" style="background:#9db3cb"></span><a href="#france_modern">France (années 2000)</a><small>22</small></li>
+</ul></li>
+<li><a class="epoque" href="#invasion">L’invasion</a><ul>
+<li><span class="pastille" style="background:#b9a08c"></span><a href="#swarm">L’Essaim</a><small>1</small></li>
 </ul></li>
 </ol></nav>
 <section class="epoque" id="base"><header>
@@ -2013,6 +2016,20 @@ footer { margin-top: 72px; padding-top: 18px; border-top: 1px solid var(--line);
 </div><div><h4>Vedette ETRACO</h4><div class="valeurs"><span><b>2</b> véhicules</span><span><b>14</b> feu</span><span><b>16</b> portée</span><span><b>9</b> moral</span><span><b>28</b> mouvement</span></div>
 <ul class="traits"><li>blindage 0 de face, 0 de flanc</li><li>perce 3</li><li>voit la nuit</li><li>porte 2 unités</li><li>sur l’eau profonde</li></ul>
 <p>Un gros semi-rigide de vingt-huit points de mouvement, deux équipes à bord, mitrailleuse lourde : feu de 14 à seize cases, perçage de 3. Il n’aborde que les plages, et rien ne le protège. Tirez du large, changez de place à chaque tour, et venez reprendre vos nageurs.</p></div></article>
+</div></section>
+</section>
+<section class="epoque" id="invasion"><header>
+<a class="retour" href="#sommaire">↑ Sommaire</a>
+<h2>L’invasion</h2><p>Une menace venue d’ailleurs, face aux armées de la Terre. Elle ne tire pas : elle court, elle encaisse, et elle submerge. Tout se joue avant le contact.</p></header>
+<section class="armee" id="swarm" style="--nation:#b9a08c"><header><div>
+<h3>L’Essaim</h3>
+<p>Des créatures sans armes ni véhicules, plus hautes qu’un cheval et bien plus rapides qu’un homme. Leur force est le nombre, leur faiblesse la distance : tant qu’elles courent, elles ne font aucun mal.</p></div></header>
+<div class="unites">
+<article class="unite" id="swarm_warrior"><div class="pions">
+<figure><span class="pion"><img src="pions/apres/swarm_warrior.png" alt="Nouveau pion : Guerriers" loading="lazy"><b class="v" aria-hidden="true">20-0-9</b><b class="h" aria-hidden="true">8</b></span><figcaption>Après</figcaption><span class="pion petit"><img src="pions/apres/swarm_warrior.png" alt="" loading="lazy"><b class="v" aria-hidden="true">20-0-9</b><b class="h" aria-hidden="true">8</b></span></figure>
+</div><div><h4>Guerriers</h4><div class="valeurs"><span><b>8</b> créatures</span><span><b>20</b> feu</span><span><b>0</b> portée</span><span><b>9</b> moral</span><span><b>10</b> mouvement</span></div>
+<ul class="traits"><li>corps à corps seulement</li><li>carapace : arrête 60 % du feu qui ne perce pas</li></ul>
+<p>Six pattes, deux faux, une carapace qui arrête 60 % des balles : huit guerriers avec un feu de 20, pour le corps à corps seulement, et un moral de 9. Ils font dix points de mouvement par tour. Tirez du plus loin possible, à plusieurs sur le même groupe. Les armes qui percent un blindage ignorent leur carapace. À une case, il est déjà tard.</p></div></article>
 </div></section>
 </section>
 <footer>Lisière, jeu libre sous licence GPL‑3.0-or-later. Tous les pions sont dessinés par le code du jeu (crates/game/src/figures.rs), sans image. Page assemblée par scripts/pions.py à partir de data/ et de docs/pions/textes.toml. Titres en Special Elite (licence Apache 2.0).</footer>
