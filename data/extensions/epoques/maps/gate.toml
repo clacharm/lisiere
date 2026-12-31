@@ -1,5 +1,6 @@
 # Le village du carrefour, avec une porte dans le champ à l'ouest (D8).
 name.fr = "Le village à la porte"
+name.en = "The village with the gate"
 grid = '''
 bbbbb..bbbbb....=......bbb
 bbbbb..bbbbb....=.....bbbb

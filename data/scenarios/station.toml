@@ -1,6 +1,8 @@
 # Combat imaginaire : hiver 1942, une contre-attaque de nuit.
 name.fr = "La nuit de la gare"
+name.en = "The night of the station"
 briefing.fr = "Hiver 1942. Le faubourg a tenu, c'est à votre tour. Il fait nuit : vos équipes d'assaut peuvent traverser les rues sans être vues, à condition de ne pas rester sous une fusée. Reprenez les deux carrefours avant le milieu du jour. Les T-34 arrivent avec l'aube, au tour 6."
+briefing.en = "Winter 1942. The suburb has held, now it is your turn. It is dark: your assault teams can cross the streets unseen, provided they do not stay under a flare. Take back both crossroads before midday. The T-34s arrive with the dawn, on turn 6."
 map = "ruins"
 turns = 11
 night = 5
@@ -8,6 +10,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Groupes de choc soviétiques"
+name.en = "Soviet shock groups"
 nation = "soviet"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison allemande"
+name.en = "German garrison"
 nation = "germany"
 team = 2
 control = "computer"
@@ -58,8 +62,10 @@ works = [
 
 [[objectives]]
 name.fr = "La gare"
+name.en = "The station"
 at = "M7"
 
 [[objectives]]
 name.fr = "La fabrique"
+name.en = "The workshops"
 at = "R10"

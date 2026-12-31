@@ -130,12 +130,12 @@ pub fn report(data: &GameData, scenario: &Scenario, battle: &Battle, options: &[
     }
     Report {
         version: VERSION,
-        battle: scenario.name.fr.clone(),
-        briefing: scenario.briefing.fr.clone(),
+        battle: scenario.name.french().to_owned(),
+        briefing: scenario.briefing.french().to_owned(),
         turn: battle.clock.turn,
         turns: battle.turns,
         phase: phase(battle.clock.phase),
-        side: scenario.sides[acting].name.fr.clone(),
+        side: scenario.sides[acting].name.french().to_owned(),
         attacks: own == battle.attacker,
         night: battle.clock.turn <= battle.night,
         objectives: battle
@@ -143,7 +143,7 @@ pub fn report(data: &GameData, scenario: &Scenario, battle: &Battle, options: &[
             .iter()
             .zip(&scenario.objectives)
             .map(|((hex, holder), objective)| Objective {
-                name: objective.name.fr.clone(),
+                name: objective.name.french().to_owned(),
                 at: place(*hex),
                 ours: *holder == Some(own),
             })
@@ -175,7 +175,7 @@ fn tell_unit(data: &GameData, id: usize, unit: &BattleUnit, ours: bool) -> Unit 
     let kind = &data.units[&unit.kind];
     Unit {
         id,
-        name: kind.name.fr.clone(),
+        name: kind.name.french().to_owned(),
         at: place(unit.hex),
         left: unit.left,
         fire: kind.fire,
@@ -210,7 +210,7 @@ fn ground(data: &GameData, battle: &Battle) -> Ground {
         let terrain = &data.terrains[key];
         Letter {
             letter: terrain.symbol,
-            name: terrain.name.fr.clone(),
+            name: terrain.name.french().to_owned(),
             cover: terrain.cover,
             blocks_sight: terrain.blocks_sight,
         }
@@ -228,7 +228,7 @@ fn ground(data: &GameData, battle: &Battle) -> Ground {
 fn tell_order(data: &GameData, battle: &Battle, order: &Order) -> String {
     let name = |unit: &usize| {
         let there = &battle.units[*unit];
-        format!("{} #{unit}", data.units[&there.kind].name.fr)
+        format!("{} #{unit}", data.units[&there.kind].name.french())
     };
     let names = |units: &[usize]| units.iter().map(name).collect::<Vec<_>>().join(", ");
     let from = |units: &[usize]| {
@@ -270,7 +270,7 @@ fn tell_order(data: &GameData, battle: &Battle, order: &Order) -> String {
         }
         Order::Strike { support, at } => {
             let aircraft = &data.aircraft[&battle.air[*support].aircraft];
-            format!("call {} on {}", aircraft.name.fr, place(*at))
+            format!("call {} on {}", aircraft.name.french(), place(*at))
         }
         Order::Flare { at } => format!("light up {}", place(*at)),
         Order::Rally { unit } => format!("rally {}", name(unit)),
@@ -288,7 +288,7 @@ fn tell_order(data: &GameData, battle: &Battle, order: &Order) -> String {
 fn near(data: &GameData, battle: &Battle, hex: Hex) -> String {
     let terrain = battle.terrain(data, hex).map(|key| &data.terrains[key]);
     let ground = terrain.map_or_else(String::new, |terrain| {
-        format!(" ({}, cover {})", terrain.name.fr, terrain.cover)
+        format!(" ({}, cover {})", terrain.name.french(), terrain.cover)
     });
     let own = battle.teams[battle.clock.acting];
     let wanted = battle

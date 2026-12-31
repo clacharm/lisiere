@@ -1,5 +1,7 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "La route du sud"
+name.en = "The road south"
 year = 1971
 briefing.fr = "De 1971 à 1975, avec les Nord-Vietnamiens : prendre une base de nuit, prendre un bourg et le garder, surprendre une ville du plateau, puis descendre la dernière route."
+briefing.en = "From 1971 to 1975, with the North Vietnamese: take a base at night, take a town and keep it, surprise a city on the plateau, then drive down the last road."
 battles = ["hills71", "town72", "hold72", "plateau75", "road75"]

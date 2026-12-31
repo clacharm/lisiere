@@ -10,6 +10,7 @@ use lisiere_rules::map::position_name;
 use lisiere_rules::turn::Phase;
 
 use crate::board::Cards;
+use crate::lang::Say;
 use crate::play::{Selection, can_act};
 use crate::ui::{
     FADED, GREEN, INK, LINE, ORANGE, Opened, PAPER, Pen, RED, SHEET, Slot, Sort, TAKEN, column, refill, row,
@@ -209,16 +210,19 @@ pub fn follow(
             return;
         }
         panel.spawn(spread()).with_children(|line| {
-            line.spawn(pen.title(texts::TROOPS, 18.0));
+            line.spawn(pen.title(texts::TROOPS.say(), 18.0));
             line.spawn((
-                pen.button(texts::CLOSE, false),
+                pen.button(texts::CLOSE.say(), false),
                 observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.troops = false),
             ));
         });
-        panel.spawn(pen.plain(texts::CHIPS, 12.0, FADED));
+        panel.spawn(pen.plain(texts::CHIPS.say(), 12.0, FADED));
         panel.spawn(row(6.0)).with_children(|line| {
-            line.spawn(pen.plain(texts::SORT, 12.0, FADED));
-            for (text, sort) in [(texts::SORT_BUSY, Sort::Busy), (texts::SORT_FIXED, Sort::Fixed)] {
+            line.spawn(pen.plain(texts::SORT.say(), 12.0, FADED));
+            for (text, sort) in [
+                (texts::SORT_BUSY.say(), Sort::Busy),
+                (texts::SORT_FIXED.say(), Sort::Fixed),
+            ] {
                 line.spawn((
                     pen.button(text, opened.sort == sort),
                     observe(move |_: On<Activate>, mut opened: ResMut<Opened>| opened.sort = sort),
@@ -229,7 +233,7 @@ pub fn follow(
         for (rank, (number, left, choices)) in listed(&game, opened.sort).into_iter().enumerate() {
             if opened.sort == Sort::Busy && part != Some(left) {
                 part = Some(left);
-                panel.spawn(pen.bold(texts::PARTS[left], 13.0, FADED));
+                panel.spawn(pen.bold(texts::PARTS[left].say(), 13.0, FADED));
             }
             let unit = &game.battle.units[number];
             let card = cards.0.get(&unit.kind).cloned().unwrap_or_default();
@@ -255,7 +259,7 @@ pub fn follow(
             .collect();
         expected.sort_by_key(|arrival| arrival.turn);
         if !expected.is_empty() {
-            panel.spawn(pen.title(texts::EXPECTED, 15.0));
+            panel.spawn(pen.title(texts::EXPECTED.say(), 15.0));
         }
         for arrival in expected {
             let kind = &game.data.units[&arrival.unit.kind];
@@ -266,7 +270,7 @@ pub fn follow(
                 ..column(1.0)
             };
             panel.spawn(sheet).with_children(|sheet| {
-                sheet.spawn(pen.bold(kind.name.fr.clone(), 13.0, INK));
+                sheet.spawn(pen.bold(kind.name.say(), 13.0, INK));
                 sheet.spawn(pen.plain(when, 12.0, FADED));
             });
         }
@@ -403,7 +407,7 @@ fn line<'a>(
                 if !lost {
                     let mut place = position_name(unit.hex).unwrap_or_default();
                     if !unit.spotted {
-                        place = format!("{}, {place}", texts::HIDDEN);
+                        place = format!("{}, {place}", texts::HIDDEN.say());
                     }
                     line.spawn(pen.bold(place, 12.0, FADED));
                 }
@@ -430,19 +434,19 @@ fn state(
 ) {
     let state = game.battle.units[number].state;
     if state == State::Lost {
-        chips.spawn(pen.chip(texts::GONE, FADED, false));
+        chips.spawn(pen.chip(texts::GONE.say(), FADED, false));
         return;
     }
     if game.battle.units[number].aboard.is_some() {
-        chips.spawn(pen.chip(texts::ABOARD, FADED, true));
+        chips.spawn(pen.chip(texts::ABOARD.say(), FADED, true));
         return;
     }
     let rallies = choices.contains(&(Choice::Rally, true));
     if state == State::Broken && !rallies {
-        chips.spawn(pen.chip(texts::BROKEN, RED, true));
+        chips.spawn(pen.chip(texts::BROKEN.say(), RED, true));
     }
     if choices.is_empty() && state == State::Good {
-        chips.spawn(pen.chip(texts::DONE, FADED, false));
+        chips.spawn(pen.chip(texts::DONE.say(), FADED, false));
     }
     for (choice, now) in choices.iter().copied() {
         let color = if now { GREEN } else { FADED };

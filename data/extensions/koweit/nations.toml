@@ -1,6 +1,7 @@
 # Voir data/nations.toml. Marque de plus : "flatbars" (bandes rouge, blanche et noire, l'une sur l'autre).
 [us_1991]
 name.fr = "États-Unis (1991)"
+name.en = "United States (1991)"
 color = "#d2bd8c"
 emblem = "star"
 headgear = "modern"
@@ -8,6 +9,7 @@ uniform = "#7c6a47"
 
 [france_1991]
 name.fr = "France (1991)"
+name.en = "France (1991)"
 color = "#a9c0cf"
 emblem = "roundel"
 headgear = "modern"
@@ -15,6 +17,7 @@ uniform = "#7a6a4a"
 
 [iraq_1991]
 name.fr = "Irak (1991)"
+name.en = "Iraq (1991)"
 color = "#a9a37c"
 emblem = "flatbars"
 headgear = "helmet"

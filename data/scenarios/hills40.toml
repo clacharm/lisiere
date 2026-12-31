@@ -1,12 +1,15 @@
 # Combat imaginaire : juin 1940, une percée vers le sud.
 name.fr = "Les collines du soir"
+name.en = "The evening hills"
 briefing.fr = "Juin 1940. L'ennemi est passé derrière vous. Il reste une route vers l'est, et il la tient depuis le hameau. Prenez le hameau, puis la ferme, et vos camions passeront. Mettez vos mortiers sur la première colline : elle voit tout."
+briefing.en = "June 1940. The enemy has got behind you. One road east is left, and he holds it from the hamlet. Take the hamlet, then the farm, and your trucks will get through. Put your mortars on the first hill: it sees everything."
 map = "hills40"
 turns = 11
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie française"
+name.en = "French company"
 nation = "france"
 team = 1
 control = "human"
@@ -32,6 +35,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison allemande"
+name.en = "German garrison"
 nation = "germany"
 team = 2
 control = "computer"
@@ -58,8 +62,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "S11"
 
 [[objectives]]
 name.fr = "La ferme"
+name.en = "The farm"
 at = "AD10"

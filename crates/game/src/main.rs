@@ -7,6 +7,7 @@ mod draft;
 mod editor;
 mod figures;
 mod ground;
+mod lang;
 mod layout;
 mod menu;
 mod night;
@@ -39,7 +40,7 @@ use lisiere_outside::ask::Player;
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{Battle, Order, choose};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{GameData, Scenario};
+use lisiere_rules::data::{GameData, Lang, Scenario};
 use lisiere_rules::map::{Map, parse_position};
 use lisiere_rules::save::{Save, Stage};
 use lisiere_rules::turn::{Clock, Phase};
@@ -65,6 +66,9 @@ struct Arguments {
     /// Coupe le son
     #[arg(long)]
     muet: bool,
+    /// Langue du jeu : fr ou en (par défaut, celle des réglages, sinon celle du système)
+    #[arg(long, value_parser = language)]
+    langue: Option<Lang>,
     /// Dossier des fichiers du jeu (par défaut, celui de l'installation, sinon « data »)
     #[arg(long)]
     data: Option<PathBuf>,
@@ -256,6 +260,12 @@ fn installed(program: &Path) -> Option<PathBuf> {
     folders.find(|folder| folder.is_dir())
 }
 
+/// The language asked for on the command line.
+fn language(code: &str) -> Result<Lang, String> {
+    let known = Lang::ALL.into_iter().find(|lang| lang.code() == code);
+    known.ok_or_else(|| "langues possibles : fr, en".into())
+}
+
 /// The battle waits while a window covers the map.
 fn no_page(opened: Res<ui::Opened>) -> bool {
     opened.page.is_none()
@@ -263,6 +273,10 @@ fn no_page(opened: Res<ui::Opened>) -> bool {
 
 fn main() -> AppExit {
     let arguments = Arguments::parse();
+    // Before the first text: even what goes wrong is said in the language of the player.
+    let folder_of_the_player = arguments.parties.clone().or_else(store::usual);
+    let language = lang::first(arguments.langue, &store::Store(folder_of_the_player));
+    lang::set(language);
     let folder = arguments.data.or_else(|| installed(&env::current_exe().ok()?));
     let data = match GameData::load(&folder.unwrap_or_else(|| "data".into())) {
         Ok(data) => data,
@@ -275,7 +289,7 @@ fn main() -> AppExit {
     };
     let Some((key, scenario)) = choose(&data, arguments.scenario.as_deref()) else {
         let known: Vec<_> = data.scenarios.keys().map(String::as_str).collect();
-        eprintln!("Scénario introuvable. Scénarios présents : {}", known.join(", "));
+        eprintln!("{}", texts::unknown_scenario(&known));
         return AppExit::error();
     };
     let (key, mut scenario) = (key.clone(), scenario.clone());
@@ -283,7 +297,7 @@ fn main() -> AppExit {
     if let Some(key) = arguments.carte {
         let Some(map) = data.maps.get(&key) else {
             let known: Vec<_> = data.maps.keys().map(String::as_str).collect();
-            eprintln!("Carte introuvable. Cartes présentes : {}", known.join(", "));
+            eprintln!("{}", texts::unknown_map(&known));
             return AppExit::error();
         };
         scenario.name = map.name.clone();
@@ -333,7 +347,7 @@ fn main() -> AppExit {
     if let Some(to) = arguments.go.as_deref().and_then(parse_position) {
         let units = std::mem::take(&mut selection).units;
         if let Err(refusal) = game.battle.apply(&game.data, Order::Move { units, to }) {
-            eprintln!("{refusal}");
+            eprintln!("{}", texts::refusal(refusal));
         }
     }
 
@@ -400,6 +414,7 @@ fn main() -> AppExit {
     }))
     .insert_resource(ClearColor(Color::srgb_u8(0x4a, 0x45, 0x39)))
     .insert_resource(store)
+    .insert_resource(lang::Language(language))
     .insert_resource(menu::Menu::asking(
         arguments.reprendre.then_some(menu::Request::Resume),
     ))
@@ -462,6 +477,8 @@ fn main() -> AppExit {
         Update,
         (
             (
+                // Before anything is written.
+                lang::follow,
                 editor::type_name,
                 draft::type_text,
                 // Before anything that counts on the counters: the units change here.

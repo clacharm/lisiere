@@ -1,6 +1,6 @@
 # Les règles de Lisière
 
-Le jeu affiche ce fichier : le menu et l'aide le montrent en entier, et le bouton « Règles » d'une unité n'en montre que les parties qui la concernent. La dernière partie, pour ceux qui règlent le jeu, liste toutes les valeurs à ajuster.
+Le jeu affiche ce fichier : le menu et l'aide le montrent en entier, et le bouton « Règles » d'une unité n'en montre que les parties qui la concernent. La dernière partie, pour ceux qui règlent le jeu, liste toutes les valeurs à ajuster. Le texte anglais est dans [RULES.md](RULES.md) : les deux fichiers ont les mêmes parties, dans le même ordre.
 
 ## Le but
 <!-- pour : général -->

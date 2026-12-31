@@ -1,6 +1,7 @@
 # Voir data/aircraft.toml.
 [bearcat]
 name.fr = "Bearcat au napalm"
+name.en = "Bearcat with napalm"
 fire = 15
 pierce = 4
 drift = 22
@@ -9,6 +10,7 @@ napalm = true
 
 [invader]
 name.fr = "B-26 Invader"
+name.en = "B-26 Invader"
 fire = 16
 pierce = 6
 drift = 28

@@ -1,12 +1,15 @@
 # Combat imaginaire de 1968 : une vieille ville reprise maison par maison.
 name.fr = "La vieille ville"
+name.en = "The old city"
 briefing.fr = "Février 1968. L'ennemi a pris la vieille ville pendant les fêtes. Il faut la reprendre rue par rue, par la porte de l'ouest et par celle du sud. Les tireurs sont derrière chaque fenêtre et les lance-roquettes attendent vos chars au coin des murs : ne les engagez jamais seuls. Ses renforts passent par le pont du nord."
+briefing.en = "February 1968. The enemy took the old city during the holidays. It has to be taken back street by street, through the west gate and the south gate. There are marksmen behind every window and rocket launchers wait for your tanks at the corners of the walls: never commit them alone. His reinforcements come over the north bridge."
 map = "citadel"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Marines américains"
+name.en = "US Marines"
 nation = "us_vietnam"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Régiment nord-vietnamien"
+name.en = "North Vietnamese regiment"
 nation = "north_vietnam"
 team = 2
 control = "computer"
@@ -60,8 +64,10 @@ works = [
 
 [[objectives]]
 name.fr = "La place"
+name.en = "The square"
 at = "N14"
 
 [[objectives]]
 name.fr = "La porte du nord"
+name.en = "The north gate"
 at = "P9"

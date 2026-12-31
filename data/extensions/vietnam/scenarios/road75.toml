@@ -1,12 +1,15 @@
 # Combat imaginaire de 1975 : une colonne nord-vietnamienne descend une route défendue pied à pied.
 name.fr = "La dernière route"
+name.en = "The last road"
 briefing.fr = "Printemps 1975. La route du sud est ouverte, ou presque. Une arrière-garde sud-vietnamienne tient encore le hameau et la sortie de la vallée. Vos chars vont vite, mais la jungle des bords cache des tireurs : gardez vos fantassins avec eux."
+briefing.en = "Spring 1975. The road south is open, or nearly. A South Vietnamese rearguard still holds the hamlet and the way out of the valley. Your tanks are fast, but the jungle along the edges hides marksmen: keep your infantry with them."
 map = "route"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne nord-vietnamienne"
+name.en = "North Vietnamese column"
 nation = "north_vietnam"
 team = 1
 control = "human"
@@ -27,6 +30,7 @@ units = [
 
 [[sides]]
 name.fr = "Arrière-garde sud-vietnamienne"
+name.en = "South Vietnamese rearguard"
 nation = "south_vietnam"
 team = 2
 control = "computer"
@@ -57,8 +61,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "V9"
 
 [[objectives]]
 name.fr = "La sortie de la vallée"
+name.en = "The way out of the valley"
 at = "AC12"

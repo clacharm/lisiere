@@ -18,6 +18,7 @@ use lisiere_rules::turn::Phase;
 
 use crate::board::PILE_STEP;
 use crate::figures::CARD;
+use crate::lang::Say;
 use crate::layout::{RADIUS, centre};
 use crate::sound::Sound;
 use crate::ui::Opened;
@@ -360,7 +361,7 @@ fn end_phase(game: &mut Game) {
         let sides = &game.scenario.sides;
         let winner = sides.iter().find(|side| side.team == fight.winner);
         let place = position_name(fight.hex).unwrap_or_default();
-        let name = winner.map_or("", |side| &side.name.fr);
+        let name = winner.map_or("", |side| side.name.say());
         let won = game.battle.teams[game.viewer] == fight.winner;
         tell(game, texts::fight(&place, name, won));
     }
@@ -435,7 +436,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         Event::Fired { units, at, impacts } => {
             let shooter = &game.battle.units[units[0]];
             let seen = game.battle.sees(game.viewer, shooter);
-            let name = seen.then(|| game.data.units[&shooter.kind].name.fr.clone());
+            let name = seen.then(|| game.data.units[&shooter.kind].name.say().to_owned());
             // A hidden enemy does not show where it fires from.
             carried.shot = Some((if seen { from } else { at }, at, FLASH));
             // Without seeing who fires, the ear must not tell either.
@@ -674,7 +675,7 @@ fn hear(game: &mut Game, thought: thread::Result<Thought>) -> Order {
         return Order::EndPhase;
     };
     if let Some(silence) = thought.silence {
-        let gone = matches!(silence, Silence::Unreachable(_));
+        let gone = matches!(silence, Silence::Unreachable(_) | Silence::Absent(_));
         tell(game, texts::silence(&silence, gone));
         if gone {
             game.outside = None;

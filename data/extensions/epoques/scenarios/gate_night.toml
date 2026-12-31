@@ -1,6 +1,8 @@
 # Bataille inventée : une section des années 2000 sort de la porte en pleine nuit de 1944.
 name.fr = "La porte, la nuit"
+name.en = "The gate, at night"
 briefing.fr = "Hiver 1944, une nuit sans lune. La porte s'ouvre de nouveau, et cette fois ce sont des soldats des années 2000. Ils sont peu nombreux, mais leurs lunettes voient à quatorze cases quand la garnison n'en voit que trois, et leur tireur au fusil de 12,7 porte à plus d'un kilomètre. Attention aux fusées éclairantes, et aux éclairs de vos propres tirs."
+briefing.en = "Winter 1944, a moonless night. The gate opens again, and this time they are soldiers of the 2000s. There are few of them, but their goggles see fourteen hexes away when the garrison sees only three, and their sniper with the .50 rifle reaches more than a kilometre. Watch out for flares, and for the flashes of your own fire."
 map = "gate"
 turns = 10
 night = 10
@@ -8,6 +10,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Section des années 2000"
+name.en = "Platoon of the 2000s"
 nation = "us_modern"
 team = 1
 control = "human"
@@ -28,6 +31,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison de 1944"
+name.en = "Garrison of 1944"
 nation = "germany"
 team = 2
 control = "computer"
@@ -47,8 +51,10 @@ units = [
 
 [[objectives]]
 name.fr = "La mairie"
+name.en = "The town hall"
 at = "P9"
 
 [[objectives]]
 name.fr = "L'école"
+name.en = "The school"
 at = "R11"

@@ -4,8 +4,10 @@ use bevy::input::mouse::{AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, observe};
 use lisiere_rules::computer::Level;
+use lisiere_rules::data::Lang;
 use lisiere_rules::map::parse_position;
 
+use crate::lang::{Language, Say, Subtitle};
 use crate::menu::{self, Menu};
 use crate::rival::{self, Rivals};
 use crate::rulebook::{self, Line};
@@ -48,7 +50,7 @@ pub fn hang(mut commands: Commands, mut images: ResMut<Assets<Image>>, fonts: Re
     };
     commands.spawn((front(8), ImageNode::new(images.add(picture))));
     let pale = Color::srgb_u8(0xfb, 0xee, 0xd6);
-    let (mut title, mut place) = (pen.title(texts::GAME, 92.0), front(9));
+    let (mut title, mut place) = (pen.title(texts::GAME.say(), 92.0), front(9));
     title.2.0 = pale;
     place.0 = Node {
         position_type: PositionType::Absolute,
@@ -59,7 +61,7 @@ pub fn hang(mut commands: Commands, mut images: ResMut<Assets<Image>>, fonts: Re
     };
     commands.spawn(place).with_children(|lines| {
         lines.spawn(title);
-        lines.spawn(pen.bold(texts::SUBTITLE, 18.0, pale));
+        lines.spawn((pen.bold(texts::SUBTITLE.say(), 18.0, pale), Subtitle));
     });
 }
 
@@ -86,7 +88,7 @@ pub fn cover(
 pub fn follow(
     mut commands: Commands,
     (game, opened, fonts): (Res<Game>, Res<Opened>, Res<Fonts>),
-    (volume, menu, rivals): (Res<Volume>, Res<Menu>, Res<Rivals>),
+    (volume, menu, language, rivals): (Res<Volume>, Res<Menu>, Res<Language>, Res<Rivals>),
     slots: Query<(Entity, &Slot)>,
     mut nodes: Query<(&Slot, &mut Node, &mut BackgroundColor)>,
 ) {
@@ -133,18 +135,18 @@ pub fn follow(
                     if !first {
                         body.spawn(spread()).with_children(|line| {
                             let title = match page {
-                                Page::Home => texts::MENU,
-                                Page::Scenarios => texts::NEW_GAME,
-                                Page::Campaigns => texts::CAMPAIGNS,
+                                Page::Home => texts::MENU.say(),
+                                Page::Scenarios => texts::NEW_GAME.say(),
+                                Page::Campaigns => texts::CAMPAIGNS.say(),
                                 Page::Battles => menu::war(&game, menu.era.as_deref()),
-                                Page::Saves => texts::SAVES,
-                                Page::Maps => texts::EDITOR,
-                                Page::Drafts => texts::DRAFTS,
-                                Page::Settings => texts::SETTINGS,
-                                Page::Help => texts::HELP_TITLE,
-                                Page::Mission => texts::MISSION,
-                                Page::Tips => texts::TIPS,
-                                Page::Rules => texts::RULES,
+                                Page::Saves => texts::SAVES.say(),
+                                Page::Maps => texts::EDITOR.say(),
+                                Page::Drafts => texts::DRAFTS.say(),
+                                Page::Settings => texts::SETTINGS.say(),
+                                Page::Help => texts::HELP_TITLE.say(),
+                                Page::Mission => texts::MISSION.say(),
+                                Page::Tips => texts::TIPS.say(),
+                                Page::Rules => texts::RULES.say(),
                             };
                             line.spawn(pen.title(title, 24.0));
                             let inner = matches!(
@@ -157,7 +159,14 @@ pub fn follow(
                                     | Page::Drafts
                             );
                             line.spawn((
-                                pen.button(if inner { texts::BACK } else { texts::CLOSE }, false),
+                                pen.button(
+                                    if inner {
+                                        texts::BACK.say()
+                                    } else {
+                                        texts::CLOSE.say()
+                                    },
+                                    false,
+                                ),
                                 observe(|_: On<Activate>, game: Res<Game>, mut opened: ResMut<Opened>| {
                                     opened.leave(game.playing);
                                 }),
@@ -177,7 +186,7 @@ pub fn follow(
                         Page::Saves => menu::saves(body, &pen, &game, &menu),
                         Page::Maps => editor::maps(body, &pen, &game, &menu),
                         Page::Drafts => draft::list(body, &pen, &game, &menu),
-                        Page::Settings => settings(body, &pen, &game, &volume, &rivals),
+                        Page::Settings => settings(body, &pen, &game, (&volume, language.0), &rivals),
                         Page::Help => help(body, &pen),
                         Page::Mission => mission(body, &pen, &game),
                         Page::Tips => tips::page(body, &pen, &game),
@@ -211,21 +220,38 @@ pub fn scroll(
     }
 }
 
-fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Volume, rivals: &Rivals) {
-    body.spawn(pen.bold(texts::LEVEL, 15.0, INK));
+fn settings(
+    body: &mut ChildSpawnerCommands,
+    pen: &Pen,
+    game: &Game,
+    (volume, language): (&Volume, Lang),
+    rivals: &Rivals,
+) {
+    body.spawn(pen.bold(texts::LANGUAGE.say(), 15.0, INK));
+    body.spawn(row(8.0)).with_children(|line| {
+        for lang in Lang::ALL {
+            line.spawn((
+                pen.button(texts::language(lang).say(), language == lang),
+                observe(move |_: On<Activate>, mut language: ResMut<Language>| {
+                    language.set_if_neq(Language(lang));
+                }),
+            ));
+        }
+    });
+    body.spawn(pen.bold(texts::LEVEL.say(), 15.0, INK));
     body.spawn(row(8.0)).with_children(|line| {
         for level in Level::ALL {
             line.spawn((
-                pen.button(&level.to_string(), game.level == level),
+                pen.button(&texts::level_name(level), game.level == level),
                 observe(move |_: On<Activate>, mut game: ResMut<Game>| game.level = level),
             ));
         }
     });
     body.spawn(pen.plain(texts::level(game.level), 14.0, FADED));
     rival::settings(body, pen, game, rivals);
-    body.spawn(pen.bold(texts::SOUND, 15.0, INK));
+    body.spawn(pen.bold(texts::SOUND.say(), 15.0, INK));
     body.spawn(row(8.0)).with_children(|line| {
-        for (text, louder) in [(texts::QUIETER, false), (texts::LOUDER, true)] {
+        for (text, louder) in [(texts::QUIETER.say(), false), (texts::LOUDER.say(), true)] {
             line.spawn((
                 pen.button(text, false),
                 observe(
@@ -238,7 +264,7 @@ fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, volume: &Vo
             ));
         }
         line.spawn((
-            pen.button(texts::MUTE, volume.muted),
+            pen.button(texts::MUTE.say(), volume.muted),
             observe(|_: On<Activate>, mut volume: ResMut<Volume>| volume.muted = !volume.muted),
         ));
         line.spawn(pen.plain(volume.text(), 14.0, INK));
@@ -255,8 +281,8 @@ fn rules(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, kind: Option<&
     let unit = kind.and_then(|kind| game.data.units.get(kind));
     if let Some(unit) = unit {
         body.spawn(spread()).with_children(|line| {
-            line.spawn(pen.bold(unit.name.fr.clone(), 18.0, INK));
-            line.spawn((pen.button(texts::ALL_RULES, false), read(None)));
+            line.spawn(pen.bold(unit.name.say(), 18.0, INK));
+            line.spawn((pen.button(texts::ALL_RULES.say(), false), read(None)));
         });
         body.spawn(pen.plain(texts::figures(unit), 14.0, INK));
     }
@@ -279,8 +305,8 @@ fn rules(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, kind: Option<&
 fn mission(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
     let own = game.battle.teams[game.viewer];
     let attacks = own == game.battle.attacker;
-    body.spawn(pen.bold(game.scenario.name.fr.clone(), 17.0, INK));
-    body.spawn(pen.plain(game.scenario.briefing.fr.clone(), 14.0, INK));
+    body.spawn(pen.bold(game.scenario.name.say(), 17.0, INK));
+    body.spawn(pen.plain(game.scenario.briefing.say(), 14.0, INK));
     body.spawn(pen.bold(texts::duty(attacks, game.battle.turns), 14.0, INK));
     body.spawn(pen.plain(
         texts::turns_left(game.battle.clock.turn, game.battle.turns),
@@ -294,7 +320,7 @@ fn mission(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
         let held = game.battle.objectives.contains(&(hex, Some(own)));
         body.spawn(spread()).with_children(|line| {
             line.spawn(pen.bold(
-                texts::objective(&objective.name.fr, held),
+                texts::objective(objective.name.say(), held),
                 14.0,
                 if held { GREEN } else { INK },
             ));
@@ -313,7 +339,7 @@ fn mission(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
 }
 
 fn help(body: &mut ChildSpawnerCommands, pen: &Pen) {
-    body.spawn((pen.choice(texts::ALL_RULES), read(None)));
+    body.spawn((pen.choice(texts::ALL_RULES.say()), read(None)));
     for (what, how) in texts::HELP {
         body.spawn(row(10.0)).with_children(|line| {
             line.spawn((
@@ -322,9 +348,9 @@ fn help(body: &mut ChildSpawnerCommands, pen: &Pen) {
                     flex_shrink: 0.0,
                     ..default()
                 },
-                children![pen.bold(*what, 14.0, INK)],
+                children![pen.bold(what.say(), 14.0, INK)],
             ));
-            line.spawn(pen.plain(*how, 14.0, FADED));
+            line.spawn(pen.plain(how.say(), 14.0, FADED));
         });
     }
 }

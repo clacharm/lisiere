@@ -1,5 +1,6 @@
 # Cent vingt cases sur quatre-vingts : du sable, des rochers et deux carrefours.
 name.fr = "Le grand désert"
+name.en = "The great desert"
 arid = true
 grid = '''
 sssssssssssssssrssssssssssss...sssssssssssssssssssss.sssssssssssssssssssssssssssssssssrs.ssssss=ssssssssssssssssssssssss

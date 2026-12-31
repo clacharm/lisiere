@@ -1,5 +1,6 @@
 # Une lettre par hexagone (voir terrains.toml et farm.toml). Faite avec « generer », graine 8.
 name.fr = "Le pont"
+name.en = "The bridge"
 grid = '''
 bb..b.==.........~cc...bb.ccc.
 b......=..........~~...bb.ccc.

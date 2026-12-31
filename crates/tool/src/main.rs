@@ -264,10 +264,7 @@ fn make(data: &GameData, order: &Order) -> Result<String, String> {
         if path.exists() && !order.remplacer {
             return Err(format!("{} existe déjà : ajouter --remplacer", path.display()));
         }
-        let name = Text {
-            fr: name.clone(),
-            en: None,
-        };
+        let name = Text::new(name.clone());
         generator::generate(name, &recipe, &data.terrains)
     };
     let map = map.map_err(|trouble| trouble.to_string())?;
@@ -389,7 +386,7 @@ fn simulate(
         let start: u32 = tallies.iter().map(|tally| tally.start[side]).sum();
         let left: u32 = tallies.iter().map(|tally| tally.left[side]).sum();
         let lost = 100 - 100 * left / start.max(1);
-        println!("{} : {lost} % des effectifs perdus.", camp.name.fr);
+        println!("{} : {lost} % des effectifs perdus.", camp.name.french());
     }
     ExitCode::SUCCESS
 }

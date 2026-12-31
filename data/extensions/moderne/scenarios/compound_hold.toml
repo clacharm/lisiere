@@ -1,12 +1,15 @@
 # Combat imaginaire des années 2000 : le hameau pris la nuit, à garder toute une journée.
 name.fr = "Une longue journée"
+name.en = "A long day"
 briefing.fr = "Le hameau est à vous, et toute la vallée le sait. Il fait grand jour : vos lunettes de nuit ne servent plus à rien. Les insurgés arrivent des collines, puis des champs. Gardez la grande cour ou la cache d'armes jusqu'au soir ; un Apache et des renforts sont en route."
+briefing.en = "The hamlet is yours, and the whole valley knows it. It is broad daylight: your night-vision goggles are no use any more. The insurgents come from the hills, then from the fields. Keep the large courtyard or the weapons cache until evening; an Apache and reinforcements are on their way."
 map = "compound"
 turns = 10
 attacker = 2
 
 [[sides]]
 name.fr = "Insurgés"
+name.en = "Insurgents"
 nation = "insurgents"
 team = 2
 control = "computer"
@@ -28,6 +31,7 @@ units = [
 
 [[sides]]
 name.fr = "Section des années 2000"
+name.en = "Platoon of the 2000s"
 nation = "us_modern"
 team = 1
 control = "human"
@@ -52,8 +56,10 @@ works = [
 
 [[objectives]]
 name.fr = "La grande cour"
+name.en = "The large courtyard"
 at = "O10"
 
 [[objectives]]
 name.fr = "La cache d'armes"
+name.en = "The weapons cache"
 at = "R14"

@@ -1,12 +1,15 @@
 # Combat imaginaire de 1967 : des hélicoptères déposent une compagnie dans une vallée de jungle.
 name.fr = "La vallée aux clairières"
+name.en = "The valley of the clearings"
 briefing.fr = "1967, dans une vallée imaginaire. Six hélicoptères attendent moteur tournant, vos équipes déjà à bord. Déposez-les dans les clairières autour du hameau, revenez chercher les autres, et prenez la colline et le hameau. L'ennemi est invisible : il se cache dans la jungle et circule par des tunnels. Ses mitrailleuses lourdes guettent le ciel, ne vous posez pas sous leur nez."
+briefing.en = "1967, in an imaginary valley. Six helicopters are waiting with their engines running, your teams already aboard. Drop them in the clearings around the hamlet, come back for the others, and take the hill and the hamlet. The enemy is invisible: he hides in the jungle and moves through tunnels. His heavy machine guns watch the sky, do not land under their noses."
 map = "valley"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie héliportée"
+name.en = "Airmobile company"
 nation = "us_vietnam"
 team = 1
 control = "human"
@@ -34,6 +37,7 @@ units = [
 
 [[sides]]
 name.fr = "Viêt-Cong"
+name.en = "Viet Cong"
 nation = "viet_cong"
 team = 2
 control = "computer"
@@ -60,8 +64,10 @@ works = [
 
 [[objectives]]
 name.fr = "La colline"
+name.en = "The hill"
 at = "G4"
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "T7"

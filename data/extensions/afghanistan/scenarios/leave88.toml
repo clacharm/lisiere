@@ -1,12 +1,15 @@
 # Combat imaginaire : 1988, la route du départ.
 name.fr = "La route du départ"
+name.en = "The road home"
 briefing.fr = "Printemps 1988. On rentre. Une dernière fois, la piste est coupée au col, et des milliers d'hommes attendent derrière vous. Prenez le hameau et la crête, par l'est cette fois, et laissez la route ouverte."
+briefing.en = "Spring 1988. We are going home. One last time, the track is cut at the pass, and thousands of men are waiting behind you. Take the hamlet and the ridge, from the east this time, and leave the road open."
 map = "pass"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne soviétique"
+name.en = "Soviet column"
 nation = "soviet_afghan"
 team = 1
 control = "human"
@@ -30,6 +33,7 @@ units = [
 
 [[sides]]
 name.fr = "Moudjahidines"
+name.en = "Mujahideen"
 nation = "mujahideen"
 team = 2
 control = "computer"
@@ -59,8 +63,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "W12"
 
 [[objectives]]
 name.fr = "La crête"
+name.en = "The ridge"
 at = "Q8"

@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use lisiere_rules::battle::{Order, State};
 use lisiere_rules::data::{Counted, Unit};
 
+use crate::lang::Say;
 use crate::play::Selection;
 use crate::ui::{FADED, GREEN, INK, Pen, column};
 use crate::{Game, texts};
@@ -184,31 +185,39 @@ pub fn page(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
     };
     let enemies = against(game);
     if !enemies.is_empty() {
-        tip(texts::AGAINST.into(), texts::AGAINST_HOW.into(), GREEN);
+        tip(
+            texts::AGAINST.say().into(),
+            texts::AGAINST_HOW.say().into(),
+            GREEN,
+        );
     }
     for (target, best) in enemies {
         let best: Vec<_> = best
             .into_iter()
             .map(|unit| texts::with(unit, target.is_vehicle().then(|| hold(unit, target))))
             .collect();
-        tip(target.name.fr.clone(), texts::use_against(&best), INK);
+        tip(target.name.say().to_owned(), texts::use_against(&best), INK);
     }
     let mut roles: Vec<(Role, Vec<&str>)> = Vec::new();
     for unit in own(game) {
         let role = role(unit);
         match roles.iter_mut().find(|(other, _)| *other == role) {
-            Some((_, names)) => names.push(&unit.name.fr),
-            None => roles.push((role, vec![&unit.name.fr])),
+            Some((_, names)) => names.push(unit.name.say()),
+            None => roles.push((role, vec![unit.name.say()])),
         }
     }
     roles.sort_by_key(|(role, _)| *role);
-    tip(texts::OWN_TROOPS.into(), texts::OWN_TROOPS_HOW.into(), GREEN);
+    tip(
+        texts::OWN_TROOPS.say().into(),
+        texts::OWN_TROOPS_HOW.say().into(),
+        GREEN,
+    );
     for (role, names) in roles {
         tip(names.join(", "), texts::tip(role).into(), INK);
     }
-    tip(texts::ALWAYS.into(), String::new(), GREEN);
+    tip(texts::ALWAYS.say().into(), String::new(), GREEN);
     for (title, text) in texts::TACTICS {
-        tip((*title).into(), (*text).into(), INK);
+        tip(title.say().into(), text.say().into(), INK);
     }
 }
 

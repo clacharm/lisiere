@@ -4,7 +4,9 @@
 #   Case prise ou pile pleine : ils entrent à 3 hexagones au plus, ou attendent le tour suivant.
 # team : les camps de même numéro sont alliés. control : "human" ou "computer".
 name.fr = "La ferme à la lisière"
+name.en = "The farm at the edge of the wood"
 briefing.fr = "Mai 1940. Une ferme tient le carrefour. Les Français sortent du bois pour la prendre avant la nuit."
+briefing.en = "May 1940. A farm holds the crossroads. The French come out of the wood to take it before nightfall."
 map = "farm"
 turns = 6
 # L'équipe qui attaque gagne si elle tient tous les objectifs à la fin ; sinon, les autres gagnent.
@@ -12,6 +14,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Section française"
+name.en = "French platoon"
 nation = "france"
 team = 1
 control = "human"
@@ -28,6 +31,7 @@ units = [
 
 [[sides]]
 name.fr = "Avant-poste allemand"
+name.en = "German outpost"
 nation = "germany"
 team = 2
 control = "computer"
@@ -42,8 +46,10 @@ units = [
 
 [[objectives]]
 name.fr = "Le corps de ferme"
+name.en = "The farmhouse"
 at = "G5"
 
 [[objectives]]
 name.fr = "La grange"
+name.en = "The barn"
 at = "I7"

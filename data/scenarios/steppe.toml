@@ -1,12 +1,15 @@
 # Combat imaginaire de l'été 1943 : les Soviétiques attaquent, avec un appui aérien des deux côtés.
 name.fr = "Deux villages dans la steppe"
+name.en = "Two villages in the steppe"
 briefing.fr = "Été 1943. Les Soviétiques veulent un hameau, puis le gros village derrière lui. Des T-34 et un KV-1 suivent l'infanterie, et deux Il-2 attendent un appel. Les Allemands espèrent un Panther et un Tigre."
+briefing.en = "Summer 1943. The Soviets want a hamlet, then the large village behind it. T-34s and a KV-1 follow the infantry, and two Il-2s are waiting for a call. The Germans are hoping for a Panther and a Tiger."
 map = "steppe"
 turns = 10
 attacker = 1
 
 [[sides]]
 name.fr = "Bataillon soviétique"
+name.en = "Soviet battalion"
 nation = "soviet"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison allemande"
+name.en = "German garrison"
 nation = "germany"
 team = 2
 control = "computer"
@@ -53,8 +57,10 @@ units = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "N7"
 
 [[objectives]]
 name.fr = "Le village"
+name.en = "The village"
 at = "AB6"

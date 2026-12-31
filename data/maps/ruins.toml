@@ -1,4 +1,5 @@
 name.fr = "Le faubourg"
+name.en = "The suburb"
 grid = '''
 bbb..ccc.M=MM=MM=M.=..=.
 b...c....M==============

@@ -1,5 +1,6 @@
 # Une lettre par hexagone (voir terrains.toml et farm.toml). Une crête à franchir, coupée par un col.
 name.fr = "La crête aux canons"
+name.en = "The ridge of the guns"
 grid = '''
 .................=................
 ................M=................

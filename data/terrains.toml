@@ -7,6 +7,7 @@
 # landscapes : où l'éditeur de cartes propose ce terrain, "europe", "desert", "mountain", "sea" ou "town" (facultatif : partout).
 [open]
 name.fr = "Terrain découvert"
+name.en = "Open ground"
 landscapes = ["europe", "mountain", "town"]
 symbol = "."
 color = "#93a75c"
@@ -17,6 +18,7 @@ blocks_sight = false
 
 [road]
 name.fr = "Route"
+name.en = "Road"
 symbol = "="
 color = "#bfa677"
 drawing = "road"
@@ -26,6 +28,7 @@ blocks_sight = false
 
 [field]
 name.fr = "Champ de blé"
+name.en = "Wheat field"
 landscapes = ["europe"]
 symbol = "c"
 color = "#d2ae52"
@@ -36,6 +39,7 @@ blocks_sight = false
 
 [wood]
 name.fr = "Bois"
+name.en = "Woods"
 landscapes = ["europe", "mountain"]
 symbol = "b"
 color = "#55703a"
@@ -47,6 +51,7 @@ blocks_sight = true
 
 [house]
 name.fr = "Maison de pierre"
+name.en = "Stone house"
 landscapes = ["europe", "desert", "town"]
 symbol = "M"
 color = "#a4553c"
@@ -58,6 +63,7 @@ blocks_sight = true
 
 [water]
 name.fr = "Eau profonde"
+name.en = "Deep water"
 landscapes = ["europe", "sea"]
 symbol = "~"
 color = "#4f7f94"
@@ -68,6 +74,7 @@ blocks_sight = false
 
 [bridge]
 name.fr = "Pont"
+name.en = "Bridge"
 landscapes = ["europe", "sea", "town"]
 symbol = "#"
 color = "#8d8474"
@@ -78,6 +85,7 @@ blocks_sight = false
 
 [ford]
 name.fr = "Gué"
+name.en = "Ford"
 landscapes = ["europe", "sea"]
 symbol = "g"
 color = "#7fa3a6"
@@ -89,6 +97,7 @@ blocks_sight = false
 
 [rocks]
 name.fr = "Rochers"
+name.en = "Rocks"
 landscapes = ["desert", "mountain", "sea"]
 symbol = "r"
 color = "#8f8a7e"
@@ -100,6 +109,7 @@ blocks_sight = true
 
 [sand]
 name.fr = "Sable"
+name.en = "Sand"
 landscapes = ["desert", "sea"]
 symbol = "s"
 color = "#d8bd84"

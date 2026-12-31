@@ -1,5 +1,7 @@
 # Voir data/campaigns/may1940.toml.
 name.fr = "De la plage à la forêt"
+name.en = "From the beach to the forest"
 year = 1944
 briefing.fr = "De juin à décembre 1944, avec les Américains : débarquer, avancer de haie en haie, prendre un pont intact, percer, puis tenir un carrefour en forêt."
+briefing.en = "From June to December 1944, with the Americans: land, advance from hedge to hedge, take a bridge intact, break through, then hold a crossroads in the forest."
 battles = ["beach", "hedges", "bridge", "line", "forest44"]

@@ -1,12 +1,15 @@
 # Combat imaginaire de 1950 : une colonne française doit rouvrir une route de la frontière.
 name.fr = "La route de la frontière"
+name.en = "The border road"
 briefing.fr = "Automne 1950, au nord du Tonkin. Une garnison isolée attend du secours, et la seule route passe entre deux collines que l'ennemi tient. Votre colonne de légionnaires doit prendre le hameau et la hauteur qui le domine. Rien ne se voit dans la jungle : envoyez des hommes sur les bords avant d'engager les véhicules, la route est minée et piégée. Des parachutistes vous rejoignent au tour 3."
+briefing.en = "Autumn 1950, in northern Tonkin. An isolated garrison is waiting for relief, and the only road runs between two hills held by the enemy. Your column of legionnaires must take the hamlet and the height above it. Nothing can be seen in the jungle: send men along the edges before committing the vehicles, the road is mined and trapped. Paratroopers join you on turn 3."
 map = "route"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne française"
+name.en = "French column"
 nation = "french_union"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Viêt-Minh"
+name.en = "Viet Minh"
 nation = "viet_minh"
 team = 2
 control = "computer"
@@ -56,8 +60,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "V9"
 
 [[objectives]]
 name.fr = "La hauteur"
+name.en = "The height"
 at = "Y5"

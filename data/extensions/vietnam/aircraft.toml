@@ -2,6 +2,7 @@
 # Le napalm : aucun abri n'en protège.
 [skyraider]
 name.fr = "Skyraider au napalm"
+name.en = "Skyraider with napalm"
 fire = 18
 pierce = 6
 drift = 25
@@ -10,6 +11,7 @@ napalm = true
 
 [phantom]
 name.fr = "F-4 Phantom"
+name.en = "F-4 Phantom"
 fire = 24
 pierce = 10
 drift = 30

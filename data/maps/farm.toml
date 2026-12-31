@@ -1,6 +1,7 @@
 # Une lettre par hexagone (voir terrains.toml). Colonnes A, B, C… et lignes 1, 2, 3… :
 # « C4 » est la 3e lettre de la 4e ligne. Les colonnes B, D, F… sont décalées d'un demi-hexagone vers le bas.
 name.fr = "La ferme à la lisière"
+name.en = "The farm at the edge of the wood"
 grid = '''
 bbb....=....cc
 bbbb...=...ccc

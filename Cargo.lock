@@ -3591,6 +3591,7 @@ dependencies = [
  "lisiere-outside",
  "lisiere-rules",
  "serde_json",
+ "sys-locale",
 ]
 
 [[package]]

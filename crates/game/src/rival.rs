@@ -27,14 +27,14 @@ pub fn look(mut rivals: ResMut<Rivals>) {
 
 /// Chooses the opponent.
 pub fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, rivals: &Rivals) {
-    body.spawn(pen.bold(texts::RIVAL, 15.0, INK));
+    body.spawn(pen.bold(texts::RIVAL.say(), 15.0, INK));
     let wrapped = Node {
         flex_wrap: FlexWrap::Wrap,
         ..row(8.0)
     };
     body.spawn(wrapped).with_children(|line| {
         line.spawn((
-            pen.button(texts::COMPUTER, game.outside.is_none()),
+            pen.button(texts::COMPUTER.say(), game.outside.is_none()),
             observe(|_: On<Activate>, mut game: ResMut<Game>| choose(&mut game, None)),
         ));
         let mut known: Vec<Player> = rivals.found.iter().flatten().map(|model| local(model)).collect();
@@ -52,7 +52,7 @@ pub fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, rivals:
         }
         if rivals.search.is_none() {
             line.spawn((
-                pen.button(texts::LOOK_FOR_MODELS, false),
+                pen.button(texts::LOOK_FOR_MODELS.say(), false),
                 observe(|_: On<Activate>, mut rivals: ResMut<Rivals>| {
                     rivals.search = Some(thread::spawn(|| ask::models(OLLAMA)));
                 }),
@@ -60,9 +60,9 @@ pub fn settings(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, rivals:
         }
     });
     let note = match &rivals.found {
-        _ if rivals.search.is_some() => texts::LOOKING,
-        Some(models) if models.is_empty() => texts::NO_MODEL,
-        _ => texts::RIVAL_NOTE,
+        _ if rivals.search.is_some() => texts::LOOKING.say(),
+        Some(models) if models.is_empty() => texts::NO_MODEL.say(),
+        _ => texts::RIVAL_NOTE.say(),
     };
     body.spawn(pen.plain(note, 14.0, FADED));
 }

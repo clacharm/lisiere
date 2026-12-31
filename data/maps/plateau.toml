@@ -1,5 +1,6 @@
 # Une lettre par hexagone (voir terrains.toml et farm.toml).
 name.fr = "Le plateau"
+name.en = "The plateau"
 grid = '''
 bbbbbb...........bbbbbb=..........
 bbbbbbb..........bbbbbb=..........

@@ -1,12 +1,15 @@
 # Combat imaginaire des années 1980 : une colonne blindée doit rouvrir une piste tenue depuis les hauteurs.
 name.fr = "Le col de la piste"
+name.en = "The pass on the track"
 briefing.fr = "1985, une vallée imaginaire. La piste est coupée : des moudjahidines tiennent le hameau, et une mitrailleuse lourde balaie la vallée depuis la crête du nord. Votre colonne avance au fond, vos hélicoptères peuvent déposer des hommes sur les hauteurs. Méfiez-vous des mines sur la piste, des lance-roquettes cachés dans les rochers, et surtout du missile Stinger : tant qu'il est là, chaque passage dans le ciel est un pari."
+briefing.en = "1985, an imaginary valley. The track is cut: mujahideen hold the hamlet, and a heavy machine gun sweeps the valley from the northern ridge. Your column advances along the bottom, your helicopters can drop men on the heights. Beware of the mines on the track, of the rocket launchers hidden in the rocks, and above all of the Stinger missile: as long as it is there, every pass in the sky is a gamble."
 map = "pass"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne soviétique"
+name.en = "Soviet column"
 nation = "soviet_afghan"
 team = 1
 control = "human"
@@ -32,6 +35,7 @@ units = [
 
 [[sides]]
 name.fr = "Moudjahidines"
+name.en = "Mujahideen"
 nation = "mujahideen"
 team = 2
 control = "computer"
@@ -57,8 +61,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le hameau"
+name.en = "The hamlet"
 at = "W12"
 
 [[objectives]]
 name.fr = "La crête de la mitrailleuse"
+name.en = "The machine-gun ridge"
 at = "Q8"

@@ -288,10 +288,7 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
         let mut data = GameData::load(&folder).expect("data folder");
         let bomber = Aircraft {
-            name: crate::data::Text {
-                fr: "Avion".into(),
-                en: None,
-            },
+            name: crate::data::Text::new("Avion"),
             fire: 60,
             pierce: 6,
             drift,

@@ -46,6 +46,9 @@ pub enum Silence {
     /// Nobody there, or too slow.
     #[error("l'IA extérieure ne répond pas : {0}")]
     Unreachable(String),
+    /// Ollama does not have this model.
+    #[error("modèle « {0} » absent d'Ollama, l'installer avec « ollama pull {0} »")]
+    Absent(String),
     /// The answer makes no sense.
     #[error("réponse incomprise : {0}")]
     Unclear(String),
@@ -105,13 +108,13 @@ impl Player {
             Self::Program { address } => {
                 let report =
                     serde_json::to_value(&report).map_err(|error| Silence::Unclear(error.to_string()))?;
-                post(address, &report, "rien à cette adresse")?.to_string()
+                post(address, &report, |error| error)?.to_string()
             }
             Self::Ollama { address, model } => {
                 let address = format!("{}/api/chat", address.trim_end_matches('/'));
-                let absent =
-                    format!("modèle « {model} » absent d'Ollama, l'installer avec « ollama pull {model} »");
-                let answer = post(&address, &question(model, &report), &absent)?;
+                let answer = post(&address, &question(model, &report), |_| {
+                    Silence::Absent(model.clone())
+                })?;
                 let text = answer["message"]["content"].as_str();
                 text.ok_or_else(|| Silence::Unclear(short(&answer.to_string())))?
                     .to_owned()
@@ -146,13 +149,13 @@ fn agent(patience: Duration) -> ureq::Agent {
         .new_agent()
 }
 
-/// Sends a question. `absent` says what is missing when the server does not know what is asked.
-fn post(address: &str, body: &Value, absent: &str) -> Result<Value, Silence> {
+/// Sends a question. `absent` says what a server means when it finds nothing.
+fn post(address: &str, body: &Value, absent: impl Fn(Silence) -> Silence) -> Result<Value, Silence> {
     let mut answer = agent(PATIENCE)
         .post(address)
         .send_json(body)
         .map_err(|error| match error {
-            ureq::Error::StatusCode(404) => Silence::Unreachable(absent.into()),
+            ureq::Error::StatusCode(404) => absent(Silence::Unreachable(error.to_string())),
             error => Silence::Unreachable(error.to_string()),
         })?;
     let body = answer.body_mut().with_config().limit(LONGEST);
@@ -358,8 +361,8 @@ mod tests {
     #[test]
     fn a_model_that_is_not_installed_is_named() {
         let (address, server) = serve_with("404 Not Found", "{}");
-        let silence = post(&address, &json!({}), "modèle absent");
-        assert_eq!(silence, Err(Silence::Unreachable("modèle absent".into())));
+        let silence = post(&address, &json!({}), |_| Silence::Absent("small".into()));
+        assert_eq!(silence, Err(Silence::Absent("small".into())));
         server.join().expect("a question");
     }
 

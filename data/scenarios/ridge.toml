@@ -1,12 +1,15 @@
 # Combat imaginaire de l'été 1944 : une crête défendue par des pièces antiaériennes, un col et un village.
 name.fr = "La crête aux canons"
+name.en = "The ridge of the guns"
 briefing.fr = "Juillet 1944. Une compagnie britannique et ses chars doivent franchir une crête par son col, puis prendre le village derrière. Des avions attendent votre appel, mais des pièces antiaériennes veillent sur la hauteur. Faites-les taire d'abord, au mortier ou au canon, ou envoyez plusieurs avions à la fois : chaque pièce ne tire que sur un seul."
+briefing.en = "July 1944. A British company and its tanks must cross a ridge through its pass, then take the village behind. Aircraft are waiting for your call, but anti-aircraft guns watch over the height. Silence them first, with mortar or gun, or send several aircraft at once: each gun fires at only one."
 map = "ridge"
 turns = 13
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie britannique"
+name.en = "British company"
 nation = "britain"
 team = 1
 control = "human"
@@ -33,6 +36,7 @@ units = [
 
 [[sides]]
 name.fr = "Défenseurs de la crête"
+name.en = "Defenders of the ridge"
 nation = "germany"
 team = 2
 control = "computer"
@@ -62,8 +66,10 @@ works = [
 
 [[objectives]]
 name.fr = "La batterie"
+name.en = "The battery"
 at = "M7"
 
 [[objectives]]
 name.fr = "Le village"
+name.en = "The village"
 at = "Q4"

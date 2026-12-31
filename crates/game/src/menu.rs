@@ -14,6 +14,7 @@ use lisiere_rules::veterans::Roster;
 
 use crate::draft::{self, Draft};
 use crate::editor::{self, Editor, Source};
+use crate::lang::Say;
 use crate::play::{News, Selection, Tone, Tracer, next_decision};
 use crate::store::{Kept, OWN, Store};
 use crate::ui::{FADED, GREEN, INK, Opened, Page, Pen, RED, column, row, sheet, spread};
@@ -186,10 +187,10 @@ fn replace(game: &mut Game, key: String, scenario: Scenario, battle: Battle, see
 }
 
 fn load(game: &mut Game, store: &Store, kept: &Kept) -> Result<(), String> {
-    let save = kept.save.clone().map_err(|why| why.to_string())?;
+    let save = kept.save.clone().map_err(texts::unusable)?;
     store.bring(&mut game.data, &save.scenario)?;
     let restored = save.restore(&game.data);
-    let (scenario, battle) = restored.map_err(|why| why.to_string())?;
+    let (scenario, battle) = restored.map_err(texts::unusable)?;
     game.level = save.level.parse().unwrap_or(game.level);
     game.stage = save.stage;
     replace(game, save.scenario, scenario, battle, save.seed, save.player);
@@ -256,12 +257,12 @@ pub fn serve(
         Request::Save => {
             let saved = store.add(&game.save());
             menu.said = match &saved {
-                Ok(()) => Some((texts::SAVED.into(), true)),
+                Ok(()) => Some((texts::SAVED.say().into(), true)),
                 Err(error) => failed(error),
             };
             game.news = vec![News {
-                what: texts::SAVE.into(),
-                effect: saved.map_or_else(|error| texts::failed(&error), |()| texts::SAVED.into()),
+                what: texts::SAVE.say().into(),
+                effect: saved.map_or_else(|error| texts::failed(&error), |()| texts::SAVED.say().into()),
                 tone: Tone::Neutral,
             }];
         }
@@ -277,7 +278,7 @@ pub fn serve(
         },
         // It would be written again.
         Request::DeleteMap(path) if game.editing == Some(Editing::Map) && editor.holds(&path) => {
-            menu.said = Some((texts::MAP_OPEN.into(), false));
+            menu.said = Some((texts::MAP_OPEN.say().into(), false));
         }
         Request::DeleteMap(path) if let Some(user) = store.user_of(&path) => {
             menu.said = Some((texts::map_used(&user), false));
@@ -299,7 +300,7 @@ pub fn serve(
                 && (game.editing == Some(Editing::Scenario)
                     || game.editing == Some(Editing::Map) && draft.parked().is_some()) =>
         {
-            menu.said = Some((texts::SCENARIO_OPEN.into(), false));
+            menu.said = Some((texts::SCENARIO_OPEN.say().into(), false));
         }
         Request::DeleteScenario(key) if sure.as_deref() == Some(Path::new(&key)) => {
             if let Err(error) = store.delete_scenario(&key) {
@@ -310,7 +311,7 @@ pub fn serve(
         Request::Swap if game.editing.is_some() => {
             if let Err(effect) = editor::swap(&mut editor, &mut draft, &mut game, &store) {
                 game.news = vec![News {
-                    what: texts::EDITOR.into(),
+                    what: texts::EDITOR.say().into(),
                     effect,
                     tone: Tone::Bad,
                 }];
@@ -374,36 +375,36 @@ pub fn home(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     said(body, pen, menu);
     if game.playing {
         body.spawn((
-            pen.choice(texts::GO_ON),
+            pen.choice(texts::GO_ON.say()),
             observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.page = None),
         ));
         if game.editing.is_none() && !game.battle.is_over() {
-            body.spawn((pen.choice(texts::SAVE), ask(Request::Save)));
+            body.spawn((pen.choice(texts::SAVE.say()), ask(Request::Save)));
         }
         // After having tried it.
         if game.editing.is_none() && game.key.starts_with(OWN) {
             let source = draft::Source::Own(game.key.clone());
-            body.spawn((pen.choice(texts::EDIT_AGAIN), ask(Request::Draft(source))));
+            body.spawn((pen.choice(texts::EDIT_AGAIN.say()), ask(Request::Draft(source))));
         }
     }
     if (!game.playing || game.editing.is_some())
         && let Some(kept) = &menu.current
     {
-        body.spawn((pen.choice(texts::RESUME), ask(Request::Resume)));
+        body.spawn((pen.choice(texts::RESUME.say()), ask(Request::Resume)));
         body.spawn(pen.plain(about(game, menu, kept), 13.0, FADED));
     }
-    body.spawn((pen.choice(texts::NEW_GAME), open(Page::Scenarios)));
+    body.spawn((pen.choice(texts::NEW_GAME.say()), open(Page::Scenarios)));
     if !game.data.campaigns.is_empty() {
-        body.spawn((pen.choice(texts::CAMPAIGNS), open(Page::Campaigns)));
+        body.spawn((pen.choice(texts::CAMPAIGNS.say()), open(Page::Campaigns)));
     }
-    body.spawn((pen.choice(texts::LOAD), open(Page::Saves)));
-    body.spawn((pen.choice(texts::EDITOR), open(Page::Maps)));
-    body.spawn((pen.choice(texts::DRAFTS), open(Page::Drafts)));
-    body.spawn((pen.choice(texts::SETTINGS), open(Page::Settings)));
-    body.spawn((pen.choice(texts::HELP_TITLE), open(Page::Help)));
-    body.spawn((pen.choice(texts::RULES), pages::read(None)));
-    body.spawn((pen.choice(texts::QUIT), ask(Request::Quit)));
-    body.spawn(pen.plain(texts::VERSION, 12.0, FADED));
+    body.spawn((pen.choice(texts::LOAD.say()), open(Page::Saves)));
+    body.spawn((pen.choice(texts::EDITOR.say()), open(Page::Maps)));
+    body.spawn((pen.choice(texts::DRAFTS.say()), open(Page::Drafts)));
+    body.spawn((pen.choice(texts::SETTINGS.say()), open(Page::Settings)));
+    body.spawn((pen.choice(texts::HELP_TITLE.say()), open(Page::Help)));
+    body.spawn((pen.choice(texts::RULES.say()), pages::read(None)));
+    body.spawn((pen.choice(texts::QUIT.say()), ask(Request::Quit)));
+    body.spawn(pen.plain(texts::VERSION.say(), 12.0, FADED));
 }
 
 /// The wars to choose from, when there is an extension.
@@ -419,9 +420,9 @@ pub fn wars(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu
     let mut others: Vec<_> = game.data.eras.iter().filter(|(key, _)| known(key)).collect();
     others.sort_by_key(|(_, era)| era.year.unwrap_or(u16::MAX));
     let others = others.into_iter();
-    let others = others.map(|(key, era)| (Some(key.clone()), era.name.fr.as_str()));
+    let others = others.map(|(key, era)| (Some(key.clone()), era.name.say()));
     body.spawn(row(8.0)).with_children(|line| {
-        for (era, name) in std::iter::once((None, texts::FIRST_ERA)).chain(others) {
+        for (era, name) in std::iter::once((None, texts::FIRST_ERA.say())).chain(others) {
             line.spawn((
                 pen.button(name, menu.era == era),
                 observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.era.clone_from(&era)),
@@ -445,7 +446,7 @@ pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
     said(body, pen, menu);
     wars(body, pen, game, menu);
     body.spawn(pen.plain(texts::level_now(game.level, game.outside.as_ref()), 13.0, FADED));
-    body.spawn(pen.plain(texts::ANY_ORDER, 13.0, FADED));
+    body.spawn(pen.plain(texts::ANY_ORDER.say(), 13.0, FADED));
     let own = menu.scenarios.iter();
     let own = own.filter_map(|(key, scenario)| Some((key, scenario.as_ref().ok()?)));
     // Those of the player are listed from their files, where they may have changed.
@@ -455,8 +456,8 @@ pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
     let all = own.chain(of_the_game);
     for (key, scenario) in all.filter(|(_, scenario)| menu.shows(game, scenario)) {
         body.spawn(sheet()).with_children(|card| {
-            card.spawn(pen.bold(scenario.name.fr.clone(), 17.0, INK));
-            card.spawn(pen.plain(scenario.briefing.fr.clone(), 13.0, INK));
+            card.spawn(pen.bold(scenario.name.say().to_owned(), 17.0, INK));
+            card.spawn(pen.plain(scenario.briefing.say().to_owned(), 13.0, INK));
             // The maps of the player are only read when they are needed.
             let size = match game.data.maps.get(&scenario.map) {
                 Some(map) if !key.starts_with(OWN) => texts::size(map.size(), scenario.turns),
@@ -464,10 +465,10 @@ pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
             };
             card.spawn(pen.plain(size, 12.0, FADED));
             card.spawn(row(8.0)).with_children(|line| {
-                line.spawn(pen.plain(texts::PLAY_AS, 13.0, FADED));
+                line.spawn(pen.plain(texts::PLAY_AS.say(), 13.0, FADED));
                 for (number, side) in scenario.sides.iter().enumerate() {
                     line.spawn((
-                        pen.button(&side.name.fr, false),
+                        pen.button(side.name.say(), false),
                         ask(Request::Start(key.clone(), number, None)),
                     ));
                 }
@@ -479,7 +480,7 @@ pub fn scenarios(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
 /// The name of a war: the key of an extension, or none for the Second World War.
 pub fn war<'a>(game: &'a Game, era: Option<&str>) -> &'a str {
     let era = era.and_then(|era| game.data.eras.get(era));
-    era.map_or(texts::FIRST_ERA, |era| &era.name.fr)
+    era.map_or(texts::FIRST_ERA.say(), |era| era.name.say())
 }
 
 /// The key of the extension of a war, if it has one, and its campaigns with their keys.
@@ -505,7 +506,7 @@ fn wars_with_campaigns(game: &Game) -> Vec<War<'_>> {
 
 /// First the war.
 pub fn conflicts(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
-    body.spawn(pen.plain(texts::CHOOSE_WAR, 13.0, FADED));
+    body.spawn(pen.plain(texts::CHOOSE_WAR.say(), 13.0, FADED));
     for (era, campaigns) in wars_with_campaigns(game) {
         let battles = campaigns.iter().map(|(_, campaign)| campaign.battles.len());
         let won = campaigns.iter().map(|(key, campaign)| {
@@ -531,19 +532,19 @@ pub fn conflicts(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
 /// Then the battles: those won, and the next one of each campaign of this war.
 pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     body.spawn(pen.plain(texts::level_now(game.level, game.outside.as_ref()), 13.0, FADED));
-    body.spawn(pen.plain(texts::VETERANS, 13.0, FADED));
+    body.spawn(pen.plain(texts::VETERANS.say(), 13.0, FADED));
     let wars = wars_with_campaigns(game).into_iter();
     let shown = wars.filter(|(era, _)| *era == menu.era);
     for (key, campaign) in shown.flat_map(|(_, campaigns)| campaigns) {
         let next = (0..campaign.battles.len()).find(|rank| !menu.has_won(key, *rank));
         body.spawn(sheet()).with_children(|card| {
             card.spawn(spread()).with_children(|line| {
-                line.spawn(pen.bold(campaign.name.fr.clone(), 17.0, INK));
+                line.spawn(pen.bold(campaign.name.say().to_owned(), 17.0, INK));
                 if let Some(year) = campaign.year {
                     line.spawn(pen.chip(&texts::starts(year), FADED, false));
                 }
             });
-            card.spawn(pen.plain(campaign.briefing.fr.clone(), 13.0, INK));
+            card.spawn(pen.plain(campaign.briefing.say().to_owned(), 13.0, INK));
             for (rank, battle) in campaign.battles.iter().enumerate() {
                 let before = rank.checked_sub(1);
                 let roster = before.and_then(|before| menu.veterans.get(key)?.get(&before));
@@ -551,17 +552,21 @@ pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
                 let known = texts::veterans(&roster);
                 let won = menu.has_won(key, rank);
                 card.spawn(spread()).with_children(|line| {
-                    let name = &game.data.scenarios[battle].name.fr;
+                    let name = game.data.scenarios[battle].name.say();
                     let ink = if won || next == Some(rank) { INK } else { FADED };
                     line.spawn(pen.plain(format!("{}. {name}", rank + 1), 14.0, ink));
                     line.spawn(row(8.0)).with_children(|end| {
                         if won {
-                            end.spawn(pen.chip(texts::BATTLE_WON, GREEN, true));
+                            end.spawn(pen.chip(texts::BATTLE_WON.say(), GREEN, true));
                         }
                         if !won && next != Some(rank) {
                             end.spawn(pen.chip(&texts::locked(rank), FADED, false));
                         } else if let Some(start) = battle_of(game, key, campaign, (rank, roster)) {
-                            let text = if won { texts::REPLAY } else { texts::PLAY };
+                            let text = if won {
+                                texts::REPLAY.say()
+                            } else {
+                                texts::PLAY.say()
+                            };
                             end.spawn((pen.button(text, next == Some(rank)), ask(start)));
                         }
                     });
@@ -581,10 +586,10 @@ fn about(game: &Game, menu: &Menu, kept: &Kept) -> String {
             let own = menu.scenarios.iter().find(|(key, _)| *key == save.scenario);
             let own = own.and_then(|(_, scenario)| scenario.as_ref().ok());
             let scenario = own.or_else(|| game.data.scenarios.get(&save.scenario));
-            let name = scenario.map_or(save.scenario.as_str(), |scenario| &scenario.name.fr);
+            let name = scenario.map_or(save.scenario.as_str(), |scenario| scenario.name.say());
             texts::saved_game(name, save.turn, save.stage.is_some())
         }
-        Err(why) => why.to_string(),
+        Err(why) => texts::unusable(*why),
     };
     format!("{what}, {}", texts::age(kept.age))
 }
@@ -593,26 +598,30 @@ fn about(game: &Game, menu: &Menu, kept: &Kept) -> String {
 pub fn saves(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: &Menu) {
     said(body, pen, menu);
     if menu.saves.is_empty() {
-        body.spawn(pen.plain(texts::NO_SAVE, 14.0, FADED));
+        body.spawn(pen.plain(texts::NO_SAVE.say(), 14.0, FADED));
     }
     for kept in &menu.saves {
         body.spawn(sheet()).with_children(|card| {
             card.spawn(spread()).with_children(|line| {
                 line.spawn(column(1.0)).with_children(|text| {
                     if kept.previous {
-                        text.spawn(pen.plain(texts::PREVIOUS, 12.0, FADED));
+                        text.spawn(pen.plain(texts::PREVIOUS.say(), 12.0, FADED));
                     }
                     text.spawn(pen.plain(about(game, menu, kept), 14.0, INK));
                 });
                 line.spawn(row(8.0)).with_children(|end| {
                     if kept.save.is_ok() {
                         end.spawn((
-                            pen.button(texts::LOAD, false),
+                            pen.button(texts::LOAD.say(), false),
                             ask(Request::Load(kept.path.clone())),
                         ));
                     }
                     let sure = menu.sure.as_ref() == Some(&kept.path);
-                    let text = if sure { texts::SURE } else { texts::DELETE };
+                    let text = if sure {
+                        texts::SURE.say()
+                    } else {
+                        texts::DELETE.say()
+                    };
                     end.spawn((pen.button(text, sure), ask(Request::Delete(kept.path.clone()))));
                 });
             });
@@ -748,7 +757,7 @@ mod tests {
         let game = game(&app);
         let wars = wars_with_campaigns(game);
         let names: Vec<_> = wars.iter().map(|(era, _)| war(game, era.as_deref())).collect();
-        assert_eq!(names[..2], [texts::FIRST_ERA, "Indochine 1946-1954"]);
+        assert_eq!(names[..2], [texts::FIRST_ERA.say(), "Indochine 1946-1954"]);
         let all = wars.iter().map(|(_, campaigns)| campaigns.len()).sum::<usize>();
         assert_eq!(all, game.data.campaigns.len());
         for (key, campaign) in wars.iter().flat_map(|(_, campaigns)| campaigns) {

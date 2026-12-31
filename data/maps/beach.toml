@@ -1,5 +1,6 @@
 # Une lettre par hexagone (voir terrains.toml et farm.toml). La mer au nord, deux sorties dans la falaise.
 name.fr = "La plage aux deux sorties"
+name.en = "The beach with two exits"
 grid = '''
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

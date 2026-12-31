@@ -1,12 +1,15 @@
 # Combat imaginaire : 1986, deux villages à fouiller.
 name.fr = "La vallée aux deux villages"
+name.en = "The valley with two villages"
 briefing.fr = "Automne 1986. Les convois sont attaqués depuis deux villages, de part et d'autre de la rivière. Les hauteurs d'abord, les villages ensuite : une colonne qui reste au fond de la vallée n'en ressort pas. Vos Mi-8 peuvent déposer les Spetsnaz sur les pentes."
+briefing.en = "Autumn 1986. Convoys are attacked from two villages, on either side of the river. The heights first, the villages next: a column that stays at the bottom of the valley does not come out again. Your Mi-8s can drop the Spetsnaz on the slopes."
 map = "valley86"
 turns = 13
 attacker = 1
 
 [[sides]]
 name.fr = "Colonne soviétique"
+name.en = "Soviet column"
 nation = "soviet_afghan"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Moudjahidines"
+name.en = "Mujahideen"
 nation = "mujahideen"
 team = 2
 control = "computer"
@@ -60,8 +64,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le village de l'ouest"
+name.en = "The western village"
 at = "M9"
 
 [[objectives]]
 name.fr = "Le village de l'est"
+name.en = "The eastern village"
 at = "Z8"

@@ -1,12 +1,15 @@
 # Combat imaginaire : juillet 1944, dans les haies.
 name.fr = "Le bocage"
+name.en = "The hedgerows"
 briefing.fr = "Juillet 1944. Derrière la plage, chaque champ est une forteresse : on n'y voit pas plus loin que la haie suivante. Prenez le village puis la ferme, haie après haie. Faites avancer les éclaireurs d'abord, et gardez vos Sherman sur la route : une haie peut cacher un Panzerfaust."
+briefing.en = "July 1944. Behind the beach, every field is a fortress: you cannot see further than the next hedge. Take the village then the farm, hedge after hedge. Send the scouts ahead first, and keep your Shermans on the road: a hedge may hide a Panzerfaust."
 map = "hedges44"
 turns = 12
 attacker = 1
 
 [[sides]]
 name.fr = "Compagnie américaine"
+name.en = "American company"
 nation = "usa"
 team = 1
 control = "human"
@@ -34,6 +37,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison allemande"
+name.en = "German garrison"
 nation = "germany"
 team = 2
 control = "computer"
@@ -61,8 +65,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le village"
+name.en = "The village"
 at = "N11"
 
 [[objectives]]
 name.fr = "La ferme"
+name.en = "The farm"
 at = "W6"

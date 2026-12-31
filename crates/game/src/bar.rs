@@ -4,6 +4,7 @@ use bevy::prelude::*;
 use bevy::ui_widgets::observe;
 use lisiere_rules::turn::Phase;
 
+use crate::lang::Say;
 use crate::menu::{Request, ask};
 use crate::play::Tone;
 use crate::ui::{
@@ -47,7 +48,7 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
                     bar.spawn(pen.bold(texts::editing(editing), 19.0, INK));
                     match game.news.iter().find(|news| news.tone == Tone::Good) {
                         Some(news) => bar.spawn(pen.bold(news.effect.clone(), 13.0, GREEN)),
-                        None => bar.spawn(pen.plain(texts::ALWAYS_SAVED, 13.0, FADED)),
+                        None => bar.spawn(pen.plain(texts::ALWAYS_SAVED.say(), 13.0, FADED)),
                     };
                 });
                 bar.spawn(row(14.0)).with_children(|bar| {
@@ -56,16 +57,17 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
                         ..grid(2)
                     })
                     .with_children(|bar| {
-                        for (other, text) in
-                            [(Editing::Map, texts::MAP), (Editing::Scenario, texts::SCENARIO)]
-                        {
+                        for (other, text) in [
+                            (Editing::Map, texts::MAP.say()),
+                            (Editing::Scenario, texts::SCENARIO.say()),
+                        ] {
                             let mut tab = bar.spawn(pen.segment(text, editing == other));
                             if editing != other {
                                 tab.insert(ask(Request::Swap));
                             }
                         }
                     });
-                    bar.spawn((pen.choice(texts::KEEP), observe(editor::save_now)));
+                    bar.spawn((pen.choice(texts::KEEP.say()), observe(editor::save_now)));
                 });
             });
             return;
@@ -76,7 +78,7 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
                 ..row(0.0)
             })
             .with_children(|bar| {
-                bar.spawn(pen.bold(texts::OVER, 20.0, INK));
+                bar.spawn(pen.bold(texts::OVER.say(), 20.0, INK));
             });
             return;
         }
@@ -93,14 +95,18 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
         .with_children(|who| {
             who.spawn(pen.bold(
                 if own {
-                    texts::YOU_PLAY
+                    texts::YOU_PLAY.say()
                 } else {
-                    texts::COMPUTER_PLAYS
+                    texts::COMPUTER_PLAYS.say()
                 },
                 19.0,
                 SHEET,
             ));
-            who.spawn(pen.plain(game.scenario.sides[clock.acting].name.fr.clone(), 13.0, SHEET));
+            who.spawn(pen.plain(
+                game.scenario.sides[clock.acting].name.say().to_owned(),
+                13.0,
+                SHEET,
+            ));
         });
         bar.spawn(Node {
             justify_content: JustifyContent::Center,
@@ -108,7 +114,7 @@ pub fn follow(mut commands: Commands, game: Res<Game>, fonts: Res<Fonts>, slots:
         })
         .with_children(|lines| {
             lines.spawn(spread()).with_children(|line| {
-                let side = &game.scenario.sides[clock.active].name.fr;
+                let side = game.scenario.sides[clock.active].name.say();
                 line.spawn(pen.bold(texts::turn(clock.turn, game.battle.turns, side), 14.0, INK));
             });
             lines.spawn(row(4.0)).with_children(|line| {

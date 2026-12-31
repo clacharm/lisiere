@@ -1,12 +1,15 @@
 # Combat imaginaire : mars 1975, une ville du plateau.
 name.fr = "La ville du plateau"
+name.en = "The city on the plateau"
 briefing.fr = "Mars 1975. Personne n'attend votre division si loin au sud. La ville est à découvert et ses défenseurs regardent vers le nord : vos chars peuvent y être avant midi. Prenez le centre, puis le terrain militaire à l'est."
+briefing.en = "March 1975. Nobody expects your division so far south. The city lies in the open and its defenders are looking north: your tanks can be there before noon. Take the centre, then the military compound to the east."
 map = "plateau75"
 turns = 11
 attacker = 1
 
 [[sides]]
 name.fr = "Division nord-vietnamienne"
+name.en = "North Vietnamese division"
 nation = "north_vietnam"
 team = 1
 control = "human"
@@ -31,6 +34,7 @@ units = [
 
 [[sides]]
 name.fr = "Garnison de la ville"
+name.en = "Garrison of the city"
 nation = "south_vietnam"
 team = 2
 control = "computer"
@@ -59,8 +63,10 @@ works = [
 
 [[objectives]]
 name.fr = "Le centre"
+name.en = "The centre"
 at = "T11"
 
 [[objectives]]
 name.fr = "Le terrain militaire"
+name.en = "The military compound"
 at = "AC9"

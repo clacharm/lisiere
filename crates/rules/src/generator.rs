@@ -13,7 +13,7 @@ use crate::hex::Hex;
 use crate::map::{HIGHEST, Map, from_grid, to_grid};
 
 /// Sizes that make sense, in hexagons.
-const SIZES: std::ops::RangeInclusive<usize> = 8..=200;
+pub const SIZES: std::ops::RangeInclusive<usize> = 8..=200;
 /// River hexagons for each ford.
 const FORD_EVERY: usize = 16;
 /// What all the shares together can take, in percent: roads need room.
@@ -876,10 +876,7 @@ mod tests {
     }
 
     fn name() -> Text {
-        Text {
-            fr: "Essai".into(),
-            en: None,
-        }
+        Text::new("Essai")
     }
 
     fn share(map: &Map, key: &str) -> usize {

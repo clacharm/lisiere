@@ -1,5 +1,6 @@
 # Une petite ville de plateau à découvert, et un terrain militaire à l'est.
 name.fr = "La ville du plateau"
+name.en = "The city on the plateau"
 grid = '''
 ....................=.............
 ..jjjj.....j........=........j.j..

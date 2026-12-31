@@ -1,6 +1,8 @@
 # Combat imaginaire des années 2000 : un raid héliporté sur un hameau, commencé la nuit et fini au jour.
 name.fr = "Raid avant l'aube"
+name.en = "Raid before dawn"
 briefing.fr = "Années 2000, dans un hameau afghan imaginaire. Deux Black Hawk vous déposent dans le noir. Vos lunettes voient à quatorze cases, l'ennemi à trois : profitez-en, car le jour se lève au tour 6 et les collines se réveilleront. Prenez la grande cour et la cache d'armes. Les chemins sont minés."
+briefing.en = "The 2000s, in an imaginary Afghan hamlet. Two Black Hawks drop you in the dark. Your goggles see fourteen hexes away, the enemy three: make the most of it, for day breaks on turn 6 and the hills will wake up. Take the large courtyard and the weapons cache. The paths are mined."
 map = "compound"
 turns = 10
 night = 5
@@ -8,6 +10,7 @@ attacker = 1
 
 [[sides]]
 name.fr = "Section des années 2000"
+name.en = "Platoon of the 2000s"
 nation = "us_modern"
 team = 1
 control = "human"
@@ -29,6 +32,7 @@ units = [
 
 [[sides]]
 name.fr = "Insurgés"
+name.en = "Insurgents"
 nation = "insurgents"
 team = 2
 control = "computer"
@@ -51,8 +55,10 @@ works = [
 
 [[objectives]]
 name.fr = "La grande cour"
+name.en = "The large courtyard"
 at = "O10"
 
 [[objectives]]
 name.fr = "La cache d'armes"
+name.en = "The weapons cache"
 at = "R14"

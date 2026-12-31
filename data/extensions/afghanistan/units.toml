@@ -2,6 +2,7 @@
 
 [sov80_rifles]
 name.fr = "Fusiliers AK-74"
+name.en = "AK-74 riflemen"
 nation = "soviet_afghan"
 weapon = "rifles"
 figures = "squad"
@@ -13,6 +14,7 @@ movement = 6
 
 [sov80_machine_gun]
 name.fr = "Mitrailleuse PKM"
+name.en = "PKM machine gun"
 nation = "soviet_afghan"
 weapon = "machinegun"
 figures = "gunners"
@@ -25,6 +27,7 @@ movement = 5
 
 [sov80_grenadiers]
 name.fr = "Lance-grenades AGS-17"
+name.en = "AGS-17 grenade launcher"
 nation = "soviet_afghan"
 weapon = "bombardment"
 figures = "gunners"
@@ -41,6 +44,7 @@ heavy = true
 
 [sov80_rpg]
 name.fr = "Lance-roquettes RPG-7"
+name.en = "RPG-7 rocket launcher"
 nation = "soviet_afghan"
 weapon = "rifles"
 figures = "rocket"
@@ -55,6 +59,7 @@ pierce = 18
 
 [sov80_leader]
 name.fr = "Chef de section"
+name.en = "Platoon leader"
 nation = "soviet_afghan"
 weapon = "rifles"
 figures = "leader"
@@ -67,6 +72,7 @@ leader = true
 
 [sov80_sniper]
 name.fr = "Tireur au SVD"
+name.en = "SVD marksman"
 nation = "soviet_afghan"
 weapon = "rifles"
 figures = "sniper"
@@ -82,6 +88,7 @@ stealth = { quiet = 15, firing = 40 }
 
 [sov80_spetsnaz]
 name.fr = "Spetsnaz"
+name.en = "Spetsnaz"
 nation = "soviet_afghan"
 weapon = "rifles"
 figures = "scouts"
@@ -97,6 +104,7 @@ stealth = { quiet = 25, firing = 60 }
 
 [sov80_engineers]
 name.fr = "Sapeurs"
+name.en = "Engineers"
 nation = "soviet_afghan"
 weapon = "rifles"
 figures = "engineers"
@@ -112,6 +120,7 @@ charges = 4
 
 [sov80_mortar]
 name.fr = "Mortier de 82"
+name.en = "82 mm mortar"
 nation = "soviet_afghan"
 weapon = "bombardment"
 figures = "mortar"
@@ -128,6 +137,7 @@ heavy = true
 
 [sov80_bmp]
 name.fr = "Blindé BMP-2"
+name.en = "BMP-2 fighting vehicle"
 nation = "soviet_afghan"
 weapon = "machinegun"
 figures = "lighttank"
@@ -144,6 +154,7 @@ carries = 2
 
 [sov80_t62]
 name.fr = "Char T-62"
+name.en = "T-62 tank"
 nation = "soviet_afghan"
 weapon = "bombardment"
 figures = "tank"
@@ -159,6 +170,7 @@ armour = { front = 16, side = 8 }
 
 [sov80_mi8]
 name.fr = "Hélicoptère Mi-8"
+name.en = "Mi-8 helicopter"
 nation = "soviet_afghan"
 weapon = "machinegun"
 figures = "helicopter"
@@ -175,6 +187,7 @@ flies = true
 
 [sov80_mi24]
 name.fr = "Hélicoptère Mi-24"
+name.en = "Mi-24 helicopter"
 nation = "soviet_afghan"
 weapon = "machinegun"
 figures = "helicopter"
@@ -191,6 +204,7 @@ flies = true
 
 [muj_fighters]
 name.fr = "Combattants"
+name.en = "Fighters"
 nation = "mujahideen"
 weapon = "rifles"
 figures = "scouts"
@@ -203,6 +217,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [muj_machine_gun]
 name.fr = "Mitrailleuse PKM"
+name.en = "PKM machine gun"
 nation = "mujahideen"
 weapon = "machinegun"
 figures = "gunners"
@@ -217,6 +232,7 @@ stealth = { quiet = 30, firing = 70 }
 
 [muj_rpg]
 name.fr = "Lance-roquettes RPG-7"
+name.en = "RPG-7 rocket launcher"
 nation = "mujahideen"
 weapon = "rifles"
 figures = "rocket"
@@ -232,6 +248,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [muj_leader]
 name.fr = "Chef de groupe"
+name.en = "Group leader"
 nation = "mujahideen"
 weapon = "rifles"
 figures = "leader"
@@ -246,6 +263,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [muj_sniper]
 name.fr = "Tireur embusqué"
+name.en = "Hidden marksman"
 nation = "mujahideen"
 weapon = "rifles"
 figures = "sniper"
@@ -262,6 +280,7 @@ stealth = { quiet = 10, firing = 40 }
 
 [muj_mortar]
 name.fr = "Mortier de 82"
+name.en = "82 mm mortar"
 nation = "mujahideen"
 weapon = "bombardment"
 figures = "mortar"
@@ -278,6 +297,7 @@ heavy = true
 
 [muj_heavy_machine_gun]
 name.fr = "Mitrailleuse DShK"
+name.en = "DShK machine gun"
 nation = "mujahideen"
 weapon = "machinegun"
 figures = "flak"
@@ -295,6 +315,7 @@ stealth = { quiet = 35, firing = 75 }
 
 [muj_sappers]
 name.fr = "Poseurs de mines"
+name.en = "Minelayers"
 nation = "mujahideen"
 weapon = "rifles"
 figures = "engineers"
@@ -312,6 +333,7 @@ stealth = { quiet = 20, firing = 50 }
 
 [muj_stinger]
 name.fr = "Missile Stinger"
+name.en = "Stinger missile"
 nation = "mujahideen"
 weapon = "rifles"
 figures = "rocket"
