@@ -1255,6 +1255,29 @@ mod tests {
     }
 
     #[test]
+    fn lines_of_sight_known_in_advance_are_right_among_hills() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
+        let data = GameData::load(&folder).expect("data folder");
+        let mut map = data.maps["farm"].clone();
+        let hexes: Vec<Hex> = map.hexes().map(|(hex, _)| hex).collect();
+        for (rank, hex) in hexes.iter().enumerate() {
+            map.set_level(*hex, [0, 0, 1, 0, 2, 0, 0][rank % 7]);
+        }
+        map.survey(&data.terrains);
+        let end = |hex| (hex, map.level(hex));
+        let top = |hex| map.top(hex, &data.terrains);
+        let mut hidden = 0;
+        for from in &hexes {
+            for to in &hexes {
+                let clear = clear_line(end(*from), end(*to), |hex| map.level(hex), top);
+                assert_eq!(map.sight(*from, *to), Some(clear));
+                hidden += usize::from(!clear);
+            }
+        }
+        assert!(hidden > 0, "the hills hide something");
+    }
+
+    #[test]
     fn lines_of_sight_known_in_advance_are_right() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data");
         let data = GameData::load(&folder).expect("data folder");

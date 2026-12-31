@@ -377,15 +377,18 @@ impl Map {
             return;
         }
         let tops: Vec<u8> = self.hexes().map(|(hex, _)| self.top(hex, terrains)).collect();
+        let levels: Vec<u8> = hexes.iter().map(|hex| self.level(*hex)).collect();
         let top = |hex| self.rank(hex).map_or(0, |rank| tops[rank]);
-        let mut sight = Vec::with_capacity(hexes.len() * hexes.len());
-        for from in &hexes {
-            let level = self.level(*from);
-            sight.extend(
-                hexes
-                    .iter()
-                    .map(|to| clear_line((*from, level), (*to, self.level(*to)), |hex| self.level(hex), top)),
-            );
+        let ground = |hex| self.rank(hex).map_or(0, |rank| levels[rank]);
+        let count = hexes.len();
+        let mut sight = vec![true; count * count];
+        // Who sees is seen: each line is followed once.
+        for from in 0..count {
+            for to in from + 1..count {
+                let clear = clear_line((hexes[from], levels[from]), (hexes[to], levels[to]), ground, top);
+                sight[from * count + to] = clear;
+                sight[to * count + from] = clear;
+            }
         }
         self.sight = sight;
     }
