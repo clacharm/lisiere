@@ -437,6 +437,8 @@ fn main() -> AppExit {
     app.add_plugins(DefaultPlugins.set(WindowPlugin {
         primary_window: Some(Window {
             title: "Lisière".into(),
+            // Same identifier as the .desktop file: Linux desktops use it to find the icon.
+            name: Some("io.github.clacharm.lisiere".into()),
             ..default()
         }),
         ..default()

@@ -4,6 +4,7 @@
 
 - Entre deux batailles d'une campagne, une page fait le bilan : pertes, équipes de vétérans qui continuent, avancement, et présentation de la bataille suivante. Après une défaite, elle propose de rejouer avec les mêmes équipes. Chaque bataille de campagne s'ouvre sur sa mission.
 - Une fois l'ennemi éliminé, la bataille est gagnée mais ne se ferme plus : un bouton permet de prendre les drapeaux restants, tant qu'il reste des tours.
+- Sous Linux, l'icône du jeu s'affiche dans le menu des applications et dans la barre des tâches.
 - Chaque tir montre qui tire sur qui : cadre jaune autour du tireur, rouge autour de la cible. Un tir de mortier ou d'artillerie est dessiné en cloche, un tir tendu en ligne droite. Un ennemi caché qui tire n'est toujours pas montré.
 - Une hauteur arrête la vue et les tirs tendus même quand la ligne longe son bord. Une partie en cours sur une carte à relief peut ne plus se reprendre si un de ses tirs passait par là.
 - Les pions à plat se tournent aussi : leur dessin regarde l'ennemi, à gauche ou à droite. Sans ennemi en vue, l'attaquant regarde à droite et le défenseur à gauche. Un véhicule suit sa flèche. Les chiffres et l'emblème ne bougent pas.
