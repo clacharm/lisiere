@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- A French army of the 2000s: twenty units, among them the Foreign Legion, the marines and marine paras, para commandos and naval commandos, the Leclerc and the Tigre, with a battle, "Twenty years later".
 - What is wrong in a map or a scenario, and `--help`, are now said in the language of the player.
 - The rules give the highest chance to pierce armour, 95%.
 - "The town under the bombs", "The base in the night" and "The convoy": more attackers, as these battles had become too easy to defend.
