@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.2.1 (2027-01-01)
+
+- The game starts faster: lines of sight are only worked out on the map being played.
+
 ## 0.2.0 (2026-12-31)
 
 - The invasion can be played from the first evening to the planet of the insects: five campaigns and twenty new battles, on the Earth, the Moon, Mars, an asteroid, aboard two ships, then on a moon of ice, a world of fire, a mauve planet and the mother planet.

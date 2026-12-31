@@ -4,13 +4,14 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::sync::OnceLock;
 
 use crate::building::Changes;
 use crate::data::{Closed, Lang, Terrain, Text, World, said};
 use crate::fire::clear_line;
 use crate::hex::Hex;
 
-/// Largest map whose lines of sight are all worked out in advance, in hexagons. On larger ones,
+/// Largest map whose lines of sight are all worked out once and kept, in hexagons. On larger ones,
 /// they would take too long to open the game.
 const KNOWN: usize = 1500;
 
@@ -59,6 +60,25 @@ impl Ground {
     }
 }
 
+/// Every line of sight of a map, worked out the first time one is asked for: most maps of the game
+/// are read without being played.
+#[derive(Debug, Clone, Default)]
+struct Sight {
+    /// How high the view is stopped over each hexagon. Empty when the map is too large, or drawn on.
+    tops: Vec<u8>,
+    /// For each pair of hexagons, whether nothing stops the view.
+    lines: OnceLock<Vec<bool>>,
+}
+
+/// Two maps are the same whether or not someone has already looked across them.
+impl PartialEq for Sight {
+    fn eq(&self, other: &Self) -> bool {
+        self.tops == other.tops
+    }
+}
+
+impl Eq for Sight {}
+
 /// The board of a battle.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Map {
@@ -72,8 +92,7 @@ pub struct Map {
     rows: Vec<Vec<String>>,
     /// How high each hexagon is, in the order of [`Map::hexes`].
     levels: Vec<u8>,
-    /// For each pair of hexagons, whether nothing stops the view. Empty when the map is too large.
-    sight: Vec<bool>,
+    sight: Sight,
     /// What each hexagon costs and gives.
     ground: Vec<Ground>,
 }
@@ -128,7 +147,7 @@ impl Map {
                 world: None,
                 levels: vec![0; width * rows.len()],
                 rows,
-                sight: Vec::new(),
+                sight: Sight::default(),
                 ground: Vec::new(),
             })
         } else {
@@ -196,7 +215,7 @@ impl Map {
             name,
             rows,
             levels,
-            sight: Vec::new(),
+            sight: Sight::default(),
             ground: Vec::new(),
         };
         map.survey(terrains);
@@ -218,7 +237,7 @@ impl Map {
             name: self.name.clone(),
             rows,
             levels: self.levels.clone(),
-            sight: Vec::new(),
+            sight: Sight::default(),
             ground: Vec::new(),
         }
     }
@@ -289,7 +308,7 @@ impl Map {
         if let Some(ground) = self.ground.get_mut(rank) {
             *ground = Ground::of(terrain);
         }
-        self.sight.clear();
+        self.sight = Sight::default();
         true
     }
 
@@ -301,7 +320,7 @@ impl Map {
             return false;
         };
         self.levels[rank] = level.min(HIGHEST);
-        self.sight.clear();
+        self.sight = Sight::default();
         true
     }
 
@@ -390,17 +409,20 @@ impl Map {
         }
     }
 
-    /// Works out the ground and every line of sight in advance: the computer asks for them all the
-    /// time.
+    /// Works out the ground, and gets the lines of sight ready.
     pub(crate) fn survey(&mut self, terrains: &BTreeMap<String, Terrain>) {
         self.ground = self.hexes().map(|(_, key)| Ground::of(&terrains[key])).collect();
-        let hexes: Vec<Hex> = self.hexes().map(|(hex, _)| hex).collect();
-        if hexes.len() > KNOWN {
-            return;
+        self.sight = Sight::default();
+        if self.ground.len() <= KNOWN {
+            self.sight.tops = self.hexes().map(|(hex, _)| self.top(hex, terrains)).collect();
         }
-        let tops: Vec<u8> = self.hexes().map(|(hex, _)| self.top(hex, terrains)).collect();
+    }
+
+    /// Every line of sight: the computer asks for them all the time.
+    fn lines(&self) -> Vec<bool> {
+        let hexes: Vec<Hex> = self.hexes().map(|(hex, _)| hex).collect();
         let levels: Vec<u8> = hexes.iter().map(|hex| self.level(*hex)).collect();
-        let top = |hex| self.rank(hex).map_or(0, |rank| tops[rank]);
+        let top = |hex| self.rank(hex).map_or(0, |rank| self.sight.tops[rank]);
         let ground = |hex| self.rank(hex).map_or(0, |rank| levels[rank]);
         let count = hexes.len();
         let mut sight = vec![true; count * count];
@@ -412,7 +434,7 @@ impl Map {
                 sight[to * count + from] = clear;
             }
         }
-        self.sight = sight;
+        sight
     }
 
     /// How high the view is stopped over a hexagon: woods, houses and rocks are one level high.
@@ -421,10 +443,14 @@ impl Map {
         self.level(hex) + u8::from(screen)
     }
 
-    /// Whether nothing stops the view between two hexagons, when it is known in advance.
+    /// Whether nothing stops the view between two hexagons, unless the map is too large to know.
     pub(crate) fn sight(&self, from: Hex, to: Hex) -> Option<bool> {
-        let count = self.rows.len() * self.rows.first()?.len();
-        self.sight.get(self.rank(from)? * count + self.rank(to)?).copied()
+        let count = self.sight.tops.len();
+        if count == 0 {
+            return None;
+        }
+        let lines = self.sight.lines.get_or_init(|| self.lines());
+        lines.get(self.rank(from)? * count + self.rank(to)?).copied()
     }
 
     /// The place of a hexagon in the order of [`Map::hexes`].

@@ -4,6 +4,10 @@
 
 ## Non publié
 
+## 0.2.1 (2027-01-01)
+
+- Le jeu démarre plus vite : les lignes de vue ne sont calculées que sur la carte que l'on joue.
+
 ## 0.2.0 (2026-12-31)
 
 - L'invasion se joue du premier soir à la planète des insectes : cinq campagnes et vingt nouvelles batailles, sur la Terre, la Lune, Mars, un astéroïde, à bord de deux vaisseaux, puis sur une lune de glace, un monde de feu, une planète mauve et la planète mère.
