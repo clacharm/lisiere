@@ -1508,10 +1508,17 @@ impl GameData {
                         }
                         Ok(hex) => {
                             if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) {
-                                messages.push(said!(
-                                    "{name} : aucun obstacle ne tient en {position}",
-                                    "{name}: no obstacle can stand at {position}"
-                                ));
+                                messages.push(if map.ground(hex).is_some_and(|ground| ground.is_deep()) {
+                                    said!(
+                                        "{name} : obstacle dans l'eau en {position}",
+                                        "{name}: obstacle in the water at {position}"
+                                    )
+                                } else {
+                                    said!(
+                                        "{name} : aucun obstacle ne tient en {position}",
+                                        "{name}: no obstacle can stand at {position}"
+                                    )
+                                });
                             }
                             if laid.contains(&(hex, works.kind)) {
                                 messages.push(said!(
@@ -1624,11 +1631,19 @@ impl GameData {
                     messages.push(message.after(&said!("objectif « {name} » : ", "objective '{name}': ")))
                 }
                 Ok(hex) if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) => {
-                    messages.push(said!(
-                        "objectif « {name} » : personne ne peut tenir {}",
-                        "objective '{name}': nobody can hold {}",
-                        objective.at
-                    ));
+                    messages.push(if map.ground(hex).is_some_and(|ground| ground.is_deep()) {
+                        said!(
+                            "objectif « {name} » : {} est dans l'eau",
+                            "objective '{name}': {} is in the water",
+                            objective.at
+                        )
+                    } else {
+                        said!(
+                            "objectif « {name} » : personne ne peut tenir {}",
+                            "objective '{name}': nobody can hold {}",
+                            objective.at
+                        )
+                    });
                 }
                 Ok(_) => {}
             }

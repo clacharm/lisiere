@@ -81,10 +81,11 @@ def eras() -> list[dict]:
             about = load(folder / "extension.toml")
             folders.append((folder.name, folder, about["name"], about.get("year", 9999)))
     folders.sort(key=lambda era: era[3])
+    # Une extension peut ajouter des unités à l'armée d'une autre : les civils de l'invasion.
+    units = {unit: kind for _, folder, _, _ in folders for unit, kind in load(folder / "units.toml").items()}
     found = []
     for key, folder, name, _ in folders:
         nations = load(folder / "nations.toml")
-        units = load(folder / "units.toml")
         armies = []
         for nation, about in nations.items():
             own = [(unit, kind) for unit, kind in units.items() if kind["nation"] == nation]

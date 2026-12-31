@@ -113,6 +113,18 @@ REMARKS = {
     "jungle": "On n’y voit rien et on y avance mal ; l’ennemi s’y cache.",
     "paddy": "À découvert et dans l’eau : traversez vite, ou évitez.",
     "hut": "Un abri léger, qui cache mieux qu’il ne protège.",
+    "crater": "Un creux dans le sol : on s’y abrite, sans perdre la vue.",
+    "crystal": "Il arrête la vue et les véhicules. Contournez-le ou cachez-vous derrière.",
+    "lava": "Seuls ceux qui volent passent au-dessus.",
+    "chasm": "Seuls ceux qui volent la franchissent. Cherchez le passage.",
+    "mushroom": "La forêt des autres mondes : on n’y voit rien.",
+    "spire": "Une tour de l’Essaim, qui cache ce qui vient derrière.",
+    "eggs": "Là où l’Essaim naît. Souvent un objectif.",
+    "dome": "La maison des colons, sur les mondes sans air.",
+    "bulkhead": "Rien ne la traverse. Prenez la porte.",
+    "door": "Elle arrête la vue. Qui l’ouvre ne sait pas ce qui l’attend.",
+    "gear": "Les machines d’un vaisseau : un abri dans une salle nue.",
+    "void": "Le vide autour d’un vaisseau. Personne n’y va.",
 }
 
 
