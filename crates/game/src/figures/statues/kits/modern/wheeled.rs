@@ -11,7 +11,7 @@ use crate::figures::men::Palette;
 use crate::solid::Solid;
 
 /// A window or a shutter on both sides of a hull whose half width depends on the height.
-fn side_panes(
+pub fn side_panes(
     solid: &mut Solid,
     half: impl Fn(f32) -> f32,
     (from, to): (f32, f32),
@@ -25,7 +25,13 @@ fn side_panes(
 }
 
 /// Two windows side by side on a sloping front, from its foot to its top.
-fn windscreen(solid: &mut Solid, (foot, top): (Vec3, Vec3), (from, to): (f32, f32), wide: f32, color: Vec3) {
+pub fn windscreen(
+    solid: &mut Solid,
+    (foot, top): (Vec3, Vec3),
+    (from, to): (f32, f32),
+    wide: f32,
+    color: Vec3,
+) {
     let long = (top - foot).length();
     solid.within(frame(foot, top - foot), |solid| {
         for side in [-1.0, 1.0] {

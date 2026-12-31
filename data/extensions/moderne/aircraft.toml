@@ -6,3 +6,11 @@ fire = 24
 pierce = 14
 drift = 10
 hexes = 2
+
+[mirage2000d]
+name.fr = "Mirage 2000D"
+name.en = "Mirage 2000D"
+fire = 24
+pierce = 14
+drift = 8
+hexes = 2

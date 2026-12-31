@@ -453,6 +453,7 @@ pub enum Model {
     T62,
     T72,
     Abrams,
+    Leclerc,
     // Light tanks and tracked carriers.
     Hotchkiss,
     Panzer2,
@@ -478,6 +479,7 @@ pub enum Model {
     Vab,
     Amx10,
     Humvee,
+    Vbl,
     // Helicopters.
     Huey,
     /// The same, with rockets on its sides.
@@ -486,6 +488,8 @@ pub enum Model {
     Mi24,
     Apache,
     BlackHawk,
+    Tigre,
+    Cougar,
     Gazelle,
     // Guns.
     /// A short gun behind a tall shield.

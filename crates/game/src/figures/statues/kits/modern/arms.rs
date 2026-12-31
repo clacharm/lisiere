@@ -162,7 +162,7 @@ fn rifle(solid: &mut Solid, soldier: &Soldier, army: Army) {
     let third = soldier.look.figures == Figures::Squad && soldier.rank % 3 == 2;
     let second = soldier.rank % 3 == 1;
     match army {
-        Army::Desert | Army::Recent if third => {
+        Army::Desert | Army::Recent | Army::Marsouin if third => {
             solid.within(hold(soldier, (3.0, 6.0), -0.45), |solid| {
                 m249(solid);
                 folded(solid, 8.0);
@@ -170,7 +170,9 @@ fn rifle(solid: &mut Solid, soldier: &Soldier, army: Army) {
         }
         Army::Desert => solid.within(hold(soldier, (3.0, 6.2), -0.45), |solid| m16(solid, second)),
         Army::Recent => solid.within(hold(soldier, (2.55, 5.5), -0.45), m4),
-        Army::France => solid.within(hold(soldier, (3.5, 5.2), -0.45), |solid| famas(solid, third)),
+        Army::France | Army::Marsouin => {
+            solid.within(hold(soldier, (3.5, 5.2), -0.45), |solid| famas(solid, third))
+        }
         Army::Iraq if third => {
             solid.within(hold(soldier, (3.0, 5.9), -0.45), |solid| {
                 kalashnikov(solid, true);
@@ -188,7 +190,7 @@ fn plain_rifle(solid: &mut Solid, army: Army) {
     match army {
         Army::Desert => m16(solid, false),
         Army::Recent => m4(solid),
-        Army::France => famas(solid, false),
+        Army::France | Army::Marsouin => famas(solid, false),
         Army::Iraq => kalashnikov(solid, false),
     }
 }
@@ -386,17 +388,17 @@ fn aa52(solid: &mut Solid) {
 }
 
 fn machine_gun(solid: &mut Solid, soldier: &Soldier, army: Army) {
-    let light = soldier.look.model.is_none() && army == Army::Recent;
+    let light = soldier.look.model.is_none() && matches!(army, Army::Recent | Army::Marsouin);
     let (grips, hinge): (Grips, f32) = match army {
-        Army::Desert | Army::Recent if light => ((3.0, 5.4), 8.0),
-        Army::Desert | Army::Recent => ((3.2, 5.2), 9.8),
+        Army::Desert | Army::Recent | Army::Marsouin if light => ((3.0, 5.4), 8.0),
+        Army::Desert | Army::Recent | Army::Marsouin => ((3.2, 5.2), 9.8),
         Army::France => ((3.3, 5.3), 7.0),
         Army::Iraq => ((3.1, 5.2), 8.4),
     };
     let place = hold(soldier, grips, -0.3);
     solid.within(place, |solid| match army {
-        Army::Desert | Army::Recent if light => m249(solid),
-        Army::Desert | Army::Recent => m60(solid),
+        Army::Desert | Army::Recent | Army::Marsouin if light => m249(solid),
+        Army::Desert | Army::Recent | Army::Marsouin => m60(solid),
         Army::France => aa52(solid),
         Army::Iraq => pkm(solid),
     });
@@ -406,7 +408,7 @@ fn machine_gun(solid: &mut Solid, soldier: &Soldier, army: Army) {
 /// A rifle with a bolt and a telescope: the American one in its green stock, or the French one
 /// with its wooden stock and a sleeve around its barrel.
 fn sniper_rifle(solid: &mut Solid, soldier: &Soldier, army: Army) {
-    let french = army == Army::France;
+    let french = matches!(army, Army::France | Army::Marsouin);
     let wood = if french { WOOD } else { STOCK };
     let place = hold(soldier, (2.7, 5.2), -0.3);
     solid.within(place, |solid| {

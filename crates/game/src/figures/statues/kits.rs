@@ -39,7 +39,7 @@ impl Kit {
             "french_union" | "viet_minh" | "us_vietnam" | "south_vietnam" | "north_vietnam" | "viet_cong" => {
                 asia::KIT
             }
-            "us_1991" | "france_1991" | "iraq_1991" | "us_modern" => modern::KIT,
+            "us_1991" | "france_1991" | "iraq_1991" | "us_modern" | "france_modern" => modern::KIT,
             _ => PLAIN,
         }
     }

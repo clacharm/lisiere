@@ -13,3 +13,11 @@ color = "#9d9384"
 emblem = "darkbars"
 headgear = "turban"
 uniform = "#5e574a"
+
+[france_modern]
+name.fr = "France (années 2000)"
+name.en = "France (2000s)"
+color = "#9db3cb"
+emblem = "roundel"
+headgear = "modern"
+uniform = "#566046"
