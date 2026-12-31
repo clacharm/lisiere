@@ -137,7 +137,7 @@ Un coup au but coûte au plus 1 homme par tranche de 2 points de feu, au hasard.
 
 Une case a une hauteur de 0 à 3 ; un niveau fait 10 m environ. La hauteur est écrite dans le panneau quand on survole la case.
 
-- **Voir** : d'en haut, on voit par-dessus un bois ou une maison plus bas, sauf juste derrière. Une crête cache ce qui est derrière elle, et le bord d'un plateau cache ce qui est à son pied à ceux qui restent en retrait.
+- **Voir** : d'en haut, on voit par-dessus un bois ou une maison plus bas, sauf juste derrière. Une crête cache ce qui est derrière elle, et le bord d'un plateau cache ce qui est à son pied à ceux qui restent en retrait. Un tir tendu (fusil, mitrailleuse, char) ne traverse jamais une hauteur, même en longeant son bord ; seuls les mortiers et l'artillerie tirent par-dessus, si un camarade voit la cible.
 - **Tirer** : 10 % de feu en plus sur une case plus basse.
 - **Monter** : 1 point de mouvement de plus par niveau à pied, 2 en véhicule. Descendre ne coûte rien.
 - **Pente raide** : un véhicule ne peut ni monter ni descendre 2 niveaux d'un coup.

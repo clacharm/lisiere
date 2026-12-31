@@ -33,7 +33,7 @@ use crate::ground::{self, SUN};
 use crate::landscape::{self, height};
 use crate::layout::{centre, hex_at};
 use crate::night::{self, Light};
-use crate::play::{Counter, Preview, Ready, Selection, Within};
+use crate::play::{Counter, Preview, Ready, Selection, Tracer, Within};
 use crate::sky::{Flight, Puff};
 use crate::tiles::Tile;
 use crate::ui::{Opened, Pen};
@@ -1057,8 +1057,25 @@ impl Aims {
     }
 }
 
-/// A circle around the chosen statues.
-pub fn ring(selection: Res<Selection>, statues: Query<(&Statue, &Transform)>, mut gizmos: Gizmos) {
+/// A frame around the chosen statues, around those that fire and around their targets.
+pub fn ring(
+    (selection, tracer): (Res<Selection>, Res<Tracer>),
+    statues: Query<(&Statue, &Transform)>,
+    mut gizmos: Gizmos,
+) {
+    for (statue, place) in &statues {
+        let Some(color) = tracer.frame(statue.unit) else {
+            continue;
+        };
+        // On the ground and above it: it must be seen among trees and houses.
+        for more in [2.0, 3.0, 4.0, 5.0, 6.0] {
+            let size = Vec2::splat(2.0 * (BASE + more) * place.scale.x);
+            for up in [1.0, 2.5] {
+                let at = Isometry3d::from_translation(place.translation + Vec3::Z * up);
+                gizmos.rect(at, size, color);
+            }
+        }
+    }
     for (_, place) in statues
         .iter()
         .filter(|(statue, _)| selection.units.contains(&statue.unit))

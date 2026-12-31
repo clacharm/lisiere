@@ -91,6 +91,9 @@ struct Arguments {
     /// Secondes avant l'image de « --capture », pour voir une bataille avancer
     #[arg(long, hide = true, requires = "capture", default_value_t = 4.0)]
     attente: f32,
+    /// Attend ensuite le premier tir pour prendre l'image
+    #[arg(long, hide = true, requires = "capture")]
+    tir: bool,
     /// Choisit d'avance les unités d'un hexagone, pour essayer l'affichage
     #[arg(long, hide = true)]
     select: Option<String>,
@@ -265,7 +268,12 @@ impl FromWorld for Fonts {
 }
 
 #[derive(Debug, Resource)]
-struct Capture(PathBuf, f32);
+struct Capture {
+    path: PathBuf,
+    after: f32,
+    /// Waits for a shot.
+    shot: bool,
+}
 
 /// The data installed with the program: inside the Mac application, or beside `bin` on Linux.
 fn installed(program: &Path) -> Option<PathBuf> {
@@ -562,7 +570,7 @@ fn main() -> AppExit {
                 .run_if(resource_changed::<Game>),
             (
                 view::highlight,
-                play::outline_chosen.run_if(not(relief::shown)),
+                (play::outline_chosen, play::frame_shot).run_if(not(relief::shown)),
                 advice::draw,
             ),
             (play::flash, sky::take_off, sky::fly, sky::drift).chain(),
@@ -602,8 +610,12 @@ fn main() -> AppExit {
             .chain(),
     );
     if let Some(path) = arguments.capture {
-        app.insert_resource(Capture(path, arguments.attente))
-            .add_systems(Update, capture);
+        app.insert_resource(Capture {
+            path,
+            after: arguments.attente,
+            shot: arguments.tir,
+        })
+        .add_systems(Update, capture);
     }
     app.run()
 }
@@ -616,23 +628,25 @@ fn open_eyes(mut commands: Commands) {
 /// Waits until the graphics card has everything, saves an image, then leaves.
 fn capture(
     mut commands: Commands,
-    path: Res<Capture>,
-    time: Res<Time>,
+    asked: Res<Capture>,
+    (time, tracer): (Res<Time>, Res<play::Tracer>),
     painting: Query<(), With<board::Painting>>,
-    mut waited: Local<f32>,
+    (mut waited, mut taken): (Local<f32>, Local<Option<f32>>),
     mut exit: MessageWriter<AppExit>,
 ) {
-    if !painting.is_empty() {
+    // The first shots come before the fine picture of the map.
+    if !painting.is_empty() && !asked.shot {
         return;
     }
-    let before = *waited;
     *waited += time.delta_secs();
-    if before < path.1 && *waited >= path.1 {
+    let now = *waited >= asked.after && (!asked.shot || tracer.is_plain());
+    if taken.is_none() && now {
+        *taken = Some(*waited);
         commands
             .spawn(Screenshot::primary_window())
-            .observe(save_to_disk(path.0.clone()));
+            .observe(save_to_disk(asked.path.clone()));
     }
-    if *waited >= path.1 + 2.0 {
+    if taken.is_some_and(|taken| *waited >= taken + 2.0) {
         exit.write(AppExit::Success);
     }
 }
