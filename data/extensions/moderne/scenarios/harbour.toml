@@ -1,0 +1,51 @@
+# Combat imaginaire des années 2000 : des commandos marine entrent de nuit dans un port.
+name.fr = "Le port dans la nuit"
+name.en = "The harbour at night"
+briefing.fr = "Années 2000, trois heures du matin. Des commandos marine viennent de la mer. Arrêtez les Zodiac loin du bord, finissez à la nage et cachez les bateaux sous l'eau (touche G) : ils vous attendront. Prenez le dépôt d'armes et la radio, puis tenez-les. L'ETRACO couvre le port de sa mitrailleuse, et un Cougar amène des paras avant l'aube."
+briefing.en = "The 2000s, three in the morning. Naval commandos come from the sea. Stop the Zodiacs far from the shore, swim the last stretch and hide the boats under the water (G key): they will wait for you. Take the weapons depot and the radio, then hold them. The ETRACO covers the harbour with its machine gun, and a Cougar brings paras before dawn."
+map = "harbour"
+turns = 11
+attacker = 1
+night = 11
+
+[[sides]]
+name.fr = "Commandos marine"
+name.en = "Naval commandos"
+nation = "france_modern"
+flares = 1
+team = 1
+control = "human"
+units = [
+  { unit = "frm_zodiac", at = ["C4", "C13", "B6"] },
+  { unit = "frm_commando", at = ["C4", "C4", "C13", "C13", "B6"] },
+  { unit = "frm_etraco", at = ["A9"] },
+  { unit = "frm_leader", at = ["B6"] },
+  { unit = "frm_gcp", at = ["A9", "A9"] },
+  { unit = "frm_cougar", at = ["A1"], turn = 4 },
+  { unit = "frm_rpima", at = ["A1", "A1"], turn = 4, aboard = true },
+]
+
+[[sides]]
+name.fr = "Trafiquants d'armes"
+name.en = "Arms dealers"
+nation = "insurgents"
+team = 2
+control = "computer"
+units = [
+  { unit = "ins_leader", at = ["R6"] },
+  { unit = "ins_fighters", at = ["R6", "P9", "Q10", "U7"] },
+  { unit = "ins_machine_gun", at = ["Q7"] },
+  { unit = "ins_heavy_machine_gun", at = ["P12"] },
+  { unit = "ins_rpg", at = ["T11"] },
+  { unit = "ins_fighters", at = ["AD9"], turn = 7 },
+]
+
+[[objectives]]
+name.fr = "Le dépôt d'armes"
+name.en = "The weapons depot"
+at = "R6"
+
+[[objectives]]
+name.fr = "La radio"
+name.en = "The radio"
+at = "T11"

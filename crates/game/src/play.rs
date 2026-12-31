@@ -2144,6 +2144,45 @@ mod tests {
     }
 
     #[test]
+    fn a_key_hides_a_rubber_boat_then_brings_it_back() {
+        let mut app = app();
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["harbour"].clone();
+        let battle = Battle::new(&data, &scenario, 1);
+        let mut game = Game::new(data, scenario, battle);
+        while game.battle.clock.phase != Phase::Movement {
+            end_phase(&mut game);
+        }
+        let kind = |unit: &usize| game.battle.units[*unit].kind.as_str();
+        let units = 0..game.battle.units.len();
+        let boat = units
+            .clone()
+            .find(|unit| kind(unit) == "frm_zodiac")
+            .expect("a boat");
+        let crew: Vec<usize> = game.battle.passengers(boat).collect();
+        assert_eq!(crew.len(), 2);
+        carry_out(&mut game, Order::Alight { carrier: boat }).expect("overboard");
+        let mut selection = Selection::default();
+        selection.choose(&game, crew.clone(), crew.clone());
+        app.insert_resource(game).insert_resource(selection);
+        press(&mut app, KeyCode::KeyG);
+        let game = app.world().resource::<Game>();
+        assert!(game.battle.sunk.contains(&boat) && game.news.len() == 1);
+        assert_eq!(app.world().resource::<Selection>().units, crew, "still chosen");
+        assert_eq!(diving(game, app.world().resource::<Selection>()), None, "tired");
+        let mut game = app.world_mut().resource_mut::<Game>();
+        for unit in &crew {
+            game.battle.units[*unit].spent = 0;
+        }
+        press(&mut app, KeyCode::KeyG);
+        let game = app.world().resource::<Game>();
+        assert!(game.battle.sunk.is_empty());
+        let order = loading(game, app.world().resource::<Selection>());
+        assert!(matches!(order, Some(Order::Board { carrier, .. }) if carrier == boat));
+    }
+
+    #[test]
     fn once_alone_the_player_can_take_the_last_flags() {
         let mut app = app();
         let mut game = app.world_mut().resource_mut::<Game>();

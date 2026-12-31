@@ -78,7 +78,7 @@ pub fn zodiac(solid: &mut Solid, palette: &Palette) {
 pub fn etraco(solid: &mut Solid, palette: &Palette) {
     let grey = Tone::Grey.color(palette);
     sea(solid, palette, (-18.5, 19.0), 8.0);
-    let hull = [(-15.0, 1.2), (9.0, 1.2), (16.2, 5.2), (-15.0, 4.6)];
+    let hull = [(-15.0, 1.2), (7.0, 1.2), (13.0, 4.8), (-15.0, 4.6)];
     prism(solid, &hull, |z| 1.6 + (z - 1.2) * 0.75, grey * 0.8);
     tubes(solid, (-15.0, 17.0), 4.5, 4.6, 1.3);
     solid.block(Vec3::new(-3.0, 0.0, 4.4), Vec3::new(12.0, 4.0, 0.25), grey * 0.7);
