@@ -1,11 +1,11 @@
 ---
 nom: Lisière
-resume: Jeu de plateau tactique au tour par tour de 1940 aux années 2000, pour Mac et Linux.
+resume: Jeu de plateau tactique au tour par tour de 1940 aux années 2000, pour Mac, Linux et Windows.
 categorie: application de bureau
 etat: en développement
 niveau: 3
 version: 0.0.1
-prochaine_etape: essai du jeu en relief par le joueur, puis essai sous Fedora.
+prochaine_etape: essai par le joueur des nouvelles règles de tir et de l'assaut, puis une partie sous Fedora et sous Windows.
 verifie_le: 2026-12-31
 ---
 
@@ -75,7 +75,9 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** (dans `main` le 31/12/2026) : trois très grandes batailles (« La percée », « La grande vallée », « La grande charge ») ; jeu et README en anglais au choix ; interface pour une IA extérieure ; vue en relief avec figurines pour toutes les armées, unités tournées vers le combat, tireur et cible encadrés à chaque tir, tirs de mortier en cloche, et hauteurs qui arrêtent les tirs tendus même le long de leur bord.
 
-**Pas vérifié** : sous Fedora 45, le jeu démarre, mais aucune partie n'y a été jouée ; l'équilibre n'a pas été mesuré face à un joueur. Le changement de règle sur les hauteurs l'a peu touché : sur 31 batailles à relief et 40 parties chacune entre ordinateurs, l'attaque passe de 59 à 61 % de victoires ; les trois très grandes n'ont pas été mesurées. En relief, les commandes qui tournent la vue n'ont pas été essayées à la main.
+**Ajouté ensuite** (31/12/2026) : ordre de se cacher, espion, assaut montré avec sa chance, embuscade, tir à bout portant, premier tir d'un tireur d'élite caché, explication des chances ; documents en anglais par défaut, version française à côté (`_fr`) ; installation sous Windows, contrôlée par la CI.
+
+**Pas vérifié** : sous Windows, personne n'a vu la fenêtre du jeu ; sous Fedora 45, le jeu démarre, mais aucune partie n'y a été jouée ; l'équilibre n'a pas été mesuré face à un joueur. Le changement de règle sur les hauteurs l'a peu touché : sur 31 batailles à relief et 40 parties chacune entre ordinateurs, l'attaque passe de 59 à 61 % de victoires ; les trois très grandes n'ont pas été mesurées. En relief, les commandes qui tournent la vue n'ont pas été essayées à la main.
 
 **Reste à faire** : une partie sous Fedora, livret en anglais, autres batailles entre les époques.
 
