@@ -4,7 +4,7 @@ name.en = "Twenty years later"
 briefing.fr = "Années 2000, un groupement français. Même vallée, mêmes villages, mêmes pentes qu'en 1986. Les légionnaires et les marsouins montent par la piste, derrière leurs blindés à roues. Les commandos ont passé la nuit sur les hauteurs : ils voient tout, qu'ils se taisent. Vos Cougar déposent les paras derrière les villages, et un Tigre les suit."
 briefing.en = "The 2000s, a French battle group. The same valley, the same villages, the same slopes as in 1986. The Legion and the marines come up the track behind their wheeled armour. The commandos have spent the night on the heights: they see everything, let them keep quiet. Your Cougars set the paras down behind the villages, and a Tigre follows them."
 map = "valley86"
-turns = 13
+turns = 12
 attacker = 1
 
 [[sides]]
