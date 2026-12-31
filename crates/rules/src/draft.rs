@@ -239,7 +239,7 @@ impl GameData {
     ///
     /// # Errors
     /// The new mistake. The scenario is then left as it was.
-    pub fn change(&self, scenario: &mut Scenario, change: impl FnOnce(&mut Scenario)) -> Result<(), String> {
+    pub fn change(&self, scenario: &mut Scenario, change: impl FnOnce(&mut Scenario)) -> Result<(), Text> {
         let known = self.scenario_problems(scenario);
         let mut next = scenario.clone();
         change(&mut next);
@@ -378,7 +378,7 @@ mod tests {
         }
         data.change(&mut scenario, |new| new.toggle_objective("Le coin", "AD1"))
             .expect("an objective");
-        assert_eq!(data.scenario_problems(&scenario), Vec::<String>::new());
+        assert_eq!(data.scenario_problems(&scenario), []);
         scenario.toggle_objective("", "AD1");
         assert!(scenario.objectives.is_empty(), "the second time takes it away");
     }
@@ -398,7 +398,7 @@ mod tests {
         let before = scenario.clone();
         let mut refused = |change: &dyn Fn(&mut Scenario), expected: &str| {
             let why = data.change(&mut scenario, |new| change(new)).expect_err(expected);
-            assert!(why.contains(expected), "{why}");
+            assert!(why.french().contains(expected), "{why:?}");
             assert_eq!(scenario, before);
         };
         refused(&|new| new.put_unit(0, "us_leader", 1, "A1"), "plus de 3");
@@ -436,7 +436,7 @@ mod tests {
         let map = crate::map::Map::from_rows(french("Petite"), rows, vec![0; 100], &data.terrains);
         data.maps.insert("crossing".into(), map);
         assert_eq!(data.refit(&mut scenario), (6, 0));
-        assert_eq!(data.scenario_problems(&scenario), Vec::<String>::new());
+        assert_eq!(data.scenario_problems(&scenario), []);
         assert_eq!(scenario.sides[0].units[0].at.len(), 3);
         assert_eq!(scenario.objectives.len(), 1);
     }

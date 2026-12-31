@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 
 use crate::building::Changes;
-use crate::data::{Lang, Terrain, Text};
+use crate::data::{Lang, Terrain, Text, said};
 use crate::fire::clear_line;
 use crate::hex::Hex;
 
@@ -73,15 +73,16 @@ impl Map {
     ///
     /// # Errors
     /// Every mistake found in the grid.
-    pub fn parse(name: Text, grid: &str, symbols: &HashMap<char, String>) -> Result<Self, Vec<String>> {
+    pub fn parse(name: Text, grid: &str, symbols: &HashMap<char, String>) -> Result<Self, Vec<Text>> {
         let lines: Vec<&str> = grid.trim().lines().map(str::trim).collect();
         let width = lines.first().map_or(0, |line| line.chars().count());
         if width == 0 {
-            return Err(vec!["la grille est vide".into()]);
+            return Err(vec![said!("la grille est vide", "the grid is empty")]);
         }
         if width > LARGEST || lines.len() > LARGEST {
-            return Err(vec![format!(
-                "carte trop grande : au plus {LARGEST} hexagones de côté"
+            return Err(vec![said!(
+                "carte trop grande : au plus {LARGEST} hexagones de côté",
+                "map too large: at most {LARGEST} hexes a side"
             )]);
         }
         let mut problems = Vec::new();
@@ -89,8 +90,9 @@ impl Map {
         for (row, line) in lines.into_iter().enumerate() {
             let length = line.chars().count();
             if length != width {
-                problems.push(format!(
+                problems.push(said!(
                     "ligne {} : {length} hexagones au lieu de {width}",
+                    "row {}: {length} hexes instead of {width}",
                     row + 1
                 ));
                 continue;
@@ -99,8 +101,9 @@ impl Map {
             for (column, symbol) in line.chars().enumerate() {
                 match symbols.get(&symbol) {
                     Some(terrain) => terrains.push(terrain.clone()),
-                    None => problems.push(format!(
+                    None => problems.push(said!(
                         "{}{} : aucun terrain n'a le symbole « {symbol} »",
+                        "{}{}: no terrain has the symbol '{symbol}'",
                         column_name(column),
                         row + 1
                     )),
@@ -126,12 +129,13 @@ impl Map {
     ///
     /// # Errors
     /// Every mistake found in the grid.
-    pub(crate) fn raise(&mut self, grid: &str) -> Result<(), Vec<String>> {
+    pub(crate) fn raise(&mut self, grid: &str) -> Result<(), Vec<Text>> {
         let (width, height) = self.size();
         let lines: Vec<&str> = grid.trim().lines().map(str::trim).collect();
         if lines.len() != height {
-            return Err(vec![format!(
+            return Err(vec![said!(
                 "hauteurs : {} lignes au lieu de {height}",
+                "heights: {} rows instead of {height}",
                 lines.len()
             )]);
         }
@@ -140,8 +144,9 @@ impl Map {
         for (row, line) in lines.into_iter().enumerate() {
             let length = line.chars().count();
             if length != width {
-                problems.push(format!(
+                problems.push(said!(
                     "hauteurs, ligne {} : {length} hexagones au lieu de {width}",
+                    "heights, row {}: {length} hexes instead of {width}",
                     row + 1
                 ));
                 continue;
@@ -150,8 +155,9 @@ impl Map {
                 let level = digit.to_digit(10).and_then(|level| u8::try_from(level).ok());
                 match level.filter(|level| *level <= HIGHEST) {
                     Some(level) => levels.push(level),
-                    None => problems.push(format!(
+                    None => problems.push(said!(
                         "hauteurs, {}{} : « {digit} » au lieu d'un chiffre de 0 à {HIGHEST}",
+                        "heights, {}{}: '{digit}' instead of a digit from 0 to {HIGHEST}",
                         column_name(column),
                         row + 1
                     )),
@@ -472,7 +478,7 @@ pub fn to_grid(hex: Hex) -> Option<(usize, usize)> {
 mod tests {
     use super::*;
 
-    fn read(grid: &str) -> Result<Map, Vec<String>> {
+    fn read(grid: &str) -> Result<Map, Vec<Text>> {
         let name = Text::new("Essai");
         let symbols = HashMap::from([('.', "open".into()), ('b', "wood".into())]);
         Map::parse(name, grid, &symbols)
@@ -539,7 +545,7 @@ mod tests {
             ("012\n004", "C2 : « 4 »"),
         ] {
             let problems = map.raise(grid).expect_err(grid);
-            assert!(problems[0].contains(message), "{problems:?}");
+            assert!(problems[0].french().contains(message), "{problems:?}");
         }
     }
 
@@ -572,8 +578,16 @@ mod tests {
 
     #[test]
     fn empty_or_huge_grids_are_refused() {
-        assert!(read(" \n").expect_err("empty")[0].contains("vide"));
-        assert!(read(&".".repeat(201)).expect_err("wide")[0].contains("trop grande"));
-        assert!(read(&".\n".repeat(201)).expect_err("high")[0].contains("trop grande"));
+        assert!(read(" \n").expect_err("empty")[0].french().contains("vide"));
+        assert!(
+            read(&".".repeat(201)).expect_err("wide")[0]
+                .french()
+                .contains("trop grande")
+        );
+        assert!(
+            read(&".\n".repeat(201)).expect_err("high")[0]
+                .french()
+                .contains("trop grande")
+        );
     }
 }

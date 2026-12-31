@@ -14,7 +14,7 @@ use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
 
 use crate::editor::{NAME, Typed, line, of_the_game, wrapped, write};
-use crate::lang::Say;
+use crate::lang::{self, Say};
 use crate::menu::{Menu, Request, ask, said, wars};
 use crate::play::{News, Tone};
 use crate::store::{OWN, Store, own_key};
@@ -230,7 +230,7 @@ impl Draft {
         // Written by hand, it could be too odd to be shown.
         let known = |nation: &String| game.data.nations.contains_key(nation);
         if !SIDES.contains(&scenario.sides.len()) || !scenario.sides.iter().all(|side| known(&side.nation)) {
-            return Err(game.data.scenario_problems(&scenario).join("\n"));
+            return Err(lang::lines(&game.data.scenario_problems(&scenario)));
         }
         *self = fresh;
         self.enter(game, scenario);
@@ -382,7 +382,7 @@ impl Draft {
         let mut next = game.scenario.clone();
         match game.data.change(&mut next, change) {
             Ok(()) => self.put(game, next),
-            Err(why) => tell(game, why),
+            Err(why) => tell(game, why.say().into()),
         }
     }
 
@@ -505,7 +505,7 @@ impl Draft {
                     match work {
                         Some(kind) => {
                             let laid = game.data.change(&mut next, |next| next.lay(side, kind, &at));
-                            trouble = laid.err().or(trouble);
+                            trouble = laid.err().map(|why| why.say().to_owned()).or(trouble);
                         }
                         None => {
                             next.clear_works(&at);
@@ -757,7 +757,7 @@ fn battle(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, draft: &Draft
     if !problems.is_empty() {
         body.spawn(pen.bold(texts::TO_FINISH.say(), 13.0, INK));
         for problem in problems.iter().take(LISTED) {
-            body.spawn(pen.plain(format!("•  {problem}"), 12.0, RED));
+            body.spawn(pen.plain(format!("•  {}", problem.say()), 12.0, RED));
         }
     } else if let Some(key) = &draft.key {
         body.spawn(pen.bold(texts::TRY.say(), 13.0, INK));
@@ -1285,7 +1285,7 @@ mod tests {
 
         let (key, written) = files(&app).remove(0);
         assert_eq!(written, game(&app).scenario);
-        assert_eq!(game(&app).data.scenario_problems(&written), Vec::<String>::new());
+        assert_eq!(game(&app).data.scenario_problems(&written), []);
         asks(&mut app, Request::Start(key.clone(), 1, None));
         assert_eq!((game(&app).editing, game(&app).viewer), (None, 1));
         assert_eq!(

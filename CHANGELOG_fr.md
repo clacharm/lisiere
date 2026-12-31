@@ -4,6 +4,8 @@
 
 ## Non publié
 
+- Ce qui ne va pas dans une carte ou un scénario, et `--help`, sont dits dans la langue du joueur.
+- Les règles donnent la plus grande chance de percer un blindage, 95 %.
 - « Le bourg sous les bombes », « La base dans la nuit » et « Le convoi » : plus d'assaillants, car ces batailles étaient devenues trop faciles à défendre.
 - Windows : `scripts/installer.ps1` installe le jeu, avec une entrée dans le menu Démarrer. Compilé et testé automatiquement, mais personne n'y a encore joué.
 - Tir : 50 % de feu en plus à bout portant, feu doublé en embuscade à 3 cases ou moins, et feu triplé pour le premier tir d'un tireur d'élite caché, à toute distance. Le panneau explique chaque chance (distance, abri, pile, mouvement) et donne celle de toucher au moins une unité. Les parties en cours peuvent ne plus se reprendre.

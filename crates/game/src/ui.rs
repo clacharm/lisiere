@@ -340,7 +340,10 @@ impl Pen<'_> {
 
     /// The name under the picture of a tile.
     pub fn caption(&self, text: &str) -> impl Bundle + use<> {
-        (self.plain(text, 10.5, INK), TextLayout::justify(Justify::Center))
+        // A long word would come out of the tile.
+        let longest = text.split_whitespace().map(|word| word.chars().count()).max();
+        let size = if longest > Some(12) { 9.0 } else { 10.5 };
+        (self.plain(text, size, INK), TextLayout::justify(Justify::Center))
     }
 
     /// Begins a part of a card.

@@ -16,6 +16,7 @@ mod layout;
 mod menu;
 mod night;
 mod noise;
+mod options;
 mod pages;
 mod panel;
 mod play;
@@ -41,7 +42,7 @@ use std::path::{Path, PathBuf};
 
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, save_to_disk};
-use clap::Parser;
+use clap::{FromArgMatches, Parser};
 use lisiere_outside::ask::Player;
 use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{Battle, Order, choose};
@@ -51,7 +52,7 @@ use lisiere_rules::map::{Map, parse_position};
 use lisiere_rules::save::{Save, Stage};
 use lisiere_rules::turn::{Clock, Phase};
 
-/// Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale
+/// Jeu de plateau tactique au tour par tour, de 1940 aux années 2000
 #[derive(Debug, Parser)]
 #[command(version)]
 struct Arguments {
@@ -301,7 +302,8 @@ fn no_page(opened: Res<ui::Opened>) -> bool {
 }
 
 fn main() -> AppExit {
-    let arguments = Arguments::parse();
+    let asked = options::command(lang::of_the_system()).get_matches();
+    let arguments = Arguments::from_arg_matches(&asked).unwrap_or_else(|error| error.exit());
     // Before the first text: even what goes wrong is said in the language of the player.
     let folder_of_the_player = arguments.parties.clone().or_else(store::usual);
     let language = lang::first(arguments.langue, &store::Store(folder_of_the_player));
@@ -311,7 +313,7 @@ fn main() -> AppExit {
         Ok(data) => data,
         Err(problems) => {
             for problem in problems {
-                eprintln!("{problem}");
+                eprintln!("{}", problem.say(lang::now()));
             }
             return AppExit::error();
         }

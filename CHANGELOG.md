@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- What is wrong in a map or a scenario, and `--help`, are now said in the language of the player.
+- The rules give the highest chance to pierce armour, 95%.
 - "The town under the bombs", "The base in the night" and "The convoy": more attackers, as these battles had become too easy to defend.
 - Windows: `scripts/installer.ps1` installs the game, with an entry in the Start menu. Built and tested automatically, not yet played by anyone.
 - Fire: 50% more fire point-blank, fire doubled in an ambush at 3 hexes or less, and fire tripled for the first shot of a hidden sniper, at any distance. The panel explains each chance (distance, cover, stack, movement) and gives the chance to hit at least one unit. Games under way may no longer be resumed.
