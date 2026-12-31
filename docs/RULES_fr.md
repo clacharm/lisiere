@@ -103,9 +103,25 @@ Si une barge coule, ses passagers perdent des hommes et gagnent la plage voisine
 
 Elles ne tirent jamais. Leur feu ne sert qu'au corps à corps : elles courent, s'arrêtent à côté de l'ennemi, puis se jettent sur lui pendant l'avance.
 
-Pour le reste, elles suivent les règles des unités à pied. Il faut les toucher de loin, avant qu'elles arrivent : une créature perdue, c'est autant de force en moins au contact.
+Pour le reste, la plupart suivent les règles des unités à pied. Il faut les toucher de loin, avant qu'elles arrivent : une créature perdue, c'est autant de force en moins au contact.
 
-Leur carapace arrête une part du feu, 60 % pour les guerriers, sauf si l'arme sait percer un blindage : lance-roquettes, canon, fusil lourd. Elle ne sert à rien au corps à corps.
+La carapace de celles qui vont à pied arrête une part du feu, de 20 % pour les coureurs à 70 % pour les fouisseurs, sauf si l'arme sait percer un blindage : lance-roquettes, canon, fusil lourd. Elle ne sert à rien au corps à corps.
+
+## Créatures volantes
+<!-- pour : volante -->
+
+Une créature volante passe par-dessus tout, même les ennemis, pour 1 point par case. Elle peut se jeter sur n'importe quelle case voisine, un bois ou une maison compris, mais elle ne tient jamais un objectif.
+
+Aucun abri ne la protège et une balle suffit à la percer. Les mortiers ne peuvent rien contre elle.
+
+## Colosse et matriarche
+<!-- pour : colosse -->
+
+Ils suivent les règles des véhicules : leur carapace est un blindage, plus mince sur les côtés, et ils n'entrent pas là où un char ne passe pas. Les fusils ne leur font rien.
+
+Il n'y en a qu'un par pion : son effectif compte les blessures qu'il peut encore subir. Un coup qui perce en fait une. Chaque blessure lui ôte aussi une part de sa force.
+
+La matriarche aide les siens à se rallier, comme un chef.
 
 ## Nageurs et Zodiac
 <!-- pour : nageur -->

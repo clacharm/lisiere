@@ -1,0 +1,66 @@
+# Bataille inventée : l'Essaim au complet, moins sa mère, contre une section française et des Américains.
+name.fr = "La deuxième vague"
+name.en = "The second wave"
+briefing.fr = "Automne 2031, huit jours après le premier contact. Les Américains ont atterri dans la nuit et tiennent la ferme avec vous. En face, il n'y a plus seulement des guerriers : des coureurs, des bêtes qui crachent de l'acide par-dessus les bois, d'autres qui volent, et une masse aussi haute qu'une maison. Gardez vos missiles et votre char pour elle. Et méfiez-vous du sol : il bouge."
+briefing.en = "Autumn 2031, a week after the first contact. The Americans landed during the night and hold the farm with you. Facing you, there are no longer only warriors: runners, beasts that spit acid over the woods, others that fly, and a bulk as tall as a house. Keep your missiles and your tank for it. And beware of the ground: it moves."
+map = "plateau"
+turns = 11
+attacker = 2
+
+[[sides]]
+name.fr = "Section française"
+name.en = "French platoon"
+nation = "france_modern"
+team = 1
+control = "human"
+units = [
+  { unit = "frm_leader", at = ["W12"] },
+  { unit = "frm_rima", at = ["W12", "W14"] },
+  { unit = "frm_rifles", at = ["U13", "W10"] },
+  { unit = "frm_minimi", at = ["U13", "W11"] },
+  { unit = "frm_milan", at = ["V11"] },
+  { unit = "frm_leclerc", at = ["X12"] },
+]
+
+[[sides]]
+name.fr = "Américains"
+name.en = "Americans"
+nation = "us_modern"
+team = 1
+control = "computer"
+units = [
+  { unit = "us_modern_leader", at = ["M12"] },
+  { unit = "us_modern_rifles", at = ["M12", "M11", "N11"] },
+  { unit = "us_modern_minimi", at = ["M12", "N11"] },
+  { unit = "us_modern_javelin", at = ["M13"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_runner", at = ["C4", "D5", "C15"] },
+  { unit = "swarm_warrior", at = ["B3", "C5", "D7", "B15", "D16", "B12"] },
+  { unit = "swarm_spitter", at = ["A5", "A13"] },
+  { unit = "swarm_flyer", at = ["A3", "A18"], turn = 2 },
+  { unit = "swarm_warrior", at = ["A4", "A6", "A14", "A19"], turn = 2 },
+  { unit = "swarm_colossus", at = ["A12"], turn = 2 },
+  # Le sol s'ouvre entre les fermes.
+  { unit = "swarm_burrower", at = ["S14", "T9"], turn = 3 },
+  { unit = "swarm_warrior", at = ["A5", "A7", "A13", "A15"], turn = 3 },
+  { unit = "swarm_warrior", at = ["A4", "A6", "A14", "A19"], turn = 4 },
+  { unit = "swarm_flyer", at = ["A3"], turn = 4 },
+]
+
+[[objectives]]
+name.fr = "La ferme"
+name.en = "The farm"
+at = "W12"
+
+[[objectives]]
+name.fr = "Le hameau"
+name.en = "The hamlet"
+at = "M12"

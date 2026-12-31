@@ -4,6 +4,11 @@
 
 ## Non publié
 
+## 0.1.2 (2026-12-31)
+
+- L'Essaim est au complet : les coureurs, les cracheurs dont l'acide retombe par-dessus les bois et ronge les blindages légers, les fouisseurs qui attendent sous terre même à découvert, les volants, le colosse gros comme un char, et la matriarche.
+- Deux batailles : « La deuxième vague », où Français et Américains défendent ensemble deux fermes, et « Le nid », un assaut en hélicoptère dans la forêt de Guyane.
+
 ## 0.1.1 (2026-12-31)
 
 - Une nouvelle guerre, « L'invasion », contre des créatures venues d'ailleurs : l'Essaim. Sa première unité, les Guerriers, ne tire jamais. Ils courent, leur carapace arrête 60 % des balles, et ils se battent avec leurs faux. Une première bataille, « Premier contact », en 2031.

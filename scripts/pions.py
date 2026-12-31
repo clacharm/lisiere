@@ -191,12 +191,15 @@ def values(kind: dict) -> tuple[str, str]:
     """Les valeurs principales, puis ce que l'unité a de particulier."""
     vehicle = "armour" in kind
     one = kind["strength"] == 1
-    if vehicle:
+    if kind.get("figures") == "creature":
+        if kind.get("counted") == "weapons" and vehicle:
+            counted = say("blessures avant de mourir", "wounds before it dies")
+        else:
+            counted = say("créature" if one else "créatures", "creature" if one else "creatures")
+    elif vehicle:
         counted = say("véhicule" if one else "véhicules", "vehicle" if one else "vehicles")
     elif kind.get("counted") == "weapons":
         counted = say("pièce" if one else "pièces", "gun" if one else "guns")
-    elif kind.get("figures") == "creature":
-        counted = say("créature" if one else "créatures", "creature" if one else "creatures")
     else:
         counted = say("homme" if one else "hommes", "man" if one else "men")
     main = [

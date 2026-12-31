@@ -499,6 +499,12 @@ pub enum Model {
     Cougar,
     // Creatures of the Swarm.
     Warrior,
+    Runner,
+    Spitter,
+    Burrower,
+    Flyer,
+    Colossus,
+    Matriarch,
     // Boats of the commandos.
     Zodiac,
     Etraco,

@@ -3,6 +3,7 @@
 //!
 //! A creature looks towards `-z`, `y` goes up, and one unit is a metre.
 
+mod brood;
 mod cast;
 mod creatures;
 mod picture;
@@ -22,6 +23,11 @@ pub enum Skin {
     Flesh,
     Claw,
     Eye,
+    Acid,
+    Wing,
+    /// The inside of a mouth.
+    Throat,
+    Earth,
 }
 
 /// How far a point is from the clay, negative inside, and the skin it would touch.
@@ -117,15 +123,54 @@ impl Skin {
                 Vec3::new(0.5, 0.45, 0.38).lerp(Vec3::new(0.88, 0.83, 0.71), share(grain * 1.5 - 0.1))
             }
             Self::Eye => Vec3::new(0.86, 1.0, 0.3),
+            Self::Acid => Vec3::new(0.46, 0.58, 0.1).lerp(Vec3::new(0.82, 0.8, 0.26), grain),
+            Self::Wing => {
+                // Dark veins.
+                let long = ((at.z * 13.0 + (at.x * 3.0).sin()).sin().abs() * 5.0).min(1.0);
+                Vec3::new(0.4, 0.26, 0.16).lerp(Vec3::new(0.78, 0.64, 0.42), long * (0.6 + 0.4 * grain))
+            }
+            Self::Throat => Vec3::new(0.13, 0.06, 0.06),
+            Self::Earth => Vec3::new(0.3, 0.24, 0.17).lerp(Vec3::new(0.46, 0.38, 0.27), grain),
         }
     }
 }
 
+/// A sculpture, and how to cast it.
+struct Mould {
+    clay: fn(Vec3) -> Clay,
+    bounds: (Vec3, Vec3),
+    /// How large it stands on a counter, next to the warrior. All of them have to fit.
+    size: f32,
+    /// How coarse its triangles are: more for those with a large body.
+    coarse: f32,
+}
+
+const MOULDS: [(Model, Mould); 7] = {
+    use {brood as b, creatures as c};
+    const fn mould(clay: fn(Vec3) -> Clay, bounds: (Vec3, Vec3), size: f32, coarse: f32) -> Mould {
+        Mould {
+            clay,
+            bounds,
+            size,
+            coarse,
+        }
+    }
+    [
+        (Model::Warrior, mould(c::warrior, c::WARRIOR, 1.0, 1.0)),
+        (Model::Runner, mould(b::runner, b::RUNNER, 1.4, 0.95)),
+        (Model::Spitter, mould(b::spitter, b::SPITTER, 1.1, 1.08)),
+        (Model::Burrower, mould(b::burrower, b::BURROWER, 1.0, 1.2)),
+        (Model::Flyer, mould(b::flyer, b::FLYER, 1.3, 0.95)),
+        (Model::Colossus, mould(b::colossus, b::COLOSSUS, 0.9, 1.35)),
+        (Model::Matriarch, mould(b::matriarch, b::MATRIARCH, 0.68, 1.2)),
+    ]
+};
+
 /// The creature of a counter, cast the first time it is asked for.
 pub fn creature(model: Option<Model>) -> Option<&'static Cast> {
-    static WARRIOR: OnceLock<Cast> = OnceLock::new();
-    match model? {
-        Model::Warrior => Some(WARRIOR.get_or_init(|| Cast::of(creatures::warrior, creatures::WARRIOR))),
-        _ => None,
-    }
+    static CASTS: [OnceLock<Cast>; MOULDS.len()] = [const { OnceLock::new() }; MOULDS.len()];
+    let model = model?;
+    let place = MOULDS.iter().position(|(own, _)| *own == model)?;
+    let mould = &MOULDS[place].1;
+    Some(CASTS[place].get_or_init(|| Cast::of(mould)))
 }
