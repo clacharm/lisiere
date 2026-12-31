@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.1.2 (2026-12-31)
+
+- The Swarm is complete: runners, spitters whose acid falls over the woods and eats through light armour, burrowers that wait under the ground even in the open, flyers, the colossus as large as a tank, and the matriarch.
+- Two battles: "The second wave", where French and American troops defend two farms together, and "The nest", an assault by helicopter in the forest of French Guiana.
+
 ## 0.1.1 (2026-12-31)
 
 - A new war, "The invasion", against creatures from elsewhere: the Swarm. Its first unit, the Warriors, never fires. They run, their shell stops 60% of the bullets, and they fight with their scythes. A first battle, "First contact", in 2031.

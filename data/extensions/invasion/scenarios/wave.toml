@@ -4,7 +4,7 @@ name.en = "The second wave"
 briefing.fr = "Automne 2031, huit jours après le premier contact. Les Américains ont atterri dans la nuit et tiennent la ferme avec vous. En face, il n'y a plus seulement des guerriers : des coureurs, des bêtes qui crachent de l'acide par-dessus les bois, d'autres qui volent, et une masse aussi haute qu'une maison. Gardez vos missiles et votre char pour elle. Et méfiez-vous du sol : il bouge."
 briefing.en = "Autumn 2031, a week after the first contact. The Americans landed during the night and hold the farm with you. Facing you, there are no longer only warriors: runners, beasts that spit acid over the woods, others that fly, and a bulk as tall as a house. Keep your missiles and your tank for it. And beware of the ground: it moves."
 map = "plateau"
-turns = 10
+turns = 11
 attacker = 2
 
 [[sides]]
@@ -19,8 +19,6 @@ units = [
   { unit = "frm_rifles", at = ["U13", "W10"] },
   { unit = "frm_minimi", at = ["U13", "W11"] },
   { unit = "frm_milan", at = ["V11"] },
-  { unit = "frm_hecate", at = ["Y11"] },
-  { unit = "frm_mortar", at = ["AA12"] },
   { unit = "frm_leclerc", at = ["X12"] },
 ]
 
@@ -52,6 +50,7 @@ units = [
   { unit = "swarm_colossus", at = ["A12"], turn = 2 },
   # Le sol s'ouvre entre les fermes.
   { unit = "swarm_burrower", at = ["S14", "T9"], turn = 3 },
+  { unit = "swarm_warrior", at = ["A5", "A7", "A13", "A15"], turn = 3 },
   { unit = "swarm_warrior", at = ["A4", "A6", "A14", "A19"], turn = 4 },
   { unit = "swarm_flyer", at = ["A3"], turn = 4 },
 ]
