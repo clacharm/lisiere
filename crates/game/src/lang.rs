@@ -73,6 +73,12 @@ impl Say for Words {
     }
 }
 
+/// What is wrong in a file, a line each.
+pub fn lines(problems: &[Words]) -> String {
+    let lines: Vec<_> = problems.iter().map(Say::say).collect();
+    lines.join("\n")
+}
+
 /// The language that the player has chosen. Changing it changes the window at once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Resource)]
 pub struct Language(pub Lang);

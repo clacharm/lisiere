@@ -80,7 +80,7 @@ A vehicle enters neither woods, nor houses, nor rocks. The road is its fastest t
 
 The yellow arrow shows its front. Turning costs one movement point per sixth of a turn.
 
-Armour is thicker at the front than on the side. A weapon pierces armour equal to its piercing strength half the time, with 20 points of chance more or less per step of difference. A weapon that does not pierce can do nothing, except in close combat.
+Armour is thicker at the front than on the side. A weapon pierces armour equal to its piercing strength half the time, with 20 points of chance more or less per step of difference, and never more than 95%. Against armour 0, such as a truck, any bullet pierces. A weapon that does not pierce can do nothing, except in close combat.
 
 ## Transport
 <!-- pour : transport -->

@@ -5,7 +5,7 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
-use std::{fmt, fs, io};
+use std::{fs, io};
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -26,13 +26,33 @@ const EXTENSION: &str = "extension.toml";
 
 /// Something wrong in a data file.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("{file} : {message}")]
+#[error("{}", self.say(Lang::Fr))]
 pub struct Problem {
     /// Path inside the data folder.
     pub file: String,
     /// What is wrong, for the author of the file.
-    pub message: String,
+    pub message: Text,
 }
+
+impl Problem {
+    /// The file and what is wrong with it, in a language.
+    #[must_use]
+    pub fn say(&self, lang: Lang) -> String {
+        let colon = match lang {
+            Lang::Fr => " :",
+            Lang::En => ":",
+        };
+        format!("{}{colon} {}", self.file, self.message.get(lang))
+    }
+}
+
+/// A message for the author of a file, in both languages: French, English, then what they hold.
+macro_rules! said {
+    ($fr:literal, $en:literal $(, $value:expr)* $(,)?) => {
+        $crate::data::Text::new(format!($fr $(, $value)*)).with_english(format!($en $(, $value)*))
+    };
+}
+pub(crate) use said;
 
 /// A language of the game.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -92,6 +112,13 @@ impl Text {
     pub fn with_english(mut self, english: impl Into<String>) -> Self {
         self.en = Some(english.into());
         self
+    }
+
+    /// The same after some other words.
+    #[must_use]
+    pub(crate) fn after(&self, first: &Self) -> Self {
+        let both = |lang| format!("{}{}", first.get(lang), self.get(lang));
+        Self::new(both(Lang::Fr)).with_english(both(Lang::En))
     }
 
     /// What to show in a language: French when the text has nothing else.
@@ -198,7 +225,7 @@ impl TryFrom<String> for Color {
                 }
             })
             .ok_or_else(|| {
-                format!("couleur « {text} » : écrire # et six chiffres hexadécimaux, comme #5b7a99")
+                format!("couleur « {text} » : écrire # et six chiffres hexadécimaux / write # and six hexadecimal digits, like #5b7a99")
             })
     }
 }
@@ -541,7 +568,9 @@ impl TryFrom<[f64; STACK_LIMIT]> for Spread {
 
     fn try_from(divisors: [f64; STACK_LIMIT]) -> Result<Self, String> {
         match divisors.iter().find(|divisor| !(1.0..=100.0).contains(*divisor)) {
-            Some(wrong) => Err(format!("diviseur {wrong} : attendu de 1 à 100")),
+            Some(wrong) => Err(format!(
+                "diviseur {wrong} : attendu de 1 à 100 / from 1 to 100 expected"
+            )),
             None => Ok(Self(divisors.map(|divisor| (divisor * 100.0).round() as u32))),
         }
     }
@@ -852,7 +881,7 @@ impl MapFile {
         self,
         symbols: &HashMap<char, String>,
         terrains: &BTreeMap<String, Terrain>,
-    ) -> Result<Map, Vec<String>> {
+    ) -> Result<Map, Vec<Text>> {
         let mut map = Map::parse(self.name, &self.grid, symbols)?;
         if let Some(heights) = self.heights {
             map.raise(&heights)?;
@@ -942,7 +971,13 @@ impl GameData {
         for subfolder in ["maps", "scenarios"].into_iter().chain(campaigns) {
             match toml_files(&folder.join(subfolder)) {
                 Ok(found) => names.extend(found.into_iter().map(|name| format!("{subfolder}/{name}"))),
-                Err(error) => problems.add(subfolder, format!("dossier illisible ({error})")),
+                Err(error) => problems.add(
+                    subfolder,
+                    said!(
+                        "dossier illisible ({error})",
+                        "this folder cannot be read ({error})"
+                    ),
+                ),
             }
         }
         let extensions = folder.join(EXTENSIONS);
@@ -961,7 +996,13 @@ impl GameData {
                                 .into_iter()
                                 .map(|name| format!("{EXTENSIONS}/{era}/{part}{name}")),
                         ),
-                        Err(error) => problems.add(&era, format!("dossier illisible ({error})")),
+                        Err(error) => problems.add(
+                            &era,
+                            said!(
+                                "dossier illisible ({error})",
+                                "this folder cannot be read ({error})"
+                            ),
+                        ),
                     }
                 }
             }
@@ -971,7 +1012,13 @@ impl GameData {
                 Ok(text) => {
                     files.insert(name, text);
                 }
-                Err(error) => problems.add(&name, format!("fichier illisible ({error})")),
+                Err(error) => problems.add(
+                    &name,
+                    said!(
+                        "fichier illisible ({error})",
+                        "this file cannot be read ({error})"
+                    ),
+                ),
             }
         }
         if problems.0.is_empty() {
@@ -1017,7 +1064,10 @@ impl GameData {
             else {
                 // Said once, whatever the number of files.
                 if problems.0.iter().all(|problem| !problem.file.starts_with(&from)) {
-                    problems.add(&format!("{from}{EXTENSION}"), "fichier absent");
+                    problems.add(
+                        &format!("{from}{EXTENSION}"),
+                        said!("fichier absent", "missing file"),
+                    );
                 }
                 continue;
             };
@@ -1091,15 +1141,24 @@ impl GameData {
         for (key, campaign) in &data.campaigns {
             let file = format!("campaigns/{key}.toml");
             if campaign.battles.is_empty() {
-                problems.add(&file, "il faut au moins une bataille");
+                problems.add(
+                    &file,
+                    said!("il faut au moins une bataille", "at least one battle is needed"),
+                );
             }
             for battle in &campaign.battles {
                 match data.scenarios.get(battle) {
-                    None => problems.add(&file, format!("scénario « {battle} » inconnu")),
+                    None => problems.add(
+                        &file,
+                        said!("scénario « {battle} » inconnu", "unknown scenario '{battle}'"),
+                    ),
                     Some(scenario) if scenario.sides.iter().all(|side| side.control != Control::Human) => {
                         problems.add(
                             &file,
-                            format!("scénario « {battle} » : aucun camp pour le joueur"),
+                            said!(
+                                "scénario « {battle} » : aucun camp pour le joueur",
+                                "scenario '{battle}': no side for the player"
+                            ),
                         );
                     }
                     Some(_) => {}
@@ -1135,8 +1194,8 @@ impl GameData {
     ///
     /// # Errors
     /// Every mistake found.
-    pub fn read_map(&self, text: &str) -> Result<Map, Vec<String>> {
-        let file: MapFile = toml::from_str(text).map_err(|error| vec![error.to_string()])?;
+    pub fn read_map(&self, text: &str) -> Result<Map, Vec<Text>> {
+        let file: MapFile = toml::from_str(text).map_err(|error| vec![Text::new(error.to_string())])?;
         let symbols = self.terrains.iter();
         let symbols = symbols
             .map(|(key, terrain)| (terrain.symbol, key.clone()))
@@ -1146,32 +1205,46 @@ impl GameData {
 
     /// Every mistake in a scenario, for its author.
     #[must_use]
-    pub fn scenario_problems(&self, scenario: &Scenario) -> Vec<String> {
+    pub fn scenario_problems(&self, scenario: &Scenario) -> Vec<Text> {
         let mut messages = Vec::new();
         if scenario.turns == 0 {
-            messages.push("turns : il faut au moins un tour".into());
+            messages.push(said!(
+                "turns : il faut au moins un tour",
+                "turns: at least one turn is needed"
+            ));
         }
         if !(2..=4).contains(&scenario.sides.len()) {
-            messages.push(format!("{} camp(s) : il en faut de 2 à 4", scenario.sides.len()));
+            messages.push(said!(
+                "{} camp(s) : il en faut de 2 à 4",
+                "{} side(s): between 2 and 4 are needed",
+                scenario.sides.len()
+            ));
         }
         if scenario
             .sides
             .iter()
             .all(|side| side.team == scenario.sides[0].team)
         {
-            messages.push("tous les camps sont dans la même équipe : il faut des adversaires".into());
+            messages.push(said!(
+                "tous les camps sont dans la même équipe : il faut des adversaires",
+                "every side is in the same team: there must be opponents"
+            ));
         }
         if scenario.sides.iter().all(|side| side.team != scenario.attacker) {
-            messages.push(format!(
+            messages.push(said!(
                 "attacker : aucun camp dans l'équipe {}",
+                "attacker: no side in team {}",
                 scenario.attacker
             ));
         }
         if scenario.objectives.is_empty() {
-            messages.push("il faut au moins un objectif".into());
+            messages.push(said!(
+                "il faut au moins un objectif",
+                "at least one objective is needed"
+            ));
         }
         let Some(map) = self.maps.get(&scenario.map) else {
-            messages.push(format!("carte « {} » inconnue", scenario.map));
+            messages.push(said!("carte « {} » inconnue", "unknown map '{}'", scenario.map));
             return messages;
         };
 
@@ -1196,22 +1269,34 @@ impl GameData {
         for (number, side) in scenario.sides.iter().enumerate() {
             let name = side.name.french();
             if !self.nations.contains_key(&side.nation) {
-                messages.push(format!("{name} : nation « {} » inconnue", side.nation));
+                messages.push(said!(
+                    "{name} : nation « {} » inconnue",
+                    "{name}: unknown nation '{}'",
+                    side.nation
+                ));
             }
             if side
                 .units
                 .iter()
                 .all(|placement| placement.at.is_empty() || placement.turn > 1)
             {
-                messages.push(format!("{name} : aucune unité au premier tour"));
+                messages.push(said!(
+                    "{name} : aucune unité au premier tour",
+                    "{name}: no unit on the first turn"
+                ));
             }
             for air in &side.air {
                 if !self.aircraft.contains_key(&air.aircraft) {
-                    messages.push(format!("{name} : avion « {} » inconnu", air.aircraft));
+                    messages.push(said!(
+                        "{name} : avion « {} » inconnu",
+                        "{name}: unknown aircraft '{}'",
+                        air.aircraft
+                    ));
                 }
                 if air.count == 0 || !(1..=scenario.turns.max(1)).contains(&air.turn) {
-                    messages.push(format!(
+                    messages.push(said!(
                         "{name} : « {} » ne viendrait jamais, vérifier count et turn",
+                        "{name}: '{}' would never come, check count and turn",
                         air.aircraft
                     ));
                 }
@@ -1220,13 +1305,21 @@ impl GameData {
             for works in &side.works {
                 for position in &works.at {
                     match position_on(map, position) {
-                        Err(message) => messages.push(format!("{name}, obstacle : {message}")),
+                        Err(message) => {
+                            messages.push(message.after(&said!("{name}, obstacle : ", "{name}, obstacle: ")))
+                        }
                         Ok(hex) => {
                             if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) {
-                                messages.push(format!("{name} : obstacle dans l'eau en {position}"));
+                                messages.push(said!(
+                                    "{name} : obstacle dans l'eau en {position}",
+                                    "{name}: obstacle in the water at {position}"
+                                ));
                             }
                             if laid.contains(&(hex, works.kind)) {
-                                messages.push(format!("{name} : obstacle posé deux fois en {position}"));
+                                messages.push(said!(
+                                    "{name} : obstacle posé deux fois en {position}",
+                                    "{name}: obstacle laid twice at {position}"
+                                ));
                             }
                             laid.push((hex, works.kind));
                         }
@@ -1235,22 +1328,31 @@ impl GameData {
             }
             for placement in &side.units {
                 if !(1..=scenario.turns.max(1)).contains(&placement.turn) {
-                    messages.push(format!(
+                    messages.push(said!(
                         "{name} : « {} » arrive au tour {}, la bataille va du tour 1 au tour {}",
-                        placement.unit, placement.turn, scenario.turns
+                        "{name}: '{}' arrives on turn {}, the battle goes from turn 1 to turn {}",
+                        placement.unit,
+                        placement.turn,
+                        scenario.turns
                     ));
                 }
                 match self.units.get(&placement.unit) {
-                    None => messages.push(format!("{name} : unité « {} » inconnue", placement.unit)),
-                    Some(unit) if unit.nation != side.nation => messages.push(format!(
+                    None => messages.push(said!(
+                        "{name} : unité « {} » inconnue",
+                        "{name}: unknown unit '{}'",
+                        placement.unit
+                    )),
+                    Some(unit) if unit.nation != side.nation => messages.push(said!(
                         "{name} : l'unité « {} » appartient à la nation « {} »",
-                        placement.unit, unit.nation
+                        "{name}: the unit '{}' belongs to the nation '{}'",
+                        placement.unit,
+                        unit.nation
                     )),
                     Some(_) => {}
                 }
                 for position in &placement.at {
                     match position_on(map, position) {
-                        Err(message) => messages.push(format!("{name} : {message}")),
+                        Err(message) => messages.push(message.after(&said!("{name} : ", "{name}: "))),
                         Ok(hex) => {
                             let unit = self.units.get(&placement.unit);
                             let boat = unit.is_some_and(|unit| unit.boat);
@@ -1260,8 +1362,8 @@ impl GameData {
                                     ground.sail(unit.is_some_and(|unit| unit.carries > 0)).is_none()
                                 })
                             {
-                                messages.push(format!(
-                                    "{name} : un navire ne va que sur l'eau, et une barge aussi sur la plage : pas en {position}"
+                                messages.push(said!(
+                                    "{name} : un navire ne va que sur l'eau, et une barge aussi sur la plage : pas en {position}", "{name}: a ship only goes on water, and a landing craft on the beach too: not at {position}"
                                 ));
                             }
                             // At sea, they come aboard a boat.
@@ -1271,27 +1373,36 @@ impl GameData {
                             };
                             let flies = unit.is_some_and(|unit| unit.flies);
                             if placement.aboard && !sea && aboard().is_none() {
-                                messages.push(format!(
-                                    "{name} : en {position}, aucun véhicule n'a de place à bord"
+                                messages.push(said!(
+                                    "{name} : en {position}, aucun véhicule n'a de place à bord",
+                                    "{name}: at {position}, no vehicle has room on board"
                                 ));
                             }
                             if sea && !boat && !flies && aboard().is_none() {
-                                messages.push(format!(
-                                    "{name} : {position} est dans l'eau, il faut d'abord une barge avec de la place"
+                                messages.push(said!(
+                                    "{name} : {position} est dans l'eau, il faut d'abord une barge avec de la place", "{name}: {position} is in the water, a landing craft with room is needed first"
                                 ));
                             }
                             let vehicle = !boat && !flies && !sea && unit.is_some_and(Unit::is_vehicle);
                             if vehicle && map.ground(hex).is_some_and(|ground| ground.vehicles.is_none()) {
-                                messages.push(format!("{name} : aucun véhicule ne peut être en {position}"));
+                                messages.push(said!(
+                                    "{name} : aucun véhicule ne peut être en {position}",
+                                    "{name}: no vehicle can be at {position}"
+                                ));
                             }
                             let (team, pile) =
                                 occupied.entry((hex, placement.turn)).or_insert((side.team, 0));
                             *pile += 1;
                             if *team != side.team {
-                                messages.push(format!("{name} : {position} est déjà occupé par un ennemi"));
+                                messages.push(said!(
+                                    "{name} : {position} est déjà occupé par un ennemi",
+                                    "{name}: {position} is already held by an enemy"
+                                ));
                             } else if *pile > STACK_LIMIT {
-                                messages
-                                    .push(format!("{name} : {position} porte plus de {STACK_LIMIT} unités"));
+                                messages.push(said!(
+                                    "{name} : {position} porte plus de {STACK_LIMIT} unités",
+                                    "{name}: {position} holds more than {STACK_LIMIT} units"
+                                ));
                             }
                         }
                     }
@@ -1301,9 +1412,15 @@ impl GameData {
         for objective in &scenario.objectives {
             let name = objective.name.french();
             match position_on(map, &objective.at) {
-                Err(message) => messages.push(format!("objectif « {name} » : {message}")),
+                Err(message) => {
+                    messages.push(message.after(&said!("objectif « {name} » : ", "objective '{name}': ")))
+                }
                 Ok(hex) if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) => {
-                    messages.push(format!("objectif « {name} » : {} est dans l'eau", objective.at));
+                    messages.push(said!(
+                        "objectif « {name} » : {} est dans l'eau",
+                        "objective '{name}': {} is in the water",
+                        objective.at
+                    ));
                 }
                 Ok(_) => {}
             }
@@ -1312,12 +1429,18 @@ impl GameData {
     }
 }
 
-fn position_on(map: &Map, position: &str) -> Result<crate::hex::Hex, String> {
+fn position_on(map: &Map, position: &str) -> Result<crate::hex::Hex, Text> {
     let hex = parse_position(position).ok_or_else(|| {
-        format!("position « {position} » mal écrite : attendu une colonne et une ligne, comme C4")
+        said!(
+            "position « {position} » mal écrite : attendu une colonne et une ligne, comme C4",
+            "'{position}' is not a position: a column and a row are expected, like C4"
+        )
     })?;
     if map.terrain(hex).is_none() {
-        return Err(format!("position {position} hors de la carte"));
+        return Err(said!(
+            "position {position} hors de la carte",
+            "position {position} is outside the map"
+        ));
     }
     Ok(hex)
 }
@@ -1328,19 +1451,29 @@ fn check_terrains(terrains: &BTreeMap<String, Terrain>, problems: &mut Problems)
         if terrain.symbol.is_whitespace() {
             problems.add(
                 "terrains.toml",
-                format!("{key} : le symbole ne peut pas être un espace"),
+                said!(
+                    "{key} : le symbole ne peut pas être un espace",
+                    "{key}: the symbol cannot be a space"
+                ),
             );
         }
         if terrain.movement == 0 && terrain.drawing != Some(Drawing::Water) {
             problems.add(
                 "terrains.toml",
-                format!("{key} : movement doit valoir au moins 1"),
+                said!(
+                    "{key} : movement doit valoir au moins 1",
+                    "{key}: movement must be at least 1"
+                ),
             );
         }
         if let Some(other) = symbols.insert(terrain.symbol, key.clone()) {
             problems.add(
                 "terrains.toml",
-                format!("{other} et {key} ont le même symbole « {} »", terrain.symbol),
+                said!(
+                    "{other} et {key} ont le même symbole « {} »",
+                    "{other} and {key} have the same symbol '{}'",
+                    terrain.symbol
+                ),
             );
         }
     }
@@ -1357,43 +1490,86 @@ fn check_units(
         if !nations.contains_key(&unit.nation) {
             problems.add(
                 "units.toml",
-                format!("{key} : nation « {} » inconnue", unit.nation),
+                said!(
+                    "{key} : nation « {} » inconnue",
+                    "{key}: unknown nation '{}'",
+                    unit.nation
+                ),
             );
         }
         if !fire.contains_key(&unit.weapon) {
-            problems.add("units.toml", format!("{key} : arme « {} » inconnue", unit.weapon));
+            problems.add(
+                "units.toml",
+                said!(
+                    "{key} : arme « {} » inconnue",
+                    "{key}: unknown weapon '{}'",
+                    unit.weapon
+                ),
+            );
         }
         if unit.strength == 0 {
-            problems.add("units.toml", format!("{key} : strength doit valoir au moins 1"));
+            problems.add(
+                "units.toml",
+                said!(
+                    "{key} : strength doit valoir au moins 1",
+                    "{key}: strength must be at least 1"
+                ),
+            );
         }
         if unit.nearest > unit.range {
             problems.add(
                 "units.toml",
-                format!("{key} : nearest dépasse range, elle ne tirerait jamais"),
+                said!(
+                    "{key} : nearest dépasse range, elle ne tirerait jamais",
+                    "{key}: nearest is more than range, it would never fire"
+                ),
             );
         }
         if unit.carries > 0 && (!unit.is_vehicle() || usize::from(unit.carries) >= STACK_LIMIT) {
             problems.add(
                 "units.toml",
-                format!(
+                said!(
                     "{key} : carries est réservé aux véhicules, et vaut {} au plus",
+                    "{key}: carries is only for vehicles, and at most {}",
                     STACK_LIMIT - 1
                 ),
             );
         }
         if unit.flak.is_some_and(|flak| flak.chance > 100) {
-            problems.add("units.toml", format!("{key} : flak, chance dépasse 100"));
+            problems.add(
+                "units.toml",
+                said!(
+                    "{key} : flak, chance dépasse 100",
+                    "{key}: flak, chance is more than 100"
+                ),
+            );
         }
         if unit.ferry && (!unit.boat || unit.carries == 0) {
-            problems.add("units.toml", format!("{key} : ferry demande boat et carries"));
+            problems.add(
+                "units.toml",
+                said!(
+                    "{key} : ferry demande boat et carries",
+                    "{key}: ferry needs boat and carries"
+                ),
+            );
         }
         if unit.flies && (!unit.is_vehicle() || unit.boat) {
-            problems.add("units.toml", format!("{key} : flies demande armour, sans boat"));
+            problems.add(
+                "units.toml",
+                said!(
+                    "{key} : flies demande armour, sans boat",
+                    "{key}: flies needs armour, without boat"
+                ),
+            );
         }
         if !(1..=10).contains(&unit.morale) {
             problems.add(
                 "units.toml",
-                format!("{key} : morale vaut {}, attendu de 1 à 10", unit.morale),
+                said!(
+                    "{key} : morale vaut {}, attendu de 1 à 10",
+                    "{key}: morale is {}, between 1 and 10 expected",
+                    unit.morale
+                ),
             );
         }
     }
@@ -1427,10 +1603,10 @@ fn toml_files(folder: &Path) -> io::Result<Vec<String>> {
 struct Problems(Vec<Problem>);
 
 impl Problems {
-    fn add(&mut self, file: &str, message: impl fmt::Display) {
+    fn add(&mut self, file: &str, message: Text) {
         self.0.push(Problem {
             file: file.into(),
-            message: message.to_string(),
+            message,
         });
     }
 
@@ -1440,7 +1616,7 @@ impl Problems {
         name: &str,
     ) -> BTreeMap<String, T> {
         let Some(text) = files.get(name) else {
-            self.add(name, "fichier absent");
+            self.add(name, said!("fichier absent", "missing file"));
             return BTreeMap::new();
         };
         self.read(name, text).unwrap_or_default()
@@ -1464,7 +1640,14 @@ impl Problems {
         for (key, value) in own {
             match all.entry(key) {
                 Entry::Occupied(known) => {
-                    self.add(name, format!("{} existe déjà dans le jeu", known.key()));
+                    self.add(
+                        name,
+                        said!(
+                            "{} existe déjà dans le jeu",
+                            "{} is already in the game",
+                            known.key()
+                        ),
+                    );
                 }
                 Entry::Vacant(free) => {
                     free.insert(value);
@@ -1493,7 +1676,9 @@ impl Problems {
     }
 
     fn read<T: DeserializeOwned>(&mut self, name: &str, text: &str) -> Option<T> {
-        toml::from_str(text).map_err(|error| self.add(name, error)).ok()
+        toml::from_str(text)
+            .map_err(|error| self.add(name, Text::new(error.to_string())))
+            .ok()
     }
 }
 
@@ -1654,7 +1839,10 @@ mod tests {
             nation.replace("NAME", "france"),
         );
         let found = GameData::parse(&files).expect_err("twice");
-        assert!(found[0].message.contains("france existe déjà"), "{found:?}");
+        assert!(
+            found[0].message.french().contains("france existe déjà"),
+            "{found:?}"
+        );
         files.remove("extensions/other/extension.toml");
         let found = GameData::parse(&files).expect_err("no name");
         assert_eq!(found.len(), 1, "{found:?}");
@@ -1670,7 +1858,10 @@ mod tests {
         let huey = |placement: &Placement| placement.unit == "vn_us_huey";
         scenario.sides[0].units.retain(|placement| !huey(placement));
         let found = data.scenario_problems(&scenario);
-        assert!(found[0].contains("aucun véhicule n'a de place"), "{found:?}");
+        assert!(
+            found[0].french().contains("aucun véhicule n'a de place"),
+            "{found:?}"
+        );
     }
 
     #[test]
@@ -1839,7 +2030,10 @@ mod tests {
         for placement in &mut scenario.sides[0].units {
             placement.turn = 2;
         }
-        let found = data.scenario_problems(&scenario).join("\n");
+        let found = data.scenario_problems(&scenario);
+        assert!(found.iter().all(Text::has_english), "{found:?}");
+        let said: Vec<_> = found.iter().map(Text::french).collect();
+        let found = said.join("\n");
         for expected in [
             "1 camp(s)",
             "aucune unité au premier tour",
@@ -1848,7 +2042,11 @@ mod tests {
             assert!(found.contains(expected), "{found}");
         }
         scenario.sides.clear();
-        assert!(data.scenario_problems(&scenario)[0].contains("0 camp(s)"));
+        assert!(
+            data.scenario_problems(&scenario)[0]
+                .french()
+                .contains("0 camp(s)")
+        );
     }
 
     #[test]

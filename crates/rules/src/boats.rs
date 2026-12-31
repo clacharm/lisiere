@@ -203,7 +203,7 @@ mod tests {
     #[test]
     fn a_barge_lands_its_men_on_the_beach_and_leaves() {
         let (data, scenario) = landing();
-        assert_eq!(data.scenario_problems(&scenario), Vec::<String>::new());
+        assert_eq!(data.scenario_problems(&scenario), []);
         let mut battle = Battle::new(&data, &scenario, 1);
         assert_eq!(battle.passengers(0).count(), 2, "aboard from the start");
         go_on(&data, &mut battle, |battle| battle.clock.phase == Phase::Movement);
@@ -234,7 +234,7 @@ mod tests {
         let (data, mut scenario) = landing();
         let mut refused = |unit: &str, at: &str, why: &str| {
             let change = data.change(&mut scenario, |next| next.put_unit(0, unit, 1, at));
-            assert!(change.expect_err(why).contains(why));
+            assert!(change.expect_err(why).french().contains(why));
         };
         refused("us_assault", "D2", "dans l'eau");
         refused("us_barge", "D7", "barge");
@@ -253,7 +253,7 @@ mod tests {
         for unit in ["us_sherman", "us_engineers", "us_tank_barge"] {
             scenario.put_unit(0, unit, 2, "C2");
         }
-        assert_eq!(data.scenario_problems(&scenario), Vec::<String>::new());
+        assert_eq!(data.scenario_problems(&scenario), []);
         let mut battle = Battle::new(&data, &scenario, 1);
         // The first barge is still there: the second one arrives beside.
         go_on(&data, &mut battle, |battle| battle.arrivals.is_empty());

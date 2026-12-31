@@ -80,7 +80,7 @@ Un véhicule n'entre ni dans les bois, ni dans les maisons, ni dans les rochers.
 
 La flèche jaune montre son avant. Pivoter coûte un point de mouvement par sixième de tour.
 
-Le blindage est plus épais de face que de flanc. Une arme perce une fois sur deux un blindage égal à sa force de perçage, avec 20 points de chance en plus ou en moins par cran d'écart. Une arme qui ne perce pas ne peut rien, sauf au corps à corps.
+Le blindage est plus épais de face que de flanc. Une arme perce une fois sur deux un blindage égal à sa force de perçage, avec 20 points de chance en plus ou en moins par cran d'écart, et jamais plus de 95 %. Contre un blindage de 0, comme celui d'un camion, toute balle perce. Une arme qui ne perce pas ne peut rien, sauf au corps à corps.
 
 ## Transport
 <!-- pour : transport -->

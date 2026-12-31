@@ -11,7 +11,7 @@ use lisiere_rules::map::Map;
 use lisiere_rules::save::{Save, Stage, Unusable};
 use lisiere_rules::veterans::Roster;
 
-use crate::lang::Say;
+use crate::lang::{self, Say};
 use crate::texts;
 
 /// The game under way, written after each order.
@@ -229,7 +229,7 @@ impl Store {
     /// Reads a map of the player.
     pub fn read_map(&self, data: &GameData, path: &Path) -> Result<Map, String> {
         let text = fs::read_to_string(path).map_err(|error| error.to_string())?;
-        data.read_map(&text).map_err(|problems| problems.join("\n"))
+        data.read_map(&text).map_err(|problems| lang::lines(&problems))
     }
 
     /// Deletes a map of the player, and nothing else.
@@ -296,7 +296,7 @@ impl Store {
         if let Some(map) = before {
             data.maps.insert(scenario.map, map);
         }
-        Err(problems.join("\n"))
+        Err(lang::lines(&problems))
     }
 
     /// Writes a scenario in its file, or in a new one, and tells its key.
