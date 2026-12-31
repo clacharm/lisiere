@@ -7,8 +7,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use bevy::prelude::*;
 use bevy::ui_widgets::{Activate, observe};
-use lisiere_rules::battle::Battle;
-use lisiere_rules::data::{Campaign, Control, Scenario};
+use lisiere_rules::battle::{Battle, State};
+use lisiere_rules::data::{Campaign, Control, GameData, Scenario};
 use lisiere_rules::save::{Stage, Unusable, played_by};
 use lisiere_rules::veterans::Roster;
 
@@ -122,6 +122,29 @@ pub fn survivors(game: &Game) -> Roster {
         return Roster::new();
     };
     game.battle.veterans(&game.data, game.player, &stage.veterans)
+}
+
+/// The present battle of the campaign once more, with the same veterans.
+pub fn same_battle(game: &Game) -> Option<Request> {
+    let stage = game.stage.clone()?;
+    Some(Request::Start(game.key.clone(), game.player, Some(stage)))
+}
+
+/// The place of a scenario in the first campaign that has it.
+pub fn stage_of(data: &GameData, scenario: &str) -> Option<Stage> {
+    data.campaigns.iter().find_map(|(key, campaign)| {
+        let battle = campaign.battles.iter().position(|battle| battle == scenario)?;
+        Some(Stage {
+            campaign: key.clone(),
+            battle,
+            veterans: Roster::new(),
+        })
+    })
+}
+
+/// Whether nothing has been played yet in this battle of a campaign.
+pub fn is_new(game: &Game) -> bool {
+    game.stage.is_some() && game.battle.orders.len() <= game.untouched && !game.battle.is_over()
 }
 
 fn battle_of(
@@ -323,7 +346,8 @@ pub fn serve(
         }
     }
     if game.number != before {
-        opened.page = None;
+        // A battle of a campaign begins with what it is about.
+        opened.page = is_new(&game).then_some(Page::Mission);
         opened.troops &= game.editing.is_none();
         *selection = Selection::default();
         *tracer = Tracer::default();
@@ -579,6 +603,131 @@ pub fn campaigns(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, menu: 
     }
 }
 
+/// The campaign under way, if any.
+fn under_way(game: &Game) -> Option<(&Stage, &Campaign)> {
+    let stage = game.stage.as_ref()?;
+    Some((stage, game.data.campaigns.get(&stage.campaign)?))
+}
+
+pub fn campaign_name(game: &Game) -> &str {
+    under_way(game).map_or(texts::CAMPAIGNS.say(), |(_, campaign)| campaign.name.say())
+}
+
+/// Where the battle is in its campaign, and the veterans that it begins with.
+pub fn place(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
+    let Some((stage, campaign)) = under_way(game) else {
+        return;
+    };
+    let rank = texts::rank_of(campaign.name.say(), stage.battle + 1, campaign.battles.len());
+    body.spawn(pen.plain(rank, 13.0, FADED));
+    if let Some(veterans) = texts::veterans(&stage.veterans) {
+        body.spawn(pen.plain(veterans, 13.0, GREEN));
+    }
+}
+
+/// How the teams of the player, or of the enemy, have come through a battle.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Toll {
+    /// Those that came.
+    pub came: usize,
+    /// Those out of action.
+    pub lost: usize,
+}
+
+/// What the battle has cost to the side of the player, and to its enemies.
+fn tolls(game: &Game) -> [Toll; 2] {
+    let battle = &game.battle;
+    let toll = |wanted: &dyn Fn(usize) -> bool| {
+        let units = || battle.units.iter().filter(|unit| wanted(unit.side));
+        Toll {
+            came: units().count(),
+            lost: units().filter(|unit| unit.state == State::Lost).count(),
+        }
+    };
+    let team = battle.teams[game.player];
+    [
+        toll(&|side| side == game.player),
+        toll(&|side| battle.teams[side] != team),
+    ]
+}
+
+/// Between two battles of a campaign: how the last one ended, who goes on, and what comes next.
+pub fn between(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
+    let Some((stage, campaign)) = under_way(game) else {
+        return;
+    };
+    let won = game.won() == Some(true);
+    let next = next_battle(game);
+    body.spawn(sheet()).with_children(|card| {
+        card.spawn(spread()).with_children(|line| {
+            line.spawn(pen.bold(game.scenario.name.say(), 17.0, INK));
+            let (text, color) = if won {
+                (texts::WON.say(), GREEN)
+            } else {
+                (texts::LOST.say(), RED)
+            };
+            line.spawn(pen.bold(text, 17.0, color));
+        });
+        let [own, enemies] = tolls(game);
+        card.spawn(pen.plain(texts::own_toll(own), 14.0, INK));
+        card.spawn(pen.plain(texts::enemy_toll(enemies), 14.0, INK));
+        if won {
+            let roster = survivors(game);
+            if let Some(veterans) = texts::veterans(&roster) {
+                card.spawn(pen.bold(veterans, 14.0, GREEN));
+            }
+            let teams = roster.iter().filter_map(|(kind, ranks)| {
+                let unit = game.data.units.get(kind)?;
+                Some(texts::come_through(unit.name.say(), ranks))
+            });
+            let teams: Vec<String> = teams.collect();
+            card.spawn(pen.plain(teams.join("  •  "), 13.0, FADED));
+        }
+    });
+    body.spawn(column(3.0)).with_children(|list| {
+        for (rank, key) in campaign.battles.iter().enumerate() {
+            let Some(scenario) = game.data.scenarios.get(key) else {
+                continue;
+            };
+            let name = format!("{}. {}", rank + 1, scenario.name.say());
+            let done = rank < stage.battle || rank == stage.battle && won;
+            let coming = rank == stage.battle + usize::from(won);
+            list.spawn(spread()).with_children(|line| {
+                line.spawn(if coming {
+                    pen.bold(name, 14.0, INK)
+                } else {
+                    pen.plain(name, 14.0, if done { INK } else { FADED })
+                });
+                if done {
+                    line.spawn(pen.chip(texts::BATTLE_WON.say(), GREEN, true));
+                }
+            });
+        }
+    });
+    if let Some(Request::Start(key, side, _)) = &next
+        && let Some(scenario) = game.data.scenarios.get(key)
+    {
+        body.spawn(sheet()).with_children(|card| {
+            card.spawn(pen.plain(texts::NEXT_BATTLE.say(), 13.0, FADED));
+            card.spawn(pen.bold(scenario.name.say(), 17.0, INK));
+            card.spawn(pen.plain(scenario.briefing.say(), 14.0, INK));
+            let attacks = scenario.sides[*side].team == scenario.attacker;
+            card.spawn(pen.bold(texts::duty(attacks, scenario.turns), 13.0, INK));
+        });
+    }
+    if let Some(next) = next {
+        body.spawn((pen.choice(texts::GO_ON_CAMPAIGN.say()), ask(next)));
+    } else if won {
+        body.spawn(pen.bold(texts::CAMPAIGN_WON.say(), 17.0, GREEN));
+        body.spawn((pen.choice(texts::CAMPAIGNS.say()), open(Page::Campaigns)));
+    } else {
+        body.spawn(pen.plain(texts::TRY_AGAIN.say(), 14.0, INK));
+        if let Some(same) = same_battle(game) {
+            body.spawn((pen.choice(texts::REPLAY.say()), ask(same)));
+        }
+    }
+}
+
 /// The scenario, the turn and the age of a saved game.
 fn about(game: &Game, menu: &Menu, kept: &Kept) -> String {
     let what = match &kept.save {
@@ -634,7 +783,6 @@ mod tests {
     use super::*;
     use crate::store::tests::empty;
     use lisiere_rules::battle::Order;
-    use lisiere_rules::data::GameData;
     use std::path::Path;
 
     fn app(name: &str) -> App {
@@ -804,5 +952,70 @@ mod tests {
         let units = &game(&app).battle.units;
         assert!(units.iter().any(|unit| unit.side == 0 && unit.rank == 1));
         assert!(units.iter().all(|unit| unit.side == 0 || unit.rank == 0));
+        assert_eq!(app.world().resource::<Opened>().page, Some(Page::Mission));
+    }
+
+    #[test]
+    fn a_battle_lost_in_a_campaign_can_be_played_again() {
+        let mut app = app("again");
+        let campaign = game(&app).data.campaigns["may1940"].clone();
+        let roster = Roster::from([("french_assault".to_owned(), vec![1])]);
+        let second = battle_of(game(&app), "may1940", &campaign, (1, roster.clone())).expect("a battle");
+        asks(&mut app, second);
+        assert!(is_new(game(&app)));
+        let mut now = app.world_mut().resource_mut::<Game>();
+        let player = now.player;
+        now.battle.arrivals.clear();
+        for unit in &mut now.battle.units {
+            if unit.side == player {
+                unit.state = State::Lost;
+            }
+        }
+        assert_eq!(now.won(), Some(false));
+        assert_eq!(next_battle(&now), None);
+        let [own, enemies] = tolls(&now);
+        assert!(own.lost == own.came && own.came > 0 && enemies.lost == 0 && enemies.came > 0);
+        let again = same_battle(&now).expect("once more");
+        asks(&mut app, again);
+        let now = game(&app);
+        let stage = now.stage.as_ref().expect("a stage");
+        assert_eq!((now.key.as_str(), stage.battle), ("village", 1));
+        assert_eq!(stage.veterans, roster, "with the same veterans");
+        assert!(is_new(now) && now.won().is_none());
+    }
+
+    #[test]
+    fn every_page_between_two_battles_can_be_shown() {
+        let mut app = app("between");
+        let fonts = crate::Fonts {
+            title: Handle::default(),
+            bold: Handle::default(),
+            medium: Handle::default(),
+        };
+        for lost in [0, 1] {
+            for rank in [0, game(&app).data.campaigns["may1940"].battles.len() - 1] {
+                let campaign = game(&app).data.campaigns["may1940"].clone();
+                let start = battle_of(game(&app), "may1940", &campaign, (rank, Roster::new()));
+                asks(&mut app, start.expect("a battle"));
+                let mut now = app.world_mut().resource_mut::<Game>();
+                now.battle.arrivals.clear();
+                let player = now.player;
+                for unit in &mut now.battle.units {
+                    if (unit.side == player) == (lost == 0) {
+                        unit.state = State::Lost;
+                    }
+                }
+                assert_eq!(now.won(), Some(lost == 1));
+                let page = app.world_mut().spawn_empty().id();
+                app.world_mut().resource_scope(|world, game: Mut<Game>| {
+                    let mut commands = world.commands();
+                    let mut page = commands.entity(page);
+                    page.with_children(|body| between(body, &Pen(&fonts), &game));
+                });
+                app.update();
+                let shown = app.world().get::<Children>(page).expect("a page");
+                assert!(shown.len() >= 4, "{}", shown.len());
+            }
+        }
     }
 }

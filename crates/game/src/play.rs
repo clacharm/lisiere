@@ -23,7 +23,7 @@ use crate::lang::Say;
 use crate::layout::{RADIUS, centre};
 use crate::relief::Relief;
 use crate::sound::Sound;
-use crate::ui::Opened;
+use crate::ui::{Opened, Page};
 use crate::view::{Goal, Pointed};
 use crate::{Fonts, Game, board, night, sky, texts, view};
 
@@ -365,6 +365,19 @@ pub fn next_decision(game: &mut Game) {
     }
 }
 
+/// Whether the player has won early, with time left to take the other objectives.
+pub fn can_pursue(game: &Game) -> bool {
+    game.won() == Some(true) && game.battle.can_pursue()
+}
+
+/// The battle is won, and goes on to take the other objectives.
+pub fn pursue(game: &mut Game) {
+    if can_pursue(game) && game.battle.apply(&game.data, Order::Pursue).is_ok() {
+        game.news.clear();
+        next_decision(game);
+    }
+}
+
 /// Leaves the phase, and tells which units have rallied and who has won the close combats.
 fn end_phase(game: &mut Game) {
     let dark = game.battle.is_dark();
@@ -467,7 +480,7 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         | Order::Work { unit, .. }
         | Order::Alight { carrier: unit } => game.battle.units.get(*unit)?.hex,
         Order::Strike { at, .. } | Order::Flare { at } => *at,
-        Order::EndPhase => return None,
+        Order::EndPhase | Order::Pursue => return None,
     };
     let mut carried = Carried::default();
     match game.battle.apply(&game.data, order).ok()? {
@@ -616,7 +629,11 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             }
         }
         Event::Lit { at } => tell(game, texts::lit(at, own)),
-        Event::Turned { .. } | Event::Regrouped { .. } | Event::PhaseBegan { .. } | Event::Over => {}
+        Event::Turned { .. }
+        | Event::Regrouped { .. }
+        | Event::PhaseBegan { .. }
+        | Event::Over
+        | Event::Pursued => {}
     }
     Some(carried)
 }
@@ -760,7 +777,9 @@ pub fn play_computer(
         *plan = Plan::Nothing;
         game.promised = None;
     }
-    if player_acts(&game) || game.battle.is_over() {
+    // The player reads what the battle is about: nothing must happen behind the page.
+    let reading = opened.page == Some(Page::Mission);
+    if player_acts(&game) || game.battle.is_over() || reading {
         *waited = 0.0;
         return;
     }
@@ -1940,6 +1959,43 @@ mod tests {
             );
         }
         assert_eq!(attack(game, &Order::EndPhase), None);
+    }
+
+    #[test]
+    fn once_alone_the_player_can_take_the_last_flags() {
+        let mut app = app();
+        let mut game = app.world_mut().resource_mut::<Game>();
+        let own = game.battle.teams[game.player];
+        assert!(!can_pursue(&game), "the enemy is there");
+        game.battle.attacker = own;
+        let teams = game.battle.teams.clone();
+        game.battle.arrivals.clear();
+        for unit in &mut game.battle.units {
+            if teams[unit.side] != own {
+                unit.state = State::Lost;
+            }
+        }
+        for objective in &mut game.battle.objectives {
+            objective.1 = None;
+        }
+        assert!(game.battle.is_over() && can_pursue(&game));
+        pursue(&mut game);
+        assert!(!game.battle.is_over() && player_acts(&game));
+        assert_eq!(game.battle.clock.phase, Phase::Movement, "nobody to fire at");
+        // The player moves in every turn until the end, and has still won.
+        let turns = game.battle.turns;
+        let mut moved = BTreeSet::new();
+        while !app.world().resource::<Game>().battle.is_over() {
+            let clock = app.world().resource::<Game>().battle.clock;
+            if clock.phase == Phase::Movement {
+                moved.insert(clock.turn);
+            }
+            press(&mut app, KeyCode::Enter);
+        }
+        assert_eq!(moved, (1..=turns).collect());
+        let game = app.world().resource::<Game>();
+        assert_eq!(game.won(), Some(true));
+        assert!(!can_pursue(game), "no time left");
     }
 
     #[test]

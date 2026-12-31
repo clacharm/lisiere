@@ -151,6 +151,7 @@ pub fn follow(
                                 Page::Settings => texts::SETTINGS.say(),
                                 Page::Help => texts::HELP_TITLE.say(),
                                 Page::Mission => texts::MISSION.say(),
+                                Page::Between => menu::campaign_name(&game),
                                 Page::Tips => texts::TIPS.say(),
                                 Page::Rules => texts::RULES.say(),
                             };
@@ -197,6 +198,7 @@ pub fn follow(
                         }
                         Page::Help => help(body, &pen),
                         Page::Mission => mission(body, &pen, &game),
+                        Page::Between => menu::between(body, &pen, &game),
                         Page::Tips => tips::page(body, &pen, &game),
                         Page::Rules => rules(body, &pen, &game, opened.rules.as_deref()),
                     });
@@ -322,6 +324,7 @@ fn rules(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, kind: Option<&
 fn mission(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
     let own = game.battle.teams[game.viewer];
     let attacks = own == game.battle.attacker;
+    menu::place(body, pen, game);
     body.spawn(pen.bold(game.scenario.name.say(), 17.0, INK));
     body.spawn(pen.plain(game.scenario.briefing.say(), 14.0, INK));
     body.spawn(pen.bold(texts::duty(attacks, game.battle.turns), 14.0, INK));
@@ -352,6 +355,12 @@ fn mission(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game) {
                 ),
             ));
         });
+    }
+    if menu::is_new(game) {
+        body.spawn((
+            pen.choice(texts::BEGIN.say()),
+            observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.page = None),
+        ));
     }
 }
 

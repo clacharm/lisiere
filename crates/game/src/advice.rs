@@ -110,7 +110,7 @@ fn tell(game: &mut Game, selection: &mut Selection, pointed: &mut Pointed, order
         | Order::Split { unit }
         | Order::Alight { carrier: unit } => (game.battle.group(*unit), None),
         Order::Strike { at, .. } | Order::Flare { at } => (Vec::new(), Some(*at)),
-        Order::EndPhase => (Vec::new(), None),
+        Order::EndPhase | Order::Pursue => (Vec::new(), None),
     };
     let from = units.first().map(|unit| game.battle.units[*unit].hex);
     if units.is_empty() {

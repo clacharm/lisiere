@@ -16,7 +16,6 @@ use crate::advice::{self, Adviser};
 use crate::draft::{self, Draft};
 use crate::editor::{self, Editor, Samples, Tab};
 use crate::lang::Say;
-use crate::menu::{self, Menu};
 use crate::play::{EndAsked, Selection, Tone};
 use crate::ui::{
     FADED, GREEN, INK, LINE, Opened, PAPER, Page, Pen, RED, SHEET, Slot, TAKEN, column, refill, row, sheet,
@@ -330,13 +329,17 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Sel
         };
         body.spawn(pen.bold(text, 24.0, color));
         body.spawn(pen.plain(held, 14.0, INK));
-        if let Some(next) = menu::next_battle(game) {
-            if let Some(veterans) = texts::veterans(&menu::survivors(game)) {
-                body.spawn(pen.plain(veterans, 13.0, GREEN));
-            }
+        if play::can_pursue(game) {
+            body.spawn(pen.plain(texts::PURSUIT.say(), 13.0, GREEN));
             body.spawn((
-                pen.choice(texts::NEXT_BATTLE.say()),
-                observe(move |_: On<Activate>, mut menu: ResMut<Menu>| menu.asked = Some(next.clone())),
+                pen.choice(texts::PURSUE.say()),
+                observe(|_: On<Activate>, mut game: ResMut<Game>| play::pursue(&mut game)),
+            ));
+        }
+        if game.stage.is_some() {
+            body.spawn((
+                pen.choice(texts::GO_ON_CAMPAIGN.say()),
+                observe(|_: On<Activate>, mut opened: ResMut<Opened>| opened.page = Some(Page::Between)),
             ));
         }
         body.spawn((
@@ -353,6 +356,9 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Sel
         return;
     }
     body.spawn(pen.bold(texts::todo(phase), 15.0, INK));
+    if game.battle.pursuit {
+        body.spawn(pen.plain(texts::PURSUIT.say(), 13.0, GREEN));
+    }
     let ready = play::ready(game).values().map(Vec::len).sum();
     body.spawn(pen.plain(texts::ready(ready, phase), 13.0, GREEN));
     night(body, pen, game, selection);
@@ -739,6 +745,7 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::menu::Menu;
     use crate::{bar, pages, troops, ui};
     use lisiere_rules::battle::{Battle, Order};
     use lisiere_rules::computer::Level;

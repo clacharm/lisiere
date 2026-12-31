@@ -209,12 +209,15 @@ impl Battle {
     /// or be the only ones left.
     #[must_use]
     pub fn attackers_won(&self) -> Option<bool> {
-        let holds_all = self
-            .objectives
-            .iter()
-            .all(|(_, holder)| *holder == Some(self.attacker));
-        self.is_over()
-            .then(|| self.last_team().map_or(holds_all, |team| team == self.attacker))
+        self.is_over().then(|| {
+            self.last_team()
+                .map_or_else(|| self.holds_all(self.attacker), |team| team == self.attacker)
+        })
+    }
+
+    /// Whether a team holds every objective.
+    pub(crate) fn holds_all(&self, team: u8) -> bool {
+        self.objectives.iter().all(|(_, holder)| *holder == Some(team))
     }
 
     /// The only team with units left or expected, if there is only one.
@@ -317,6 +320,51 @@ mod tests {
             assert!(battle.is_over());
             assert_eq!(battle.attackers_won(), Some(attackers_won));
         }
+    }
+
+    /// The attackers, alone, one objective short.
+    fn alone() -> (GameData, Battle) {
+        let (data, mut battle) = advancing(1);
+        assert_eq!(battle.apply(&data, Order::Pursue), Err(Refusal::Over), "not won");
+        for unit in &mut battle.units {
+            if unit.side == 1 {
+                unit.state = State::Lost;
+            }
+        }
+        battle.objectives[1].1 = Some(1);
+        assert!(battle.is_over() && battle.can_pursue());
+        assert_eq!(battle.apply(&data, Order::EndPhase), Err(Refusal::Over));
+        (data, battle)
+    }
+
+    #[test]
+    fn the_only_ones_left_can_take_the_last_objectives() {
+        let (data, mut battle) = alone();
+        assert_eq!(battle.apply(&data, Order::Pursue), Ok(Event::Pursued));
+        assert_eq!((battle.is_over(), battle.attackers_won()), (false, None));
+        assert_eq!(
+            battle.apply(&data, Order::Pursue),
+            Err(Refusal::Over),
+            "only once"
+        );
+        battle.apply(&data, go(&[0], "G5")).expect("the flag");
+        assert!(battle.is_over(), "every objective is held");
+        assert_eq!(battle.attackers_won(), Some(true));
+        assert!(!battle.can_pursue());
+    }
+
+    #[test]
+    fn a_victory_is_kept_even_without_the_last_objectives() {
+        let (data, mut battle) = alone();
+        battle.apply(&data, Order::Pursue).expect("goes on");
+        let turn = battle.clock.turn;
+        while !battle.is_over() {
+            battle.apply(&data, Order::EndPhase).expect("next phase");
+        }
+        assert!(turn < battle.turns && battle.clock.turn > battle.turns);
+        assert!(!battle.holds_all(1));
+        assert_eq!(battle.attackers_won(), Some(true));
+        assert!(!battle.can_pursue(), "no time left");
     }
 
     #[test]
