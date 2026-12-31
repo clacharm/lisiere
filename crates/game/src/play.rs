@@ -23,7 +23,7 @@ use crate::lang::Say;
 use crate::layout::{RADIUS, centre};
 use crate::relief::Relief;
 use crate::sound::Sound;
-use crate::ui::Opened;
+use crate::ui::{Opened, Page};
 use crate::view::{Goal, Pointed};
 use crate::{Fonts, Game, board, night, sky, texts, view};
 
@@ -777,7 +777,9 @@ pub fn play_computer(
         *plan = Plan::Nothing;
         game.promised = None;
     }
-    if player_acts(&game) || game.battle.is_over() {
+    // The player reads what the battle is about: nothing must happen behind the page.
+    let reading = opened.page == Some(Page::Mission);
+    if player_acts(&game) || game.battle.is_over() || reading {
         *waited = 0.0;
         return;
     }

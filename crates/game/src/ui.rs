@@ -63,6 +63,8 @@ pub enum Page {
     Help,
     /// What the battle is about, and its objectives.
     Mission,
+    /// Between two battles of a campaign: what has happened, and what comes next.
+    Between,
     /// How to use the troops.
     Tips,
     /// The rules, all of them or those of a unit.
@@ -80,6 +82,7 @@ impl Page {
             "cartes" => Some(Self::Maps),
             "composer" => Some(Self::Drafts),
             "mission" => Some(Self::Mission),
+            "bilan" => Some(Self::Between),
             "astuces" => Some(Self::Tips),
             "regles" => Some(Self::Rules),
             _ => None,

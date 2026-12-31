@@ -22,6 +22,7 @@ use std::collections::BTreeMap;
 
 use crate::editor::Dial;
 use crate::lang::{self, Say};
+use crate::menu::Toll;
 use crate::play::{News, Selection, Tone};
 use crate::tips::{Hold, Role};
 use crate::troops::Choice;
@@ -2020,6 +2021,51 @@ pub const REPLAY: Tr = tr("Rejouer", "Replay");
 pub const PLAY_AS: Tr = tr("Jouer :", "Play:");
 pub const BATTLE_WON: Tr = tr("gagnée", "won");
 pub const NEXT_BATTLE: Tr = tr("Bataille suivante", "Next battle");
+pub const GO_ON_CAMPAIGN: Tr = tr("Continuer la campagne", "Go on with the campaign");
+pub const CAMPAIGN_WON: Tr = tr("La campagne est gagnée !", "The campaign is won!");
+pub const BEGIN: Tr = tr("Commencer la bataille", "Begin the battle");
+pub const TRY_AGAIN: Tr = tr(
+    "La campagne continue après une victoire. Vous repartez avec les mêmes équipes qu'au début de cette bataille.",
+    "The campaign goes on after a victory. You start again with the same teams as at the beginning of this battle.",
+);
+
+/// Where a battle is in its campaign.
+pub fn rank_of(campaign: &str, battle: usize, battles: usize) -> String {
+    t!(
+        format!("{campaign} : bataille {battle} sur {battles}"),
+        format!("{campaign}: battle {battle} of {battles}"),
+    )
+}
+
+pub fn own_toll(toll: Toll) -> String {
+    let (came, lost) = (toll.came, toll.lost);
+    t!(
+        format!("Vos équipes hors de combat : {lost} sur {came}"),
+        format!("Your teams out of action: {lost} of {came}"),
+    )
+}
+
+pub fn enemy_toll(toll: Toll) -> String {
+    let (came, lost) = (toll.came, toll.lost);
+    t!(
+        format!("Équipes ennemies hors de combat : {lost} sur {came}"),
+        format!("Enemy teams out of action: {lost} of {came}"),
+    )
+}
+
+/// The teams of a kind that go on to the next battle.
+pub fn come_through(name: &str, ranks: &[u8]) -> String {
+    let best = ranks.iter().filter(|rank| **rank > 1).count();
+    let count = ranks.len();
+    match best {
+        0 if count == 1 => name.into(),
+        0 => format!("{name} × {count}"),
+        _ => t!(
+            format!("{name} × {count}, dont {best} d'élite"),
+            format!("{name} × {count}, {best} of them elite"),
+        ),
+    }
+}
 
 pub fn failed(why: &dyn std::fmt::Display) -> String {
     t!(format!("Impossible : {why}"), format!("Impossible: {why}"))

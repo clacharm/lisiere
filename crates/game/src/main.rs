@@ -364,6 +364,11 @@ fn main() -> AppExit {
         selection.choose(&game, units.clone(), units);
     }
 
+    // To try the page between two battles, the scenario takes its place in its campaign.
+    if arguments.page.as_deref().and_then(ui::Page::named) == Some(ui::Page::Between) {
+        game.stage = menu::stage_of(&game.data, &game.key);
+    }
+
     if arguments.charge {
         play::load(&mut game, &mut selection);
     }
