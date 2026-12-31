@@ -21,7 +21,7 @@ const CHECK: Vec3 = Vec3::new(0.74, 0.73, 0.7);
 /// The brown and the green of a camouflage smock.
 const BLOTCHES: [Vec3; 2] = [Vec3::new(0.42, 0.3, 0.18), Vec3::new(0.2, 0.3, 0.16)];
 /// The grey green of a flak vest.
-const VEST: Vec3 = Vec3::new(0.38, 0.41, 0.3);
+const VEST: Vec3 = Vec3::new(0.33, 0.36, 0.3);
 
 pub fn dress(solid: &mut Solid, soldier: &Soldier) -> bool {
     let Some(army) = Army::of(soldier.nation) else {
@@ -233,7 +233,7 @@ fn american(solid: &mut Solid, soldier: &Soldier) {
             ring(1.18, 1.72, 2.52),
             ring(1.34, 1.2, 1.75),
         ];
-        solid.tube(&rings, 12, cloth.lerp(VEST, 0.6) * 0.92);
+        solid.tube(&rings, 12, cloth.lerp(VEST, 0.75) * 0.9);
         let neck = body.chest + body.up * 1.5;
         let collar = [
             (neck, body.front * 1.05, Vec3::Y * 1.2),

@@ -237,7 +237,7 @@ pub fn tripod(solid: &mut Solid, engine: &Engine, army: Army) {
             brick(solid, Vec3::new(2.6, -1.6, 0.0), Vec3::new(3.2, -0.5, 0.3), BRASS);
             brick(
                 solid,
-                Vec3::new(2.6, -1.8, -4.6),
+                Vec3::new(2.6, -1.8, -6.9),
                 Vec3::new(3.2, -1.5, 0.2),
                 BRASS,
             );

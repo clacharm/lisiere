@@ -65,11 +65,7 @@ fn aerial(solid: &mut Solid, foot: Vec3, tall: f32) {
 /// The M24 Chaffee: a low hull with a long sloped front, a turret with flat sides, a thin gun.
 pub fn chaffee(solid: &mut Solid, engine: &Engine) {
     let palette = engine.palette;
-    let (hull, turret, dark) = (
-        palette.hull,
-        Tone::Turret.color(palette),
-        Tone::Dark.color(palette),
-    );
+    let (hull, dark) = (palette.hull, Tone::Dark.color(palette));
     tracks(solid, palette, (-13.5, 12.5, 4.6), (4.4, 6.4), (5, 1.6));
     running_gear(
         solid,
@@ -92,7 +88,23 @@ pub fn chaffee(solid: &mut Solid, engine: &Engine) {
         (-11.0, 8.8),
         (-13.5, 7.6),
     ];
-    taper(solid, &side, (6.5, 5.9), hull);
+    taper(solid, &side, (6.5, 5.6), hull);
+    for way in [-1.0, 1.0] {
+        // A guard along each track, and the boxes of the crew over it.
+        let far = |y: f32| way * y;
+        brick(
+            solid,
+            Vec3::new(-13.6, far(6.0), 4.9),
+            Vec3::new(11.4, far(6.9), 5.2),
+            hull * 0.85,
+        );
+        brick(
+            solid,
+            Vec3::new(-10.5, far(6.0), 5.2),
+            Vec3::new(-5.5, far(6.8), 6.3),
+            hull * 0.9,
+        );
+    }
     // The grilles of the engine, the hatches of the two men in front, the gun in the bow.
     for y in [-4.6, 0.4] {
         brick(
@@ -130,7 +142,13 @@ pub fn chaffee(solid: &mut Solid, engine: &Engine) {
         CANVAS * 0.7,
     );
     brick(solid, Vec3::new(1.2, 6.3, 7.0), Vec3::new(2.4, 6.6, 7.8), BLUED);
+    let ring = Vec3::new(-0.5, 0.0, 8.7);
+    drum(solid, (ring, 4.0), (ring + Vec3::Z * 0.3, 4.0), 12, dark);
+    solid.turning(ring, |solid| chaffee_turret(solid, palette));
+}
 
+fn chaffee_turret(solid: &mut Solid, palette: &Palette) {
+    let (hull, turret) = (palette.hull, Tone::Turret.color(palette));
     let plan = [
         (-7.6, -3.7),
         (2.4, -4.3),
@@ -139,13 +157,6 @@ pub fn chaffee(solid: &mut Solid, engine: &Engine) {
         (2.4, 4.3),
         (-7.6, 3.7),
     ];
-    drum(
-        solid,
-        (Vec3::new(-0.5, 0.0, 8.7), 4.0),
-        (Vec3::new(-0.5, 0.0, 9.0), 4.0),
-        12,
-        dark,
-    );
     deck(solid, &plan, (8.95, 12.2), (Vec2::new(-1.5, 0.0), 0.84), turret);
     solid.ball(
         Vec3::new(4.5, 0.0, 10.6),
@@ -277,18 +288,13 @@ pub fn patton(solid: &mut Solid, engine: &Engine) {
         dark,
     );
     lamps(solid, Vec3::new(13.2, 4.0, 8.0), hull);
-    patton_turret(solid, palette);
+    let ring = Vec3::new(0.0, 0.0, 8.9);
+    drum(solid, (ring, 4.8), (ring + Vec3::Z * 0.6, 4.8), 12, hull * 0.66);
+    solid.turning(ring, |solid| patton_turret(solid, palette));
 }
 
 fn patton_turret(solid: &mut Solid, palette: &Palette) {
     let (hull, turret) = (palette.hull, Tone::Turret.color(palette));
-    drum(
-        solid,
-        (Vec3::new(0.0, 0.0, 8.9), 4.8),
-        (Vec3::new(0.0, 0.0, 9.5), 4.8),
-        12,
-        hull * 0.66,
-    );
     solid.ball(
         Vec3::new(0.0, 0.0, 10.4),
         Vec3::new(7.0, 5.8, 3.4),
@@ -480,8 +486,36 @@ pub fn carrier(solid: &mut Solid, engine: &Engine) {
     aerial(solid, Vec3::new(-12.4, 5.6, 10.2), 8.0);
 }
 
-/// The cupola of an M113 and its gunner behind a shield, and a lighter gun on each side.
+/// The guns of an M113: the heavy one turns with its cupola, a lighter one looks out of each side.
 fn carrier_guns(solid: &mut Solid, palette: &Palette) {
+    let hull = palette.hull;
+    let ring = Vec3::new(1.6, 0.0, 10.2);
+    drum(
+        solid,
+        (ring, 2.15),
+        (ring + Vec3::Z * 0.25, 2.15),
+        12,
+        hull * 0.66,
+    );
+    solid.turning(ring, |solid| carrier_cupola(solid, palette));
+    for way in [-1.0, 1.0] {
+        let far = |y: f32| way * y;
+        brick(
+            solid,
+            Vec3::new(-6.2, far(4.9), 11.0),
+            Vec3::new(-3.8, far(5.1), 12.8),
+            hull,
+        );
+        let post = (Vec3::new(-5.0, far(4.6), 10.3), Vec3::new(-5.0, far(4.6), 11.9));
+        solid.bar((post.0, 0.18), (post.1, 0.18), 5, BLUED);
+        let (grips, muzzle) = (Vec3::new(-5.0, far(3.8), 12.0), Vec3::new(-5.0, far(7.6), 12.2));
+        solid.bar((grips, 0.3), (grips.lerp(muzzle, 0.45), 0.3), 4, BLUED);
+        solid.bar((grips, 0.14), (muzzle, 0.12), 5, BLUED * 1.1);
+    }
+}
+
+/// The cupola of an M113, its open hatch, its gunner from the chest up, his gun and his shield.
+fn carrier_cupola(solid: &mut Solid, palette: &Palette) {
     let hull = palette.hull;
     let cupola = Vec3::new(1.6, 0.0, 10.2);
     drum(
@@ -497,37 +531,17 @@ fn carrier_guns(solid: &mut Solid, palette: &Palette) {
         Vec3::new(-0.4, 1.4, 12.9),
         hull * 0.9,
     );
-    // The gunner, from the chest up.
-    solid.bar(
-        (Vec3::new(1.4, 0.0, 10.8), 1.15),
-        (Vec3::new(1.5, 0.0, 12.2), 1.05),
-        8,
-        palette.cloth,
-    );
-    solid.ball(
-        Vec3::new(1.7, 0.0, 13.5),
-        Vec3::new(0.95, 0.9, 1.05),
-        0.0,
-        8,
-        palette.skin,
-    );
+    let chest = (Vec3::new(1.4, 0.0, 10.8), Vec3::new(1.5, 0.0, 12.2));
+    solid.bar((chest.0, 1.15), (chest.1, 1.05), 8, palette.cloth);
+    let head = Vec3::new(1.7, 0.0, 13.5);
+    solid.ball(head, Vec3::new(0.95, 0.9, 1.05), 0.0, 8, palette.skin);
     let helmet = Tone::Crew.color(palette);
-    solid.ball(
-        Vec3::new(1.7, 0.0, 13.6),
-        Vec3::new(1.3, 1.25, 1.25),
-        1.0,
-        10,
-        helmet,
-    );
-    solid.bar(
-        (Vec3::new(3.3, 0.0, 11.0), 0.2),
-        (Vec3::new(3.3, 0.0, 12.4), 0.2),
-        5,
-        BLUED,
-    );
+    solid.ball(head + Vec3::Z * 0.1, Vec3::new(1.3, 1.25, 1.25), 1.0, 10, helmet);
+    let post = (Vec3::new(3.3, 0.0, 11.0), Vec3::new(3.3, 0.0, 12.4));
+    solid.bar((post.0, 0.2), (post.1, 0.2), 5, BLUED);
     heavy_gun(solid, Vec3::new(2.4, 0.0, 12.6), Vec3::new(8.8, 0.0, 12.9));
     for way in [-1.0, 1.0] {
-        // His shield: a plate on each side of the gun, and a wing that comes back.
+        // A plate on each side of the gun, and a wing that comes back.
         let far = |y: f32| way * y;
         brick(
             solid,
@@ -537,22 +551,6 @@ fn carrier_guns(solid: &mut Solid, palette: &Palette) {
         );
         let wing = [(4.0, far(1.8)), (4.2, far(1.9)), (2.9, far(3.0)), (2.7, far(2.9))];
         deck(solid, &wing, (11.5, 13.8), (Vec2::ZERO, 1.0), hull);
-        // The guns of the sides, behind small plates.
-        brick(
-            solid,
-            Vec3::new(-6.2, far(4.9), 11.0),
-            Vec3::new(-3.8, far(5.1), 12.8),
-            hull,
-        );
-        solid.bar(
-            (Vec3::new(-5.0, far(4.6), 10.3), 0.18),
-            (Vec3::new(-5.0, far(4.6), 11.9), 0.18),
-            5,
-            BLUED,
-        );
-        let (grips, muzzle) = (Vec3::new(-5.0, far(3.8), 12.0), Vec3::new(-5.0, far(7.6), 12.2));
-        solid.bar((grips, 0.3), (grips.lerp(muzzle, 0.45), 0.3), 4, BLUED);
-        solid.bar((grips, 0.14), (muzzle, 0.12), 5, BLUED * 1.1);
     }
     brick(solid, Vec3::new(4.0, -1.9, 11.2), Vec3::new(4.2, 1.9, 11.9), hull);
 }
