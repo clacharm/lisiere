@@ -15,6 +15,8 @@ pub struct Solid {
     corners: Vec<u32>,
     /// Where the next pieces go.
     place: Transform,
+    /// What turns on the rest, and around which point.
+    turret: Option<Box<(Self, Vec3)>>,
 }
 
 impl Solid {
@@ -185,6 +187,31 @@ impl Solid {
         }
     }
 
+    /// Builds the turret of a vehicle, in the same place as the rest: it turns around the vertical line
+    /// that goes through `pivot`, to look at the enemy. One turret at most: other pieces join it.
+    pub fn turning(&mut self, pivot: Vec3, build: impl FnOnce(&mut Self)) {
+        let pivot = self.place.transform_point(pivot);
+        let mut turret = self
+            .turret
+            .take()
+            .unwrap_or_else(|| Box::new((Self::default(), pivot)));
+        turret.0.place = self.place;
+        build(&mut turret.0);
+        self.turret = Some(turret);
+    }
+
+    /// The mesh of the whole but its turret, then that of the turret around its pivot.
+    pub fn parts(mut self) -> (Mesh, Option<(Mesh, Vec3)>) {
+        let turret = self.turret.take().map(|turret| {
+            let (mut solid, pivot) = *turret;
+            for point in &mut solid.points {
+                *point -= pivot;
+            }
+            (solid.mesh(), pivot)
+        });
+        (self.mesh(), turret)
+    }
+
     /// Builds pieces in a place of their own, inside the current one.
     pub fn within(&mut self, place: Transform, build: impl FnOnce(&mut Self)) {
         let before = self.place;
@@ -249,6 +276,28 @@ fn linear(color: Vec3) -> [f32; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_turret_is_apart_and_turns_around_its_pivot() {
+        let mut solid = Solid::default();
+        solid.stand(Transform::from_xyz(0.0, 0.0, 5.0));
+        solid.block(Vec3::ZERO, Vec3::ONE, Vec3::ONE);
+        solid.turning(Vec3::X, |solid| solid.block(Vec3::X, Vec3::ONE, Vec3::ONE));
+        let (hull, turret) = solid.parts();
+        let (turret, pivot) = turret.expect("a turret");
+        assert_eq!(pivot, Vec3::new(1.0, 0.0, 5.0));
+        assert_eq!(hull.count_vertices(), turret.count_vertices());
+        let points = turret
+            .attribute(Mesh::ATTRIBUTE_POSITION)
+            .and_then(|own| own.as_float3());
+        assert!(
+            points
+                .expect("points")
+                .iter()
+                .flatten()
+                .all(|part| part.abs() <= 1.0)
+        );
+    }
 
     #[test]
     fn solids_are_closed_and_look_outwards() {
