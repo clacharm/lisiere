@@ -732,10 +732,14 @@ impl Battle {
         }
         let vehicles = self.passengers(unit).any(|unit| self.with_vehicle(data, &[unit]));
         let walk = Goals::new(self, data, goals, vehicles);
+        let boat = &data.units[&self.units[unit].kind];
         let beaches: Vec<(Hex, u32)> = data.maps[&self.map]
             .hexes()
             .map(|(hex, _)| hex)
-            .filter(|hex| self.ground(data, *hex).is_some_and(|ground| ground.landing))
+            .filter(|hex| {
+                let ground = self.ground(data, *hex);
+                ground.is_some_and(|ground| ground.foot.is_some() && ground.sail(boat).is_some())
+            })
             .filter(|hex| hex.neighbours().any(|next| self.at_sea(data, next)))
             .filter(|hex| *hex == from || self.has_room(1 + load, *hex))
             .map(|hex| (hex, walk.away(self, data, hex)))

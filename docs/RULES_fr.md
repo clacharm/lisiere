@@ -98,6 +98,17 @@ La barge de débarquement emporte 2 unités à pied ou canons ; la barge à char
 
 Si une barge coule, ses passagers perdent des hommes et gagnent la plage voisine. Loin du bord, tous sont perdus, et un véhicule à bord coule toujours avec elle.
 
+## Nageurs et Zodiac
+<!-- pour : nageur -->
+
+Les commandos traversent l'eau profonde à la nage, pour 3 points par case. Dans l'eau, ils ne tirent pas, mais on les voit mal : 15 % par tour, et moitié moins s'ils se cachent (touche H). Ils plongent, puis remontent sur n'importe quelle rive.
+
+Le Zodiac emporte 2 équipes et aborde toute rive où l'on peut marcher. Des nageurs peuvent le quitter n'importe où, même en pleine eau.
+
+Des commandos dans l'eau, sur la case d'un Zodiac vide, peuvent le cacher sous l'eau (touche G). Plus personne ne le voit, mais un bateau ennemi qui passe dessus le trouve. Plus tard, ils reviennent sur la même case et le regonflent avec leurs bouteilles d'air, pour 1 point : ils montent à bord, et il repart dans le même tour.
+
+L'ETRACO est plus rapide et porte une mitrailleuse lourde, mais on ne peut pas le cacher, et il n'aborde que les plages.
+
 ## Hélicoptères
 <!-- pour : hélicoptère -->
 

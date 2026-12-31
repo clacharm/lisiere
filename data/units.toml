@@ -22,6 +22,8 @@
 #   charges : chaque ouvrage construit ou détruit en prend une. Sans engineer, elles ne servent qu'à détruire.
 #     open, dans stealth : se cache aussi à découvert, avec cette chance d'être repérée à chaque tour.
 #   civilian : passe pour un civil. Il ne prend pas d'objectif et ne rejoint pas de groupe ; avec quiet = 0 et open = 0, seul un ennemi voisin le repère.
+#   swims : traverse l'eau profonde à la nage, sans pouvoir tirer. Avec boat, inflatable : bateau gonflable, qui aborde toute rive
+#     praticable à pied et que des nageurs peuvent cacher sous l'eau, puis regonfler.
 #   leader : aide à se rallier sur sa case et les cases voisines.
 #   precise : vise une seule unité, que l'abri ne protège plus si elle vient de tirer.
 # morale : de 1 à 10. movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
@@ -33,7 +35,7 @@
 #     "amx10", "humvee". Hélicoptères : "huey", "gunship", "mi8", "mi24", "apache", "blackhawk", "gazelle". Canons : "infantrygun",
 #     "longgun", "fieldgun", "howitzer", "recoilless". Antiaériens : "bofors", "dshk", "shilka". Infanterie : "tripod" (mitrailleuse
 #     sur trépied), "grenadiers", "heavyrifle", "panzerfaust", "rpg", "missile" (sur son poste de tir), "javelin", "stinger".
-#     Navire : "cruiser".
+#     Navires et bateaux : "cruiser", "zodiac", "etraco".
 #   headgear : la coiffure de ses soldats, si ce n'est pas celle de leur nation (liste dans nations.toml).
 #   uniform : la couleur de leur tenue, si ce n'est pas celle de leur nation.
 #   beret : la couleur de leurs bérets, qui remplacent alors la coiffure.
@@ -1537,6 +1539,7 @@ flak = { range = 8, chance = 35 }
 
 # Commandos : peu nombreux, cachés partout, avec des explosifs.
 [german_commando]
+swims = true
 name.fr = "Commando"
 name.en = "Commando"
 nation = "germany"
@@ -1552,6 +1555,7 @@ stealth = { quiet = 40, firing = 60, open = 65 }
 charges = 2
 
 [us_commando]
+swims = true
 name.fr = "Commando"
 name.en = "Commando"
 nation = "usa"
@@ -1567,6 +1571,7 @@ stealth = { quiet = 40, firing = 60, open = 65 }
 charges = 2
 
 [soviet_commando]
+swims = true
 name.fr = "Commando"
 name.en = "Commando"
 nation = "soviet"
@@ -1582,6 +1587,7 @@ stealth = { quiet = 40, firing = 60, open = 65 }
 charges = 2
 
 [italian_commando]
+swims = true
 name.fr = "Commando"
 name.en = "Commando"
 nation = "italy"
@@ -2024,6 +2030,7 @@ armour = { front = 1, side = 1 }
 carries = 1
 
 [british_commando]
+swims = true
 name.fr = "Commando"
 name.en = "Commando"
 nation = "britain"

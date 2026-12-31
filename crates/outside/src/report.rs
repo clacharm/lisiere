@@ -281,6 +281,8 @@ fn tell_order(data: &GameData, battle: &Battle, order: &Order) -> String {
         Order::Clear { unit, at } => format!("clear the obstacle in {} with {}", place(*at), name(unit)),
         Order::Work { unit, task, at } => format!("{} in {} with {}", work(*task), place(*at), name(unit)),
         Order::EndPhase => "end this phase".into(),
+        Order::Sink { boat, .. } => format!("hide {} under the water", name(boat)),
+        Order::Raise { boat, .. } => format!("blow up {} again", name(boat)),
         Order::Hide { units } => format!("hide {}", names(units)),
         Order::Pursue => "go on to take the last objectives".into(),
     }

@@ -12,6 +12,7 @@ use crate::air::{Raid, Support};
 use crate::assault::Fight;
 use crate::building::{Changes, Done, Task};
 use crate::data::{Counted, GameData, Obstacle, Scenario};
+use crate::divers::SWIM;
 use crate::engineers::{SHELTER, TUNNEL, Work};
 use crate::fire::{Dice, Impact};
 use crate::hex::Hex;
@@ -152,6 +153,20 @@ pub enum Order {
         /// One of the group.
         unit: usize,
     },
+    /// Swimmers hide an empty rubber boat under the water.
+    Sink {
+        /// The swimmers.
+        unit: usize,
+        /// The boat.
+        boat: usize,
+    },
+    /// Swimmers blow it up again: it can leave at once.
+    Raise {
+        /// The swimmers.
+        unit: usize,
+        /// The boat.
+        boat: usize,
+    },
     /// Units get on a vehicle of their hexagon.
     Board {
         /// The units on foot.
@@ -289,6 +304,16 @@ pub enum Event {
     Over,
     /// The winners go on, to take the last objectives.
     Pursued,
+    /// A rubber boat is hidden under the water.
+    Sunk {
+        /// The boat.
+        boat: usize,
+    },
+    /// A rubber boat is back, full of air.
+    Raised {
+        /// The boat.
+        boat: usize,
+    },
     /// Units have tried to disappear.
     Hidden {
         /// Those that tried.
@@ -415,6 +440,15 @@ pub enum Refusal {
     /// Engineers and commandos work in the movement phase.
     #[error("on construit et on détruit pendant le mouvement")]
     NotWorking,
+    /// Swimmers have their hands full.
+    #[error("on ne tire pas en nageant")]
+    Swimming,
+    /// Swimmers sink or raise an empty rubber boat where they are.
+    #[error("il faut des nageurs dans l'eau, à côté d'un Zodiac vide")]
+    NoBoat,
+    /// A boat under the water does nothing.
+    #[error("ce Zodiac est sous l'eau : des nageurs doivent d'abord le regonfler")]
+    Underwater,
     /// Only discreet units and scouts hide, in cover, instead of moving.
     #[error("seules les unités discrètes et la voltige se cachent, à l'abri, au lieu de bouger")]
     NotHiding,
@@ -558,6 +592,8 @@ pub struct Battle {
     pub hiding: BTreeSet<usize>,
     /// Where each unit was when it last fired: from there, it no longer surprises anyone.
     pub fired_from: BTreeMap<usize, Hex>,
+    /// The rubber boats that wait under the water.
+    pub sunk: BTreeSet<usize>,
     /// Whether the only team left goes on, to take the last objectives.
     pub pursuit: bool,
     /// Every order obeyed since the beginning.
@@ -663,6 +699,7 @@ impl Battle {
                 .filter_map(|objective| Some((parse_position(&objective.at)?, None)))
                 .collect(),
             hiding: BTreeSet::new(),
+            sunk: BTreeSet::new(),
             fired_from: BTreeMap::new(),
             pursuit: false,
             orders: Vec::new(),
@@ -846,12 +883,15 @@ impl Battle {
         }
         let boats = units.iter().filter(|unit| self.is_boat(data, **unit)).count();
         match boats {
+            // In deep water, only if they all swim.
+            0 if ground.foot.is_none() => {
+                let mut kinds = units.iter().map(|unit| &data.units[&self.units[*unit].kind]);
+                kinds.all(|kind| kind.swims).then_some(SWIM)
+            }
             0 => ground.cost(self.with_vehicle(data, units)),
             _ if boats == units.len() => {
-                let lands = units
-                    .iter()
-                    .all(|unit| data.units[&self.units[*unit].kind].carries > 0);
-                ground.sail(lands)
+                let mut kinds = units.iter().map(|unit| &data.units[&self.units[*unit].kind]);
+                kinds.all(|kind| ground.sail(kind).is_some()).then_some(1)
             }
             _ => None,
         }
@@ -871,6 +911,9 @@ impl Battle {
     pub(crate) fn check(&self, units: &[usize]) -> Result<Hex, Refusal> {
         if self.is_over() {
             return Err(Refusal::Over);
+        }
+        if units.iter().any(|unit| self.sunk.contains(unit)) {
+            return Err(Refusal::Underwater);
         }
         let first = units
             .first()
@@ -983,7 +1026,7 @@ impl Battle {
                 }
                 // Together, at the pace of the slowest.
                 let points = if on_foot {
-                    points.max(ground.foot.unwrap_or(u8::MAX))
+                    points.max(ground.foot.unwrap_or(SWIM))
                 } else {
                     points
                 };
@@ -1249,6 +1292,20 @@ impl Battle {
                     units: units.clone(),
                     unseen: self.lie_low(data, units),
                 }
+            }
+            Order::Sink { unit, boat } => {
+                if self.can_sink(data, *unit)? != *boat {
+                    return Err(Refusal::NoBoat);
+                }
+                self.sink(*boat);
+                Event::Sunk { boat: *boat }
+            }
+            Order::Raise { unit, boat } => {
+                if self.can_raise(data, *unit)? != *boat {
+                    return Err(Refusal::NoBoat);
+                }
+                self.raise(data, *unit, *boat);
+                Event::Raised { boat: *boat }
             }
             Order::Pursue if !self.can_pursue() => return Err(Refusal::Over),
             Order::Pursue => {

@@ -431,6 +431,7 @@ night_vision = true
 beret = "#3f8f4a"
 
 [frm_gcp]
+swims = true
 name.fr = "Commandos CRAP"
 name.en = "Para commandos"
 nation = "france_modern"
@@ -450,6 +451,7 @@ piercing = true
 charges = 2
 
 [frm_commando]
+swims = true
 name.fr = "Commandos marine"
 name.en = "Naval commandos"
 nation = "france_modern"
@@ -678,3 +680,42 @@ model = "tigre"
 pierce = 9
 armour = { front = 2, side = 2 }
 flies = true
+
+# Bateaux des commandos. Le Zodiac n'est pas armé : son équipage tire avec ses fusils.
+[frm_zodiac]
+name.fr = "Zodiac"
+name.en = "Zodiac"
+nation = "france_modern"
+weapon = "rifles"
+figures = "barge"
+model = "zodiac"
+strength = 2
+counted = "weapons"
+fire = 5
+range = 5
+morale = 9
+movement = 16
+night_vision = true
+armour = { front = 0, side = 0 }
+carries = 2
+boat = true
+inflatable = true
+
+[frm_etraco]
+name.fr = "Vedette ETRACO"
+name.en = "ETRACO fast boat"
+nation = "france_modern"
+weapon = "machinegun"
+figures = "barge"
+model = "etraco"
+strength = 2
+counted = "weapons"
+fire = 14
+range = 16
+morale = 9
+movement = 28
+night_vision = true
+pierce = 3
+armour = { front = 0, side = 0 }
+carries = 2
+boat = true

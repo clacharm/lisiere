@@ -10,6 +10,7 @@ mod boats;
 pub mod building;
 pub mod computer;
 pub mod data;
+pub mod divers;
 pub mod draft;
 pub mod engineers;
 pub mod fire;

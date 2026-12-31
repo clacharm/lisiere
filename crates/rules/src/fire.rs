@@ -272,6 +272,9 @@ impl Battle {
         ) {
             return Err(Refusal::NotFiring);
         }
+        if units.iter().any(|unit| self.is_swimming(data, *unit)) {
+            return Err(Refusal::Swimming);
+        }
         let targets = self.exposed_at(at);
         if targets.is_empty() {
             return Err(Refusal::NoTarget);
@@ -636,6 +639,10 @@ impl Battle {
         let enemies = self
             .units
             .iter()
+            .enumerate()
+            // Nobody keeps watch in a boat under the water.
+            .filter(|(number, _)| !self.sunk.contains(number))
+            .map(|(_, other)| other)
             .filter(|other| other.state != State::Lost && self.teams[other.side] != self.teams[unit.side]);
         enemies
             .filter(|enemy| self.in_sight(data, enemy.hex, unit.hex))
@@ -646,7 +653,8 @@ impl Battle {
     /// Spots the hidden units that enemies see in the open, or meet.
     pub(crate) fn uncover(&mut self, data: &GameData) {
         for unit in 0..self.units.len() {
-            if self.units[unit].spotted || self.units[unit].state == State::Lost {
+            if self.units[unit].spotted || self.units[unit].state == State::Lost || self.sunk.contains(&unit)
+            {
                 continue;
             }
             let near = self.watched(data, unit);

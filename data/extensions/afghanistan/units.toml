@@ -87,6 +87,7 @@ precise = true
 stealth = { quiet = 15, firing = 40 }
 
 [sov80_spetsnaz]
+swims = true
 name.fr = "Spetsnaz"
 name.en = "Spetsnaz"
 nation = "soviet_afghan"
