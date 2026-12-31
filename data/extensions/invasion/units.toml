@@ -1,6 +1,63 @@
 # Voir data/units.toml. Valeurs propres à Lisière, provisoires jusqu'aux premières parties d'essai.
 # strength compte des créatures. range = 0 : elle ne tire jamais, son feu ne sert qu'au corps à corps.
 
+# Des civils de 2031, et ceux des colonies : peu d'armes, peu d'entraînement.
+[frm_civilians]
+name.fr = "Habitants armés"
+name.en = "Armed villagers"
+nation = "france_modern"
+weapon = "rifles"
+figures = "scouts"
+headgear = "cap"
+uniform = "#4a4e63"
+strength = 8
+fire = 6
+range = 4
+morale = 5
+movement = 6
+
+[frm_gendarmes]
+name.fr = "Gendarmes"
+name.en = "Gendarmes"
+nation = "france_modern"
+weapon = "rifles"
+figures = "squad"
+headgear = "cap"
+uniform = "#2b3a5c"
+strength = 8
+fire = 10
+range = 5
+morale = 7
+movement = 6
+
+[earth_colonists]
+name.fr = "Colons armés"
+name.en = "Armed colonists"
+nation = "earth"
+weapon = "rifles"
+figures = "scouts"
+headgear = "cap"
+uniform = "#7a5a34"
+strength = 8
+fire = 9
+range = 5
+morale = 6
+movement = 6
+
+[us_modern_farmers]
+name.fr = "Fermiers armés"
+name.en = "Armed farmers"
+nation = "us_modern"
+weapon = "rifles"
+figures = "scouts"
+headgear = "cap"
+uniform = "#5d4a3a"
+strength = 8
+fire = 8
+range = 5
+morale = 5
+movement = 6
+
 [swarm_warrior]
 name.fr = "Guerriers"
 name.en = "Warriors"

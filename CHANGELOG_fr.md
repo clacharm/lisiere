@@ -4,6 +4,13 @@
 
 ## Non publié
 
+## 0.2.0 (2026-12-31)
+
+- L'invasion se joue du premier soir à la planète des insectes : cinq campagnes et vingt nouvelles batailles, sur la Terre, la Lune, Mars, un astéroïde, à bord de deux vaisseaux, puis sur une lune de glace, un monde de feu, une planète mauve et la planète mère.
+- La Coalition terrestre : exosquelettes, robots éclaireurs, mécas, canons électromagnétiques, chars à sustentation, navettes, chasseurs et frappes orbitales.
+- Des civils prennent les armes : habitants, gendarmes, fermiers américains et colons.
+- Neuf mondes à dessiner dans l'éditeur de cartes, et douze terrains nouveaux : cratères, cristaux, lave, crevasses, champignons géants, tours, œufs, dômes, cloisons, portes, machines et vide.
+
 ## 0.1.3 (2026-12-31)
 
 - Des lance-flammes : le Flammenwerfer 35 allemand et le M1A1 américain. Aucun abri n'arrête leur feu, sur la case voisine seulement. Une bataille, « Le faubourg en flammes », en octobre 1944.

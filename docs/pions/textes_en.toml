@@ -338,6 +338,7 @@ us_modern_humvee = "Eighteen movement points, one team aboard, a machine gun wit
 us_modern_abrams = "A fire of 18 at thirty hexes, armour of 30 at the front and 12 on the side. No insurgent pierces it from the front; from the side, the RPG-7 almost always pierces it. It enters neither houses nor rocks. Keep infantry on its sides, always."
 us_modern_blackhawk = "Thirty movement points, two teams aboard, night vision. Its armour of 1 stops rifles, not the DShK, which pierces it seven times in ten. Set the teams down on a ridge above the enemy, out of sight, and leave again."
 us_modern_apache = "A fire of 20 at twenty hexes, 28 movement points, night vision. Rifles and PKMs do nothing to it. The DShK pierces it half the time and the RPG-7 almost always, at five hexes. So stay more than fourteen hexes away from any spotted DShK."
+us_modern_farmers = "Eight farmers of the great plains, better armed than the French villagers: a fire of 8 at five hexes, morale of 5. Good behind a wall, lost in the open. Place them in the second line."
 
 # --- Afghan insurgents
 ins_fighters = "Eight fighters, a fire of 10 at four hexes, a morale of 7, spotted one time in five at rest. The enemy fires at seven hexes: in open ground, you lose without answering. Fight in the houses and the rocks, where both sides see each other only up close."
@@ -372,6 +373,8 @@ frm_cougar = "Thirty movement points, two teams aboard. It only lands in a clear
 frm_tigre = "A fire of 19 at eighteen hexes, thirty movement points, night vision. Its gun and rockets have a piercing strength of 9: good against light armour, too little against a tank. Stay far from heavy machine guns."
 frm_zodiac = "A rubber boat with sixteen movement points, two teams aboard. It runs aground on any bank where men can walk. Without armour or a heavy weapon, it sinks quickly: stop it far from the shore, swim the last stretch and hide it under the water. Swimmers blow it up again in an instant, and it leaves in the same turn."
 frm_etraco = "A large rigid inflatable with twenty-eight movement points, two teams aboard, a heavy machine gun: a fire of 14 at sixteen hexes, a piercing strength of 3. It only lands on beaches, and nothing protects it. Fire from the open sea, change places every turn, and come back for your swimmers."
+frm_civilians = "Eight villagers with their hunting rifles: a fire of 6 at four hexes, morale of 5. They break quickly and fire from close by. Put them in the houses, a leader next to them, and keep the soldiers for the street."
+frm_gendarmes = "Eight gendarmes: a fire of 10 at five hexes, morale of 7. Less fire than riflemen, but they hold. They keep a bridge or a crossroads until the army comes."
 
 # --- The Swarm
 swarm_warrior = "Six legs, two scythes, a shell that stops 60% of the bullets: eight warriors with a fire of 20, for close combat only, and a morale of 9. They have ten movement points per turn. Fire from as far as possible, several teams at the same group. Weapons that pierce armour ignore their shell. At one hex, it is already late."
@@ -381,3 +384,4 @@ swarm_burrower = "It waits under the ground, even in an open field, and is only 
 swarm_flyer = "Four wings, eighteen movement points, and nothing stops it: neither woods, nor slopes, nor wire. Eight flyers with a fire of 12, in close combat only. No cover protects them: any weapon that sees them can hit them, except the mortar. They do not hold an objective, but they empty those of others."
 swarm_colossus = "A single beast, as large as a tank, with armour 9 in front and 5 on the side, and a fire of 40 at contact. It must be pierced three times. Rifles do nothing to it: missiles, guns and tanks, from afar and from the side. It does not go through woods."
 swarm_matriarch = "The mother of the Swarm. Five wounds before she dies, a fire of 50, a morale of 10, and her own rally around her. She moves little, four points per turn: keep your missiles for her and never come close before weakening her."
+earth_colonists = "Eight colonists, miners or sailors, who were handed a rifle: a fire of 9 at five hexes, morale of 6. They know their domes and their passageways. Let them guard a door, with a flamethrower behind."

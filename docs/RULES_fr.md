@@ -82,6 +82,18 @@ La flèche jaune montre son avant. Pivoter coûte un point de mouvement par sixi
 
 Le blindage est plus épais de face que de flanc. Une arme perce une fois sur deux un blindage égal à sa force de perçage, avec 20 points de chance en plus ou en moins par cran d'écart, et jamais plus de 95 %. Contre un blindage de 0, comme celui d'un camion, toute balle perce. Une arme qui ne perce pas ne peut rien, sauf au corps à corps.
 
+## Autres mondes
+<!-- pour : général -->
+
+Sur la Lune, sur Mars et plus loin, et à bord des vaisseaux, les règles restent les mêmes. Quelques terrains ne se passent pas comme les autres :
+
+- **Lave et crevasses** : seules les unités qui volent passent au-dessus, et elles peuvent s'y arrêter. La vue est libre.
+- **Cloisons d'un vaisseau** : personne ne passe, ni les tirs ni la vue. Il faut prendre la porte.
+- **Portes** : on y entre pour 2 points, à pied ou en véhicule. Elles arrêtent la vue : on ne voit derrière qu'une fois dedans.
+- **Vide autour d'un vaisseau** : personne n'y va.
+
+Aucun obstacle ne se pose sur ces cases, sauf dans une porte. Cristaux, champignons géants, tours de l'Essaim et dômes arrêtent la vue et les véhicules, comme un bois ou une maison.
+
 ## Transport
 <!-- pour : transport -->
 

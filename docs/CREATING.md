@@ -28,7 +28,7 @@ Scenarios are in the `scenarios` folder next to the saved games, saved at each c
 
 ## Creating a map or a scenario by hand
 
-Everything is in `data/`, and each file begins with its own instructions, in French. A map is a plain grid of letters: `b` for a wood, `=` for a road, `M` for a house. A second grid, `heights`, gives the height of each hex if you want, from 0 to 3. In a scenario, `turn = 3` brings units in as reinforcements on the third turn. `night = 7` makes the first seven turns night turns, and `flares` gives flares to a side. `air` gives it aircraft to call, `works` wire (`wire`) and mines (`mines`): see `data/scenarios/line.toml`. A campaign, in `data/campaigns/`, is a list of scenarios.
+Everything is in `data/`, and each file begins with its own instructions, in French. A map is a plain grid of letters: `b` for a wood, `=` for a road, `M` for a house. A second grid, `heights`, gives the height of each hex if you want, from 0 to 3. `world = "moon"` puts the map elsewhere than on the Earth: `moon`, `mars`, `asteroid`, `ice`, `fire`, `mauve`, `hive`, `ship` or `nest` (the inside of a ship of the Swarm). The "Place" button of the editor does the same. In a scenario, `turn = 3` brings units in as reinforcements on the third turn. `night = 7` makes the first seven turns night turns, and `flares` gives flares to a side. `air` gives it aircraft to call, `works` wire (`wire`) and mines (`mines`): see `data/scenarios/line.toml`. A campaign, in `data/campaigns/`, is a list of scenarios.
 
 Every text shown to the player has two lines: `name.fr`, which is required, and `name.en`. Without the English line, the game shows the French one in both languages.
 

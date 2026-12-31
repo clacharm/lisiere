@@ -82,6 +82,18 @@ The yellow arrow shows its front. Turning costs one movement point per sixth of 
 
 Armour is thicker at the front than on the side. A weapon pierces armour equal to its piercing strength half the time, with 20 points of chance more or less per step of difference, and never more than 95%. Against armour 0, such as a truck, any bullet pierces. A weapon that does not pierce can do nothing, except in close combat.
 
+## Other worlds
+<!-- pour : général -->
+
+On the Moon, on Mars and further away, and aboard ships, the rules stay the same. A few terrains are not crossed like the others:
+
+- **Lava and crevasses**: only units that fly pass over them, and they may stop there. The view is clear.
+- **Bulkheads of a ship**: nobody goes through, and neither does fire nor sight. You have to use the door.
+- **Doors**: they cost 2 points to enter, on foot or with a vehicle. They block sight: you only see beyond once you are inside.
+- **The void around a ship**: nobody goes there.
+
+No obstacle can be laid on these hexes, except in a door. Crystals, giant mushrooms, towers of the Swarm and domes stop sight and vehicles, like a wood or a house.
+
 ## Transport
 <!-- pour : transport -->
 
