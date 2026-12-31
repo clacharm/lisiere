@@ -144,10 +144,16 @@ impl Picture {
     fn soften(&mut self) {
         let (wide, count) = (self.size.x as usize, self.points.len());
         let far: Vec<f32> = self.points.iter().map(|point| point.1).collect();
-        for place in wide + 1..count - wide - 1 {
+        let inner = self
+            .points
+            .iter_mut()
+            .enumerate()
+            .take(count - wide - 1)
+            .skip(wide + 1);
+        for (place, point) in inner {
             let rows = [place - wide, place, place + wide];
             let sum: f32 = rows.iter().flat_map(|row| &far[row - 1..=row + 1]).sum();
-            self.points[place].1 = sum / 9.0;
+            point.1 = sum / 9.0;
         }
     }
 
