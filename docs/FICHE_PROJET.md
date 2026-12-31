@@ -75,7 +75,7 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** (dans `main` le 31/12/2026) : trois très grandes batailles (« La percée », « La grande vallée », « La grande charge ») ; jeu et README en anglais au choix ; interface pour une IA extérieure ; vue en relief avec figurines pour toutes les armées, unités tournées vers le combat, tireur et cible encadrés à chaque tir, tirs de mortier en cloche, et hauteurs qui arrêtent les tirs tendus même le long de leur bord.
 
-**Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur, ni de nouveau après le changement de règle sur les hauteurs. En relief, les commandes qui tournent la vue n'ont pas été essayées à la main.
+**Pas vérifié** : rien n'a encore été essayé sous Fedora, et l'équilibre n'a pas été mesuré face à un joueur. Le changement de règle sur les hauteurs l'a peu touché : sur 31 batailles à relief et 40 parties chacune entre ordinateurs, l'attaque passe de 59 à 61 % de victoires ; les trois très grandes n'ont pas été mesurées. En relief, les commandes qui tournent la vue n'ont pas été essayées à la main.
 
 **Reste à faire** : essai sous Fedora, autres batailles entre les époques.
 
