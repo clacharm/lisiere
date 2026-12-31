@@ -48,7 +48,7 @@ INK = (0x1E, 0x1D, 0x18, 255)
 
 # L'ordre des unités d'une armée : l'infanterie, ses armes, les canons, puis ce qui roule, vole et flotte.
 ORDER = [
-    "squad", "scouts", "gunners", "leader", "sniper", "engineers", "rocket", "mortar", "gun", "flak",
+    "squad", "scouts", "gunners", "leader", "spy", "sniper", "engineers", "rocket", "mortar", "gun", "flak",
     "armouredcar", "lighttank", "tank", "halftrack", "truck", "helicopter", "barge", "tankbarge", "ship",
 ]  # fmt: skip
 SAMPLE = [
@@ -209,6 +209,8 @@ def values(kind: dict) -> tuple[str, str]:
         traits.append(f"{max(kind['shots'])} tirs par tour")
     if kind.get("leader"):
         traits.append("chef")
+    if kind.get("civilian"):
+        traits.append("passe pour un civil")
     if kind.get("engineer"):
         traits.append("sapeurs")
     if kind.get("charges"):
