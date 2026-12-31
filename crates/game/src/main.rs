@@ -88,6 +88,9 @@ struct Arguments {
     /// Enregistre une image de la fenêtre dans ce fichier PNG, puis quitte
     #[arg(long)]
     capture: Option<PathBuf>,
+    /// Secondes avant l'image de « --capture », pour voir une bataille avancer
+    #[arg(long, hide = true, requires = "capture", default_value_t = 4.0)]
+    attente: f32,
     /// Choisit d'avance les unités d'un hexagone, pour essayer l'affichage
     #[arg(long, hide = true)]
     select: Option<String>,
@@ -262,7 +265,7 @@ impl FromWorld for Fonts {
 }
 
 #[derive(Debug, Resource)]
-struct Capture(PathBuf);
+struct Capture(PathBuf, f32);
 
 /// The data installed with the program: inside the Mac application, or beside `bin` on Linux.
 fn installed(program: &Path) -> Option<PathBuf> {
@@ -599,7 +602,8 @@ fn main() -> AppExit {
             .chain(),
     );
     if let Some(path) = arguments.capture {
-        app.insert_resource(Capture(path)).add_systems(Update, capture);
+        app.insert_resource(Capture(path, arguments.attente))
+            .add_systems(Update, capture);
     }
     app.run()
 }
@@ -623,12 +627,12 @@ fn capture(
     }
     let before = *waited;
     *waited += time.delta_secs();
-    if before < 4.0 && *waited >= 4.0 {
+    if before < path.1 && *waited >= path.1 {
         commands
             .spawn(Screenshot::primary_window())
             .observe(save_to_disk(path.0.clone()));
     }
-    if *waited >= 6.0 {
+    if *waited >= path.1 + 2.0 {
         exit.write(AppExit::Success);
     }
 }

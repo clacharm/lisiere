@@ -1,6 +1,7 @@
 //! Pictures of the statues without opening the game, to work on them:
 //! `LISIERE_STATUES=<folder> LISIERE_ARMY=<nation> cargo test -p lisiere -- --ignored every_statue`.
 //! With `LISIERE_UNIT=<key>`, one unit only, larger and from four sides.
+//! With `LISIERE_TURN=<degrees>`, only what has a turret, with its turret turned aside.
 
 use std::path::Path;
 
@@ -106,12 +107,19 @@ fn every_statue_can_be_seen() {
         std::env::var("LISIERE_ARMY").ok(),
         std::env::var("LISIERE_UNIT").ok(),
     );
+    // In degrees: only what has a turret is drawn then, with its turret turned aside.
+    let turned = std::env::var("LISIERE_TURN").ok();
+    let turned: Option<f32> = turned.map(|turn| turn.parse().expect("degrees"));
     let units: Vec<_> = data
         .units
         .iter()
         .filter(|(key, kind)| {
             army.as_ref().is_none_or(|army| *army == kind.nation)
                 && only.as_ref().is_none_or(|only| only == *key)
+                && (turned.is_none()
+                    || statue(&Look::of(kind, &data.nations[&kind.nation]), &kind.nation)
+                        .1
+                        .is_some())
         })
         .collect();
     assert!(!units.is_empty(), "no such unit");
@@ -133,6 +141,10 @@ fn every_statue_can_be_seen() {
     for (key, kind) in &units {
         let look = Look::of(kind, &data.nations[&kind.nation]);
         let (base, (statue, turret)) = (base(&look), statue(&look, &kind.nation));
+        let turret = turret.map(|(mesh, pivot)| {
+            let turn = Quat::from_rotation_z(turned.unwrap_or(0.0).to_radians());
+            (mesh.rotated_by(turn), pivot)
+        });
         let triangles = |mesh: &Mesh| mesh.indices().map_or(0, |corners| corners.len() / 3);
         let triangles = triangles(&statue) + turret.as_ref().map_or(0, |turret| triangles(&turret.0));
         println!(
@@ -172,6 +184,7 @@ fn every_statue_can_be_seen() {
         RenderAssetUsages::default(),
     );
     let name = only.or(army).unwrap_or_else(|| "all".into());
+    let name = turned.map_or(name.clone(), |turn| format!("{name}_{turn}"));
     let file = Path::new(&target).join(format!("{name}.png"));
     let picture = picture.try_into_dynamic().expect("a picture");
     picture.save(&file).expect("a folder to write in");
