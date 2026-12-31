@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/rules", "crates/tool", "crates/game"]
+members = ["crates/rules", "crates/outside", "crates/tool", "crates/game"]
 default-members = ["crates/game"]
 resolver = "3"
 
@@ -18,9 +18,12 @@ bevy = { version = "=0.20.1", default-features = false, features = ["2d", "ui", 
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+lisiere-outside = { path = "crates/outside" }
 lisiere-rules = { path = "crates/rules" }
 thiserror = "2"
 toml = "1.2"
+# Sans TLS : une IA extérieure se branche sur ce poste ou sur le réseau local.
+ureq = { version = "3.4", default-features = false, features = ["json"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

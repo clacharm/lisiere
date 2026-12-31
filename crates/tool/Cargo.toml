@@ -9,7 +9,9 @@ license.workspace = true
 
 [dependencies]
 clap.workspace = true
+lisiere-outside.workspace = true
 lisiere-rules.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true
