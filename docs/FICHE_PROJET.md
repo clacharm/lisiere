@@ -4,8 +4,8 @@ resume: Jeu de plateau tactique au tour par tour de 1940 aux années 2000, pour 
 categorie: application de bureau
 etat: en développement
 niveau: 3
-version: 0.0.1
-prochaine_etape: essai par le joueur des nouvelles règles de tir et de l'assaut, puis une partie sous Fedora et sous Windows.
+version: 0.1.0
+prochaine_etape: l'invasion (créatures de l'Essaim, Terriens du futur, planètes, campagnes), après l'avis du joueur sur les aperçus.
 verifie_le: 2026-12-31
 ---
 
@@ -74,6 +74,8 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 **Aussi fait** : cartes jusqu'à 200 × 200 cases, vue qui cadre les attaques ennemies (pas encore vue en jeu), 270 pions redessinés et leur document (`docs/COUNTERS_fr.html`), livret du jeu en PDF (`docs/livret`, bookai).
 
 **Aussi fait** (dans `main` le 31/12/2026) : trois très grandes batailles (« La percée », « La grande vallée », « La grande charge ») ; jeu et README en anglais au choix ; interface pour une IA extérieure ; vue en relief avec figurines pour toutes les armées, unités tournées vers le combat, tireur et cible encadrés à chaque tir, tirs de mortier en cloche, et hauteurs qui arrêtent les tirs tendus même le long de leur bord.
+
+**Aussi fait** : armée française des années 2000 (22 unités, dont Légion, RIMa, RPIMa, CRAP et commandos marine), commandos à la nage, Zodiac caché sous l'eau puis regonflé, ETRACO, et deux batailles (55 en tout). Entre ordinateurs, l'attaque gagne 69 % de 100 parties dans « Vingt ans après » et 53 % dans « Le port dans la nuit ».
 
 **Ajouté ensuite** (31/12/2026) : ordre de se cacher, espion, assaut montré avec sa chance, embuscade, tir à bout portant, premier tir d'un tireur d'élite caché, explication des chances ; documents en anglais par défaut, version française à côté (`_fr`) ; installation sous Windows, contrôlée par la CI.
 

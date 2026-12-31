@@ -4,6 +4,8 @@
 
 ## Non publié
 
+## 0.1.0 (2026-12-31)
+
 - Tous les commandos traversent l'eau à la nage, et s'y cachent en plongée. Deux bateaux : le Zodiac, que des nageurs cachent sous l'eau puis regonflent pour repartir dans le même tour (touche G), et l'ETRACO. Une bataille de nuit, « Le port dans la nuit ».
 - Une armée française des années 2000 : vingt unités, dont la Légion, les marsouins (RIMa), les paras (RPIMa), les CRAP, les commandos marine, le Leclerc et le Tigre, avec une bataille, « Vingt ans après ».
 - Ce qui ne va pas dans une carte ou un scénario, et `--help`, sont dits dans la langue du joueur.
