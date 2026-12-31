@@ -22,7 +22,13 @@ struct Sheet {
 
 impl Sheet {
     /// Draws a mesh in a square, seen from a side and from above, in radians.
-    fn draw(&mut self, mesh: &Mesh, corner: (usize, usize), side: usize, (turn, rise): (f32, f32)) {
+    fn draw(
+        &mut self,
+        (mesh, pivot): (&Mesh, Vec3),
+        corner: (usize, usize),
+        side: usize,
+        (turn, rise): (f32, f32),
+    ) {
         let points = mesh
             .attribute(Mesh::ATTRIBUTE_POSITION)
             .and_then(|own| own.as_float3())
@@ -42,7 +48,7 @@ impl Sheet {
         let seen: Vec<Vec3> = points
             .iter()
             .map(|point| {
-                let point = Vec3::from_array(*point) - Vec3::Z * 9.0;
+                let point = Vec3::from_array(*point) + pivot - Vec3::Z * 9.0;
                 let half = side as f32 / 2.0;
                 Vec3::new(
                     half + zoom * point.dot(right),
@@ -126,8 +132,9 @@ fn every_statue_can_be_seen() {
     let mut cell = 0;
     for (key, kind) in &units {
         let look = Look::of(kind, &data.nations[&kind.nation]);
-        let (base, statue) = (base(&look), statue(&look, &kind.nation));
-        let triangles = statue.indices().map_or(0, |corners| corners.len() / 3);
+        let (base, (statue, turret)) = (base(&look), statue(&look, &kind.nation));
+        let triangles = |mesh: &Mesh| mesh.indices().map_or(0, |corners| corners.len() / 3);
+        let triangles = triangles(&statue) + turret.as_ref().map_or(0, |turret| triangles(&turret.0));
         println!(
             "row {} column {}: {key}, {triangles} triangles",
             cell / across + 1,
@@ -135,8 +142,11 @@ fn every_statue_can_be_seen() {
         );
         for view in views {
             let corner = (cell % across * side, cell / across * side);
-            sheet.draw(&base, corner, side, *view);
-            sheet.draw(&statue, corner, side, *view);
+            sheet.draw((&base, Vec3::ZERO), corner, side, *view);
+            sheet.draw((&statue, Vec3::ZERO), corner, side, *view);
+            if let Some((turret, pivot)) = &turret {
+                sheet.draw((turret, *pivot), corner, side, *view);
+            }
             cell += 1;
         }
     }
