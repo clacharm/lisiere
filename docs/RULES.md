@@ -149,7 +149,7 @@ The ETRACO is faster and carries a heavy machine gun, but it cannot be hidden, a
 ## Helicopters
 <!-- pour : hélicoptère -->
 
-A helicopter flies over everything, even enemies, for 1 point per hex, whatever the slopes, the wire and the mines. It never holds an objective.
+A helicopter flies over everything, even enemies, for 1 point per hex, whatever the slopes, the wire and the mines. It never holds an objective. The shuttle of the Earth coalition follows the same rules.
 
 It only picks up and drops its passengers in a clearing: a hex where a vehicle could go. It carries 2 foot units or guns.
 
@@ -163,7 +163,7 @@ A warship stays on deep water. Its guns reach very far, over obstacles, at a hex
 ## Flamethrowers
 <!-- pour : flammes -->
 
-No cover stops the flames: a house, a wood or a dug shelter does not protect at all. It aims at the hex next door, never further, and can burn a light vehicle.
+No cover stops the flames: a house, a wood or a dug shelter does not protect at all. It aims at the hex next door, never further, except the one of the Earth coalition, which reaches 2 hexes. It can burn a light vehicle.
 
 The team has two devices and is soon noticed. Bring it up under cover, while the others fire, against a position that nothing else dislodges.
 
@@ -267,6 +267,8 @@ Engineers, or an explosive charge, destroy a known entrance: 70% success.
 Some scenarios give aircraft. You call one during your fire, on a hex your men can see. It strikes after movement, may drift by one hex, and spares nobody, friends included.
 
 A fighter strafes 1 hex. A bomber hits 2 or 3 in a line, going away from the nearest friend: they are shown in red before you click. No cover protects from napalm.
+
+An orbital strike hits 1 hex and is called in the same way. Nothing can shoot it down, and no cover protects from it.
 
 ## Anti-aircraft defence
 <!-- pour : antiaérienne -->

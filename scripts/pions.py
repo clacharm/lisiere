@@ -50,6 +50,7 @@ INK = (0x1E, 0x1D, 0x18, 255)
 ORDER = [
     "squad", "scouts", "gunners", "leader", "spy", "sniper", "engineers", "rocket", "mortar", "gun", "flak",
     "armouredcar", "lighttank", "tank", "halftrack", "truck", "helicopter", "barge", "tankbarge", "ship", "creature",
+    "sculpted",
 ]  # fmt: skip
 SAMPLE = [
     "french_assault", "french_leader", "french_machine_gun", "french_sniper", "german_tiger",
@@ -198,6 +199,8 @@ def values(kind: dict) -> tuple[str, str]:
             counted = say("créature" if one else "créatures", "creature" if one else "creatures")
     elif vehicle:
         counted = say("véhicule" if one else "véhicules", "vehicle" if one else "vehicles")
+    elif kind.get("model") == "scoutrobot":
+        counted = say("robot" if one else "robots", "robot" if one else "robots")
     elif kind.get("counted") == "weapons":
         counted = say("pièce" if one else "pièces", "gun" if one else "guns")
     else:

@@ -5,16 +5,7 @@ use std::f32::consts::TAU;
 use bevy::prelude::*;
 
 use super::creatures::{chain, plate};
-use super::{Clay, Skin, ball, cloudy, limb, melt, tilt};
-
-const fn at(x: f32, y: f32, z: f32) -> Vec3 {
-    Vec3::new(x, y, z)
-}
-
-/// Both sides of a creature are the same.
-fn mirrored(point: Vec3) -> Vec3 {
-    at(point.x.abs(), point.y, point.z)
-}
+use super::{Clay, Skin, at, ball, cloudy, limb, melt, mirrored, tilt};
 
 /// The left legs and the right ones take turns: how far this one is ahead.
 const fn pace(point: Vec3, rank: u8, step: f32) -> f32 {

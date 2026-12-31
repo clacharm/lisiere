@@ -42,6 +42,8 @@ pub struct Cast {
     /// As on a screen, darker in the hollows.
     pub colors: Vec<Vec3>,
     pub corners: Vec<u32>,
+    /// How far it is turned away on its counter, in radians.
+    pub aside: f32,
 }
 
 /// From the axes of a sculpture to those of a statue.
@@ -126,7 +128,10 @@ impl Cast {
         let (clay, bounds, size) = (mould.clay, mould.bounds, mould.size);
         let side = CELL * mould.coarse / size;
         let grid = Grid::of(clay, bounds, side);
-        let mut cast = Self::default();
+        let mut cast = Self {
+            aside: mould.aside,
+            ..default()
+        };
         let mut known = vec![u32::MAX; grid.far.len()];
         for_each(grid.size - 1, |cell| {
             let far = CORNERS.map(|corner| grid.far[grid.number(cell + corner)]);
@@ -142,7 +147,7 @@ impl Cast {
                 return;
             }
             known[grid.number(cell)] = u32::try_from(cast.points.len()).unwrap_or(u32::MAX);
-            cast.point(clay, grid.place(cell) + sum / f32::from(count) * side, side);
+            cast.point(clay, grid.place(cell) + sum / f32::from(count) * side, side, size);
         });
         // Four cells meet along each side of the grid: where it crosses the surface, they make a face.
         for_each(grid.size - 1, |at| {
@@ -172,7 +177,22 @@ impl Cast {
         cast
     }
 
-    fn point(&mut self, clay: fn(Vec3) -> Clay, at: Vec3, side: f32) {
+    /// How high its lowest point is, in metres.
+    pub fn lowest(&self) -> f32 {
+        self.points.iter().map(|point| point.z).fold(f32::MAX, f32::min)
+    }
+
+    /// Whether it stays clear of the ground.
+    pub fn floats(&self) -> bool {
+        self.lowest() > 0.25
+    }
+
+    /// Whether it is far above the ground.
+    pub fn flies(&self) -> bool {
+        self.lowest() > 0.7
+    }
+
+    fn point(&mut self, clay: fn(Vec3) -> Clay, at: Vec3, side: f32, size: f32) {
         let away = outwards(clay, at);
         let touched = clay(at);
         // Onto the surface itself, without leaving the cell.
@@ -182,9 +202,12 @@ impl Cast {
         for step in [0.06, 0.14, 0.3] {
             open -= 0.28 * ((step - clay(at + away * step).far) / step).clamp(0.0, 1.0);
         }
+        if touched.skin.glows() {
+            open = 1.0;
+        }
         self.points.push(turned(at));
         self.normals.push(turned(away));
-        self.colors.push(touched.skin.color(at) * open);
+        self.colors.push(touched.skin.color(at, size) * open);
     }
 }
 
@@ -221,6 +244,7 @@ mod tests {
             bounds: (Vec3::splat(-1.0), Vec3::ONE),
             size: 1.0,
             coarse: 1.0,
+            aside: 0.0,
         });
         assert!(closed(&cast) && cast.points.len() > 500);
         for corners in cast.corners.as_chunks::<3>().0 {

@@ -9,7 +9,9 @@ use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, STACK_LIMIT, State};
 use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Aircraft, Armour, Closed, Flak, Landscape, Lang, Obstacle, Terrain, Unit, World};
+use lisiere_rules::data::{
+    Aircraft, Armour, Closed, Craft, Flak, Landscape, Lang, Obstacle, Terrain, Unit, World,
+};
 use lisiere_rules::fire::{Factor, Impact};
 use lisiere_rules::generator::{self, Kind, Trouble};
 use lisiere_rules::hex::Hex;
@@ -2183,14 +2185,18 @@ pub fn expected_aircraft(aircraft: &Aircraft, count: usize, turn: u32) -> String
 }
 
 pub fn drift(aircraft: &Aircraft) -> String {
+    let orbit = aircraft.craft == Craft::Orbit;
     let hits = match aircraft.hexes {
+        1 if orbit => t!("Frappe 1 case depuis l'orbite", "Strikes 1 hex from orbit").into(),
         1 => t!("Mitraille 1 case", "Strafes 1 hex").into(),
         hexes => t!(
             format!("Bombarde {hexes} cases en ligne"),
             format!("Bombs {hexes} hexes in a line"),
         ),
     };
-    let napalm = if aircraft.napalm {
+    let napalm = if aircraft.napalm && orbit {
+        t!(" : aucun abri ne protège", ": no cover protects")
+    } else if aircraft.napalm {
         t!(
             ", au napalm : aucun abri ne protège",
             ", with napalm: no cover protects",

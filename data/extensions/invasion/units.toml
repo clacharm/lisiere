@@ -169,3 +169,164 @@ morale = 10
 movement = 4
 armour = { front = 7, side = 5 }
 leader = true
+
+# --- La Coalition terrestre : un cran au-dessus des armées de 2031, en petit nombre. Tous voient la nuit.
+
+[earth_exo]
+name.fr = "Exosquelettes"
+name.en = "Exoskeletons"
+nation = "earth"
+weapon = "rifles"
+figures = "sculpted"
+model = "exo"
+strength = 8
+fire = 18
+range = 7
+morale = 8
+movement = 8
+night_vision = true
+
+[earth_leader]
+name.fr = "Chef de groupe"
+name.en = "Group leader"
+nation = "earth"
+weapon = "rifles"
+figures = "sculpted"
+model = "exoleader"
+strength = 3
+fire = 6
+range = 7
+morale = 9
+movement = 9
+leader = true
+night_vision = true
+
+# Deux canons, servis chacun par deux hommes.
+[earth_railgun]
+name.fr = "Canon électromagnétique"
+name.en = "Railgun"
+nation = "earth"
+weapon = "rifles"
+figures = "sculpted"
+model = "railgun"
+strength = 2
+counted = "weapons"
+fire = 14
+range = 22
+morale = 8
+movement = 4
+heavy = true
+piercing = true
+pierce = 10
+night_vision = true
+
+# Il porte deux fois plus loin que ceux de 1940.
+[earth_flamer]
+name.fr = "Lance-flammes lourd"
+name.en = "Heavy flamethrower"
+nation = "earth"
+weapon = "rifles"
+figures = "sculpted"
+model = "exoflamer"
+strength = 2
+counted = "weapons"
+fire = 26
+range = 2
+morale = 8
+movement = 7
+pierce = 4
+flames = true
+night_vision = true
+
+# strength compte des robots, perdus à plusieurs comme des hommes : ils sont fragiles.
+[earth_drone]
+name.fr = "Robots éclaireurs"
+name.en = "Scout robots"
+nation = "earth"
+weapon = "rifles"
+figures = "sculpted"
+model = "scoutrobot"
+strength = 5
+fire = 10
+range = 7
+morale = 7
+movement = 14
+reconnaissance = true
+stealth = { quiet = 30, firing = 80 }
+night_vision = true
+
+# Mitrailleuse, grenades et roquettes : deux tirs par tour tant qu'ils sont deux.
+[earth_mecha]
+name.fr = "Mécas"
+name.en = "Mechas"
+nation = "earth"
+weapon = "machinegun"
+figures = "sculpted"
+model = "mecha"
+strength = 2
+counted = "weapons"
+fire = 20
+range = 9
+morale = 9
+movement = 10
+shots = [1, 2]
+piercing = true
+pierce = 7
+armour = { front = 7, side = 4 }
+night_vision = true
+
+[earth_hovertank]
+name.fr = "Char à sustentation"
+name.en = "Hover tank"
+nation = "earth"
+weapon = "rifles"
+figures = "sculpted"
+model = "hovertank"
+strength = 3
+counted = "weapons"
+fire = 19
+range = 24
+morale = 9
+movement = 20
+pierce = 10
+armour = { front = 9, side = 5 }
+night_vision = true
+
+[earth_shuttle]
+name.fr = "Navette de débarquement"
+name.en = "Landing shuttle"
+nation = "earth"
+weapon = "machinegun"
+figures = "sculpted"
+model = "shuttle"
+strength = 2
+counted = "weapons"
+fire = 12
+range = 9
+morale = 8
+movement = 32
+pierce = 3
+armour = { front = 2, side = 2 }
+carries = 2
+flies = true
+night_vision = true
+
+[earth_sniper]
+name.fr = "Tireur au fusil lourd"
+name.en = "Heavy rifle sniper"
+nation = "earth"
+weapon = "rifles"
+figures = "sculpted"
+model = "exosniper"
+strength = 2
+fire = 17
+range = 26
+morale = 9
+movement = 6
+shots = [1, 2]
+worst = 3
+precise = true
+piercing = true
+pierce = 5
+stealth = { quiet = 10, firing = 40 }
+night_vision = true

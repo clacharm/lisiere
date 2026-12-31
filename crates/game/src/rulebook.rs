@@ -200,6 +200,16 @@ mod tests {
     }
 
     #[test]
+    fn the_machines_of_the_earth_are_not_creatures() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let has = |key: &str, name: &str| traits(&data.units[key]).contains(&name);
+        assert!(has("earth_shuttle", "hélicoptère") && !has("earth_shuttle", "volante"));
+        assert!(has("earth_mecha", "véhicule") && !has("earth_mecha", "colosse"));
+        assert!(has("swarm_flyer", "volante") && has("swarm_colossus", "colosse"));
+    }
+
+    #[test]
     fn a_unit_only_shows_its_own_rules() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
         let data = GameData::load(&folder).expect("data folder");

@@ -1,7 +1,7 @@
 //! Air support: aircraft called before the movement, that strike before the assault.
 
 use crate::battle::{Battle, Refusal, State};
-use crate::data::{Aircraft, Counted, GameData, pierced};
+use crate::data::{Aircraft, Counted, Craft, GameData, pierced};
 use crate::fire::{Impact, Threat, chance, worst};
 use crate::hex::Hex;
 use crate::turn::Phase;
@@ -116,10 +116,20 @@ impl Battle {
     }
 
     /// The units that can fire at the aircraft that a side sends over a hexagon: enemies steady
-    /// enough, near enough, and off their vehicle.
-    fn flak(&self, data: &GameData, side: usize, at: Hex) -> impl Iterator<Item = (usize, u8)> {
-        let team = self.teams[side];
-        (0..self.units.len()).filter_map(move |unit| {
+    /// enough, near enough, and off their vehicle. None of them reaches a ship in orbit.
+    fn flak(&self, data: &GameData, support: usize, at: Hex) -> impl Iterator<Item = (usize, u8)> {
+        let support = &self.air[support];
+        let team = self.teams[support.side];
+        let craft = data
+            .aircraft
+            .get(&support.aircraft)
+            .map(|aircraft| aircraft.craft);
+        let guns = if craft == Some(Craft::Orbit) {
+            0
+        } else {
+            self.units.len()
+        };
+        (0..guns).filter_map(move |unit| {
             let there = &self.units[unit];
             let flak = data.units[&there.kind].flak?;
             let ready = self.team(unit) != team && there.state == State::Good && there.aboard.is_none();
@@ -131,12 +141,12 @@ impl Battle {
     /// knows.
     #[must_use]
     pub fn flak_risk(&self, data: &GameData, support: usize, at: Hex) -> u8 {
-        let Some(support) = self.air.get(support) else {
+        let Some(side) = self.air.get(support).map(|support| support.side) else {
             return 0;
         };
         let known = self
-            .flak(data, support.side, at)
-            .filter(|(unit, _)| self.sees(support.side, &self.units[*unit]));
+            .flak(data, support, at)
+            .filter(|(unit, _)| self.sees(side, &self.units[*unit]));
         let through = known.fold(100, |left: u32, (_, chance)| {
             left * u32::from(100 - chance.min(100)) / 100
         });
@@ -210,7 +220,7 @@ impl Battle {
             self.air[number].gone = true;
             let side = self.clock.active;
             let guns: Vec<_> = self
-                .flak(data, side, aimed)
+                .flak(data, number, aimed)
                 .filter(|(unit, _)| !busy.contains(unit))
                 .collect();
             let mut flak = Vec::new();
@@ -294,6 +304,7 @@ mod tests {
             drift,
             hexes: 1,
             napalm: false,
+            craft: Craft::Plane,
             era: None,
         };
         data.aircraft.insert("bomber".into(), bomber);
@@ -387,6 +398,28 @@ mod tests {
                 .any(|impact| battle.units[impact.unit].side == 0 && impact.losses > 0);
         }
         assert!(hurt, "friends are next door");
+    }
+
+    #[test]
+    fn nothing_shoots_down_a_strike_from_orbit() {
+        let (mut data, mut battle) = calling(0, 1);
+        for unit in data.units.values_mut() {
+            unit.flak = Some(crate::data::Flak {
+                range: 99,
+                chance: 100,
+            });
+        }
+        let at = battle.units[0].hex;
+        assert!(
+            battle.flak(&data, 0, at).count() > 0,
+            "the enemy fires at aircraft"
+        );
+        data.aircraft.get_mut("bomber").expect("bomber").craft = Craft::Orbit;
+        assert_eq!(battle.flak(&data, 0, at).count(), 0);
+        for unit in &mut battle.units {
+            unit.spotted = true;
+        }
+        assert_eq!(battle.flak_risk(&data, 0, at), 0);
     }
 
     #[test]

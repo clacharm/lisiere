@@ -44,6 +44,15 @@ pub fn statue(look: &Look, nation: &str) -> (Mesh, Option<(Mesh, Vec3)>) {
     let mut solid = Solid::default();
     if let Some(cast) = sculpt::creature(look.model) {
         solid.stand(Transform::from_xyz(0.0, 0.0, THICK).with_scale(Vec3::splat(CREATURE)));
+        if cast.flies() {
+            // On a rod, like the helicopters.
+            solid.bar(
+                (Vec3::ZERO, 0.06),
+                (Vec3::Z * (cast.lowest() + 0.3), 0.06),
+                6,
+                INK,
+            );
+        }
         solid.cast(&cast.points, &cast.normals, &cast.colors, &cast.corners);
         return solid.parts();
     }
