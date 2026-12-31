@@ -170,35 +170,45 @@ pub fn t34(solid: &mut Solid, paint: &Paint) {
         10,
         paint.pale,
     );
-    // The turret: cast, with two round hatches.
-    let turret = Transform::from_xyz(3.2, 0.0, 10.6);
-    let rings = [
-        (0.0, 5.0, 4.3),
-        (1.0, 5.15, 4.5),
-        (2.6, 4.5, 3.8),
-        (3.2, 4.0, 3.3),
-    ];
-    stack(solid, turret, &rings, 10, paint.pale);
-    both(|side| {
-        hatch(solid, at(2.4, side * 1.6, 13.8), 1.35, paint.hull);
-        rod(
-            solid,
-            at(0.4, side * 4.25, 12.7),
-            at(5.0, side * 4.25, 12.7),
-            0.14,
-            paint.barrel,
-        );
-    });
-    solid.ball(at(-0.4, 0.0, 13.8), Vec3::new(0.9, 0.9, 0.45), 1.0, 8, paint.hull);
-    solid.block(at(5.4, 0.0, 14.0), Vec3::new(0.45, 0.55, 0.25), paint.dark);
-    solid.bar(
-        (at(7.9, -1.9, 12.1), 1.2),
-        (at(7.9, 1.9, 12.1), 1.2),
-        8,
-        paint.hull,
+    // The ring that the turret turns on.
+    drum(
+        solid,
+        (at(3.2, 0.0, 10.6), 3.9),
+        (at(3.2, 0.0, 10.6) + Vec3::Z * 0.15, 3.9),
+        12,
+        paint.dark,
     );
-    solid.block(at(9.3, 0.0, 12.1), Vec3::new(1.4, 0.9, 0.8), paint.hull);
-    gun(solid, paint, at(10.4, 0.0, 12.15), at(18.5, 0.0, 12.3), 0.5);
+    solid.turning(at(3.2, 0.0, 10.6), |solid| {
+        // The turret: cast, with two round hatches.
+        let turret = Transform::from_xyz(3.2, 0.0, 10.6);
+        let rings = [
+            (0.0, 5.0, 4.3),
+            (1.0, 5.15, 4.5),
+            (2.6, 4.5, 3.8),
+            (3.2, 4.0, 3.3),
+        ];
+        stack(solid, turret, &rings, 10, paint.pale);
+        both(|side| {
+            hatch(solid, at(2.4, side * 1.6, 13.8), 1.35, paint.hull);
+            rod(
+                solid,
+                at(0.4, side * 4.25, 12.7),
+                at(5.0, side * 4.25, 12.7),
+                0.14,
+                paint.barrel,
+            );
+        });
+        solid.ball(at(-0.4, 0.0, 13.8), Vec3::new(0.9, 0.9, 0.45), 1.0, 8, paint.hull);
+        solid.block(at(5.4, 0.0, 14.0), Vec3::new(0.45, 0.55, 0.25), paint.dark);
+        solid.bar(
+            (at(7.9, -1.9, 12.1), 1.2),
+            (at(7.9, 1.9, 12.1), 1.2),
+            8,
+            paint.hull,
+        );
+        solid.block(at(9.3, 0.0, 12.1), Vec3::new(1.4, 0.9, 0.8), paint.hull);
+        gun(solid, paint, at(10.4, 0.0, 12.15), at(18.5, 0.0, 12.3), 0.5);
+    });
     rod(solid, at(9.6, -5.3, 9.4), at(9.2, -5.3, 15.6), 0.1, paint.steel);
 }
 
@@ -247,46 +257,56 @@ pub fn kv1(solid: &mut Solid, paint: &Paint) {
         8,
         paint.hull,
     );
-    let turret = [
-        (-6.6, 10.25, 3.9),
-        (6.0, 10.25, 3.9),
-        (7.0, 11.8, 3.7),
-        (6.2, 15.0, 3.4),
-        (-5.8, 15.0, 3.4),
-        (-7.0, 12.0, 3.7),
-    ];
-    shell(solid, &turret, paint.pale);
-    solid.bar(
-        (at(7.0, -2.5, 12.8), 1.5),
-        (at(7.0, 2.5, 12.8), 1.5),
-        8,
-        paint.hull,
-    );
-    solid.bar(
-        (at(7.6, 0.0, 12.8), 1.0),
-        (at(10.0, 0.0, 12.85), 0.9),
-        8,
-        paint.hull,
-    );
-    gun(solid, paint, at(10.0, 0.0, 12.85), at(14.4, 0.0, 12.9), 0.62);
-    solid.ball(at(-7.0, 0.0, 12.9), Vec3::splat(0.85), 0.0, 8, paint.hull);
-    rod(
+    // The ring that the turret turns on.
+    drum(
         solid,
-        at(-7.4, 0.0, 12.9),
-        at(-8.8, 0.0, 12.9),
-        0.22,
-        paint.barrel,
+        (at(0.0, 0.0, 10.2), 3.7),
+        (at(0.0, 0.0, 10.2) + Vec3::Z * 0.15, 3.7),
+        12,
+        paint.dark,
     );
-    hatch(solid, at(-1.6, 0.0, 15.0), 1.6, paint.hull);
-    both(|side| {
-        solid.block(at(3.6, side * 2.2, 15.2), Vec3::new(0.45, 0.5, 0.25), paint.dark);
+    solid.turning(at(0.0, 0.0, 10.2), |solid| {
+        let turret = [
+            (-6.6, 10.25, 3.9),
+            (6.0, 10.25, 3.9),
+            (7.0, 11.8, 3.7),
+            (6.2, 15.0, 3.4),
+            (-5.8, 15.0, 3.4),
+            (-7.0, 12.0, 3.7),
+        ];
+        shell(solid, &turret, paint.pale);
+        solid.bar(
+            (at(7.0, -2.5, 12.8), 1.5),
+            (at(7.0, 2.5, 12.8), 1.5),
+            8,
+            paint.hull,
+        );
+        solid.bar(
+            (at(7.6, 0.0, 12.8), 1.0),
+            (at(10.0, 0.0, 12.85), 0.9),
+            8,
+            paint.hull,
+        );
+        gun(solid, paint, at(10.0, 0.0, 12.85), at(14.4, 0.0, 12.9), 0.62);
+        solid.ball(at(-7.0, 0.0, 12.9), Vec3::splat(0.85), 0.0, 8, paint.hull);
         rod(
             solid,
-            at(-4.0, side * 3.75, 13.4),
-            at(2.0, side * 3.75, 13.4),
-            0.14,
+            at(-7.4, 0.0, 12.9),
+            at(-8.8, 0.0, 12.9),
+            0.22,
             paint.barrel,
         );
+        hatch(solid, at(-1.6, 0.0, 15.0), 1.6, paint.hull);
+        both(|side| {
+            solid.block(at(3.6, side * 2.2, 15.2), Vec3::new(0.45, 0.5, 0.25), paint.dark);
+            rod(
+                solid,
+                at(-4.0, side * 3.75, 13.4),
+                at(2.0, side * 3.75, 13.4),
+                0.14,
+                paint.barrel,
+            );
+        });
     });
     rod(
         solid,
@@ -332,11 +352,21 @@ pub fn t70(solid: &mut Solid, paint: &Paint) {
         solid.block(at(-0.3, side * 5.6, 4.5), Vec3::new(11.0, 0.9, 0.12), paint.hull);
         solid.block(at(-5.0, side * 5.7, 5.1), Vec3::new(1.8, 0.6, 0.45), paint.pale);
     });
-    let turret = Transform::from_xyz(-0.2, 1.1, 8.6);
-    stack(solid, turret, &[(0.0, 3.5, 3.0), (3.2, 2.6, 2.1)], 8, paint.pale);
-    hatch(solid, at(-0.8, 1.1, 11.8), 1.3, paint.hull);
-    solid.block(at(3.0, 1.1, 10.2), Vec3::new(0.8, 1.0, 0.9), paint.hull);
-    gun(solid, paint, at(3.6, 1.1, 10.25), at(9.2, 1.1, 10.4), 0.36);
+    // The ring that the turret turns on.
+    drum(
+        solid,
+        (at(-0.2, 1.1, 8.6), 2.7),
+        (at(-0.2, 1.1, 8.6) + Vec3::Z * 0.15, 2.7),
+        12,
+        paint.dark,
+    );
+    solid.turning(at(-0.2, 1.1, 8.6), |solid| {
+        let turret = Transform::from_xyz(-0.2, 1.1, 8.6);
+        stack(solid, turret, &[(0.0, 3.5, 3.0), (3.2, 2.6, 2.1)], 8, paint.pale);
+        hatch(solid, at(-0.8, 1.1, 11.8), 1.3, paint.hull);
+        solid.block(at(3.0, 1.1, 10.2), Vec3::new(0.8, 1.0, 0.9), paint.hull);
+        gun(solid, paint, at(3.6, 1.1, 10.25), at(9.2, 1.1, 10.4), 0.36);
+    });
     rod(solid, at(-6.0, 4.4, 8.6), at(-6.3, 4.4, 13.0), 0.09, paint.steel);
 }
 
@@ -405,77 +435,87 @@ pub fn t54(solid: &mut Solid, paint: &Paint, later: bool) {
     } else {
         (at(0.0, 0.0, 8.6), Vec3::new(5.5, 5.0, 4.9))
     };
-    solid.ball(middle, size, 1.0, 14, paint.pale);
-    // The gun, the cloth around its root and the sleeve that draws its smoke out.
-    let (root, reach) = (middle + Vec3::new(4.4, 0.0, 2.4), if later { 16.0 } else { 14.2 });
-    let muzzle = root + Vec3::new(reach, 0.0, 0.25);
-    solid.ball(
-        root + Vec3::X * 0.3,
-        Vec3::new(1.5, 1.5, 1.3),
-        0.0,
-        8,
-        paint.canvas,
-    );
-    gun(solid, paint, root, muzzle, 0.5);
-    let sleeve = root.lerp(muzzle, if later { 0.62 } else { 0.94 });
+    // The ring that the turret turns on.
     drum(
         solid,
-        (sleeve - Vec3::X * 1.1, 0.95),
-        (sleeve + Vec3::X * 1.1, 0.95),
-        10,
-        paint.pale,
-    );
-    // The searchlight beside the gun, the cupola, and the heavy machine gun of the loader.
-    let light = middle + Vec3::new(4.2, -2.3, 2.8);
-    drum(
-        solid,
-        (light, 0.85),
-        (light + Vec3::X * 0.9, 0.85),
-        10,
+        (middle, 4.4),
+        (middle + Vec3::Z * 0.15, 4.4),
+        12,
         paint.dark,
     );
-    drum(
-        solid,
-        (light + Vec3::X * 0.9, 0.7),
-        (light + Vec3::X * 1.05, 0.7),
-        10,
-        paint.glass,
-    );
-    let cupola = middle + Vec3::new(-0.8, 2.3, 3.8);
-    drum(
-        solid,
-        (cupola, 1.45),
-        (cupola + Vec3::Z * 1.1, 1.3),
-        10,
-        paint.hull,
-    );
-    let ring = middle + Vec3::new(-0.8, -2.4, 4.1);
-    hatch(solid, ring, 1.3, paint.hull);
-    rod(solid, ring, ring + Vec3::Z * 1.5, 0.22, paint.steel);
-    solid.bar(
-        (ring + Vec3::new(-1.6, 0.0, 1.3), 0.45),
-        (ring + Vec3::new(0.6, 0.0, 1.8), 0.4),
-        6,
-        paint.steel,
-    );
-    solid.bar(
-        (ring + Vec3::new(0.6, 0.0, 1.8), 0.24),
-        (ring + Vec3::new(3.6, 0.0, 2.5), 0.2),
-        6,
-        paint.steel,
-    );
-    solid.block(
-        ring + Vec3::new(-0.4, 0.9, 1.3),
-        Vec3::new(0.6, 0.35, 0.45),
-        paint.dark,
-    );
-    rod(
-        solid,
-        middle + Vec3::new(-3.4, 2.6, 3.0),
-        middle + Vec3::new(-4.0, 2.6, 9.0),
-        0.1,
-        paint.steel,
-    );
+    solid.turning(middle, |solid| {
+        solid.ball(middle, size, 1.0, 14, paint.pale);
+        // The gun, the cloth around its root and the sleeve that draws its smoke out.
+        let (root, reach) = (middle + Vec3::new(4.4, 0.0, 2.4), if later { 16.0 } else { 14.2 });
+        let muzzle = root + Vec3::new(reach, 0.0, 0.25);
+        solid.ball(
+            root + Vec3::X * 0.3,
+            Vec3::new(1.5, 1.5, 1.3),
+            0.0,
+            8,
+            paint.canvas,
+        );
+        gun(solid, paint, root, muzzle, 0.5);
+        let sleeve = root.lerp(muzzle, if later { 0.62 } else { 0.94 });
+        drum(
+            solid,
+            (sleeve - Vec3::X * 1.1, 0.95),
+            (sleeve + Vec3::X * 1.1, 0.95),
+            10,
+            paint.pale,
+        );
+        // The searchlight beside the gun, the cupola, and the heavy machine gun of the loader.
+        let light = middle + Vec3::new(4.2, -2.3, 2.8);
+        drum(
+            solid,
+            (light, 0.85),
+            (light + Vec3::X * 0.9, 0.85),
+            10,
+            paint.dark,
+        );
+        drum(
+            solid,
+            (light + Vec3::X * 0.9, 0.7),
+            (light + Vec3::X * 1.05, 0.7),
+            10,
+            paint.glass,
+        );
+        let cupola = middle + Vec3::new(-0.8, 2.3, 3.8);
+        drum(
+            solid,
+            (cupola, 1.45),
+            (cupola + Vec3::Z * 1.1, 1.3),
+            10,
+            paint.hull,
+        );
+        let ring = middle + Vec3::new(-0.8, -2.4, 4.1);
+        hatch(solid, ring, 1.3, paint.hull);
+        rod(solid, ring, ring + Vec3::Z * 1.5, 0.22, paint.steel);
+        solid.bar(
+            (ring + Vec3::new(-1.6, 0.0, 1.3), 0.45),
+            (ring + Vec3::new(0.6, 0.0, 1.8), 0.4),
+            6,
+            paint.steel,
+        );
+        solid.bar(
+            (ring + Vec3::new(0.6, 0.0, 1.8), 0.24),
+            (ring + Vec3::new(3.6, 0.0, 2.5), 0.2),
+            6,
+            paint.steel,
+        );
+        solid.block(
+            ring + Vec3::new(-0.4, 0.9, 1.3),
+            Vec3::new(0.6, 0.35, 0.45),
+            paint.dark,
+        );
+        rod(
+            solid,
+            middle + Vec3::new(-3.4, 2.6, 3.0),
+            middle + Vec3::new(-4.0, 2.6, 9.0),
+            0.1,
+            paint.steel,
+        );
+    });
 }
 
 /// The carrier of the infantry: a long nose like the bow of a boat, a small turret, doors behind.
@@ -532,60 +572,70 @@ pub fn bmp(solid: &mut Solid, paint: &Paint, second: bool) {
             );
         }
     });
-    let wide = if second { 3.5 } else { 3.0 };
-    let turret = Transform::from_xyz(-0.7, 0.0, 8.8);
-    stack(
+    // The ring that the turret turns on.
+    drum(
         solid,
-        turret,
-        &[(0.0, wide, wide), (2.3, wide - 1.1, wide - 1.1)],
+        (at(-0.7, 0.0, 8.8), 2.7),
+        (at(-0.7, 0.0, 8.8) + Vec3::Z * 0.15, 2.7),
         12,
-        paint.pale,
+        paint.dark,
     );
-    hatch(solid, at(-1.4, 0.9, 11.1), 1.0, paint.hull);
-    if second {
-        gun(solid, paint, at(1.6, 0.0, 10.2), at(11.2, 0.0, 10.5), 0.28);
-        drum(
+    solid.turning(at(-0.7, 0.0, 8.8), |solid| {
+        let wide = if second { 3.5 } else { 3.0 };
+        let turret = Transform::from_xyz(-0.7, 0.0, 8.8);
+        stack(
             solid,
-            (at(10.6, 0.0, 10.48), 0.42),
-            (at(11.4, 0.0, 10.5), 0.42),
-            7,
-            paint.barrel,
+            turret,
+            &[(0.0, wide, wide), (2.3, wide - 1.1, wide - 1.1)],
+            12,
+            paint.pale,
         );
-        rod(
-            solid,
-            at(-1.6, -1.2, 11.1),
-            at(-1.6, -1.2, 12.3),
-            0.2,
-            paint.steel,
-        );
-        solid.bar(
-            (at(-3.2, -1.2, 12.3), 0.5),
-            (at(0.6, -1.2, 12.5), 0.5),
-            7,
-            paint.dark,
-        );
-        both(|side| {
-            for x in [0.2, -0.6, -1.4] {
-                let foot = at(x, side * 2.9, 10.0);
-                rod(
-                    solid,
-                    foot,
-                    foot + Vec3::new(0.7, side * 0.3, 0.6),
-                    0.2,
-                    paint.dark,
-                );
-            }
-        });
-    } else {
-        gun(solid, paint, at(1.4, 0.0, 10.1), at(6.4, 0.0, 10.25), 0.5);
-        rod(solid, at(1.8, 0.0, 10.9), at(5.4, 0.0, 11.1), 0.15, paint.steel);
-        solid.bar(
-            (at(2.2, 0.0, 11.4), 0.42),
-            (at(5.0, 0.0, 11.55), 0.3),
-            7,
-            paint.dark,
-        );
-        solid.block(at(2.2, 0.0, 11.4), Vec3::new(0.12, 0.9, 0.9), paint.dark);
-    }
+        hatch(solid, at(-1.4, 0.9, 11.1), 1.0, paint.hull);
+        if second {
+            gun(solid, paint, at(1.6, 0.0, 10.2), at(11.2, 0.0, 10.5), 0.28);
+            drum(
+                solid,
+                (at(10.6, 0.0, 10.48), 0.42),
+                (at(11.4, 0.0, 10.5), 0.42),
+                7,
+                paint.barrel,
+            );
+            rod(
+                solid,
+                at(-1.6, -1.2, 11.1),
+                at(-1.6, -1.2, 12.3),
+                0.2,
+                paint.steel,
+            );
+            solid.bar(
+                (at(-3.2, -1.2, 12.3), 0.5),
+                (at(0.6, -1.2, 12.5), 0.5),
+                7,
+                paint.dark,
+            );
+            both(|side| {
+                for x in [0.2, -0.6, -1.4] {
+                    let foot = at(x, side * 2.9, 10.0);
+                    rod(
+                        solid,
+                        foot,
+                        foot + Vec3::new(0.7, side * 0.3, 0.6),
+                        0.2,
+                        paint.dark,
+                    );
+                }
+            });
+        } else {
+            gun(solid, paint, at(1.4, 0.0, 10.1), at(6.4, 0.0, 10.25), 0.5);
+            rod(solid, at(1.8, 0.0, 10.9), at(5.4, 0.0, 11.1), 0.15, paint.steel);
+            solid.bar(
+                (at(2.2, 0.0, 11.4), 0.42),
+                (at(5.0, 0.0, 11.55), 0.3),
+                7,
+                paint.dark,
+            );
+            solid.block(at(2.2, 0.0, 11.4), Vec3::new(0.12, 0.9, 0.9), paint.dark);
+        }
+    });
     rod(solid, at(-12.5, 4.6, 8.8), at(-13.1, 4.6, 14.4), 0.1, paint.steel);
 }

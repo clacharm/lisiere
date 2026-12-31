@@ -94,49 +94,59 @@ pub fn ba64(solid: &mut Solid, paint: &Paint) {
         8,
         paint.hull * 0.85,
     );
-    // The turret, open on top, its machine gun and the head of the gunner.
-    let turret = Transform::from_xyz(-0.2, 0.0, 8.8);
-    super::forge::stack(solid, turret, &[(0.0, 2.8, 2.6), (2.1, 2.0, 1.9)], 8, paint.pale);
+    // The ring that the turret turns on.
     drum(
         solid,
-        (at(-0.2, 0.0, 10.9), 1.6),
-        (at(-0.2, 0.0, 10.98), 1.6),
-        8,
-        paint.dark * 0.6,
+        (at(-0.2, 0.0, 8.8), 2.4),
+        (at(-0.2, 0.0, 8.8) + Vec3::Z * 0.15, 2.4),
+        12,
+        paint.dark,
     );
-    solid.ball(at(-0.5, 0.0, 11.5), Vec3::splat(0.95), 0.0, 8, paint.skin);
-    solid.ball(
-        at(-0.6, 0.0, 11.7),
-        Vec3::new(1.1, 1.1, 1.0),
-        1.0,
-        8,
-        paint.crew * 0.7,
-    );
-    solid.bar(
-        (at(0.6, 0.0, 10.7), 0.4),
-        (at(2.6, 0.0, 11.1), 0.34),
-        6,
-        paint.steel,
-    );
-    solid.bar(
-        (at(2.6, 0.0, 11.1), 0.26),
-        (at(5.4, 0.0, 11.7), 0.22),
-        6,
-        paint.steel,
-    );
-    solid.bar(
-        (at(5.4, 0.0, 11.7), 0.22),
-        (at(6.0, 0.0, 11.83), 0.42),
-        6,
-        paint.steel,
-    );
-    drum(
-        solid,
-        (at(1.6, 0.0, 11.25), 0.9),
-        (at(1.5, 0.0, 11.55), 0.9),
-        8,
-        paint.steel,
-    );
+    solid.turning(at(-0.2, 0.0, 8.8), |solid| {
+        // The turret, open on top, its machine gun and the head of the gunner.
+        let turret = Transform::from_xyz(-0.2, 0.0, 8.8);
+        super::forge::stack(solid, turret, &[(0.0, 2.8, 2.6), (2.1, 2.0, 1.9)], 8, paint.pale);
+        drum(
+            solid,
+            (at(-0.2, 0.0, 10.9), 1.6),
+            (at(-0.2, 0.0, 10.98), 1.6),
+            8,
+            paint.dark * 0.6,
+        );
+        solid.ball(at(-0.5, 0.0, 11.5), Vec3::splat(0.95), 0.0, 8, paint.skin);
+        solid.ball(
+            at(-0.6, 0.0, 11.7),
+            Vec3::new(1.1, 1.1, 1.0),
+            1.0,
+            8,
+            paint.crew * 0.7,
+        );
+        solid.bar(
+            (at(0.6, 0.0, 10.7), 0.4),
+            (at(2.6, 0.0, 11.1), 0.34),
+            6,
+            paint.steel,
+        );
+        solid.bar(
+            (at(2.6, 0.0, 11.1), 0.26),
+            (at(5.4, 0.0, 11.7), 0.22),
+            6,
+            paint.steel,
+        );
+        solid.bar(
+            (at(5.4, 0.0, 11.7), 0.22),
+            (at(6.0, 0.0, 11.83), 0.42),
+            6,
+            paint.steel,
+        );
+        drum(
+            solid,
+            (at(1.6, 0.0, 11.25), 0.9),
+            (at(1.5, 0.0, 11.55), 0.9),
+            8,
+            paint.steel,
+        );
+    });
 }
 
 /// The truck with three tons: a square cab of wood, a long bonnet, a cover on hoops.
