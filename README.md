@@ -81,7 +81,7 @@ Lost? **C** asks the computer for advice: it shows the order on the map and says
 |---|---|
 | [Rules](docs/RULES.md) | the full rules, also in the game with the “Rules” button |
 | [Booklet (PDF, in French)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf) | the rules, the screen explained and a first battle step by step; it is older than the view in relief and the spy |
-| [Counters](docs/PIONS.html) (in French) | every unit, its strong points and its weak points (a page to download, then open) |
+| [Counters](docs/COUNTERS.html) | every unit, its strong points and its weak points (a page to download, then open) |
 | [Making maps and battles](docs/CREATING.md) | the editors, the generator and the files of `data/` |
 | [Playing against another AI](docs/API.md) | plug in a model of [Ollama](https://ollama.com) (settings, “Look for an AI on this computer”) or your own program |
 | [What is new](CHANGELOG.md) | what has changed |

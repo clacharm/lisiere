@@ -43,7 +43,7 @@ cargo run -p lisiere-tool -- verifier
 ## Refaire les documents
 
 ```bash
-uv run --no-project --with pillow --with fonttools scripts/pions.py  # docs/PIONS.html, avec les pions peints par le jeu
+uv run --no-project --with pillow --with fonttools scripts/pions.py  # docs/COUNTERS.html et COUNTERS_fr.html, avec les pions peints par le jeu
 uv run --no-project scripts/livret.py                                # les chapitres du livret tirés du jeu
 cd docs/livret && bookai compile                                     # le PDF (ou : latexmk -lualatex livret.tex)
 ```

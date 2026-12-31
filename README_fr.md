@@ -81,7 +81,7 @@ Perdu ? **C** demande un conseil à l'ordinateur, qui montre l'ordre sur la cart
 |---|---|
 | [Règles](docs/RULES_fr.md) | les règles complètes, aussi dans le jeu par le bouton « Règles » |
 | [Livret (PDF)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf) | les règles, l'écran expliqué et une première bataille pas à pas ; il date d'avant la vue en relief et l'espion |
-| [Pions](docs/PIONS.html) | chaque unité, ses points forts et ses points faibles (page à télécharger puis à ouvrir) |
+| [Pions](docs/COUNTERS_fr.html) | chaque unité, ses points forts et ses points faibles (page à télécharger puis à ouvrir) |
 | [Fabriquer des cartes et des batailles](docs/CREATING_fr.md) | les éditeurs, le générateur et les fichiers de `data/` |
 | [Jouer contre une autre IA](docs/API_fr.md) | brancher un modèle d'[Ollama](https://ollama.com) (réglages, « Chercher une IA sur ce poste ») ou son propre programme |
 | [Nouveautés](CHANGELOG_fr.md) | ce qui a changé |
