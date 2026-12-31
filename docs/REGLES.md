@@ -5,7 +5,7 @@ Le jeu affiche ce fichier : le menu et l'aide le montrent en entier, et le bouto
 ## Le but
 <!-- pour : général -->
 
-L'attaquant gagne s'il tient tous les objectifs à la fin du dernier tour. Sinon, le défenseur gagne. Un camp sans aucune unité, ni sur la carte ni en renfort, a perdu.
+L'attaquant gagne s'il tient tous les objectifs à la fin du dernier tour. Sinon, le défenseur gagne. Un camp sans aucune unité, ni sur la carte ni en renfort, a perdu : la bataille s'arrête, mais le joueur qui a gagné peut continuer pour prendre les drapeaux restants, jusqu'au dernier drapeau ou au dernier tour. Sa victoire reste acquise.
 
 On tient un objectif dès qu'on y est seul, et on le garde en partant, jusqu'à ce que l'ennemi y passe.
 

@@ -364,6 +364,11 @@ pub const GONE: Tr = tr("hors de combat", "out of action");
 pub const DONE: Tr = tr("a fini", "done");
 pub const WON: Tr = tr("Victoire !", "Victory!");
 pub const LOST: Tr = tr("Défaite", "Defeat");
+pub const PURSUE: Tr = tr("Prendre les drapeaux restants", "Take the remaining flags");
+pub const PURSUIT: Tr = tr(
+    "La victoire est acquise. Il reste des drapeaux à prendre.",
+    "The victory is yours. There are flags left to take.",
+);
 pub const OVER: Tr = tr("La bataille est finie", "The battle is over");
 pub const YOU_PLAY: Tr = tr("À vous de jouer", "Your turn");
 pub const COMPUTER_PLAYS: Tr = tr("L'ordinateur joue", "The computer plays");
@@ -1828,7 +1833,7 @@ pub fn advice(game: &Game, selection: &Selection, order: &Order, goal: Option<(&
             format!("{who} : {} en {}.", self::task(*task).to_lowercase(), place(*at)),
             format!("{who}: {} at {}.", self::task(*task).to_lowercase(), place(*at)),
         ),
-        Order::EndPhase => t!(
+        Order::EndPhase | Order::Pursue => t!(
             "Rien de mieux à faire maintenant : finissez la phase.",
             "Nothing better to do now: end the phase.",
         )

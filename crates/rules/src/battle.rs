@@ -182,6 +182,8 @@ pub enum Order {
     },
     /// Leaves the current phase. In the rally phase, those who have not tried to recover do.
     EndPhase,
+    /// The only team left has won: it goes on, to take the objectives that it does not hold yet.
+    Pursue,
 }
 
 /// What an order caused, for the window to show.
@@ -280,6 +282,8 @@ pub enum Event {
     },
     /// The last turn has been played.
     Over,
+    /// The winners go on, to take the last objectives.
+    Pursued,
 }
 
 /// Why an order is not allowed.
@@ -535,6 +539,8 @@ pub struct Battle {
     pub attacker: u8,
     /// The objectives, each with the team that holds it.
     pub objectives: Vec<(Hex, Option<u8>)>,
+    /// Whether the only team left goes on, to take the last objectives.
+    pub pursuit: bool,
     /// Every order obeyed since the beginning.
     pub orders: Vec<Order>,
     /// The dice.
@@ -637,6 +643,7 @@ impl Battle {
                 .iter()
                 .filter_map(|objective| Some((parse_position(&objective.at)?, None)))
                 .collect(),
+            pursuit: false,
             orders: Vec::new(),
             dice: Dice::new(seed),
         };
@@ -725,10 +732,19 @@ impl Battle {
             .min_by_key(|hex| (hex.distance(unit.hex), *hex))
     }
 
-    /// Whether the last turn has been played, or only one team is left.
+    /// Whether the last turn has been played, or only one team is left. When this team goes on, the
+    /// battle ends once it holds every objective.
     #[must_use]
     pub fn is_over(&self) -> bool {
-        self.clock.turn > self.turns || self.last_team().is_some()
+        let ends = |team| !self.pursuit || self.holds_all(team);
+        self.clock.turn > self.turns || self.last_team().is_some_and(ends)
+    }
+
+    /// Whether the only team left still has time and objectives to take.
+    #[must_use]
+    pub fn can_pursue(&self) -> bool {
+        let short = |team| !self.holds_all(team);
+        !self.pursuit && self.clock.turn <= self.turns && self.last_team().is_some_and(short)
     }
 
     /// Whether a side sees a unit. The window and the computer player must both ask here.
@@ -1203,6 +1219,11 @@ impl Battle {
                     at: *at,
                     done,
                 }
+            }
+            Order::Pursue if !self.can_pursue() => return Err(Refusal::Over),
+            Order::Pursue => {
+                self.pursuit = true;
+                Event::Pursued
             }
             Order::EndPhase if self.is_over() => return Err(Refusal::Over),
             Order::EndPhase => {

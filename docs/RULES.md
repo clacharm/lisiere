@@ -5,7 +5,7 @@ The game shows this file: the menu and the help show all of it, and the “Rules
 ## The aim
 <!-- pour : général -->
 
-The attacker wins if he holds every objective at the end of the last turn. Otherwise, the defender wins. A side without any unit, neither on the map nor as a reinforcement, has lost.
+The attacker wins if he holds every objective at the end of the last turn. Otherwise, the defender wins. A side without any unit, neither on the map nor as a reinforcement, has lost: the battle stops, but the player who has won can go on to take the remaining flags, until the last flag or the last turn. The victory is kept.
 
 You hold an objective as soon as you are alone on it, and you keep it when you leave, until the enemy goes through it.
 
