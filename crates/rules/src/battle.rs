@@ -556,6 +556,8 @@ pub struct Battle {
     pub objectives: Vec<(Hex, Option<u8>)>,
     /// The units that hide on order, until they move or fire.
     pub hiding: BTreeSet<usize>,
+    /// Where each unit was when it last fired: from there, it no longer surprises anyone.
+    pub fired_from: BTreeMap<usize, Hex>,
     /// Whether the only team left goes on, to take the last objectives.
     pub pursuit: bool,
     /// Every order obeyed since the beginning.
@@ -661,6 +663,7 @@ impl Battle {
                 .filter_map(|objective| Some((parse_position(&objective.at)?, None)))
                 .collect(),
             hiding: BTreeSet::new(),
+            fired_from: BTreeMap::new(),
             pursuit: false,
             orders: Vec::new(),
             dice: Dice::new(seed),

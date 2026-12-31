@@ -1,6 +1,6 @@
 # The rules of Lisière
 
-The game shows this file: the menu and the help show all of it, and the “Rules” button of a unit shows only the parts about that unit. The last part, for those who tune the game, lists every value to adjust. The French text is in [REGLES.md](REGLES.md): both files have the same parts, in the same order.
+The game shows this file: the menu and the help show all of it, and the “Rules” button of a unit shows only the parts about that unit. The last part, for those who tune the game, lists every value to adjust. The French text is in [RULES_fr.md](RULES_fr.md): both files have the same parts, in the same order.
 
 ## The aim
 <!-- pour : général -->
@@ -25,7 +25,7 @@ Each side plays in turn, in eight phases:
 - **Defensive fire**: the enemy fires.
 - **Advancing fire**: those who have not fired yet do so, at half strength if they have moved.
 - **Retreat**: broken units fall back.
-- **Advance**: each unit may advance one hex, even into the enemy.
+- **Advance**: each unit may advance one hex, even into the enemy: that is an assault.
 - **Close combat**: wherever both sides share a hex.
 
 ## Mortars and guns
@@ -137,9 +137,19 @@ Blowing up a bridge or sabotaging gives the unit away.
 
 Chance to hit = fire ÷ (fire + morale of the target + 2 × its cover). The fires of a stack add up.
 
-Fire goes down with the men lost, and with distance: half at maximum range. A stack fired at shares the bullets between its units, but each one takes the full fire of a shell. Against the fire of an anti-tank gun or a heavy rifle, cover counts half as much.
+Fire goes down with the men lost, and with distance: half at maximum range. At the next hex, point-blank, it goes up by 50%. A stack fired at shares the bullets between its units, but each one takes the full fire of a shell. Against the fire of an anti-tank gun or a heavy rifle, cover counts half as much.
 
 A hit costs at most 1 man per 2 points of fire, at random.
+
+## Ambush and first shot
+<!-- pour : tous -->
+
+- **Ambush**: a unit that the enemy does not see has its fire doubled at 3 hexes or less.
+- **First shot of a hidden sniper**: fire tripled, at any distance within range, losing nothing with distance. He only fires when he is sure. His next shots are normal.
+
+Surprise works only once per position: after a shot, the unit must change hex, without being seen, to surprise again. It does not add to point-blank fire, and is of no use to mortars and guns that fire over obstacles.
+
+When you aim at a target, the panel says what helps or hinders the shot.
 
 ## Heights
 <!-- pour : tous -->
@@ -163,8 +173,17 @@ At the start of its turn, it has one try to rally: 10% per point of morale, halv
 
 During movement, 2 or 3 infantry teams in the same hex may form a single counter. Its fire grows by 10% per team added: 10% with two, 20% with three. It has one more point of morale and moves at the pace of the slowest, but it takes all the fire of a shot and breaks as a whole.
 
-## Close combat
+## Assault and close combat
 <!-- pour : tous -->
+
+A hex held by the enemy can only be entered during the **advance**. Almost every unit can do it, even after moving or firing in the turn, if:
+
+- it is in the next hex and is not broken;
+- no more than 3 units of its side enter;
+- the terrain and the slope allow it: no vehicle in a wood or a house;
+- the hex has no wire, for those on foot.
+
+A civilian does not assault. An orange dot marks the units that can. Choose one: the positions within its reach are in red, with its chance to win from what you see. Enter with several: their strengths add up. The fight takes place at the end of the advance.
 
 The defender strikes first, then the attacker, until only one is left. Each side has a 60% chance to hit per assault, and costs at most 1 man per 3 points of fire.
 
@@ -244,6 +263,9 @@ To change an option, just say which one. The values of the code are in `crates/r
 | Rally: leader | +30 points | `fire.rs`, `LEADER` |
 | Joining: fire, per team added | +10% | `fire.rs`, `JOINED_FIRE` |
 | Firing downwards | +10% | `fire.rs`, `HIGH_FIRE` |
+| Point-blank fire | +50% | `fire.rs`, `POINT_BLANK` |
+| Ambush | +100%, at 3 hexes | `fire.rs`, `AMBUSH`, `AMBUSH_RANGE` |
+| First shot of a hidden sniper | +200% | `fire.rs`, `FIRST_SHOT` |
 | Climbing, per level | +1 point on foot, +2 in a vehicle | `map.rs`, `CLIMB` |
 | Sight at night | 3 hexes | `night.rs`, `NIGHT_SIGHT` |
 | Sight with night-vision goggles | 14 hexes | `night.rs`, `NIGHT_VISION` |

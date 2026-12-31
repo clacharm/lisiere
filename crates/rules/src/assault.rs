@@ -1,13 +1,16 @@
 //! Assaults: entering a hexagon held by the enemy, close combat, and who holds the objectives.
 
-use crate::battle::{Battle, Reach, STACK_LIMIT, State};
+use crate::battle::{Battle, Event, Order, Reach, STACK_LIMIT, State};
 use crate::data::GameData;
 use crate::hex::Hex;
+use crate::turn::Phase;
 
 /// Chance for a team in close combat to hurt the other one in a round, in percent.
 const STRIKE: u8 = 60;
 /// Firepower, in tenths, for each man that a round can cost.
 const FIRE_PER_LOSS: u32 = 30;
+/// How many times an assault is imagined to know its chance.
+const REHEARSALS: u32 = 400;
 /// More than any fight needs.
 const ROUNDS: u32 = 200;
 
@@ -30,17 +33,84 @@ impl Battle {
         let own = self.teams[self.clock.acting];
         let load = self.with_passengers(units).len();
         let on_foot = units.iter().any(|unit| !self.with_vehicle(data, &[*unit]));
+        // A civilian does not fight.
+        let civilian = units
+            .iter()
+            .any(|unit| data.units[&self.units[*unit].kind].civilian);
         for next in from.neighbours() {
             let friends = self.alive_at(next).filter(|unit| self.team(*unit) == own);
             if self.fits(data, units, next)
                 && !self.too_steep(data, units, next)
                 && friends.count() + load <= STACK_LIMIT
                 && !(on_foot && self.wired(next))
+                && !(civilian && self.shows_enemy(next))
             {
                 reach.add(next, 1, from, true);
             }
         }
         reach
+    }
+
+    /// Whether the acting side sees an enemy in a hexagon.
+    fn shows_enemy(&self, hex: Hex) -> bool {
+        let own = self.teams[self.clock.acting];
+        self.alive_at(hex)
+            .any(|unit| self.team(unit) != own && self.sees(self.clock.acting, &self.units[unit]))
+    }
+
+    /// The positions that these units can assault now: next door, held by enemies in sight.
+    #[must_use]
+    pub fn assaultable(&self, data: &GameData, units: &[usize]) -> Vec<Hex> {
+        if self.clock.phase != Phase::Advance {
+            return Vec::new();
+        }
+        let Ok(reach) = self.reach(data, units) else {
+            return Vec::new();
+        };
+        let stops = reach.stops().iter().copied();
+        stops.filter(|hex| self.shows_enemy(*hex)).collect()
+    }
+
+    /// The hexagons where the acting side has entered among enemies: they fight when the phase ends.
+    #[must_use]
+    pub fn assaulted(&self) -> Vec<Hex> {
+        let own = self.teams[self.clock.acting];
+        let ours = (0..self.units.len())
+            .filter(|unit| self.units[*unit].state != State::Lost && self.team(*unit) == own)
+            .map(|unit| self.units[unit].hex);
+        let mut hexes: Vec<Hex> = ours.filter(|hex| self.shows_enemy(*hex)).collect();
+        hexes.sort_unstable();
+        hexes.dedup();
+        hexes
+    }
+
+    /// The chance of these units to take a position by assault, in percent, from what their side
+    /// knows: the fight is imagined many times, with other dice than the real ones.
+    #[must_use]
+    pub fn assault_chance(&self, data: &GameData, units: &[usize], to: Hex) -> Option<u8> {
+        let own = self.teams[self.clock.acting];
+        let mut dice = self.dice.aside();
+        let mut known = self.imagined(&mut dice);
+        let order = Order::Move {
+            units: units.to_vec(),
+            to,
+        };
+        let Ok(Event::Moved { .. }) = known.apply(data, order) else {
+            return None;
+        };
+        // The other fights change nothing here.
+        for unit in &mut known.units {
+            if unit.hex != to {
+                unit.state = State::Lost;
+            }
+        }
+        let wins = (0..REHEARSALS).filter(|_| {
+            let mut battle = known.clone();
+            battle.dice = dice.split();
+            let fights = battle.close_combat(data);
+            fights.iter().any(|fight| fight.hex == to && fight.winner == own)
+        });
+        u8::try_from(wins.count() as u32 * 100 / REHEARSALS).ok()
     }
 
     #[must_use]
@@ -237,9 +307,8 @@ impl Battle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::battle::{Event, Order, Refusal};
+    use crate::battle::Refusal;
     use crate::map::parse_position;
-    use crate::turn::Phase;
     use std::path::Path;
 
     fn at(position: &str) -> Hex {
@@ -274,6 +343,41 @@ mod tests {
         assert!(reach.cost(at("G5")).is_some(), "even held by enemies");
         battle.apply(&data, go(&[0], "F3")).expect("advance");
         assert_eq!(battle.apply(&data, go(&[0], "F2")), Err(Refusal::TooFar));
+    }
+
+    #[test]
+    fn the_chance_of_an_assault_is_known_before_it() {
+        let (mut data, mut battle) = advancing(1);
+        // Squads 6 and 7 hold G5; one of them is broken.
+        battle.units[7].state = State::Broken;
+        assert_eq!(battle.assaultable(&data, &[0, 1]), [at("G5")]);
+        let before = battle.clone();
+        let both = battle.assault_chance(&data, &[0, 1], at("G5")).expect("possible");
+        let alone = battle.assault_chance(&data, &[0], at("G5")).expect("possible");
+        assert_eq!(battle, before, "only imagined");
+        assert!(
+            // 26 and 58 in 600 real fights.
+            (18..35).contains(&alone) && (50..67).contains(&both),
+            "{alone} then {both}"
+        );
+        assert_eq!(battle.assault_chance(&data, &[0], at("G7")), None, "too far");
+
+        battle.apply(&data, go(&[0], "G5")).expect("assault");
+        assert_eq!(battle.assaulted(), [at("G5")]);
+        assert_eq!(
+            battle.assaultable(&data, &[1]),
+            [at("G5")],
+            "the other one can follow"
+        );
+
+        let kind = battle.units[1].kind.clone();
+        data.units.get_mut(&kind).expect("its kind").civilian = true;
+        assert!(
+            battle.assaultable(&data, &[1]).is_empty(),
+            "a civilian does not fight"
+        );
+        battle.clock.phase = Phase::Movement;
+        assert!(before.assaulted().is_empty() && battle.assaultable(&data, &[0]).is_empty());
     }
 
     #[test]

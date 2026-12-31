@@ -8,6 +8,7 @@ use bevy::ui_widgets::{Activate, Button, observe};
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, State};
 use lisiere_rules::building::Task;
 use lisiere_rules::data::Obstacle;
+use lisiere_rules::fire::at_least_one;
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{parse_position, position_name};
 use lisiere_rules::turn::Phase;
@@ -18,8 +19,8 @@ use crate::editor::{self, Editor, Samples, Tab};
 use crate::lang::Say;
 use crate::play::{EndAsked, Selection, Tone};
 use crate::ui::{
-    FADED, GREEN, INK, LINE, Opened, PAPER, Page, Pen, RED, SHEET, Slot, TAKEN, column, refill, row, sheet,
-    side_color, spread,
+    FADED, GREEN, INK, LINE, ORANGE, Opened, PAPER, Page, Pen, RED, SHEET, Slot, TAKEN, column, refill, row,
+    sheet, side_color, spread,
 };
 use crate::view::Pointed;
 use crate::{Editing, Fonts, Game, pages, play, texts};
@@ -361,6 +362,14 @@ fn todo(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &Sel
     }
     let ready = play::ready(game).values().map(Vec::len).sum();
     body.spawn(pen.plain(texts::ready(ready, phase), 13.0, GREEN));
+    let assailants = play::assailants(game).values().sum();
+    if assailants > 0 {
+        body.spawn(pen.bold(texts::assailants(assailants), 13.0, ORANGE));
+    }
+    let assaulted = game.battle.assaulted();
+    if phase == Phase::Advance && !assaulted.is_empty() {
+        body.spawn(pen.bold(texts::assaulted(&assaulted), 13.0, RED));
+    }
     night(body, pen, game, selection);
     aircraft(body, pen, game, selection);
     body.spawn(pen.plain(held, 13.0, FADED));
@@ -504,6 +513,16 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
             ),
         ));
     }
+    for (at, chance) in selection.assaults.clone() {
+        body.spawn((
+            pen.choice(&texts::assault(at, chance)),
+            observe(
+                move |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                    play::assault(&mut game, &mut selection, at);
+                },
+            ),
+        ));
+    }
     if let Some((_, chance)) = play::hiding(game, selection) {
         body.spawn((
             pen.button(&texts::hide(chance), false),
@@ -629,7 +648,7 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
         }
         return;
     }
-    if let Some((_, threats)) = selection.targets.get(&hex) {
+    if let Some((units, threats)) = selection.targets.get(&hex) {
         for threat in threats {
             body.spawn(spread()).with_children(|line| {
                 line.spawn(pen.plain(texts::name(game, threat.unit), 13.0, INK));
@@ -643,6 +662,13 @@ fn describe(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: 
                     .shows_front(threat.unit, game.battle.units[*shooter].hex);
                 body.spawn(pen.plain(texts::hit_side(front), 12.0, if front { RED } else { GREEN }));
             }
+        }
+        if threats.len() > 1 {
+            body.spawn(pen.bold(texts::at_least_one(at_least_one(threats)), 13.0, INK));
+        }
+        for factor in game.battle.factors(&game.data, units, hex) {
+            let (text, good) = texts::factor(factor);
+            body.spawn(pen.plain(text, 12.0, if good { GREEN } else { RED }));
         }
         // The targets have just been listed with their chances.
         return;
@@ -731,20 +757,19 @@ fn possible(game: &Game, selection: &Selection, hex: Hex) -> Option<(String, boo
         return Some((texts::shot(units.len()), true));
     }
     if let Some(cost) = selection.reach.cost(hex) {
-        let mut there = game.battle.seen_at(game.viewer, hex);
-        let assault = there.any(|unit| unit.side != game.viewer);
-        let text = if assault {
-            texts::ASSAULT.say().into()
-        } else {
-            texts::arrival(cost)
-        };
+        let chance = selection.assaults.get(&hex);
+        let text = chance.map_or_else(|| texts::arrival(cost), |chance| texts::assault_here(*chance));
         return Some((text, true));
     }
     if selection.units.is_empty() {
         return None;
     }
     let why = if texts::on_foot(game.battle.clock.phase) {
-        game.battle.obstacle(&game.data, &selection.units, hex)
+        let why = game.battle.obstacle(&game.data, &selection.units, hex);
+        if why == Refusal::Enemy && game.battle.clock.phase == Phase::Movement {
+            return Some((texts::ASSAULT_LATER.say().into(), false));
+        }
+        why
     } else {
         let refusal = game.battle.aim(&game.data, &selection.units, hex).err();
         refusal.filter(|why| *why != Refusal::NoTarget)?

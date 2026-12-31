@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble le livret des pions : docs/PIONS.html.
+"""Assemble le livret des pions : docs/COUNTERS.html, en anglais, et docs/COUNTERS_fr.html.
 
 Usage, depuis la racine du dépôt :
 
@@ -7,7 +7,7 @@ Usage, depuis la racine du dépôt :
 
 Le script fait peindre tous les pions par le jeu, sans fenêtre (un test ignoré de
 crates/game/src/figures.rs écrit une image brute par unité), les range dans docs/pions/apres/,
-puis assemble la page avec les textes de docs/pions/textes.toml et les anciens pions gardés dans
+puis assemble les pages avec les textes de docs/pions/textes_en.toml et textes.toml, et les anciens pions gardés dans
 docs/pions/avant/. La page écrit les valeurs sur les pions comme le fait le plateau, avec la même
 police, réduite aux chiffres.
 
@@ -59,6 +59,14 @@ SAMPLE = [
 ]  # fmt: skip
 
 
+# La langue de la page en cours.
+LANG = "fr"
+
+
+def say(french: str, english: str) -> str:
+    return english if LANG == "en" else french
+
+
 def load(path: Path) -> dict:
     with path.open("rb") as file:
         return tomllib.load(file)
@@ -66,11 +74,11 @@ def load(path: Path) -> dict:
 
 def eras() -> list[dict]:
     """Les époques dans l'ordre, chacune avec ses nations et leurs unités."""
-    folders = [("base", DATA, "Seconde Guerre mondiale", 1939)]
+    folders = [("base", DATA, {"fr": "Seconde Guerre mondiale", "en": "Second World War"}, 1939)]
     for folder in sorted((DATA / "extensions").iterdir()):
         if (folder / "units.toml").is_file():
             about = load(folder / "extension.toml")
-            folders.append((folder.name, folder, about["name"]["fr"], about.get("year", 9999)))
+            folders.append((folder.name, folder, about["name"], about.get("year", 9999)))
     folders.sort(key=lambda era: era[3])
     found = []
     for key, folder, name, _ in folders:
@@ -88,6 +96,9 @@ def eras() -> list[dict]:
 def typography(text: str) -> str:
     """Apostrophes courbes et espaces insécables, puis les caractères réservés de HTML."""
     text = text.replace("'", "\u2019")
+    if LANG == "en":
+        text = re.sub(r"(?<=[A-Z0-9])-(?=\d)", "\u2011", text)
+        return html.escape(text, quote=False)
     text = re.sub(r" ([;!?»])", "\u202f\\1", text)
     text = re.sub(r" :", "\u00a0:", text)
     text = text.replace("« ", "«\u00a0")
@@ -179,59 +190,73 @@ def uri(data: bytes, kind: str = "image/png") -> str:
 def values(kind: dict) -> tuple[str, str]:
     """Les valeurs principales, puis ce que l'unité a de particulier."""
     vehicle = "armour" in kind
-    counted = "véhicules" if vehicle else "pièces" if kind.get("counted") == "weapons" else "hommes"
-    if kind["strength"] == 1:
-        counted = counted.rstrip("s")
+    one = kind["strength"] == 1
+    if vehicle:
+        counted = say("véhicule" if one else "véhicules", "vehicle" if one else "vehicles")
+    elif kind.get("counted") == "weapons":
+        counted = say("pièce" if one else "pièces", "gun" if one else "guns")
+    else:
+        counted = say("homme" if one else "hommes", "man" if one else "men")
     main = [
         (str(kind["strength"]), counted),
-        (str(kind["fire"]), "feu"),
-        (str(kind["range"]), "portée"),
-        (str(kind["morale"]), "moral"),
-        (str(kind["movement"]), "mouvement"),
+        (str(kind["fire"]), say("feu", "fire")),
+        (str(kind["range"]), say("portée", "range")),
+        (str(kind["morale"]), say("moral", "morale")),
+        (str(kind["movement"]), say("mouvement", "movement")),
     ]
     main = "".join(f"<span><b>{value}</b> {html.escape(label)}</span>" for value, label in main)
     traits = []
     if vehicle:
-        traits.append(f"blindage {kind['armour']['front']} de face, {kind['armour']['side']} de flanc")
+        front, side = kind["armour"]["front"], kind["armour"]["side"]
+        traits.append(say(f"blindage {front} de face, {side} de flanc", f"armour {front} in front, {side} on the side"))
     if kind.get("pierce"):
-        traits.append(f"perce {kind['pierce']}")
+        traits.append(say(f"perce {kind['pierce']}", f"pierces {kind['pierce']}"))
     if kind.get("piercing"):
-        traits.append("l'abri compte deux fois moins")
+        traits.append(say("l'abri compte deux fois moins", "cover counts half as much"))
     if kind.get("indirect"):
-        traits.append("tire par-dessus les obstacles")
+        traits.append(say("tire par-dessus les obstacles", "fires over obstacles"))
     if kind.get("nearest"):
-        traits.append(f"pas à moins de {kind['nearest']} cases")
+        near = kind["nearest"]
+        traits.append(say(f"pas à moins de {near} cases", f"not nearer than {near} hexes"))
     if kind.get("heavy"):
-        traits.append("ne tire pas après avoir bougé")
+        traits.append(say("ne tire pas après avoir bougé", "does not fire after moving"))
     if kind.get("precise"):
-        traits.append("vise une seule unité")
+        traits.append(say("vise une seule unité", "aims at a single unit"))
     if len(kind.get("shots", [])) > 1:
-        traits.append(f"{max(kind['shots'])} tirs par tour")
+        shots = max(kind["shots"])
+        traits.append(say(f"{shots} tirs par tour", f"{shots} shots per turn"))
     if kind.get("leader"):
-        traits.append("chef")
+        traits.append(say("chef", "leader"))
     if kind.get("civilian"):
-        traits.append("passe pour un civil")
+        traits.append(say("passe pour un civil", "passes for a civilian"))
     if kind.get("engineer"):
-        traits.append("sapeurs")
+        traits.append(say("sapeurs", "engineers"))
     if kind.get("charges"):
-        traits.append(f"{kind['charges']} charge{'s' if kind['charges'] > 1 else ''} d'explosif")
+        count, plural = kind["charges"], "s" if kind["charges"] > 1 else ""
+        traits.append(say(f"{count} charge{plural} d'explosif", f"{count} explosive charge{plural}"))
     if kind.get("reconnaissance"):
-        traits.append("repère les pièges")
+        traits.append(say("repère les pièges", "spots traps"))
     if "stealth" in kind:
         stealth = kind["stealth"]
-        where = ", même à découvert" if "open" in stealth else ""
-        traits.append(f"se cache{where}")
+        where = say(", même à découvert", ", even in the open") if "open" in stealth else ""
+        traits.append(say("se cache", "hides") + where)
     if kind.get("night_vision"):
-        traits.append("voit la nuit")
+        traits.append(say("voit la nuit", "sees at night"))
     if kind.get("carries"):
-        what = "unités ou véhicules" if kind.get("ferry") else "unités" if kind["carries"] > 1 else "unité"
-        traits.append(f"porte {kind['carries']} {what}")
+        if kind.get("ferry"):
+            what = say("unités ou véhicules", "units or vehicles")
+        elif kind["carries"] > 1:
+            what = say("unités", "units")
+        else:
+            what = say("unité", "unit")
+        traits.append(say("porte", "carries") + f" {kind['carries']} {what}")
     if kind.get("flies"):
-        traits.append("vole")
+        traits.append(say("vole", "flies"))
     if kind.get("boat"):
-        traits.append("sur l'eau profonde")
+        traits.append(say("sur l'eau profonde", "on deep water"))
     if "flak" in kind:
-        traits.append(f"antiaérien : {kind['flak']['range']} cases, {kind['flak']['chance']} %")
+        far, chance = kind["flak"]["range"], kind["flak"]["chance"]
+        traits.append(say(f"antiaérien : {far} cases, {chance} %", f"anti-aircraft: {far} hexes, {chance}%"))
     traits = "".join(f"<li>{typography(trait)}</li>" for trait in traits)
     return main, traits
 
@@ -384,14 +409,26 @@ def page(found: list[dict], texts: dict, pictures: dict[str, tuple[str | None, s
     total = sum(len(army["units"]) for era in found for army in era["armies"])
     units = {key: kind for era in found for army in era["armies"] for key, kind in army["units"]}
     fonts = {"title": uri((FONTS / "SpecialElite-Regular.ttf").read_bytes(), "font/ttf"), "digits": digits()}
+    title = say("Les pions de Lisière", "The counters of Lisière")
+    theme = say("Clair / sombre", "Light / dark")
+    subtitle = say(
+        f"Les {total} unités du jeu, par époque et par armée : l'ancien pion, le nouveau, et pour chacune ses forces, "
+        "ses faiblesses et la façon de s'en servir.",
+        f"The {total} units of the game, by era and by army: the old counter, the new one, and for each its strong "
+        "points, its weak points and how to use it.",
+    )
+    other = say(
+        '<a href="COUNTERS.html" lang="en">English version</a>',
+        '<a href="COUNTERS_fr.html" lang="fr">Version française</a>',
+    )
     out = [
-        '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">',
+        f'<!DOCTYPE html>\n<html lang="{LANG}">\n<head>\n<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        "<title>Les pions de Lisière</title>",
+        f"<title>{title}</title>",
         f"<style>{STYLE % fonts}</style>\n</head>\n<body>\n<main>",
-        '<header class="titre"><button class="clair-sombre" type="button">Clair / sombre</button>',
-        "<h1>Les pions de Lisière</h1>",
-        f'<p class="sous">{typography(f"Les {total} unités du jeu, par époque et par armée : l{chr(39)}ancien pion, le nouveau, et pour chacune ses forces, ses faiblesses et la façon de s{chr(39)}en servir.")}</p></header>',
+        f'<header class="titre"><button class="clair-sombre" type="button">{theme}</button>',
+        f"<h1>{title}</h1>",
+        f'<p class="sous">{typography(subtitle)}</p><p class="note">{other}</p></header>',
     ]
     sample = pictures["french_assault"][1]
     changed = [
@@ -406,26 +443,44 @@ def page(found: list[dict], texts: dict, pictures: dict[str, tuple[str | None, s
         "En bas, trois valeurs : feu, portée, moral. Elles sont écrites par le jeu, comme ici.",
         "Sous chaque paire, le nouveau pion à la taille où on le voit souvent sur le plateau.",
     ]
-    out.append('<div class="avant-propos"><section><h2>Ce qui a changé</h2><ul>')
+    if LANG == "en":
+        changed = [
+            "Soldiers are no longer black silhouettes: they have the uniform of their army, a face, and a volume lit from the top left.",
+            "Each army has its headgear: Adrian helmet, German helmet, flat British helmet, pith helmet, conical hat, bush hat, pakol, turban, modern helmet. The Legion keeps its green beret, the paratroopers their red one.",
+            "Each tank, armoured car, helicopter and gun has its own silhouette: a Tiger can be told from a Panther, a T-34 from a Sherman.",
+            "Two different units of the same army never have the same counter any more: the machine gun is on a tripod, the support team has its light machine gun, the raiders wear a cap.",
+            "The card has a light band for the values, a plate for the number of men and a thin line around it.",
+        ]
+        read = [
+            "At the top left, the mark of the nation. At the top right, the men or the guns left.",
+            "At the bottom, three values: fire, range, morale. They are written by the game, as here.",
+            "Under each pair, the new counter at the size at which it is often seen on the board.",
+        ]
+    out.append('<div class="avant-propos"><section>' + f"<h2>{say('Ce qui a changé', 'What has changed')}</h2><ul>")
     out += [f"<li>{typography(line)}</li>" for line in changed]
-    out.append('</ul></section><section><h2>Lire un pion</h2><div class="lire">')
-    out.append(counter(sample, units["french_assault"], "Le pion d\u2019une équipe d\u2019assaut française") + "<ul>")
+    out.append('</ul></section><section>' + f"<h2>{say('Lire un pion', 'Reading a counter')}</h2>" + '<div class="lire">')
+    alt = say("Le pion d\u2019une équipe d\u2019assaut française", "The counter of a French assault team")
+    out.append(counter(sample, units["french_assault"], alt) + "<ul>")
     out += [f"<li>{typography(line)}</li>" for line in read]
-    note = (
+    note = say(
         "Dans les textes, « perce sept fois sur dix » reprend la règle du perçage : une arme perce une fois sur deux "
         "un blindage égal à sa force, avec 20 points de plus ou de moins par cran d'écart. Il faut encore toucher : "
         "cela dépend du feu, du moral de la cible et de son abri. Toutes les valeurs viennent des fichiers de data/ ; "
-        "les règles complètes sont dans docs/REGLES.md."
+        "les règles complètes sont dans docs/RULES_fr.md.",
+        "In the texts, “pierces seven times out of ten” is the rule of piercing: a weapon pierces armour equal to its "
+        "strength half the time, with 20 points more or less for each step of difference. It must still hit: that "
+        "depends on fire, on the morale of the target and on its cover. All the values come from the files of data/; "
+        "the full rules are in docs/RULES.md.",
     )
     out.append(f'</ul></div><p class="note">{typography(note)}</p></section></div>')
 
     out.append('<nav class="sommaire" id="sommaire"><ol>')
     for era in found:
-        out.append(f'<li><a class="epoque" href="#{era["key"]}">{typography(era["name"])}</a><ul>')
+        out.append(f'<li><a class="epoque" href="#{era["key"]}">{typography(era["name"][LANG])}</a><ul>')
         for army in era["armies"]:
             out.append(
                 f'<li><span class="pastille" style="background:{army["color"]}"></span>'
-                f'<a href="#{army["key"]}">{typography(army["name"]["fr"])}</a>'
+                f'<a href="#{army["key"]}">{typography(army["name"][LANG])}</a>'
                 f"<small>{len(army['units'])}</small></li>"
             )
         out.append("</ul></li>")
@@ -433,34 +488,37 @@ def page(found: list[dict], texts: dict, pictures: dict[str, tuple[str | None, s
 
     for era in found:
         out.append(f'<section class="epoque" id="{era["key"]}"><header>')
-        out.append('<a class="retour" href="#sommaire">↑ Sommaire</a>')
-        out.append(f"<h2>{typography(era['name'])}</h2><p>{typography(texts['epoques'][era['key']])}</p></header>")
+        out.append(f'<a class="retour" href="#sommaire">↑ {say("Sommaire", "Contents")}</a>')
+        out.append(f"<h2>{typography(era['name'][LANG])}</h2><p>{typography(texts['epoques'][era['key']])}</p></header>")
         for army in era["armies"]:
             out.append(f'<section class="armee" id="{army["key"]}" style="--nation:{army["color"]}"><header><div>')
-            out.append(f"<h3>{typography(army['name']['fr'])}</h3>")
+            out.append(f"<h3>{typography(army['name'][LANG])}</h3>")
             out.append(f"<p>{typography(texts['armees'][army['key']])}</p></div></header>")
             out.append('<div class="unites">')
             for key, kind in army["units"]:
                 old, new = pictures[key]
-                name = typography(kind["name"]["fr"])
+                name = typography(kind["name"][LANG])
                 main, traits = values(kind)
                 out.append(f'<article class="unite" id="{key}"><div class="pions">')
                 if old:
-                    old = counter(old, kind, f"Ancien pion : {name}")
-                    out.append(f"<figure>{old}<figcaption>Avant</figcaption></figure>")
+                    old = counter(old, kind, say(f"Ancien pion : {name}", f"Old counter: {name}"))
+                    out.append(f"<figure>{old}<figcaption>{say('Avant', 'Before')}</figcaption></figure>")
                 small = counter(new, kind, "", small=True)
-                new = counter(new, kind, f"Nouveau pion : {name}")
-                out.append(f"<figure>{new}<figcaption>Après</figcaption>{small}</figure>")
+                new = counter(new, kind, say(f"Nouveau pion : {name}", f"New counter: {name}"))
+                out.append(f"<figure>{new}<figcaption>{say('Après', 'After')}</figcaption>{small}</figure>")
                 out.append(f'</div><div><h4>{name}</h4><div class="valeurs">{main}</div>')
                 if traits:
                     out.append(f'<ul class="traits">{traits}</ul>')
                 out.append(f"<p>{typography(texts['unites'][key])}</p></div></article>")
             out.append("</div></section>")
         out.append("</section>")
-    credit = (
+    credit = say(
         "Lisière, jeu libre sous licence GPL-3.0-or-later. Tous les pions sont dessinés par le code du jeu "
         "(crates/game/src/figures.rs), sans image. Page assemblée par scripts/pions.py à partir de data/ et de "
-        "docs/pions/textes.toml. Titres en Special Elite (licence Apache 2.0)."
+        "docs/pions/textes.toml. Titres en Special Elite (licence Apache 2.0).",
+        "Lisière, free software under the GPL-3.0-or-later licence. All the counters are drawn by the code of the game "
+        "(crates/game/src/figures.rs), without any picture. Page put together by scripts/pions.py from data/ and "
+        "docs/pions/textes_en.toml. Titles in Special Elite (Apache 2.0 licence).",
     )
     out.append(f"<footer>{typography(credit)}</footer>\n</main>\n<script>{SCRIPT}</script>\n</body>\n</html>\n")
     return "\n".join(out)
@@ -501,14 +559,15 @@ def main() -> int:
         archive(arguments.archiver, units)
         return 0
 
-    texts = load(PAGES / "textes.toml")
-    missing = sorted(set(units) - set(texts["unites"]))
-    orphans = sorted(set(texts["unites"]) - set(units))
+    texts = {"en": load(PAGES / "textes_en.toml"), "fr": load(PAGES / "textes.toml")}
     armies = {army["key"] for era in found for army in era["armies"]}
-    missing += sorted(armies - set(texts["armees"])) + sorted({era["key"] for era in found} - set(texts["epoques"]))
-    if missing or orphans:
-        print(f"Sans texte dans docs/pions/textes.toml : {missing}\nTextes sans unité : {orphans}", file=sys.stderr)
-        return 1
+    known = {"unites": set(units), "armees": armies, "epoques": {era["key"] for era in found}}
+    for lang, own in texts.items():
+        missing = sorted(key for part, keys in known.items() for key in keys - set(own[part]))
+        orphans = sorted(key for part, keys in known.items() for key in set(own[part]) - keys)
+        if missing or orphans:
+            print(f"{lang}, sans texte dans docs/pions : {missing}\nTextes sans objet : {orphans}", file=sys.stderr)
+            return 1
 
     with tempfile.TemporaryDirectory() as scratch:
         folder = arguments.bruts or Path(scratch)
@@ -528,9 +587,11 @@ def main() -> int:
         old = before(kind)
         docs = ROOT / "docs"
         pictures[key] = (old and old.relative_to(docs).as_posix(), new.relative_to(docs).as_posix())
-    target = ROOT / "docs" / "PIONS.html"
-    target.write_text(page(found, texts, pictures), encoding="utf-8")
-    print(f"{target.relative_to(ROOT)} : {len(units)} unités, {target.stat().st_size / 1e3:.0f} ko")
+    global LANG
+    for LANG, name in (("en", "COUNTERS.html"), ("fr", "COUNTERS_fr.html")):
+        target = ROOT / "docs" / name
+        target.write_text(page(found, texts[LANG], pictures), encoding="utf-8")
+        print(f"{target.relative_to(ROOT)} : {len(units)} unités, {target.stat().st_size / 1e3:.0f} ko")
     if arguments.planche:
         board(arguments.planche, units, after)
         print(arguments.planche)

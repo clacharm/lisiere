@@ -1,55 +1,60 @@
-# Participer à Lisière
+# Taking part in Lisière
 
-Merci de votre intérêt ! Une idée ou une erreur se signale dans les [tickets](https://github.com/clacharm/lisiere/issues). Avant un gros changement, ouvrez un ticket pour en parler.
+*[Version française](CONTRIBUTING_fr.md)*
 
-## La règle la plus importante : du contenu original
+Thank you for your interest! Report an idea or a mistake in the [issues](https://github.com/clacharm/lisiere/issues), in English or in French. Before a large change, open an issue to talk about it.
 
-Ne proposez rien qui vienne d'un jeu publié : ni texte de règles, ni tableau, ni valeurs d'unités, ni carte, ni scénario, ni dessin, même redessiné. S'inspirer de l'histoire et de ses sources est bienvenu.
+## The most important rule: original content
 
-Vos contributions sont publiées sous [GPL-3.0-or-later](LICENSE). Pour une image, une police ou un son, indiquez l'auteur et la licence.
+Do not offer anything that comes from a published game: no text of rules, no table, no unit values, no map, no scenario, no drawing, even redrawn. Drawing on history and its sources is welcome.
 
-## Proposer un changement
+Your contributions are published under [GPL-3.0-or-later](LICENSE). For a picture, a font or a sound, give the author and the licence.
 
-La branche `main` est protégée : tout passe par une pull request.
+## Offering a change
 
-1. Copiez le dépôt (*fork*) et créez une branche.
-2. Faites un changement à la fois, avec ses tests.
-3. Lancez tous les contrôles (ci-dessous).
-4. Ajoutez une ligne à [CHANGELOG.md](CHANGELOG.md) si le changement se voit en jouant.
-5. Ouvrez la pull request vers `main`. Elle est fusionnée quand la CI est verte et que la relecture est faite.
+The `main` branch is protected: everything goes through a pull request.
 
-## Une carte ou un scénario
+1. Fork the repository and create a branch.
+2. Make one change at a time, with its tests.
+3. Run all the checks (below).
+4. Add a line to [CHANGELOG.md](CHANGELOG.md), and to [CHANGELOG_fr.md](CHANGELOG_fr.md), if the change can be seen while playing.
+5. Open the pull request towards `main`. It is merged when the CI is green and the review is done.
 
-Pas besoin de savoir programmer. Copiez un fichier de `data/maps` ou de `data/scenarios`, modifiez-le, puis :
+If you write only one of the two languages, say so in the pull request: the other can be added during the review.
+
+## A map or a scenario
+
+You do not need to know how to program. Copy a file of `data/maps` or `data/scenarios`, change it, then:
 
 ```bash
 cargo run -p lisiere-tool -- verifier
-cargo run -j 4 -- nom_du_scenario
+cargo run -j 4 -- name_of_the_scenario
 ```
 
-Le jeu parle français et anglais. Dans `data/`, chaque texte montré au joueur a deux lignes, `name.fr` puis `name.en` : un test refuse un texte du jeu livré sans son anglais. Les textes de la fenêtre sont dans `crates/game/src/texts.rs`, les deux langues côte à côte, et les règles dans `docs/REGLES.md` et `docs/RULES.md`, qui gardent les mêmes parties.
+The game speaks French and English. In `data/`, every text shown to the player has two lines, `name.fr` then `name.en`: a test refuses a text of the game without its English. The texts of the window are in `crates/game/src/texts.rs`, both languages side by side, and the rules in `docs/RULES.md` and `docs/RULES_fr.md`, which keep the same parts.
 
-## Du code
+## Code
 
-À installer une fois, en plus de ce que demande le [README](README.md) :
+To install once, on top of what the [README](README.md) asks for:
 
 ```bash
 cargo install --locked cargo-deny cargo-llvm-cov
 uvx pre-commit install
 ```
 
-Tous les contrôles, les mêmes que la CI :
+All the checks, the same as in the CI:
 
 ```bash
 scripts/ci.sh
 ```
 
-- Les règles vont dans `crates/rules`, qui ne dépend jamais de l'affichage.
-- Cartes, unités et scénarios vont dans `data/`, jamais dans le code.
-- Code, commentaires et commits en anglais ; interface, messages et documentation en français.
-- Commits au format [Conventional Commits](https://www.conventionalcommits.org/fr/) : `feat: …`, `fix: …`, `docs: …`.
-- Au moins 70 % des lignes de `rules` et `tool` sont couvertes par les tests.
+- The rules go in `crates/rules`, which never depends on the display.
+- Maps, units and scenarios go in `data/`, never in the code.
+- Code, comments and commits in English. Interface in both languages.
+- Documents in English by default; the French version is next to them, with `_fr` at the end of its name. Change both together.
+- Commits in the [Conventional Commits](https://www.conventionalcommits.org/en/) format: `feat: …`, `fix: …`, `docs: …`.
+- At least 70% of the lines of `rules` and `tool` are covered by tests.
 
-## Une faille de sécurité
+## A security flaw
 
-Ne la décrivez pas dans un ticket public. Utilisez [le signalement privé](https://github.com/clacharm/lisiere/security/advisories/new).
+Do not describe it in a public issue. Use [private reporting](https://github.com/clacharm/lisiere/security/advisories/new).

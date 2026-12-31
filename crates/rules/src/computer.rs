@@ -379,7 +379,7 @@ impl Battle {
 
     /// The battle as the acting side knows it: without the enemies it does not see or that
     /// have not arrived, and with other dice than the real ones.
-    fn imagined(&self, dice: &mut Dice) -> Self {
+    pub(crate) fn imagined(&self, dice: &mut Dice) -> Self {
         let mut battle = self.clone();
         battle.orders.clear();
         battle.dice = dice.split();

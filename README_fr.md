@@ -1,0 +1,97 @@
+# Lisière
+
+*[English version](README.md)*
+
+**Un jeu de guerre tactique au tour par tour, de mai 1940 aux années 2000.** Vous commandez des équipes de quelques hommes, des chars et des avions, sur des cartes à hexagones, contre un ordinateur qui ne triche pas. Pour Mac et Linux, libre et gratuit.
+
+![Une bataille en relief : une rivière et son pont, des champs, un village, et les figurines des deux camps](docs/images/relief_fr.jpg)
+
+## Le jeu
+
+- **Cinquante-trois batailles**, une par une ou en **dix campagnes** : vos équipes survivantes deviennent vétéranes et passent à la bataille suivante.
+- **Six époques** : Seconde Guerre mondiale, Indochine, Vietnam, Afghanistan, Koweït 1991 et années 2000, plus des batailles imaginaires entre deux époques.
+- **À plat ou en relief** : des pions sur une carte, ou des figurines entre les maisons et les arbres. La touche B passe de l'un à l'autre.
+- **Voir sans être vu** : les collines arrêtent les tirs tendus, les tireurs d'élite se cachent, un espion observe pour vos mortiers.
+- **Trois niveaux d'ordinateur**. Il ne connaît ni vos unités cachées, ni les dés à venir. Une autre IA peut aussi prendre sa place.
+- **De l'aide quand vous voulez** : un conseil calculé par l'ordinateur, des astuces sur chaque troupe, la mission à relire.
+- **Vos propres batailles** : un éditeur de cartes, un générateur et un éditeur de scénarios, tous dans le jeu.
+
+| La carte à plat : qui tire, et sur qui | Entre deux batailles de campagne |
+|---|---|
+| ![Un tireur d'élite entouré de jaune tire sur une mitrailleuse entourée de rouge](docs/images/tir_fr.jpg) | ![Le bilan : les pertes, les vétérans et la bataille suivante](docs/images/campagne_fr.jpg) |
+
+Les règles, les valeurs, les cartes et les dessins sont faits pour Lisière. Le projet n'est lié à aucun éditeur de jeux.
+
+## Installer
+
+Il n'y a pas encore de version prête à l'emploi : le jeu se compile sur votre machine, en plusieurs minutes la première fois.
+
+1. Installer [Rust](https://rustup.rs) et Git.
+2. Sur Fedora, ajouter :
+
+   ```bash
+   sudo dnf install gcc-c++ pkgconf-pkg-config libX11-devel alsa-lib-devel systemd-devel wayland-devel libxkbcommon-devel
+   ```
+
+3. Puis, sur Mac comme sur Linux :
+
+   ```bash
+   git clone https://github.com/clacharm/lisiere.git
+   cd lisiere
+   scripts/installer.sh
+   ```
+
+Le jeu se lance ensuite comme les autres applications : `Lisière` dans les Applications du Mac, ou dans le menu de Linux.
+
+**Mettre à jour** : `git pull`, puis `scripts/installer.sh`. Vos parties restent en place, mais une partie en cours est refusée, avec un message, si les règles ou sa bataille ont changé.
+
+Le jeu est surtout essayé sur Mac. Il démarre aussi sur Fedora 45 (GNOME, Wayland) ; les autres Linux n'ont pas été essayés.
+
+## Première partie
+
+1. Menu, **Batailles**, « La ferme à la lisière ».
+2. Un clic choisit une unité ou une pile et montre où elle peut aller ; un second clic l'y envoie. Recliquer sur la pile n'en emmène qu'une partie.
+3. Pendant le tir, choisir un tireur entoure ses cibles. Sous la souris, la chance de toucher s'affiche ; un clic tire.
+4. **Entrée** finit la phase. Une pastille verte compte les unités qui peuvent encore agir.
+5. L'attaque gagne si elle tient tous les objectifs à la fin du dernier tour. Une fois l'ennemi éliminé, vous pouvez continuer pour prendre les derniers drapeaux.
+
+Perdu ? **C** demande un conseil à l'ordinateur, qui montre l'ordre sur la carte et dit pourquoi.
+
+![Le conseil de l'ordinateur : l'ordre proposé, sa flèche sur la carte et la raison](docs/images/conseil_fr.jpg)
+
+### Les commandes
+
+| Pour | Faire |
+|---|---|
+| Déplacer la carte | deux doigts, clic droit maintenu ou flèches |
+| Zoomer | pincer (Mac), Ctrl + deux doigts (Linux) ou molette |
+| Voir toute la carte | Espace |
+| Passer du plat au relief | B |
+| Tourner autour, en relief | W et X, les boutons en bas de la carte, Alt + deux doigts ou bouton du milieu |
+| Unité suivante, désélectionner | Tab, Échap |
+| Conseil, mission, astuces, troupes | C, O, I, T |
+| Embarquer ou débarquer, pivoter | E, R |
+| Se cacher | H |
+| Appeler un avion, tirer une fusée éclairante | V, F |
+| Réglages (dont la langue), sauvegarder, menu | F2, F5, F10 |
+
+## Pour aller plus loin
+
+| Document | Contenu |
+|---|---|
+| [Règles](docs/RULES_fr.md) | les règles complètes, aussi dans le jeu par le bouton « Règles » |
+| [Livret (PDF)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf) | les règles, l'écran expliqué et une première bataille pas à pas ; il date d'avant la vue en relief et l'espion |
+| [Pions](docs/COUNTERS_fr.html) | chaque unité, ses points forts et ses points faibles (page à télécharger puis à ouvrir) |
+| [Fabriquer des cartes et des batailles](docs/CREATING_fr.md) | les éditeurs, le générateur et les fichiers de `data/` |
+| [Jouer contre une autre IA](docs/API_fr.md) | brancher un modèle d'[Ollama](https://ollama.com) (réglages, « Chercher une IA sur ce poste ») ou son propre programme |
+| [Nouveautés](CHANGELOG_fr.md) | ce qui a changé |
+
+## Participer
+
+Idées, erreurs, cartes, scénarios ou code : voir [CONTRIBUTING_fr.md](CONTRIBUTING_fr.md). Pour essayer sans installer : `cargo run -j 4`, ou `cargo run -j 4 -- village` pour ouvrir directement une bataille.
+
+Le code est en Rust, avec [Bevy](https://bevy.org) : les règles dans `crates/rules`, la fenêtre dans `crates/game`, la liaison avec une autre IA dans `crates/outside`, l'outil en ligne de commande dans `crates/tool`, et tout le contenu du jeu dans `data`.
+
+## Licence
+
+[GPL-3.0-or-later](LICENSE). Les polices gardent leur propre licence, livrée dans `crates/game/assets/fonts` : Fira Sans (OFL) et Special Elite (Apache 2.0).

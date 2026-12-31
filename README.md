@@ -1,150 +1,97 @@
 # Lisière
 
-*[English version](README.en.md)*
+*[Version française](README_fr.md)*
 
-Jeu de plateau tactique au tour par tour, à l'échelle du groupe de combat : de mai 1940 aux années 2000. Pour Mac et Linux, libre et gratuit.
+**A turn-based tactical wargame, from May 1940 to the 2000s.** You command teams of a few men, tanks and aircraft on hex maps, against a computer that does not cheat. For Mac and Linux, free software, free of charge. *Lisière* is the French word for the edge of a wood.
 
-![La page d'accueil : à l'aube, une colonne de soldats suit un char au bord d'un bois](docs/images/accueil.jpg)
+![A battle in relief: a river and its bridge, fields, a village, and the figures of both sides](docs/images/relief.jpg)
 
-![Une bataille : la carte à hexagones, les pions des deux camps, les troupes à gauche et le panneau à droite](docs/images/bataille.jpg)
+## The game
 
-**[Télécharger le livret du jeu (PDF)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf)** : les règles, l'écran expliqué, une première bataille pas à pas et la présentation des 270 unités.
+- **Fifty-three battles**, one by one or in **ten campaigns**: your surviving teams become veterans and go on to the next battle.
+- **Six eras**: Second World War, Indochina, Vietnam, Afghanistan, Kuwait 1991 and the 2000s, plus imaginary battles between two eras.
+- **Flat or in relief**: counters on a map, or figures among houses and trees. The B key goes from one to the other.
+- **See without being seen**: hills stop direct fire, snipers hide, a spy observes for your mortars.
+- **Three levels of computer**. It knows neither your hidden units nor the dice to come. Another AI can also take its place.
+- **Help when you want it**: advice worked out by the computer, tips on every troop, the mission to read again.
+- **Your own battles**: a map editor, a generator and a scenario editor, all inside the game.
 
-## Le jeu
-
-Des pions, des piles d'unités, une ligne de vue à surveiller, un moral qui craque : le plaisir des jeux de guerre sur carte à hexagones, avec un ordinateur pour adversaire.
-
-- **Six époques** : Seconde Guerre mondiale, Indochine, Vietnam, Afghanistan, Koweït 1991 et années 2000, plus des batailles imaginaires entre deux époques.
-- **Cinquante-trois batailles**, à jouer seules dans l'ordre de son choix, ou en dix campagnes où les équipes survivantes deviennent vétéranes.
-- **Un ordinateur à trois niveaux**, qui ne triche pas : il ne connaît ni les unités cachées, ni les dés à venir.
-- **De l'aide pendant la partie** : un conseil calculé par l'ordinateur, des astuces sur chaque troupe, la mission à relire.
-- **De la ferme au front** : des cartes de 14 × 10 cases à 200 × 200, soit 10 km de côté.
-- **Tout est modifiable** : un éditeur de cartes, un éditeur de batailles, et des fichiers texte pour le reste.
-- **Tout est original** : règles, valeurs, cartes et dessins sont faits pour Lisière. Le projet n'est lié à aucun éditeur de jeux.
-
-![Des pions de plusieurs armées, avant et après leur nouveau dessin](docs/pions/planche.png)
-
-## Lancer le jeu
-
-Il faut [Rust](https://rustup.rs). Sur Fedora, installer aussi :
-
-```bash
-sudo dnf install gcc-c++ pkgconf-pkg-config libX11-devel alsa-lib-devel systemd-devel wayland-devel libxkbcommon-devel
-```
-
-Puis, sur Mac comme sur Linux :
-
-```bash
-git clone https://github.com/clacharm/lisiere.git
-cd lisiere
-cargo run -j 4                 # le menu
-cargo run -j 4 -- village      # directement une bataille : le nom d'un fichier de data/scenarios ou data/extensions/*/scenarios
-cargo run -j 4 -- --reprendre  # directement la partie en cours
-```
-
-Pour l'installer et le lancer ensuite comme n'importe quelle application :
-
-```bash
-scripts/installer.sh
-```
-
-Sur Mac, il crée `/Applications/Lisière.app` ; sous Linux, `~/.local/bin/lisiere` et une entrée dans le menu (pas encore essayé). Le relancer met le jeu à jour, sans toucher aux parties sauvegardées. La première compilation prend plusieurs minutes.
-
-Le jeu parle français et anglais. La première fois, il prend la langue du système si c'est l'anglais, sinon le français. Les réglages (F2) ou `--langue en` en changent.
-
-Les parties sont dans `~/Library/Application Support/lisiere` sur Mac et `~/.local/share/lisiere` sous Linux ; `--parties` choisit un autre dossier. Une partie sauvegardée avec d'autres règles ou un scénario modifié depuis est refusée avec un message, et son fichier reste en place.
-
-Le jeu est essayé sur Mac ; sous Linux, seule la compilation est vérifiée pour l'instant, sur Ubuntu.
-
-## Jouer
-
-1. Dans le menu, **Batailles** : choisir « La ferme à la lisière » pour commencer.
-2. Un clic choisit une unité ou une pile et montre où elle peut aller ; un second clic l'y envoie. Recliquer sur la pile n'en emmène qu'une partie.
-3. Pendant le tir, choisir un tireur entoure ses cibles. Sous la souris, chaque chance de toucher s'affiche ; un clic tire.
-4. **Entrée** finit la phase. Une pastille verte compte les unités qui peuvent encore agir.
-5. L'attaque gagne si elle tient tous les objectifs à la fin du dernier tour.
-
-Quand l'ennemi attaque vos troupes, la vue va d'elle-même cadrer l'attaque, puis revient où vous étiez.
-
-| Pour | Faire |
+| The flat map: who fires, and at whom | Between two battles of a campaign |
 |---|---|
-| Déplacer la carte | deux doigts, clic droit maintenu ou flèches |
-| Zoomer | pincer (Mac), Ctrl + deux doigts (Linux) ou molette |
-| Voir toute la carte | Espace |
-| Voir la bataille en relief, ou à plat | B |
-| Tourner autour, en relief | W et X, les boutons en bas de la carte, Alt + deux doigts ou bouton du milieu |
-| Unité suivante, désélectionner | Tab, Échap |
-| Demander conseil | C |
-| Relire la mission | O |
-| Lire les astuces | I |
-| Voir ses troupes | T |
-| Embarquer ou débarquer, pivoter | E, R |
-| Appeler un avion, tirer une fusée éclairante | V, F |
-| Réglages, sauvegarder, menu | F2, F5, F10 |
+| ![A sniper outlined in yellow fires at a machine gun outlined in red](docs/images/tir.jpg) | ![The summary: losses, veterans and the next battle](docs/images/campagne.jpg) |
 
-![Le conseil de l'ordinateur : l'ordre proposé, sa flèche sur la carte et la raison](docs/images/conseil.jpg)
+The game speaks English and French. Rules, values, maps and drawings are made for Lisière. The project is not tied to any game publisher.
 
-Les règles complètes sont dans [docs/REGLES.md](docs/REGLES.md). Le jeu affiche ce même fichier : bouton « Règles » du menu, de l'aide, ou d'une unité choisie, qui ne montre alors que ce qui la concerne. Le [document des pions](docs/PIONS.html) montre chaque unité, avant et après son nouveau dessin, avec ses points forts, ses points faibles et la façon de s'en servir.
+## Installing
 
-## Jouer contre une autre IA
+There is no ready-made version yet: the game is built on your computer, which takes several minutes the first time.
 
-Avec [Ollama](https://ollama.com) lancé sur le même poste : réglages (F2), « Chercher une IA sur ce poste », puis choisir un modèle. Un autre programme peut aussi jouer, à l'adresse donnée par `--ia` : [docs/API.md](docs/API.md) explique ce qu'il reçoit et ce qu'il répond.
+1. Install [Rust](https://rustup.rs) and Git.
+2. On Fedora, add:
 
-## Fabriquer des cartes
+   ```bash
+   sudo dnf install gcc-c++ pkgconf-pkg-config libX11-devel alsa-lib-devel systemd-devel wayland-devel libxkbcommon-devel
+   ```
 
-Dans le jeu : menu, « Éditeur de cartes ». On y dessine à la souris, on génère une carte, ou on en refait une partie. Une carte va de 10 à 200 cases de côté ; une case fait 50 m. Les cartes sont enregistrées dans le dossier du joueur, et servent à faire des scénarios.
+3. Then, on Mac and on Linux alike:
 
-![L'éditeur de cartes](docs/images/editeur.jpg)
+   ```bash
+   git clone https://github.com/clacharm/lisiere.git
+   cd lisiere
+   scripts/installer.sh
+   ```
 
-En ligne de commande :
+The game then starts like any other application: `Lisière` in the Applications of the Mac, or in the menu of Linux. It opens in English if that is the language of your system; the settings (F2) change it.
 
-```bash
-cargo run -p lisiere-tool -- generer ma-carte --type riviere --largeur 40 --hauteur 26 --bois 30 --graine 7
-cargo run -p lisiere-tool -- generer ma-carte --type ville --refaire D3:K12 --graine 8  # une partie seulement
-cargo run -- --carte ma-carte  # la regarder
-```
+**Updating**: `git pull`, then `scripts/installer.sh`. Your games stay in place, but a game under way is refused, with a message, if the rules or its battle have changed.
 
-Types : `plaine`, `foret`, `riviere`, `cote`, `montagne`, `desert`, `ville`. Une autre graine donne une autre carte. `generer --help` donne toutes les options. La carte est écrite dans `data/maps/` : elle peut servir à un scénario ou se retoucher à la main.
+The game is mostly tried on Mac. It also starts on Fedora 45 (GNOME, Wayland); other Linux systems have not been tried.
 
-## Créer un scénario dans le jeu
+## First game
 
-Menu, « Éditeur de scénarios » : on part d'une carte, la sienne ou celle du jeu, ou d'une copie d'un scénario du jeu (`cargo run -- --composer village`). Des onglets règlent la bataille (nom, présentation, nombre de tours), les camps (2 à 4, nation, équipe, qui attaque), les unités et leur tour d'arrivée, les obstacles, les avions et les objectifs. Unités, obstacles et objectifs se posent d'un clic sur la carte ; ce qui est impossible est refusé avec la raison. Cmd + Z (Ctrl + Z sous Linux) annule. L'onglet « Bataille » dit ce qui manque encore, puis propose d'essayer.
+1. Menu, **Battles**, “The farm at the edge of the wood”.
+2. A click chooses a unit or a stack and shows where it can go; a second click sends it there. Clicking the stack again takes only a part of it.
+3. In the fire phases, choosing a unit outlines its targets. Under the mouse, the chance to hit is shown; a click fires.
+4. **Enter** ends the phase. A green dot counts the units that can still act.
+5. The attacker wins if it holds every objective at the end of the last turn. Once the enemy is eliminated, you can go on and take the last flags.
 
-Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistrés à chaque changement. Ils apparaissent en tête de « Batailles ». Une partie commencée avant une modification de son scénario peut être refusée.
+Lost? **C** asks the computer for advice: it shows the order on the map and says why.
 
-## Créer une carte ou un scénario à la main
+![The advice of the computer: the order it suggests, its arrow on the map and the reason](docs/images/conseil.jpg)
 
-Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Une seconde grille, `heights`, donne si on veut la hauteur de chaque case, de 0 à 3. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `night = 7` met les sept premiers tours de nuit, et `flares` donne des fusées éclairantes à un camp. `air` lui donne des avions à appeler, `works` des barbelés (`wire`) et des mines (`mines`) : voir `data/scenarios/line.toml`. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
+### Controls
 
-Chaque texte montré au joueur a deux lignes : `name.fr`, obligatoire, et `name.en`. Sans la ligne anglaise, le jeu montre le français.
+| To | Do |
+|---|---|
+| Move the map | two fingers, right button held or arrow keys |
+| Zoom | pinch (Mac), Ctrl + two fingers (Linux) or wheel |
+| See the whole map | Space |
+| Go from flat to relief | B |
+| Turn around it, in relief | Z and X, the buttons at the bottom of the map, Alt + two fingers or middle button |
+| Next unit, deselect | Tab, Esc |
+| Advice, mission, tips, troops | C, O, I, T |
+| Board or unload, turn | E, R |
+| Hide | H |
+| Call an aircraft, fire a flare | V, F |
+| Settings (language included), save, menu | F2, F5, F10 |
 
-Une autre guerre se met dans `data/extensions/<nom>/`, avec les mêmes fichiers et un `extension.toml` qui donne son nom : le menu lui fait un bouton. Voir `data/extensions/vietnam/`.
+## Going further
 
-Après une modification, cette commande explique chaque erreur en français :
+| Document | Content |
+|---|---|
+| [Rules](docs/RULES.md) | the full rules, also in the game with the “Rules” button |
+| [Booklet (PDF, in French)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf) | the rules, the screen explained and a first battle step by step; it is older than the view in relief and the spy |
+| [Counters](docs/COUNTERS.html) | every unit, its strong points and its weak points (a page to download, then open) |
+| [Making maps and battles](docs/CREATING.md) | the editors, the generator and the files of `data/` |
+| [Playing against another AI](docs/API.md) | plug in a model of [Ollama](https://ollama.com) (settings, “Look for an AI on this computer”) or your own program |
+| [What is new](CHANGELOG.md) | what has changed |
 
-```bash
-cargo run -p lisiere-tool -- verifier
-```
+## Taking part
 
-## Refaire les documents
+Ideas, mistakes, maps, scenarios or code: see [CONTRIBUTING.md](CONTRIBUTING.md). To try the game without installing it: `cargo run -j 4`, or `cargo run -j 4 -- village` to open a battle straight away. The options of the command line are in French.
 
-```bash
-uv run --no-project --with pillow --with fonttools scripts/pions.py  # docs/PIONS.html, avec les pions peints par le jeu
-uv run --no-project scripts/livret.py                                # les chapitres du livret tirés du jeu
-cd docs/livret && bookai compile                                     # le PDF (ou : latexmk -lualatex livret.tex)
-```
-
-## Organisation du code
-
-- `crates/rules` : les règles, sans affichage.
-- `crates/game` : la fenêtre, avec [Bevy](https://bevy.org).
-- `crates/tool` : l'outil en ligne de commande.
-- `data` : le contenu du jeu.
-
-## Participer
-
-Idées, erreurs, cartes, scénarios ou code : voir [CONTRIBUTING.md](CONTRIBUTING.md). Ce qui a changé : [CHANGELOG.md](CHANGELOG.md).
+The code is in Rust, with [Bevy](https://bevy.org): the rules in `crates/rules`, the window in `crates/game`, the link with another AI in `crates/outside`, the command-line tool in `crates/tool`, and all the content of the game in `data`.
 
 ## Licence
 
-[GPL-3.0-or-later](LICENSE). Les polices gardent leur propre licence, livrée dans `crates/game/assets/fonts` : Fira Sans (OFL) et Special Elite (Apache 2.0).
+[GPL-3.0-or-later](LICENSE). The fonts keep their own licences, shipped in `crates/game/assets/fonts`: Fira Sans (OFL) and Special Elite (Apache 2.0).

@@ -10,7 +10,7 @@ use lisiere_rules::battle::{BattleUnit, Order, Refusal, STACK_LIMIT, State};
 use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
 use lisiere_rules::data::{Aircraft, Armour, Flak, Landscape, Lang, Obstacle, Terrain, Unit};
-use lisiere_rules::fire::Impact;
+use lisiere_rules::fire::{Factor, Impact};
 use lisiere_rules::generator::{self, Kind, Trouble};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::position_name;
@@ -794,8 +794,8 @@ pub fn todo(phase: Phase) -> &'static str {
             "Fire with those who still have a shot. Fire is halved after a move.",
         ),
         Phase::Advance => t!(
-            "Avancez d'une case, ou donnez l'assaut.",
-            "Advance one hex, or assault.",
+            "Avancez d'une case, ou entrez chez l'ennemi : c'est l'assaut.",
+            "Advance one hex, or enter an enemy hex: that is an assault.",
         ),
         Phase::Rout => t!(
             "Repliez les unités démoralisées vers un abri.",
@@ -906,6 +906,69 @@ pub fn shot(units: usize) -> String {
             format!("Clic : tirer à {units} unités"),
             format!("Click: fire with {units} units"),
         ),
+    }
+}
+
+pub fn at_least_one(chance: u8) -> String {
+    t!(
+        format!("Au moins une unité touchée : {chance} %"),
+        format!("At least one unit hit: {chance}%"),
+    )
+}
+
+/// Why a chance is high or low, and whether it helps.
+pub fn factor(factor: Factor) -> (String, bool) {
+    match factor {
+        Factor::FirstShot => (
+            t!(
+                "Premier tir, ennemi surpris : feu × 3, sans effet de la distance",
+                "First shot, enemy surprised: fire × 3, whatever the distance",
+            )
+            .into(),
+            true,
+        ),
+        Factor::Ambush => (t!("Embuscade : feu × 2", "Ambush: fire × 2").into(), true),
+        Factor::PointBlank => (t!("À bout portant : +50 %", "Point-blank: +50%").into(), true),
+        Factor::Distance(lost) => (
+            t!(format!("Distance : −{lost} %"), format!("Distance: −{lost}%")),
+            false,
+        ),
+        Factor::Moved => (
+            t!("Après un mouvement : feu ÷ 2", "After moving: fire ÷ 2").into(),
+            false,
+        ),
+        Factor::Pile(shared) => {
+            let whole = shared / 100;
+            let shared = if shared % 100 == 0 {
+                whole.to_string()
+            } else {
+                let tenths = shared % 100 / 10;
+                t!(format!("{whole},{tenths}"), format!("{whole}.{tenths}"))
+            };
+            (
+                t!(
+                    format!("Balles partagées dans la pile : feu ÷ {shared}"),
+                    format!("Bullets shared in the stack: fire ÷ {shared}"),
+                ),
+                false,
+            )
+        }
+        Factor::Cover(cover) => (
+            t!(
+                format!("Cible à l'abri : {cover}"),
+                format!("Target in cover: {cover}")
+            ),
+            false,
+        ),
+        Factor::Ranged(more) => (
+            t!(format!("Tir réglé : +{more} %"), format!("Ranged in: +{more}%")),
+            true,
+        ),
+        Factor::High => (
+            t!("Tir vers le bas : +10 %", "Firing downwards: +10%").into(),
+            true,
+        ),
+        Factor::Led => (t!("Avec un chef : +15 %", "With a leader: +15%").into(), true),
     }
 }
 
@@ -1883,7 +1946,51 @@ pub fn held(held: usize, objectives: usize) -> String {
     )
 }
 
-pub const ASSAULT: Tr = tr("Clic : donner l'assaut", "Click: assault");
+pub const ASSAULT_LATER: Tr = tr(
+    "Pas pendant le mouvement : placez-vous à côté, puis donnez l'assaut à la phase « Avance ».",
+    "Not while moving: stop next to it, then assault in the “Advance” phase.",
+);
+
+pub fn assault_here(chance: u8) -> String {
+    t!(
+        format!("Clic : donner l'assaut, {chance} % de chances de l'emporter"),
+        format!("Click: assault, {chance}% chance to win"),
+    )
+}
+
+/// The button that sends the chosen units into a position.
+pub fn assault(at: Hex, chance: u8) -> String {
+    let place = position_name(at).unwrap_or_default();
+    t!(
+        format!("Assaut en {place} : {chance} %"),
+        format!("Assault {place}: {chance}%"),
+    )
+}
+
+/// How many units can assault, and how to know them on the map.
+pub fn assailants(units: usize) -> String {
+    match units {
+        1 => t!(
+            "1 unité peut donner l'assaut (pastille orange)",
+            "1 unit can assault (orange dot)",
+        )
+        .into(),
+        _ => t!(
+            format!("{units} unités peuvent donner l'assaut (pastille orange)"),
+            format!("{units} units can assault (orange dot)"),
+        ),
+    }
+}
+
+/// Where units have entered among enemies.
+pub fn assaulted(places: &[Hex]) -> String {
+    let places: Vec<String> = places.iter().filter_map(|at| position_name(*at)).collect();
+    let places = places.join(", ");
+    t!(
+        format!("Assaut lancé en {places} : le combat a lieu à la fin de l'avance."),
+        format!("Assault under way at {places}: the fight takes place at the end of the advance."),
+    )
+}
 
 pub fn fight(place: &str, winner: &str, won: bool) -> News {
     News {

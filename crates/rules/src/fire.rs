@@ -166,6 +166,54 @@ const HIGH_FIRE: u32 = 10;
 /// What each team that has joined another one adds to the firepower of their group, in percent.
 const JOINED_FIRE: u32 = 10;
 
+/// What firing at the next hexagon adds to the firepower, in percent.
+const POINT_BLANK: u32 = 50;
+
+/// What hidden units add to their firepower when they open fire, in percent.
+const AMBUSH: u32 = 100;
+
+/// How far an ambush reaches, in hexagons.
+const AMBUSH_RANGE: u32 = 3;
+
+/// What a hidden marksman adds to the firepower of the first shot, in percent. Distance takes
+/// nothing from it.
+const FIRST_SHOT: u32 = 200;
+
+/// What makes a shot better or worse, for the player to understand the chance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Factor {
+    /// The first shot of a hidden marksman.
+    FirstShot,
+    /// Hidden units open fire from close by.
+    Ambush,
+    /// The target is next door.
+    PointBlank,
+    /// The part of the fire that distance takes, in percent.
+    Distance(u32),
+    /// The shooters have moved: half of the fire.
+    Moved,
+    /// The bullets are shared: what divides the fire for each target, in hundredths.
+    Pile(u32),
+    /// The cover of the target, when it counts.
+    Cover(u8),
+    /// What ranging in adds, in percent.
+    Ranged(u32),
+    /// Firing downwards.
+    High,
+    /// A leader is there.
+    Led,
+}
+
+/// The chance that at least one of several units is hit, in percent.
+#[must_use]
+pub fn at_least_one(threats: &[Threat]) -> u8 {
+    let missed: f64 = threats
+        .iter()
+        .map(|threat| 1.0 - f64::from(threat.chance) / 100.0)
+        .product();
+    (100.0 * (1.0 - missed)).round() as u8
+}
+
 /// The chance to be hit, in percent, by some firepower, in hundredths, for those who resist so
 /// much. Rounded to the nearest percent; never above 100.
 pub(crate) fn chance(received: u32, resistance: u32) -> u8 {
@@ -224,19 +272,7 @@ impl Battle {
         ) {
             return Err(Refusal::NotFiring);
         }
-        let targets: Vec<usize> = (0..self.units.len())
-            .filter(|unit| {
-                let there = &self.units[*unit];
-                there.hex == at
-                    && there.state != State::Lost
-                    && self.teams[there.side] != self.teams[self.clock.acting]
-                    && self.sees(self.clock.acting, there)
-                    // A group is a single target: it does not share what it receives.
-                    && self.leads(*unit)
-                    // Passengers are behind their vehicle.
-                    && there.aboard.is_none()
-            })
-            .collect();
+        let targets = self.exposed_at(at);
         if targets.is_empty() {
             return Err(Refusal::NoTarget);
         }
@@ -277,9 +313,16 @@ impl Battle {
             }
             let fire = u32::from(kind.fire) * 10_000 * u32::from(unit.left) / u32::from(kind.strength);
             let share = fire / data.fire[&kind.weapon].hundredths(targets.len());
+            let (surprise, bonus) = self.surprise(data, *number, at);
+            let lost = if surprise == Some(Factor::FirstShot) {
+                0
+            } else {
+                from.distance(at).saturating_sub(1)
+            };
             // The whole fire next door, down to half of it at the longest range.
             let slope = 2 * u32::from(kind.range).saturating_sub(1).max(1);
-            let share = share * (slope - from.distance(at).saturating_sub(1)) / slope;
+            let share = share * (slope - lost) / slope;
+            let share = share * (100 + bonus) / 100;
             let share = share * (100 + self.ranged(*number, at)) / 100;
             let led = if self.is_led(data, *number) { LED_FIRE } else { 0 };
             let share = share * (100 + led) / 100;
@@ -343,6 +386,94 @@ impl Battle {
             return Err(Refusal::Armoured);
         }
         Ok(threats)
+    }
+
+    /// The units of a hexagon that the acting side can fire at.
+    fn exposed_at(&self, at: Hex) -> Vec<usize> {
+        (0..self.units.len())
+            .filter(|unit| {
+                let there = &self.units[*unit];
+                there.hex == at
+                    && there.state != State::Lost
+                    && self.teams[there.side] != self.teams[self.clock.acting]
+                    && self.sees(self.clock.acting, there)
+                    // A group is a single target: it does not share what it receives.
+                    && self.leads(*unit)
+                    // Passengers are behind their vehicle.
+                    && there.aboard.is_none()
+            })
+            .collect()
+    }
+
+    /// What a unit gains by firing unseen or from next door, in percent of its firepower. Only
+    /// the best of these counts, and never for what falls from the sky.
+    fn surprise(&self, data: &GameData, number: usize, at: Hex) -> (Option<Factor>, u32) {
+        let unit = &self.units[number];
+        let kind = &data.units[&unit.kind];
+        let away = unit.hex.distance(at);
+        // Once it has fired from somewhere, the enemy is on his guard until it moves.
+        let unseen = !unit.spotted && self.fired_from.get(&number) != Some(&unit.hex);
+        if kind.indirect {
+            (None, 0)
+        } else if unseen && kind.precise {
+            (Some(Factor::FirstShot), FIRST_SHOT)
+        } else if unseen && away <= AMBUSH_RANGE {
+            (Some(Factor::Ambush), AMBUSH)
+        } else if away <= 1 {
+            (Some(Factor::PointBlank), POINT_BLANK)
+        } else {
+            (None, 0)
+        }
+    }
+
+    /// What makes a shot that [`Battle::aim`] allows better or worse.
+    #[must_use]
+    pub fn factors(&self, data: &GameData, units: &[usize], at: Hex) -> Vec<Factor> {
+        let targets = self.exposed_at(at);
+        let (Some(first), false) = (units.first(), targets.is_empty()) else {
+            return Vec::new();
+        };
+        let from = self.units[*first].hex;
+        let kind = |unit: usize| &data.units[&self.units[unit].kind];
+        let mut factors = Vec::new();
+        for surprise in units.iter().filter_map(|unit| self.surprise(data, *unit, at).0) {
+            if !factors.contains(&surprise) {
+                factors.push(surprise);
+            }
+        }
+        if !factors.contains(&Factor::FirstShot) {
+            let lost = units.iter().map(|unit| {
+                let slope = 2 * u32::from(kind(*unit).range).saturating_sub(1).max(1);
+                100 * from.distance(at).saturating_sub(1) / slope
+            });
+            factors.extend(lost.max().filter(|lost| *lost > 0).map(Factor::Distance));
+        }
+        let moved = |unit: &usize| self.units[*unit].moved && self.clock.phase == Phase::AdvancingFire;
+        if units.iter().any(moved) {
+            factors.push(Factor::Moved);
+        }
+        let precise = kind(*first).precise;
+        if !precise {
+            let shared = units
+                .iter()
+                .map(|unit| data.fire[&kind(*unit).weapon].hundredths(targets.len()));
+            factors.extend(shared.max().filter(|shared| *shared > 100).map(Factor::Pile));
+        }
+        let cover = self.cover(data, at);
+        let bare = precise && targets.iter().any(|unit| self.exposed(*unit));
+        if cover > 0 && !bare && !targets.iter().all(|unit| kind(*unit).flies) {
+            factors.push(Factor::Cover(cover));
+        }
+        let ranged = units.iter().map(|unit| self.ranged(*unit, at)).max();
+        factors.extend(ranged.filter(|ranged| *ranged > 0).map(Factor::Ranged));
+        let map = &data.maps[&self.map];
+        if map.level(from) > map.level(at) {
+            factors.push(Factor::High);
+        }
+        if units.iter().any(|unit| self.is_led(data, *unit)) {
+            factors.push(Factor::Led);
+        }
+        factors
     }
 
     /// Whether what comes from a hexagon hits a unit in front.
@@ -430,6 +561,7 @@ impl Battle {
             self.units[*unit].shots += 1;
             self.units[*unit].exposed = true;
             self.hiding.remove(unit);
+            self.fired_from.insert(*unit, self.units[*unit].hex);
             if let Some(stealth) = data.units[&self.units[*unit].kind].stealth
                 && !self.units[*unit].spotted
             {
@@ -675,7 +807,7 @@ mod tests {
     fn chances_depend_on_cover_and_on_the_pile() {
         let (data, mut battle) = firing();
         put(&mut battle, &[0], "D4");
-        for (position, chance) in [("E4", 50), ("D2", 34), ("G4", 24)] {
+        for (position, chance) in [("E4", 60), ("D2", 34), ("G4", 24)] {
             put(&mut battle, &[6], position);
             let shot = battle.aim(&data, &[0], at(position)).expect(position);
             assert_eq!(chances(&shot), [chance], "{position}");
@@ -707,7 +839,7 @@ mod tests {
         let (data, mut battle) = firing();
         put(&mut battle, &[0, 5], "E1");
         let mut last = (100, 100);
-        for (position, squad) in [("E2", 50), ("E3", 47), ("E4", 43), ("E5", 38), ("E6", 33)] {
+        for (position, squad) in [("E2", 60), ("E3", 47), ("E4", 43), ("E5", 38), ("E6", 33)] {
             put(&mut battle, &[6], position);
             let gun = chances(&battle.aim(&data, &[5], at(position)).expect("gun"))[0];
             assert_eq!(
@@ -782,10 +914,10 @@ mod tests {
         put(&mut battle, &[0], "D4");
         put(&mut battle, &[6], "E4");
         let whole = battle.aim(&data, &[0], at("E4")).expect("whole");
-        assert_eq!((whole[0].chance, whole[0].worst), (50, 3));
+        assert_eq!((whole[0].chance, whole[0].worst), (60, 5));
         battle.units[0].left = data.units[&battle.units[0].kind].strength / 2;
         let half = battle.aim(&data, &[0], at("E4")).expect("half");
-        assert_eq!((half[0].chance, half[0].worst), (33, 2));
+        assert_eq!((half[0].chance, half[0].worst), (43, 3));
         // No more losses than men.
         battle.units[6].left = 1;
         assert_eq!(battle.aim(&data, &[0], at("E4")).expect("one man")[0].worst, 1);
@@ -870,7 +1002,7 @@ mod tests {
         battle.units[6].exposed = true;
         let exposed = battle.aim(&data, &[4], at("G4")).expect("aim");
         assert_eq!(exposed[0].unit, 6, "the one that has just fired");
-        assert!(exposed[0].chance > quiet[0].chance + 15, "no cover any more");
+        assert!(exposed[0].chance > quiet[0].chance + 5, "no cover any more");
         assert_eq!(battle.aim(&data, &[0, 4], at("G4")), Err(Refusal::Alone));
         for unit in [6, 7] {
             battle.units[unit].left = 100;
@@ -888,6 +1020,60 @@ mod tests {
         battle.units[4].shots = 0;
         battle.apply(&data, shot.clone()).expect("one shot");
         assert_eq!(battle.apply(&data, shot), Err(Refusal::HasFired));
+    }
+
+    #[test]
+    fn those_who_open_fire_unseen_surprise_the_enemy_once() {
+        let (mut data, mut battle) = firing();
+        put(&mut battle, &[0], "D4");
+        put(&mut battle, &[6], "E4");
+        let chance = |data: &GameData, battle: &Battle, unit: usize, to: &str| {
+            battle.aim(data, &[unit], at(to)).expect(to)[0].chance
+        };
+        assert_eq!(battle.factors(&data, &[0], at("E4")), [Factor::PointBlank]);
+        let seen = chance(&data, &battle, 0, "E4");
+        battle.units[0].spotted = false;
+        assert_eq!(battle.factors(&data, &[0], at("E4")), [Factor::Ambush]);
+        assert!(chance(&data, &battle, 0, "E4") > seen + 5);
+        put(&mut battle, &[6], "D8");
+        assert_eq!(
+            battle.factors(&data, &[0], at("D8")),
+            [Factor::Distance(37)],
+            "too far"
+        );
+
+        // A marksman does not miss the first shot, however far.
+        put(&mut battle, &[0], "A1");
+        marksmen(&mut data, &mut battle);
+        put(&mut battle, &[4], "D2");
+        assert_eq!(battle.factors(&data, &[4], at("D8")), [Factor::FirstShot]);
+        let first = chance(&data, &battle, 4, "D8");
+        battle.units[6].left = 100;
+        let shot = Order::Fire {
+            units: vec![4],
+            at: at("D8"),
+        };
+        battle.apply(&data, shot).expect("first shot");
+        assert!(!battle.units[4].spotted, "still hidden");
+        let second = chance(&data, &battle, 4, "D8");
+        assert!(first >= 80 && second + 20 < first, "{first} then {second}");
+        // From elsewhere, it is a surprise again.
+        put(&mut battle, &[4], "E1");
+        assert_eq!(battle.factors(&data, &[4], at("D8")), [Factor::FirstShot]);
+    }
+
+    #[test]
+    fn a_stack_is_hit_more_often_than_each_of_its_units() {
+        let threat = |chance| Threat {
+            unit: 0,
+            chance,
+            worst: 1,
+        };
+        assert_eq!(at_least_one(&[threat(7), threat(7), threat(7)]), 20);
+        assert_eq!(
+            (at_least_one(&[threat(100), threat(5)]), at_least_one(&[])),
+            (100, 0)
+        );
     }
 
     #[test]

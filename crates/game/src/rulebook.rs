@@ -1,4 +1,4 @@
-//! The rules, read from the files that the documentation shows: `docs/REGLES.md` in French and
+//! The rules, read from the files that the documentation shows: `docs/RULES_fr.md` in French and
 //! `docs/RULES.md` in English. Both have the same parts, for the same readers, in the same order.
 
 use lisiere_rules::data::{Counted, Lang, Unit};
@@ -8,7 +8,7 @@ use crate::lang;
 /// The file of the rules in a language.
 const fn file(lang: Lang) -> &'static str {
     match lang {
-        Lang::Fr => include_str!("../../../docs/REGLES.md"),
+        Lang::Fr => include_str!("../../../docs/RULES_fr.md"),
         Lang::En => include_str!("../../../docs/RULES.md"),
     }
 }
