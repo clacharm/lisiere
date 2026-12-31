@@ -4,7 +4,7 @@ resume: Jeu de plateau tactique au tour par tour de 1940 aux années 2000, pour 
 categorie: application de bureau
 etat: en développement
 niveau: 3
-version: 0.0.1
+version: 0.1.0
 prochaine_etape: l'invasion (créatures de l'Essaim, Terriens du futur, planètes, campagnes), après l'avis du joueur sur les aperçus.
 verifie_le: 2026-12-31
 ---
