@@ -4,6 +4,11 @@
 
 ## Non publié
 
+## 0.1.1 (2026-12-31)
+
+- Une nouvelle guerre, « L'invasion », contre des créatures venues d'ailleurs : l'Essaim. Sa première unité, les Guerriers, ne tire jamais. Ils courent, leur carapace arrête 60 % des balles, et ils se battent avec leurs faux. Une première bataille, « Premier contact », en 2031.
+- Les créatures sont sculptées en volume : le pion et la figurine viennent de la même forme.
+
 ## 0.1.0 (2026-12-31)
 
 - Tous les commandos traversent l'eau à la nage, et s'y cachent en plongée. Deux bateaux : le Zodiac, que des nageurs cachent sous l'eau puis regonflent pour repartir dans le même tour (touche G), et l'ETRACO. Une bataille de nuit, « Le port dans la nuit ».

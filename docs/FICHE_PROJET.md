@@ -1,11 +1,11 @@
 ---
 nom: Lisière
-resume: Jeu de plateau tactique au tour par tour de 1940 aux années 2000, pour Mac, Linux et Windows.
+resume: Jeu de plateau tactique au tour par tour de 1940 à une invasion venue d'ailleurs en 2031, pour Mac, Linux et Windows.
 categorie: application de bureau
 etat: en développement
 niveau: 3
-version: 0.1.0
-prochaine_etape: l'invasion (créatures de l'Essaim, Terriens du futur, planètes, campagnes), après l'avis du joueur sur les aperçus.
+version: 0.1.1
+prochaine_etape: les six autres créatures de l'Essaim, puis les Terriens du futur, les planètes et les campagnes de l'invasion.
 verifie_le: 2026-12-31
 ---
 
@@ -76,6 +76,8 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 **Aussi fait** (dans `main` le 31/12/2026) : trois très grandes batailles (« La percée », « La grande vallée », « La grande charge ») ; jeu et README en anglais au choix ; interface pour une IA extérieure ; vue en relief avec figurines pour toutes les armées, unités tournées vers le combat, tireur et cible encadrés à chaque tir, tirs de mortier en cloche, et hauteurs qui arrêtent les tirs tendus même le long de leur bord.
 
 **Aussi fait** : armée française des années 2000 (22 unités, dont Légion, RIMa, RPIMa, CRAP et commandos marine), commandos à la nage, Zodiac caché sous l'eau puis regonflé, ETRACO, et deux batailles (55 en tout). Entre ordinateurs, l'attaque gagne 69 % de 100 parties dans « Vingt ans après » et 53 % dans « Le port dans la nuit ».
+
+**Aussi fait** (0.1.1) : première créature de l'Essaim, le guerrier, sculptée en volume (le pion et la figurine viennent de la même forme) ; règles des griffes et de la carapace ; 56e bataille, « Premier contact », où l'Essaim gagne 51 % de 60 parties entre ordinateurs.
 
 **Ajouté ensuite** (31/12/2026) : ordre de se cacher, espion, assaut montré avec sa chance, embuscade, tir à bout portant, premier tir d'un tireur d'élite caché, explication des chances ; documents en anglais par défaut, version française à côté (`_fr`) ; installation sous Windows, contrôlée par la CI.
 

@@ -1,0 +1,16 @@
+# Voir data/units.toml. Valeurs propres à Lisière, provisoires jusqu'aux premières parties d'essai.
+# strength compte des créatures. range = 0 : elle ne tire jamais, son feu ne sert qu'au corps à corps.
+
+[swarm_warrior]
+name.fr = "Guerriers"
+name.en = "Warriors"
+nation = "swarm"
+weapon = "rifles"
+figures = "creature"
+model = "warrior"
+strength = 8
+fire = 20
+range = 0
+morale = 9
+movement = 10
+carapace = 60

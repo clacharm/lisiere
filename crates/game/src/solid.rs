@@ -187,6 +187,15 @@ impl Solid {
         }
     }
 
+    /// Something already in triangles, each point with its own normal and colour.
+    pub fn cast(&mut self, points: &[Vec3], normals: &[Vec3], colors: &[Vec3], corners: &[u32]) {
+        let first = u32::try_from(self.points.len()).unwrap_or(u32::MAX);
+        for ((point, normal), color) in points.iter().zip(normals).zip(colors) {
+            self.point(*point, *normal, linear(*color));
+        }
+        self.corners.extend(corners.iter().map(|corner| first + corner));
+    }
+
     /// Builds the turret of a vehicle, in the same place as the rest: it turns around the vertical line
     /// that goes through `pivot`, to look at the enemy. One turret at most: other pieces join it.
     pub fn turning(&mut self, pivot: Vec3, build: impl FnOnce(&mut Self)) {

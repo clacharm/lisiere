@@ -98,6 +98,15 @@ The landing craft carries 2 foot units or guns; the tank landing craft, 2 units 
 
 If a landing craft sinks, its passengers lose men and reach the beach next to it. Far from the shore, all are lost, and a vehicle aboard always sinks with it.
 
+## Creatures with claws
+<!-- pour : griffes -->
+
+They never fire. Their fire only counts in close combat: they run, stop next to the enemy, then throw themselves on them during the advance.
+
+Otherwise they follow the rules of foot units. Hit them from afar, before they arrive: each creature lost is that much less strength at contact.
+
+Their shell stops part of the fire, 60% for warriors, unless the weapon can pierce armour: rocket launcher, gun, heavy rifle. It is of no use in close combat.
+
 ## Swimmers and Zodiacs
 <!-- pour : nageur -->
 

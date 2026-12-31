@@ -90,6 +90,10 @@ const FRIENDS: f32 = 2.0;
 const EMPTY_TRUCK: f32 = 2.0;
 /// How much more than others vehicles that carry men avoid the enemy's fire.
 const FRAGILE: f32 = 3.0;
+/// How much of the enemy's fire counts for those who only have claws: waiting is worse.
+const RUSH: f32 = 0.35;
+/// How many times bolder their assaults are.
+const LEAP: f32 = 3.0;
 /// Units on foot further than this from their goal, beyond their range, look for a ride.
 const LONG_WALK: u32 = 6;
 /// They get off when they are this near, or under fire.
@@ -1123,6 +1127,8 @@ impl Battle {
             }
             // Going round a tank is worth it for those who only pierce its sides.
             let front = self.shows_front(enemy, hex);
+            // Claws want to be next door, ready to jump.
+            target |= kind.has_claws() && range == 1;
             target |= range <= u32::from(kind.range) && kind.effect(enemy_kind, front) > 0;
             if there.state == State::Good && range <= theirs {
                 let effect = enemy_kind.effect(kind, true) as f32 / 100.0;
@@ -1131,6 +1137,8 @@ impl Battle {
         }
         if kind.carries > 0 || kind.flies {
             danger *= FRAGILE;
+        } else if kind.has_claws() {
+            danger *= RUSH;
         }
         score - danger * style.danger / (1.0 + f32::from(cover) * 0.5)
             + if target { style.target } else { 0.0 }
@@ -1175,6 +1183,13 @@ impl Battle {
                         .sum();
                     let value = if !enemies.is_empty() {
                         let odds = power as f32 / resistance.max(1) as f32;
+                        // Claws lose more by waiting under fire next door.
+                        let claws = |unit: &usize| data.units[&self.units[*unit].kind].has_claws();
+                        let odds = if assailants.iter().all(claws) {
+                            odds * LEAP
+                        } else {
+                            odds
+                        };
                         // Too late to be careful.
                         if last_chance && attacking && goals.contains(to) {
                             odds * LAST_CHANCE

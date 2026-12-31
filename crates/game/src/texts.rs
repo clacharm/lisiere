@@ -263,16 +263,26 @@ pub fn rules_of(unit: &Unit) -> String {
     )
 }
 
+/// The range of a unit, or the word for those who only have claws.
+fn range(unit: &Unit) -> String {
+    if unit.has_claws() {
+        t!("corps à corps seulement", "close combat only").into()
+    } else {
+        t!(format!("portée {}", unit.range), format!("range {}", unit.range))
+    }
+}
+
 /// The values of a unit, all on a line.
 pub fn figures(unit: &Unit) -> String {
+    let range = range(unit);
     let mut text = t!(
         format!(
-            "Effectif {}, feu {}, portée {}, moral {}, mouvement {}",
-            unit.strength, unit.fire, unit.range, unit.morale, unit.movement
+            "Effectif {}, feu {}, {range}, moral {}, mouvement {}",
+            unit.strength, unit.fire, unit.morale, unit.movement
         ),
         format!(
-            "Strength {}, fire {}, range {}, morale {}, movement {}",
-            unit.strength, unit.fire, unit.range, unit.morale, unit.movement
+            "Strength {}, fire {}, {range}, morale {}, movement {}",
+            unit.strength, unit.fire, unit.morale, unit.movement
         ),
     );
     if let Some(armour) = unit.armour {
@@ -868,8 +878,8 @@ pub fn means(unit: &Unit, now: &BattleUnit, led: bool, phase: Phase, points: u8)
         )
     } else {
         t!(
-            format!("{men}, feu {}, portée {}", fire(unit, now), unit.range),
-            format!("{men}, fire {}, range {}", fire(unit, now), unit.range),
+            format!("{men}, feu {}, {}", fire(unit, now), range(unit)),
+            format!("{men}, fire {}, {}", fire(unit, now), range(unit)),
         )
     }
 }
@@ -969,6 +979,13 @@ pub fn factor(factor: Factor) -> (String, bool) {
             true,
         ),
         Factor::Led => (t!("Avec un chef : +15 %", "With a leader: +15%").into(), true),
+        Factor::Carapace(stopped) => (
+            t!(
+                format!("Carapace, contre une arme qui ne perce pas : -{stopped} %"),
+                format!("Shell, against a weapon that does not pierce: -{stopped}%"),
+            ),
+            false,
+        ),
     }
 }
 
@@ -2561,11 +2578,11 @@ pub fn objective(name: &str, held: bool) -> String {
 
 /// The state and the values of a unit.
 pub fn values(unit: &Unit, now: &BattleUnit) -> String {
-    let (left, full, fire, range) = (now.left, unit.strength, fire(unit, now), unit.range);
+    let (left, full, fire, range) = (now.left, unit.strength, fire(unit, now), range(unit));
     let (morale, rank) = (unit.morale + now.rank, rank(now.rank));
     t!(
-        format!("{left}/{full}, feu {fire}, portée {range}, moral {morale}{rank}"),
-        format!("{left}/{full}, fire {fire}, range {range}, morale {morale}{rank}"),
+        format!("{left}/{full}, feu {fire}, {range}, moral {morale}{rank}"),
+        format!("{left}/{full}, fire {fire}, {range}, morale {morale}{rank}"),
     )
 }
 

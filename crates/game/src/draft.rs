@@ -200,7 +200,9 @@ impl Draft {
                     (of(&|nation| nation.era.is_some(), 0), old)
                 } else {
                     let of_the_war = |nation: &Nation| nation.era == self.era;
-                    (of(&of_the_war, 0), of(&of_the_war, 1))
+                    let war = self.era.as_ref().and_then(|era| game.data.eras.get(era));
+                    let enemy = war.and_then(|war| war.against.as_deref());
+                    (of(&of_the_war, 0), enemy.or_else(|| of(&of_the_war, 1)))
                 };
                 let (Some(first), Some(second)) = pair else {
                     return Err(texts::NO_SCENARIO.say().into());

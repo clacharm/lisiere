@@ -8,10 +8,10 @@ mod sheet;
 use bevy::prelude::*;
 use lisiere_rules::data::{Figures, Headgear, Model};
 
-use super::Look;
 use super::machines::{Item, Machine, Tone};
 use super::men::{Joint, Palette, Pose, STEEL};
 use super::shapes::INK;
+use super::{Look, sculpt};
 use crate::solid::Solid;
 
 /// Half of the side of the base.
@@ -20,6 +20,9 @@ pub const BASE: f32 = 21.0;
 pub const THICK: f32 = 2.6;
 /// How high helicopters fly over their base.
 const FLIGHT: f32 = 13.0;
+
+/// How large creatures stand on their base: units of the board for a metre.
+const CREATURE: f32 = 8.4;
 
 /// How far aside those who serve a weapon hold out their hands.
 const REACH: f32 = 3.0;
@@ -39,6 +42,11 @@ pub fn statue(look: &Look, nation: &str) -> (Mesh, Option<(Mesh, Vec3)>) {
     let bright = look.uniform.lerp(Vec3::ONE, 0.1) * 1.3;
     let palette = Palette::new(bright, look.headgear, look.beret);
     let mut solid = Solid::default();
+    if let Some(cast) = sculpt::creature(look.model) {
+        solid.stand(Transform::from_xyz(0.0, 0.0, THICK).with_scale(Vec3::splat(CREATURE)));
+        solid.cast(&cast.points, &cast.normals, &cast.colors, &cast.corners);
+        return solid.parts();
+    }
     let machine = Machine::of(look.figures, look.model)
         .filter(|_| !matches!(look.model, Some(Model::HeavyRifle | Model::Grenadiers)));
     let men = super::crew(look);

@@ -2,6 +2,7 @@
 
 use bevy::math::{Vec2, Vec3};
 
+use super::sculpt::Picture;
 use crate::noise::fade;
 
 /// The outlines.
@@ -123,6 +124,8 @@ impl Part {
 #[derive(Debug, Clone)]
 pub struct Scene {
     parts: Vec<Part>,
+    /// A creature, behind everything else.
+    creature: Option<Picture>,
     origin: Vec2,
     scale: f32,
     /// How much taller than wide the next figure is drawn.
@@ -133,6 +136,7 @@ impl Default for Scene {
     fn default() -> Self {
         Self {
             parts: Vec::new(),
+            creature: None,
             origin: Vec2::ZERO,
             scale: 1.0,
             tall: 1.0,
@@ -141,6 +145,10 @@ impl Default for Scene {
 }
 
 impl Scene {
+    pub fn creature(&mut self, picture: Picture) {
+        self.creature = Some(picture);
+    }
+
     /// Where the next figure stands, and how large.
     pub fn stand(&mut self, x: f32, y: f32, scale: f32) {
         (self.origin, self.scale, self.tall) = (Vec2::new(x, y), scale, 1.0);
@@ -223,19 +231,25 @@ impl Scene {
         solid
             .filter(|part| part.reaches(point))
             .map(|part| part.far(point))
+            .chain(self.creature.iter().map(|creature| creature.far(point)))
             .fold(f32::MAX, f32::min)
     }
 
     /// Distance to a box around everything, negative inside.
     pub fn outside(&self, point: Vec2) -> f32 {
-        let outside = |part: &Part| (part.low - point).max(point - part.high).max_element();
-        self.parts.iter().map(outside).fold(f32::MAX, f32::min)
+        let outside = |(low, high): (Vec2, Vec2)| (low - point).max(point - high).max_element();
+        let parts = self.parts.iter().map(|part| (part.low, part.high));
+        let creature = self.creature.iter().map(Picture::bounds);
+        parts.chain(creature).map(outside).fold(f32::MAX, f32::min)
     }
 
     /// The figures painted over the card.
     pub fn over(&self, point: Vec2, card: Vec3) -> Vec3 {
         let mut shade = card;
-        let mut far = f32::MAX;
+        let mut far = self
+            .creature
+            .as_ref()
+            .map_or(f32::MAX, |creature| creature.far(point));
         for part in &self.parts {
             // A little further than the part: the pale line around the figures.
             if part.style == Style::Solid
@@ -246,6 +260,9 @@ impl Scene {
             }
         }
         shade = shade.lerp(card * 1.2, 0.7 * fade(1.1, 0.3, far) * fade(-0.2, 0.1, far));
+        if let Some(creature) = &self.creature {
+            shade = creature.over(point, shade);
+        }
         for part in self.parts.iter().filter(|part| part.reaches(point)) {
             shade = part.over(point, shade);
         }

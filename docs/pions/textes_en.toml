@@ -10,6 +10,7 @@ vietnam = "Assault rifles almost double the fire of 1944. Helicopters carry the 
 afghanistan = "Armour and helicopters in the valleys, men hidden on the heights. The rocket launcher pierces everything that drives, and the heavy machine gun waits for whatever flies."
 koweit = "The desert, and often at night. The armies of the coalition see fourteen hexes away in the dark, the Iraqis three. Ranges are long: a tank fires at thirty hexes."
 moderne = "An army that sees at night, fires far and counts its losses, against light groups that hide, strike and disappear. The insurgents have no vehicles: all their danger lies in their rockets, their mines and their patience."
+invasion = "A threat from elsewhere, against the armies of the Earth. It does not fire: it runs, it takes blows, and it overwhelms. Everything is decided before contact."
 
 [armees]
 france = "The army of 1940: plenty of infantry, well-armoured tanks and good guns, but little speed. The Raiders are its spearhead: they hide and carry explosives."
@@ -32,6 +33,7 @@ iraq_1991 = "Many tanks, guns and men, but no means of seeing at night and fragi
 us_modern = "The army of 1991, only better: a morale of 8, rifles that reach seven hexes, a missile and a tank that nothing stops from the front. Every team lost counts."
 france_modern = "A light and very mobile force, carried by its elite troops: marines, paras, legionnaires and two teams of commandos. Little armour apart from the Leclerc: it wins by night vision, high ground and speed."
 insurgents = "The same men and the same weapons as the Mujahideen of the 1980s, without the anti-aircraft missile. They hide, they hold, and their rockets pierce the side of any tank."
+swarm = "Creatures without weapons or vehicles, taller than a horse and far faster than a man. Their strength is their number, their weakness is distance: as long as they run, they do no harm."
 
 [unites]
 # --- Second World War: France
@@ -368,3 +370,6 @@ frm_cougar = "Thirty movement points, two teams aboard. It only lands in a clear
 frm_tigre = "A fire of 19 at eighteen hexes, thirty movement points, night vision. Its gun and rockets have a piercing strength of 9: good against light armour, too little against a tank. Stay far from heavy machine guns."
 frm_zodiac = "A rubber boat with sixteen movement points, two teams aboard. It runs aground on any bank where men can walk. Without armour or a heavy weapon, it sinks quickly: stop it far from the shore, swim the last stretch and hide it under the water. Swimmers blow it up again in an instant, and it leaves in the same turn."
 frm_etraco = "A large rigid inflatable with twenty-eight movement points, two teams aboard, a heavy machine gun: a fire of 14 at sixteen hexes, a piercing strength of 3. It only lands on beaches, and nothing protects it. Fire from the open sea, change places every turn, and come back for your swimmers."
+
+# --- The Swarm
+swarm_warrior = "Six legs, two scythes, a shell that stops 60% of the bullets: eight warriors with a fire of 20, for close combat only, and a morale of 9. They have ten movement points per turn. Fire from as far as possible, several teams at the same group. Weapons that pierce armour ignore their shell. At one hex, it is already late."

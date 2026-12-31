@@ -2,10 +2,11 @@
 # Un pion est une équipe ; trois équipes empilées font une escouade :
 #   assaut (rapide, puissante), voltige (très rapide, moins puissante), appui (lente, plus puissante).
 # strength : hommes au départ. counted = "weapons" : strength compte des pièces, perdues une par une.
-# fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones.
+# fire : puissance de feu au complet ; elle baisse avec les hommes perdus. range : portée, en hexagones ; 0 avec un feu : corps à corps seulement.
 # weapon : son arme, dans fire.toml. figures : dessin du pion, "squad" (par défaut), "scouts", "gunners",
 #   "sniper", "mortar", "gun", "leader", "spy", "rocket",
-#   "lighttank", "tank", "armouredcar", "truck", "halftrack", "barge", "tankbarge", "flak", "helicopter", "ship" ou "engineers".
+#   "lighttank", "tank", "armouredcar", "truck", "halftrack", "barge", "tankbarge", "flak", "helicopter", "ship", "engineers"
+#   ou "creature" (son model dit laquelle).
 # stealth : peut se cacher à l'abri. Chance sur 100 d'être repérée, quiet : à chaque tour, firing : à chaque tir.
 # Facultatif aussi : shots : tirs par tour, avec 1 homme, puis 2. worst : pertes au plus par coup au but.
 #   indirect : tire par-dessus les obstacles, si une unité de son camp voit la cible. nearest : portée au plus court.
@@ -24,6 +25,7 @@
 #   civilian : passe pour un civil. Il ne prend pas d'objectif et ne rejoint pas de groupe ; avec quiet = 0 et open = 0, seul un ennemi voisin le repère.
 #   swims : traverse l'eau profonde à la nage, sans pouvoir tirer. Avec boat, inflatable : bateau gonflable, qui aborde toute rive
 #     praticable à pied et que des nageurs peuvent cacher sous l'eau, puis regonfler.
+#   carapace : pour une créature, part du feu, sur 100, qu'elle arrête quand l'arme n'a pas de pierce.
 #   leader : aide à se rallier sur sa case et les cases voisines.
 #   precise : vise une seule unité, que l'abri ne protège plus si elle vient de tirer.
 # morale : de 1 à 10. movement : points par tour. reconnaissance : repère mieux l'ennemi (facultatif).
@@ -35,7 +37,7 @@
 #     "amx10", "humvee". Hélicoptères : "huey", "gunship", "mi8", "mi24", "apache", "blackhawk", "gazelle". Canons : "infantrygun",
 #     "longgun", "fieldgun", "howitzer", "recoilless". Antiaériens : "bofors", "dshk", "shilka". Infanterie : "tripod" (mitrailleuse
 #     sur trépied), "grenadiers", "heavyrifle", "panzerfaust", "rpg", "missile" (sur son poste de tir), "javelin", "stinger".
-#     Navires et bateaux : "cruiser", "zodiac", "etraco".
+#     Navires et bateaux : "cruiser", "zodiac", "etraco". Créatures : "warrior".
 #   headgear : la coiffure de ses soldats, si ce n'est pas celle de leur nation (liste dans nations.toml).
 #   uniform : la couleur de leur tenue, si ce n'est pas celle de leur nation.
 #   beret : la couleur de leurs bérets, qui remplacent alors la coiffure.

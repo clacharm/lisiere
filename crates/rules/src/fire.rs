@@ -202,6 +202,8 @@ pub enum Factor {
     High,
     /// A leader is there.
     Led,
+    /// What the shell of the target stops, in percent.
+    Carapace(u8),
 }
 
 /// The chance that at least one of several units is hit, in percent.
@@ -475,6 +477,10 @@ impl Battle {
         }
         if units.iter().any(|unit| self.is_led(data, *unit)) {
             factors.push(Factor::Led);
+        }
+        if units.iter().any(|unit| kind(*unit).pierce == 0) {
+            let shells = targets.iter().map(|unit| kind(*unit).carapace);
+            factors.extend(shells.max().filter(|stopped| *stopped > 0).map(Factor::Carapace));
         }
         factors
     }
@@ -809,6 +815,27 @@ mod tests {
         // F3 to H3 runs between G3, open, and G4.
         assert!(battle.in_sight(&data, at("F3"), at("H3")));
         assert!(battle.in_sight(&data, at("H3"), at("F3")));
+    }
+
+    #[test]
+    fn claws_never_fire_and_a_shell_stops_what_does_not_pierce() {
+        let (mut data, mut battle) = firing();
+        put(&mut battle, &[0], "D4");
+        put(&mut battle, &[6], "E4");
+        let aimed = |data: &GameData, battle: &Battle| battle.aim(data, &[0], at("E4")).map(|shot| shot[0]);
+        let plain = aimed(&data, &battle).expect("a shot");
+        let (own, target) = (battle.units[0].kind.clone(), battle.units[6].kind.clone());
+        data.units.get_mut(&target).expect("target").carapace = 60;
+        let stopped = aimed(&data, &battle).expect("a shot");
+        assert!(stopped.chance < plain.chance && stopped.worst < plain.worst);
+        let shown = |battle: &Battle, data: &GameData| battle.factors(data, &[0], at("E4"));
+        assert!(shown(&battle, &data).contains(&Factor::Carapace(60)));
+        data.units.get_mut(&own).expect("shooter").pierce = 4;
+        assert_eq!(aimed(&data, &battle), Ok(plain), "it pierces");
+        assert!(!shown(&battle, &data).contains(&Factor::Carapace(60)));
+        data.units.get_mut(&own).expect("shooter").range = 0;
+        assert!(data.units[&own].has_claws());
+        assert_eq!(aimed(&data, &battle), Err(Refusal::OutOfRange));
     }
 
     #[test]

@@ -32,7 +32,7 @@ Everything is in `data/`, and each file begins with its own instructions, in Fre
 
 Every text shown to the player has two lines: `name.fr`, which is required, and `name.en`. Without the English line, the game shows the French one in both languages.
 
-Another war goes in `data/extensions/<name>/`, with the same files and an `extension.toml` that gives its name: the menu makes a button for it. See `data/extensions/vietnam/`.
+Another war goes in `data/extensions/<name>/`, with the same files and an `extension.toml` that gives its name: the menu makes a button for it. See `data/extensions/vietnam/`. With `against`, it fights an army of another war: see `data/extensions/invasion/`.
 
 After a change, this command explains each mistake, in French:
 

@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## 0.1.1 (2026-12-31)
+
+- A new war, "The invasion", against creatures from elsewhere: the Swarm. Its first unit, the Warriors, never fires. They run, their shell stops 60% of the bullets, and they fight with their scythes. A first battle, "First contact", in 2031.
+- Creatures are sculpted in volume: the counter and the statue come from the same shape.
+
 ## 0.1.0 (2026-12-31)
 
 - Every commando swims across water, and dives to hide there. Two boats: the Zodiac, which swimmers hide under the water, then blow up again to leave in the same turn (G key), and the ETRACO. A night battle, "The harbour at night".

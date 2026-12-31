@@ -1,0 +1,6 @@
+# Voir data/extensions/vietnam/extension.toml.
+# against : l'armée d'une autre époque que celle-ci combat. Toute bataille où se bat une armée de cette extension se range ici.
+name.fr = "L'invasion"
+name.en = "The invasion"
+year = 2031
+against = "france_modern"
