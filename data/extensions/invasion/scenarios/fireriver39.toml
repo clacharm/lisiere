@@ -1,0 +1,50 @@
+# Bataille inventée, de l'invasion.
+name.fr = "Le fleuve de feu"
+name.en = "The river of fire"
+briefing.fr = "2039. Un monde de basalte, si près de son étoile que la pierre y coule. L'Essaim y forge ce qui protège ses colosses. La lave ne se passe qu'en volant ; à pied, il reste les gués où la croûte a refroidi. Le volcan domine tout le nord : celui qui le tient voit partout."
+briefing.en = "2039. A world of basalt, so close to its star that stone flows. This is where the Swarm forges what protects its colossi. Only those who fly can cross the lava; on foot, there are the fords where the crust has cooled. The volcano overlooks the whole north: whoever holds it sees everything."
+map = "fire_river"
+turns = 14
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "orbital_strike", count = 1, turn = 3 }]
+units = [
+  { unit = "earth_leader", at = ["C15", "E11"] },
+  { unit = "earth_exo", at = ["D16", "F12", "E13", "F11", "B17"] },
+  { unit = "earth_drone", at = ["G13"] },
+  { unit = "earth_hovertank", at = ["B14"] },
+  { unit = "earth_mecha", at = ["D12"] },
+  { unit = "earth_railgun", at = ["B13"] },
+  { unit = "earth_sniper", at = ["F16"] },
+  { unit = "earth_flamer", at = ["D10"] },
+  { unit = "earth_shuttle", at = ["B12"], turn = 2 },
+  { unit = "earth_exo", at = ["B12"], turn = 2, aboard = true },
+  { unit = "earth_exo", at = ["B12"], turn = 2, aboard = true },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["V3", "P8", "R5", "V6", "Q4", "O2", "W3", "V9", "W4", "P6", "V5"] },
+  { unit = "swarm_colossus", at = ["U7", "W5", "S4"] },
+  { unit = "swarm_spitter", at = ["S5", "W6", "U4"] },
+  { unit = "swarm_flyer", at = ["Z5", "Z4", "U9"] },
+  { unit = "swarm_burrower", at = ["G11", "J13", "I13"] },
+  { unit = "swarm_warrior", at = ["Y6", "Y1", "Z6"], turn = 3 },
+  { unit = "swarm_warrior", at = ["W3", "X4", "Z3"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "La forge"
+name.en = "The forge"
+at = "U5"

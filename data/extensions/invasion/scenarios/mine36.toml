@@ -1,0 +1,48 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La mine"
+name.en = "The mine"
+briefing.fr = "2036, entre Mars et Jupiter. Plus personne ne répond à la mine de l'astéroïde, et le vaisseau de ravitaillement a trouvé le sas ouvert. La pesanteur est presque nulle, le sol est fendu de crevasses sans fond. Reprenez le poste de commande : il nous faut savoir d'où ils sont venus."
+briefing.en = "2036, between Mars and Jupiter. Nobody answers at the asteroid mine any more, and the supply ship found the airlock open. There is almost no gravity, and the ground is split by bottomless crevasses. Take back the control post: we need to know where they came from."
+map = "asteroid_mine"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["A7", "B7"] },
+  { unit = "earth_exo", at = ["A13", "B11", "B10", "B4"] },
+  { unit = "earth_drone", at = ["E8"] },
+  { unit = "earth_flamer", at = ["D8"] },
+  { unit = "earth_sniper", at = ["B8"] },
+  { unit = "earth_railgun", at = ["B6"] },
+  { unit = "earth_mecha", at = ["C8"] },
+  { unit = "earth_shuttle", at = ["B8"], turn = 2 },
+  { unit = "earth_exo", at = ["B8"], turn = 2, aboard = true },
+  { unit = "earth_flamer", at = ["B8"], turn = 2, aboard = true },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["P11", "N7", "T10", "S7", "R10", "P8", "N10", "S8", "S9", "S11"] },
+  { unit = "swarm_runner", at = ["M7", "Q9", "R9"] },
+  { unit = "swarm_burrower", at = ["H12", "K14", "K12", "K6", "K7"] },
+  { unit = "swarm_spitter", at = ["T8", "P9", "T9"] },
+  { unit = "swarm_colossus", at = ["Q10", "Q10"] },
+  { unit = "swarm_warrior", at = ["T12", "T5", "T10"], turn = 3 },
+  { unit = "swarm_warrior", at = ["V6", "V8", "T5"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "Le poste de commande"
+name.en = "The control post"
+at = "Q9"

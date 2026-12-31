@@ -1,0 +1,45 @@
+# Bataille inventée, de l'invasion.
+name.fr = "Le vaisseau-ruche"
+name.en = "The hive ship"
+briefing.fr = "2037. Le vaisseau qui a semé les graines existe toujours : un être vivant, long comme une ville, qui dort derrière Jupiter. Vos navettes ont ouvert une brèche à l'avant. Les murs respirent, les portes sont des muscles. Traversez la nef des œufs et atteignez la chambre du fond : c'est de là qu'il se dirige."
+briefing.en = "2037. The ship that sowed the seeds still exists: a living being, as long as a town, asleep behind Jupiter. Your shuttles have opened a breach at the front. The walls breathe, the doors are muscles. Cross the nave of eggs and reach the room at the far end: it is steered from there."
+map = "hive_ship"
+turns = 13
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["K7", "I7"] },
+  { unit = "earth_exo", at = ["I3", "H6", "G6", "G7", "H5", "K6"] },
+  { unit = "earth_flamer", at = ["I5", "J6"] },
+  { unit = "earth_mecha", at = ["J4", "H7"] },
+  { unit = "earth_exo", at = ["I4", "I5"], turn = 3 },
+  { unit = "earth_mecha", at = ["H5"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["G16", "J13", "H15", "I15", "H17", "K11"] },
+  { unit = "swarm_warrior", at = ["D21", "E9", "E14"] },
+  { unit = "swarm_warrior", at = ["M21", "N21", "N18"] },
+  { unit = "swarm_warrior", at = ["L26", "H26", "F24", "F23", "L24", "F27"] },
+  { unit = "swarm_colossus", at = ["G25"] },
+  { unit = "swarm_spitter", at = ["F26", "G24", "L23"] },
+  { unit = "swarm_warrior", at = ["K25", "G25", "M27"], turn = 4 },
+  { unit = "swarm_warrior", at = ["E28", "K26", "L26"], turn = 7 },
+]
+
+[[objectives]]
+name.fr = "La chambre du fond"
+name.en = "The room at the end"
+at = "I24"

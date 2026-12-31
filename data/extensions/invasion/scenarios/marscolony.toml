@@ -1,0 +1,52 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La colonie"
+name.en = "The colony"
+briefing.fr = "2035. Quatre mille personnes vivent sur Mars. Hier soir, les capteurs de la plaine se sont tus l'un après l'autre, d'ouest en est. Les colons ont pris les armes à côté des soldats : si les serres tombent, personne ne mangera cet hiver. Vos chars à sustentation arrivent du port spatial."
+briefing.en = "2035. Four thousand people live on Mars. Last night, the sensors on the plain fell silent one after the other, from west to east. The colonists have taken up arms next to the soldiers: if the greenhouses fall, nobody will eat this winter. Your hover tanks are coming from the spaceport."
+map = "mars_colony"
+turns = 11
+attacker = 2
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["R10", "S12"] },
+  { unit = "earth_colonists", at = ["U8", "T8", "V12"] },
+  { unit = "earth_exo", at = ["O11", "S11", "S8"] },
+  { unit = "earth_drone", at = ["M10"] },
+  { unit = "earth_railgun", at = ["T11"] },
+  { unit = "earth_sniper", at = ["Q11"] },
+  { unit = "earth_mecha", at = ["S10"] },
+  { unit = "earth_hovertank", at = ["Y10"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["A5", "C3", "B9", "G3", "F13", "C6", "G9", "B7", "A3", "E5", "E4"] },
+  { unit = "swarm_runner", at = ["F5", "E8", "F2", "E2"] },
+  { unit = "swarm_warrior", at = ["B9", "C15", "A9", "C4", "B14", "C7"], turn = 2 },
+  { unit = "swarm_warrior", at = ["C2", "C10", "A7", "C3", "A16", "A11"], turn = 3 },
+  { unit = "swarm_warrior", at = ["C8", "B7", "B17", "C14", "B8", "B3"], turn = 4 },
+  { unit = "swarm_flyer", at = ["B17", "A3", "A4"], turn = 2 },
+  { unit = "swarm_spitter", at = ["D5", "B15", "B13", "C11"], turn = 2 },
+  { unit = "swarm_colossus", at = ["A10", "B13", "C9"], turn = 3 },
+]
+
+[[objectives]]
+name.fr = "Les serres"
+name.en = "The greenhouses"
+at = "S10"
+
+[[objectives]]
+name.fr = "Le grand dôme"
+name.en = "The great dome"
+at = "U12"

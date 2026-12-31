@@ -1,0 +1,52 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La grande matriarche"
+name.en = "The great matriarch"
+briefing.fr = "2040. Elle est là, au fond du puits, derrière un cercle de lave. C'est elle qui a envoyé les graines, il y a mille ans, vers toutes les étoiles qui avaient de l'eau. Tout ce qui vit ici mourra pour elle. Franchissez le cercle, visez-la avec tout ce qui perce, et finissez-en. Puis rentrez chez vous."
+briefing.en = "2040. She is there, at the bottom of the pit, behind a ring of lava. She is the one who sent the seeds, a thousand years ago, to every star that had water. Everything that lives here will die for her. Cross the ring, aim at her with everything that pierces, and end it. Then go home."
+map = "hive_heart"
+turns = 14
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "orbital_strike", count = 1, turn = 3 }, { aircraft = "earth_fighter", count = 1, turn = 2 }]
+units = [
+  { unit = "earth_leader", at = ["C14", "A9", "E10"] },
+  { unit = "earth_exo", at = ["D8", "F14", "A8", "A5", "E6", "F13", "D10", "B13"] },
+  { unit = "earth_mecha", at = ["D14", "C15"] },
+  { unit = "earth_railgun", at = ["C9", "E14"] },
+  { unit = "earth_flamer", at = ["F11", "F12"] },
+  { unit = "earth_hovertank", at = ["B9"] },
+  { unit = "earth_sniper", at = ["E16"] },
+  { unit = "earth_shuttle", at = ["C14", "A16"], turn = 2 },
+  { unit = "earth_exo", at = ["C14", "A16"], turn = 2, aboard = true },
+  { unit = "earth_exo", at = ["C14", "A16"], turn = 2, aboard = true },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_matriarch", at = ["P10"] },
+  { unit = "swarm_warrior", at = ["L9", "O14", "R9", "S9", "M9", "M13", "S11", "M8", "O11", "N11", "Q13", "T9", "O8", "P11", "O10", "Q12", "M12", "L11", "R10", "S8", "Q11", "Q8", "O13", "O12", "P7", "N7", "T12", "T8"] },
+  { unit = "swarm_colossus", at = ["N9", "O9", "P8", "P12", "Q9"] },
+  { unit = "swarm_spitter", at = ["R12", "P13", "S12", "N8", "R8", "N10", "N12"] },
+  { unit = "swarm_burrower", at = ["H13", "I10", "J14", "J15", "H8", "K12", "I8"] },
+  { unit = "swarm_flyer", at = ["S6", "W5", "T6", "W10", "T15"] },
+  { unit = "swarm_warrior", at = ["N11", "R10", "O12"], turn = 3 },
+  { unit = "swarm_warrior", at = ["P9", "P8", "N9"], turn = 5 },
+  { unit = "swarm_warrior", at = ["P8", "P12", "N10"], turn = 7 },
+  { unit = "swarm_warrior", at = ["N10", "Q9", "Q11"], turn = 9 },
+]
+
+[[objectives]]
+name.fr = "Le puits de la matriarche"
+name.en = "The pit of the matriarch"
+at = "P10"

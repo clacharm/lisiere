@@ -1,0 +1,51 @@
+# Bataille inventée, de l'invasion.
+name.fr = "L'abordage"
+name.en = "Boarded"
+briefing.fr = "2036. Quelque chose a percé la coque du croiseur « Lisière » à l'arrière. L'Essaim remonte les coursives, salle après salle. L'équipage a pris des fusils. Dans un couloir, on ne voit que jusqu'à la porte suivante : placez vos lance-flammes derrière chacune, et ne reculez que porte par porte. Si la passerelle tombe, le vaisseau est perdu."
+briefing.en = "2036. Something has pierced the hull of the cruiser Lisière at the stern. The Swarm is climbing the passageways, room after room. The crew has taken up rifles. In a corridor, you only see as far as the next door: put your flamethrowers behind each of them, and give ground only one door at a time. If the bridge falls, the ship is lost."
+map = "cruiser"
+turns = 10
+attacker = 2
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["J4", "J6"] },
+  { unit = "earth_colonists", at = ["E5", "F5"] },
+  { unit = "earth_exo", at = ["H17", "I19", "J13"] },
+  { unit = "earth_flamer", at = ["H13", "H11"] },
+  { unit = "earth_exo", at = ["D12"] },
+  { unit = "earth_exo", at = ["L12"] },
+  { unit = "earth_mecha", at = ["J11"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["I26", "M25", "K26", "H26", "F25", "F26", "K24"] },
+  { unit = "swarm_runner", at = ["F24", "E27", "G26"] },
+  { unit = "swarm_warrior", at = ["L25", "G25", "M27", "J26"], turn = 2 },
+  { unit = "swarm_warrior", at = ["G27", "I26", "E27", "E28"], turn = 3 },
+  { unit = "swarm_warrior", at = ["N27", "N28", "D27", "K25"], turn = 4 },
+  { unit = "swarm_warrior", at = ["D28", "E25", "D27"], turn = 5 },
+  { unit = "swarm_spitter", at = ["F26"], turn = 3 },
+  { unit = "swarm_colossus", at = ["I25"], turn = 4 },
+]
+
+[[objectives]]
+name.fr = "La passerelle"
+name.en = "The bridge"
+at = "I5"
+
+[[objectives]]
+name.fr = "Le carrefour des coursives"
+name.en = "The crossing of the passageways"
+at = "I11"

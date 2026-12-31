@@ -1,0 +1,50 @@
+# Bataille inventée, de l'invasion.
+name.fr = "Le débarquement"
+name.en = "The landing"
+briefing.fr = "2040. Voici leur monde. Des tours à perte de vue, un ciel couleur de rouille, et le sol qui tremble. La première vague de navettes descend. Prenez la butte à l'est : c'est là que la flotte posera le reste de l'armée, ou qu'elle repartira sans vous."
+briefing.en = "2040. This is their world. Towers as far as the eye can see, a sky the colour of rust, and the ground trembling. The first wave of shuttles is going down. Take the rise to the east: the fleet will land the rest of the army there, or leave without you."
+map = "hive_plain"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "earth_fighter", count = 2, turn = 2 }, { aircraft = "orbital_strike", count = 1, turn = 3 }]
+units = [
+  { unit = "earth_leader", at = ["C8"] },
+  { unit = "earth_exo", at = ["D8", "E9", "C10"] },
+  { unit = "earth_shuttle", at = ["D6", "D13"] },
+  { unit = "earth_exo", at = ["D6", "D13"], aboard = true },
+  { unit = "earth_exo", at = ["D6", "D13"], aboard = true },
+  { unit = "earth_mecha", at = ["F10"] },
+  { unit = "earth_flamer", at = ["D11"] },
+  { unit = "earth_sniper", at = ["F11"] },
+  { unit = "earth_leader", at = ["A7"], turn = 2 },
+  { unit = "earth_hovertank", at = ["B12"], turn = 3 },
+  { unit = "earth_railgun", at = ["C10"], turn = 2 },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["L15", "K2", "N4", "M2", "P2", "N7", "M17", "T7", "K9", "L7", "K6", "P3", "T12", "M11", "V16", "K17", "S17"] },
+  { unit = "swarm_runner", at = ["T2", "R14", "O10", "R16", "P15"] },
+  { unit = "swarm_spitter", at = ["X13", "X10", "W11", "S14", "U9"] },
+  { unit = "swarm_colossus", at = ["U11", "V9", "T10"] },
+  { unit = "swarm_flyer", at = ["Z4", "X16", "Y3"] },
+  { unit = "swarm_warrior", at = ["Y9", "Z15", "X8"], turn = 3 },
+  { unit = "swarm_warrior", at = ["Z10", "Z9", "Y6"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "La butte"
+name.en = "The rise"
+at = "U10"

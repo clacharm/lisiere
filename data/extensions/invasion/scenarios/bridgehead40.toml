@@ -1,0 +1,58 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La tête de pont"
+name.en = "The bridgehead"
+briefing.fr = "2040, le lendemain. L'armée est à terre, et toute la planète le sait. Ils viennent de l'ouest, par centaines, avec ce qu'ils ont de plus lourd. Tenez la butte et le terrain où se posent les navettes. Chaque heure gagnée, c'est un régiment de plus."
+briefing.en = "2040, the next day. The army is on the ground, and the whole planet knows it. They are coming from the west, by the hundred, with the heaviest things they have. Hold the rise and the ground where the shuttles land. Every hour gained is another regiment."
+map = "hive_plain"
+turns = 12
+attacker = 2
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "orbital_strike", count = 1, turn = 3 }]
+units = [
+  { unit = "earth_leader", at = ["U12", "V11"] },
+  { unit = "earth_exo", at = ["S11", "W9", "Y12", "S8", "R8", "Y8", "T13"] },
+  { unit = "earth_railgun", at = ["W11", "U11"] },
+  { unit = "earth_mecha", at = ["R10", "S12"] },
+  { unit = "earth_flamer", at = ["T8", "S10"] },
+  { unit = "earth_sniper", at = ["S9"] },
+  { unit = "earth_hovertank", at = ["W8"] },
+  { unit = "earth_exo", at = ["Y8", "Y12"], turn = 4 },
+]
+works = [
+  { kind = "shelter", at = ["U12", "S11", "U10", "T9"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["E5", "A5", "E14", "B12", "G5", "E16", "F8", "G6", "A17", "A7", "C10", "G14"] },
+  { unit = "swarm_runner", at = ["B8", "F2", "H14", "D12"] },
+  { unit = "swarm_warrior", at = ["C10", "B15", "C13", "B16", "B6", "C6", "C12"], turn = 2 },
+  { unit = "swarm_warrior", at = ["B12", "A5", "C8", "A11", "C17", "A17", "B2"], turn = 3 },
+  { unit = "swarm_warrior", at = ["A13", "C10", "C12", "B4", "A7", "C6"], turn = 4 },
+  { unit = "swarm_warrior", at = ["B4", "C4", "B17", "C11"], turn = 5 },
+  { unit = "swarm_flyer", at = ["D2", "A16", "D7", "B7"], turn = 2 },
+  { unit = "swarm_spitter", at = ["F8", "D5", "F10", "A6"], turn = 2 },
+  { unit = "swarm_burrower", at = ["N11", "Q11", "N14"], turn = 3 },
+  { unit = "swarm_colossus", at = ["B4", "C5", "D14"], turn = 3 },
+]
+
+[[objectives]]
+name.fr = "La butte"
+name.en = "The rise"
+at = "U10"
+
+[[objectives]]
+name.fr = "Le terrain des navettes"
+name.en = "The landing ground"
+at = "X10"

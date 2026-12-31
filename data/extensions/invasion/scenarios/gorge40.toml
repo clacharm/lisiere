@@ -1,0 +1,48 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La gorge"
+name.en = "The gorge"
+briefing.fr = "2040. Une seule route mène au cœur du nid, et elle passe au fond d'une gorge. Les cracheurs sont sur les corniches, les fouisseurs sous vos pieds. Les falaises se grimpent, lentement. La flotte vous donne deux frappes : choisissez bien."
+briefing.en = "2040. Only one road leads to the heart of the nest, and it runs at the bottom of a gorge. The spitters are on the ledges, the burrowers under your feet. The cliffs can be climbed, slowly. The fleet gives you two strikes: choose well."
+map = "hive_gorge"
+turns = 13
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "orbital_strike", count = 2, turn = 2 }]
+units = [
+  { unit = "earth_leader", at = ["B12", "C12"] },
+  { unit = "earth_exo", at = ["B14", "B5", "A8", "B13", "C5", "D12"] },
+  { unit = "earth_drone", at = ["E10"] },
+  { unit = "earth_mecha", at = ["B9", "B7"] },
+  { unit = "earth_hovertank", at = ["C8"] },
+  { unit = "earth_railgun", at = ["A12"] },
+  { unit = "earth_sniper", at = ["A11", "D11"] },
+  { unit = "earth_flamer", at = ["C9", "C11"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["T11", "M10", "W11", "M7", "R11", "O9", "W13", "R15", "R9", "P10", "N8", "Q12", "T12"] },
+  { unit = "swarm_spitter", at = ["U6", "O3", "T10", "T4", "T3", "O4", "V12"] },
+  { unit = "swarm_burrower", at = ["I8", "L12", "H10", "H11", "J10"] },
+  { unit = "swarm_colossus", at = ["W10", "X9", "T8"] },
+  { unit = "swarm_flyer", at = ["Y13", "Z9", "Y9"] },
+  { unit = "swarm_warrior", at = ["X13", "X14", "Z12"], turn = 3 },
+  { unit = "swarm_warrior", at = ["Y8", "X7", "X10"], turn = 5 },
+  { unit = "swarm_warrior", at = ["Y8", "Z7", "Z6"], turn = 7 },
+]
+
+[[objectives]]
+name.fr = "La porte du nid"
+name.en = "The gate of the nest"
+at = "X10"

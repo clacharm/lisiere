@@ -1,0 +1,7 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "La planète mère"
+name.en = "The mother planet"
+year = 2040
+briefing.fr = "2040. Le débarquement sur la planète des insectes, la tête de pont, le champ des œufs, la gorge, et au bout la grande matriarche."
+briefing.en = "2040. The landing on the planet of the insects, the bridgehead, the field of eggs, the gorge, and at the end the great matriarch."
+battles = ["landing40", "bridgehead40", "eggs40", "gorge40", "heart40"]
