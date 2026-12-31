@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use super::build::{Gear, aerial, barrel, hatch, lamp, prism, slab, stack, strip, tyres};
+use super::build::{Gear, aerial, barrel, hatch, lamp, prism, race, slab, stack, strip, tyres};
 use super::{BEECH, GUNMETAL, LEATHER, arms, hats};
 use crate::figures::machines::Tone;
 use crate::figures::men::Palette;
@@ -81,13 +81,15 @@ pub fn sdkfz251(solid: &mut Solid, palette: &Palette) {
         4,
         BEECH,
     );
-    // The machine gun behind its small shield.
-    let shield = [(2.5, 9.8), (2.8, 9.8), (3.3, 11.6), (3.0, 11.6)];
-    slab(solid, &shield, (-1.5, 1.5), paint * 0.9);
-    let place = Transform::from_xyz(0.6, 0.0, 10.7)
-        .with_rotation(Quat::from_rotation_y(-0.14))
-        .with_scale(Vec3::splat(0.62));
-    solid.within(place, |solid| arms::drum_gun(solid, 10.6, false));
+    solid.turning(Vec3::new(2.6, 0.0, 9.8), |solid| {
+        // The machine gun behind its small shield.
+        let shield = [(2.5, 9.8), (2.8, 9.8), (3.3, 11.6), (3.0, 11.6)];
+        slab(solid, &shield, (-1.5, 1.5), paint * 0.9);
+        let place = Transform::from_xyz(0.6, 0.0, 10.7)
+            .with_rotation(Quat::from_rotation_y(-0.14))
+            .with_scale(Vec3::splat(0.62));
+        solid.within(place, |solid| arms::drum_gun(solid, 10.6, false));
+    });
     aerial(solid, Vec3::new(1.4, -3.9, 9.8), Vec3::new(0.2, -3.9, 16.4));
 }
 
@@ -178,18 +180,22 @@ pub fn sdkfz222(solid: &mut Solid, palette: &Palette) {
         BEECH,
     );
     solid.block(shovel + Vec3::X * 1.9, Vec3::new(0.5, 0.1, 0.4), GUNMETAL);
-    // Ten plates around the turret, and the two leaves of its screen.
-    let ring = |z: f32, radius: f32| (Vec3::new(-0.2, 0.0, z), Vec3::X * radius, Vec3::Y * radius);
-    solid.tube(&[ring(9.4, 3.3), ring(11.5, 2.7)], 10, paint * 1.06);
-    solid.gable(Vec3::new(-0.2, 0.0, 11.5), Vec2::new(2.2, 2.3), 1.0, paint * 0.5);
-    let muzzle = barrel(solid, Vec3::new(1.6, 0.4, 10.7), (6.4, 0.8), 0.28, GUNMETAL * 1.2);
-    solid.bar(
-        (muzzle, 0.42),
-        (muzzle + Vec3::new(0.5, 0.0, 0.06), 0.36),
-        6,
-        GUNMETAL,
-    );
-    barrel(solid, Vec3::new(1.6, -0.8, 10.6), (4.0, 0.5), 0.17, GUNMETAL);
+    let pivot = Vec3::new(-0.2, 0.0, 9.4);
+    race(solid, pivot, 3.0, paint);
+    solid.turning(pivot, |solid| {
+        // Ten plates around the turret, and the two leaves of its screen.
+        let ring = |z: f32, radius: f32| (Vec3::new(-0.2, 0.0, z), Vec3::X * radius, Vec3::Y * radius);
+        solid.tube(&[ring(9.4, 3.3), ring(11.5, 2.7)], 10, paint * 1.06);
+        solid.gable(Vec3::new(-0.2, 0.0, 11.5), Vec2::new(2.2, 2.3), 1.0, paint * 0.5);
+        let muzzle = barrel(solid, Vec3::new(1.6, 0.4, 10.7), (6.4, 0.8), 0.28, GUNMETAL * 1.2);
+        solid.bar(
+            (muzzle, 0.42),
+            (muzzle + Vec3::new(0.5, 0.0, 0.06), 0.36),
+            6,
+            GUNMETAL,
+        );
+        barrel(solid, Vec3::new(1.6, -0.8, 10.6), (4.0, 0.5), 0.17, GUNMETAL);
+    });
     aerial(solid, Vec3::new(-6.0, 2.6, 9.4), Vec3::new(-7.4, 2.6, 15.6));
 }
 
@@ -217,22 +223,26 @@ pub fn ab41(solid: &mut Solid, palette: &Palette) {
         slab(solid, &louvres, (way * 0.3, way * 2.2), paint * 0.55);
     }
     solid.block(Vec3::new(10.6, 1.6, 8.6), Vec3::new(0.25, 0.9, 0.3), paint * 0.5);
-    let plan = [
-        (5.4, 1.5),
-        (3.6, 2.8),
-        (0.4, 2.8),
-        (-1.2, 1.6),
-        (-1.2, -1.6),
-        (0.4, -2.8),
-        (3.6, -2.8),
-        (5.4, -1.5),
-    ];
-    stack(solid, &plan, (9.8, 12.7), (0.86, 0.0), paint * 1.06);
-    solid.block(Vec3::new(5.3, 0.0, 11.2), Vec3::new(0.35, 1.2, 0.8), paint * 0.88);
-    let muzzle = barrel(solid, Vec3::new(5.5, 0.4, 11.3), (5.4, 0.1), 0.28, GUNMETAL * 1.2);
-    solid.bar((muzzle, 0.4), (muzzle + Vec3::X * 0.5, 0.34), 6, GUNMETAL);
-    barrel(solid, Vec3::new(5.5, -0.7, 11.2), (1.6, 0.0), 0.15, GUNMETAL);
-    hatch(solid, Vec3::new(1.8, 0.0, 12.7), (1.5, 1.6), paint * 0.86);
+    let pivot = Vec3::new(2.1, 0.0, 9.8);
+    race(solid, pivot, 2.4, paint);
+    solid.turning(pivot, |solid| {
+        let plan = [
+            (5.4, 1.5),
+            (3.6, 2.8),
+            (0.4, 2.8),
+            (-1.2, 1.6),
+            (-1.2, -1.6),
+            (0.4, -2.8),
+            (3.6, -2.8),
+            (5.4, -1.5),
+        ];
+        stack(solid, &plan, (9.8, 12.7), (0.86, 0.0), paint * 1.06);
+        solid.block(Vec3::new(5.3, 0.0, 11.2), Vec3::new(0.35, 1.2, 0.8), paint * 0.88);
+        let muzzle = barrel(solid, Vec3::new(5.5, 0.4, 11.3), (5.4, 0.1), 0.28, GUNMETAL * 1.2);
+        solid.bar((muzzle, 0.4), (muzzle + Vec3::X * 0.5, 0.34), 6, GUNMETAL);
+        barrel(solid, Vec3::new(5.5, -0.7, 11.2), (1.6, 0.0), 0.15, GUNMETAL);
+        hatch(solid, Vec3::new(1.8, 0.0, 12.7), (1.5, 1.6), paint * 0.86);
+    });
     // A machine gun looks behind.
     let rear = Vec3::new(-10.4, -1.6, 8.9);
     solid.bar((rear, 0.3), (rear - Vec3::new(1.9, 0.0, 0.1), 0.15), 5, GUNMETAL);

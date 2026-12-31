@@ -2,7 +2,9 @@
 
 use bevy::prelude::*;
 
-use super::build::{Gear, TRACK, aerial, barrel, brake, cupola, hatch, lamp, prism, slab, stack, strip};
+use super::build::{
+    Gear, TRACK, aerial, barrel, brake, cupola, hatch, lamp, prism, race, slab, stack, strip,
+};
 use super::{BEECH, GUNMETAL, RUST};
 use crate::figures::men::Palette;
 use crate::solid::Solid;
@@ -191,6 +193,17 @@ impl Turret {
         );
     }
 
+    /// The middle of the ring it turns on, which stays on the roof of the hull.
+    fn pivot(&self, solid: &mut Solid, paint: Vec3) -> Vec3 {
+        let pivot = Vec3::new(
+            f32::midpoint(self.span.0, self.span.1),
+            self.shift,
+            self.heights.0,
+        );
+        race(solid, pivot, 0.8 * self.half, paint);
+        pivot
+    }
+
     /// Where the cupola of the commander stands.
     fn top(&self, share: f32) -> Vec3 {
         let (back, front) = self.span;
@@ -220,17 +233,20 @@ pub fn panzer2(solid: &mut Solid, palette: &Palette) {
         half: 3.3,
         shift: 0.5,
     };
-    let root = turret.build(solid, paint * 1.06);
-    // A thin cannon on the left, a machine gun on its right.
-    let muzzle = barrel(solid, root + Vec3::Y * 0.7, (5.0, 0.1), 0.3, GUNMETAL * 1.2);
-    solid.bar((muzzle, 0.42), (muzzle + Vec3::X * 0.5, 0.36), 6, GUNMETAL);
-    barrel(solid, root - Vec3::Y * 0.9, (2.6, 0.0), 0.18, GUNMETAL);
-    hatch(solid, turret.top(0.4), (1.5, 1.6), paint * 0.86);
-    solid.block(
-        turret.top(0.75) + Vec3::new(0.0, 0.9, 0.2),
-        Vec3::new(0.3, 0.4, 0.2),
-        paint * 0.7,
-    );
+    let pivot = turret.pivot(solid, paint);
+    solid.turning(pivot, |solid| {
+        let root = turret.build(solid, paint * 1.06);
+        // A thin cannon on the left, a machine gun on its right.
+        let muzzle = barrel(solid, root + Vec3::Y * 0.7, (5.0, 0.1), 0.3, GUNMETAL * 1.2);
+        solid.bar((muzzle, 0.42), (muzzle + Vec3::X * 0.5, 0.36), 6, GUNMETAL);
+        barrel(solid, root - Vec3::Y * 0.9, (2.6, 0.0), 0.18, GUNMETAL);
+        hatch(solid, turret.top(0.4), (1.5, 1.6), paint * 0.86);
+        solid.block(
+            turret.top(0.75) + Vec3::new(0.0, 0.9, 0.2),
+            Vec3::new(0.3, 0.4, 0.2),
+            paint * 0.7,
+        );
+    });
     aerial(solid, Vec3::new(-3.0, -5.2, 8.8), Vec3::new(-4.6, -5.2, 15.2));
 }
 
@@ -256,18 +272,21 @@ pub fn panzer3(solid: &mut Solid, palette: &Palette) {
         half: 4.1,
         shift: 0.0,
     };
-    let root = turret.build(solid, paint * 1.06);
-    turret.bin(solid, paint);
-    solid.bar((root, 0.8), (root + Vec3::X * 1.6, 0.7), 8, paint * 0.8);
-    barrel(solid, root + Vec3::X * 1.4, (4.4, 0.1), 0.42, paint * 0.72);
-    barrel(
-        solid,
-        root + Vec3::new(0.0, -1.2, 0.1),
-        (1.6, 0.0),
-        0.16,
-        GUNMETAL,
-    );
-    cupola(solid, turret.top(0.22), 1.35, paint);
+    let pivot = turret.pivot(solid, paint);
+    solid.turning(pivot, |solid| {
+        let root = turret.build(solid, paint * 1.06);
+        turret.bin(solid, paint);
+        solid.bar((root, 0.8), (root + Vec3::X * 1.6, 0.7), 8, paint * 0.8);
+        barrel(solid, root + Vec3::X * 1.4, (4.4, 0.1), 0.42, paint * 0.72);
+        barrel(
+            solid,
+            root + Vec3::new(0.0, -1.2, 0.1),
+            (1.6, 0.0),
+            0.16,
+            GUNMETAL,
+        );
+        cupola(solid, turret.top(0.22), 1.35, paint);
+    });
     aerial(solid, Vec3::new(-3.0, -6.2, 9.2), Vec3::new(-5.0, -6.2, 16.4));
 }
 
@@ -294,36 +313,42 @@ pub fn panzer4(solid: &mut Solid, palette: &Palette, late: bool) {
         half: 4.3,
         shift: 0.0,
     };
-    let root = turret.build(solid, paint * 1.06);
-    turret.bin(solid, paint);
-    cupola(solid, turret.top(0.18), 1.4, paint);
-    barrel(
-        solid,
-        root + Vec3::new(0.0, -1.3, 0.1),
-        (1.6, 0.0),
-        0.16,
-        GUNMETAL,
-    );
     aerial(solid, Vec3::new(-4.0, -6.3, 9.4), Vec3::new(-6.2, -6.3, 16.8));
     if late {
-        solid.bar((root, 0.85), (root + Vec3::X * 2.2, 0.7), 8, paint * 0.8);
-        let muzzle = barrel(solid, root + Vec3::X * 2.0, (10.5, 0.2), 0.5, paint * 0.72);
-        brake(solid, muzzle, 0.5, paint * 0.6);
-        skirts(solid, paint, &turret);
-    } else {
-        // The short gun of the first years.
-        solid.bar((root, 1.0), (root + Vec3::X * 1.2, 0.95), 8, paint * 0.8);
-        let muzzle = barrel(solid, root + Vec3::X, (3.2, 0.0), 0.75, paint * 0.72);
-        solid.bar((muzzle - Vec3::X * 0.3, 0.86), (muzzle, 0.86), 8, paint * 0.62);
+        hull_skirts(solid, paint);
     }
+    let pivot = turret.pivot(solid, paint);
+    solid.turning(pivot, |solid| {
+        let root = turret.build(solid, paint * 1.06);
+        turret.bin(solid, paint);
+        cupola(solid, turret.top(0.18), 1.4, paint);
+        barrel(
+            solid,
+            root + Vec3::new(0.0, -1.3, 0.1),
+            (1.6, 0.0),
+            0.16,
+            GUNMETAL,
+        );
+        if late {
+            solid.bar((root, 0.85), (root + Vec3::X * 2.2, 0.7), 8, paint * 0.8);
+            let muzzle = barrel(solid, root + Vec3::X * 2.0, (10.5, 0.2), 0.5, paint * 0.72);
+            brake(solid, muzzle, 0.5, paint * 0.6);
+            turret_skirts(solid, paint, &turret);
+        } else {
+            // The short gun of the first years.
+            solid.bar((root, 1.0), (root + Vec3::X * 1.2, 0.95), 8, paint * 0.8);
+            let muzzle = barrel(solid, root + Vec3::X, (3.2, 0.0), 0.75, paint * 0.72);
+            solid.bar((muzzle - Vec3::X * 0.3, 0.86), (muzzle, 0.86), 8, paint * 0.62);
+        }
+    });
 }
 
-/// The thin plates hung along the hull and around the turret of the late tanks.
-fn skirts(solid: &mut Solid, paint: Vec3, turret: &Turret) {
+/// The thin plates hung along the hull of the late tanks.
+fn hull_skirts(solid: &mut Solid, paint: Vec3) {
     for way in [-1.0, 1.0] {
         for plate in 0..5u8 {
             let x = -11.2 + 5.0 * f32::from(plate);
-            let shade = if plate % 2 == 0 { 0.9 } else { 0.84 };
+            let shade = if plate.is_multiple_of(2) { 0.9 } else { 0.84 };
             solid.block(
                 Vec3::new(x, way * 7.75, 5.1),
                 Vec3::new(2.38, 0.1, 2.3),
@@ -337,7 +362,13 @@ fn skirts(solid: &mut Solid, paint: Vec3, turret: &Turret) {
             4,
             paint * 0.6,
         );
-        let half = turret.half;
+    }
+}
+
+/// The thin plates around the sides and the back of their turret.
+fn turret_skirts(solid: &mut Solid, paint: Vec3, turret: &Turret) {
+    let half = turret.half;
+    for way in [-1.0, 1.0] {
         solid.block(
             Vec3::new(-1.0, way * (half + 0.7), 11.55),
             Vec3::new(4.2, 0.1, 1.35),
@@ -386,31 +417,35 @@ pub fn tiger(solid: &mut Solid, palette: &Palette) {
         strip(solid, &guard, 0.25, (way * 4.6, way * 8.0), paint * 0.9);
     }
     tiger_fittings(solid, paint);
-    // The turret is a horseshoe, its sides upright.
-    let plan = [
-        (5.0, 3.0),
-        (2.0, 4.5),
-        (-3.0, 4.6),
-        (-6.0, 3.4),
-        (-7.4, 1.4),
-        (-7.4, -1.4),
-        (-6.0, -3.4),
-        (-3.0, -4.6),
-        (2.0, -4.5),
-        (5.0, -3.0),
-    ];
-    stack(solid, &plan, (10.8, 14.6), (0.97, 0.0), paint * 1.06);
-    solid.block(Vec3::new(5.6, 0.0, 12.7), Vec3::new(0.6, 3.4, 1.5), paint * 0.9);
-    solid.block(Vec3::new(-8.5, 0.0, 12.9), Vec3::new(1.0, 2.5, 1.2), paint * 0.92);
-    cupola(solid, Vec3::new(-3.6, 2.2, 14.6), 1.5, paint);
-    hatch(solid, Vec3::new(-1.2, -2.2, 14.6), (1.2, 1.2), paint * 0.84);
-    for way in [-1.0, 1.0] {
-        solid.block(Vec3::new(1.2, way * 4.62, 12.9), Vec3::new(1.6, 0.14, 0.5), TRACK);
-    }
-    let root = Vec3::new(6.0, 0.0, 12.8);
-    solid.bar((root, 1.15), (root + Vec3::X * 3.4, 0.95), 8, paint * 0.8);
-    let muzzle = barrel(solid, root + Vec3::X * 3.2, (10.6, 0.2), 0.62, paint * 0.72);
-    brake(solid, muzzle, 0.6, paint * 0.6);
+    let pivot = Vec3::new(-1.2, 0.0, 10.8);
+    race(solid, pivot, 3.8, paint);
+    solid.turning(pivot, |solid| {
+        // The turret is a horseshoe, its sides upright.
+        let plan = [
+            (5.0, 3.0),
+            (2.0, 4.5),
+            (-3.0, 4.6),
+            (-6.0, 3.4),
+            (-7.4, 1.4),
+            (-7.4, -1.4),
+            (-6.0, -3.4),
+            (-3.0, -4.6),
+            (2.0, -4.5),
+            (5.0, -3.0),
+        ];
+        stack(solid, &plan, (10.8, 14.6), (0.97, 0.0), paint * 1.06);
+        solid.block(Vec3::new(5.6, 0.0, 12.7), Vec3::new(0.6, 3.4, 1.5), paint * 0.9);
+        solid.block(Vec3::new(-8.5, 0.0, 12.9), Vec3::new(1.0, 2.5, 1.2), paint * 0.92);
+        cupola(solid, Vec3::new(-3.6, 2.2, 14.6), 1.5, paint);
+        hatch(solid, Vec3::new(-1.2, -2.2, 14.6), (1.2, 1.2), paint * 0.84);
+        for way in [-1.0, 1.0] {
+            solid.block(Vec3::new(1.2, way * 4.62, 12.9), Vec3::new(1.6, 0.14, 0.5), TRACK);
+        }
+        let root = Vec3::new(6.0, 0.0, 12.8);
+        solid.bar((root, 1.15), (root + Vec3::X * 3.4, 0.95), 8, paint * 0.8);
+        let muzzle = barrel(solid, root + Vec3::X * 3.2, (10.6, 0.2), 0.62, paint * 0.72);
+        brake(solid, muzzle, 0.6, paint * 0.6);
+    });
 }
 
 /// What is fixed on the hull of the Tiger: the visor and the machine gun of its upright front, the
@@ -481,29 +516,33 @@ pub fn panther(solid: &mut Solid, palette: &Palette) {
         strip(solid, &guard, 0.22, (way * 4.5, way * 7.9), paint * 0.9);
     }
     panther_fittings(solid, paint);
-    let plan = [
-        (5.2, 2.9),
-        (-5.6, 4.5),
-        (-6.6, 3.0),
-        (-6.6, -3.0),
-        (-5.6, -4.5),
-        (5.2, -2.9),
-    ];
-    stack(solid, &plan, (11.0, 14.5), (0.8, 0.3), paint * 1.06);
-    // A round mantlet across the narrow front.
-    let mantlet = Vec3::new(5.9, 0.0, 12.7);
-    solid.bar(
-        (mantlet - Vec3::Y * 2.3, 1.3),
-        (mantlet + Vec3::Y * 2.3, 1.3),
-        9,
-        paint * 0.9,
-    );
-    cupola(solid, Vec3::new(-3.4, 1.6, 14.5), 1.3, paint);
-    hatch(solid, Vec3::new(-0.2, -1.2, 14.5), (1.0, 0.9), paint * 0.84);
-    let root = mantlet + Vec3::X * 0.9;
-    solid.bar((root, 0.8), (root + Vec3::X * 2.0, 0.7), 8, paint * 0.8);
-    let muzzle = barrel(solid, root + Vec3::X * 1.8, (13.2, 0.2), 0.5, paint * 0.72);
-    brake(solid, muzzle, 0.5, paint * 0.6);
+    let pivot = Vec3::new(-0.7, 0.0, 11.0);
+    race(solid, pivot, 3.3, paint);
+    solid.turning(pivot, |solid| {
+        let plan = [
+            (5.2, 2.9),
+            (-5.6, 4.5),
+            (-6.6, 3.0),
+            (-6.6, -3.0),
+            (-5.6, -4.5),
+            (5.2, -2.9),
+        ];
+        stack(solid, &plan, (11.0, 14.5), (0.8, 0.3), paint * 1.06);
+        // A round mantlet across the narrow front.
+        let mantlet = Vec3::new(5.9, 0.0, 12.7);
+        solid.bar(
+            (mantlet - Vec3::Y * 2.3, 1.3),
+            (mantlet + Vec3::Y * 2.3, 1.3),
+            9,
+            paint * 0.9,
+        );
+        cupola(solid, Vec3::new(-3.4, 1.6, 14.5), 1.3, paint);
+        hatch(solid, Vec3::new(-0.2, -1.2, 14.5), (1.0, 0.9), paint * 0.84);
+        let root = mantlet + Vec3::X * 0.9;
+        solid.bar((root, 0.8), (root + Vec3::X * 2.0, 0.7), 8, paint * 0.8);
+        let muzzle = barrel(solid, root + Vec3::X * 1.8, (13.2, 0.2), 0.5, paint * 0.72);
+        brake(solid, muzzle, 0.5, paint * 0.6);
+    });
 }
 
 /// What is fixed on the hull of the Panther: machine gun and visor in the glacis, the tube of the

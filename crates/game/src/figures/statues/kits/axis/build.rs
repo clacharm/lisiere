@@ -136,7 +136,11 @@ impl Gear {
         let step = (last - first) / f32::from(count.max(2) - 1);
         for wheel in 0..count {
             // One wheel in two stands further out when they overlap.
-            let out = if self.lapped && wheel % 2 == 0 { 0.3 } else { 0.0 };
+            let out = if self.lapped && wheel.is_multiple_of(2) {
+                0.3
+            } else {
+                0.0
+            };
             let at = Vec3::new(first + step * f32::from(wheel), y, radius + 0.5);
             solid.wheel(at, radius, 0.3 + out, TYRE);
             solid.wheel(at, 0.78 * radius, 0.42 + out, hull * (0.8 - 0.25 * out));
@@ -171,6 +175,11 @@ pub fn cupola(solid: &mut Solid, at: Vec3, radius: f32, color: Vec3) {
     };
     solid.tube(&[ring(0.0, 1.0), ring(0.85, 1.0), ring(1.15, 0.8)], 10, color);
     solid.cone(at + Vec3::Z * 1.15, 0.62 * radius, 0.14, 10, color * 0.78);
+}
+
+/// The ring a turret turns on, seen on the roof when the turret looks aside.
+pub fn race(solid: &mut Solid, pivot: Vec3, radius: f32, paint: Vec3) {
+    solid.cone(pivot, radius, 0.1, 12, paint * 0.6);
 }
 
 /// A flat lid on a roof.

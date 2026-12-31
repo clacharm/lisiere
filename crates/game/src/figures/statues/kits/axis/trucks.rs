@@ -12,7 +12,7 @@ fn bed(solid: &mut Solid, palette: &Palette, front: f32) {
     let paint = palette.hull;
     tyres(solid, paint, (9.2, 4.2), 2.8, 0.7);
     tyres(solid, paint, (-8.4, 3.9), 2.8, 1.15);
-    solid.block(Vec3::new(-1.0, 0.0, 3.9), Vec3::new(13.6, 2.2, 0.5), paint * 0.55);
+    solid.block(Vec3::new(-0.2, 0.0, 3.9), Vec3::new(14.7, 2.2, 0.5), paint * 0.55);
     let (middle, half) = (f32::midpoint(-15.0, front), (front + 15.0) / 2.0);
     solid.block(
         Vec3::new(middle, 0.0, 4.9),
@@ -118,7 +118,7 @@ pub fn bonnet(solid: &mut Solid, palette: &Palette) {
     // The grille, between two uprights.
     solid.block(Vec3::new(14.3, 0.0, 6.4), Vec3::new(0.12, 2.1, 1.3), paint * 0.45);
     solid.block(Vec3::new(14.4, 0.0, 6.4), Vec3::new(0.12, 0.15, 1.4), paint * 0.9);
-    solid.block(Vec3::new(15.0, 0.0, 3.9), Vec3::new(0.25, 4.7, 0.4), paint * 0.6);
+    solid.block(Vec3::new(14.75, 0.0, 3.9), Vec3::new(0.25, 4.7, 0.4), paint * 0.6);
 }
 
 /// The Italian truck: a tall flat front, the driver over the engine.
@@ -161,5 +161,5 @@ pub fn cab_over(solid: &mut Solid, palette: &Palette) {
             paint * 0.9,
         );
     }
-    solid.block(Vec3::new(15.2, 0.0, 3.9), Vec3::new(0.25, 4.7, 0.4), paint * 0.6);
+    solid.block(Vec3::new(15.1, 0.0, 3.9), Vec3::new(0.25, 4.7, 0.4), paint * 0.6);
 }

@@ -2,7 +2,7 @@
 
 use bevy::prelude::*;
 
-use super::build::{Gear, aerial, barrel, hatch, lamp, prism, rivets, slab, stack, strip};
+use super::build::{Gear, aerial, barrel, hatch, lamp, prism, race, rivets, slab, stack, strip};
 use super::{GUNMETAL, RUST};
 use crate::figures::men::Palette;
 use crate::solid::Solid;
@@ -103,34 +103,38 @@ pub fn m14(solid: &mut Solid, palette: &Palette) {
             GUNMETAL,
         );
     }
-    let plan = [
-        (4.2, 1.9),
-        (1.8, 3.2),
-        (-2.2, 3.2),
-        (-3.8, 1.7),
-        (-3.8, -1.7),
-        (-2.2, -3.2),
-        (1.8, -3.2),
-        (4.2, -1.9),
-    ];
-    stack(solid, &plan, (10.5, 13.6), (0.9, 0.0), paint * 1.06);
-    solid.block(Vec3::new(4.3, 0.0, 12.0), Vec3::new(0.4, 1.5, 0.9), paint * 0.88);
-    barrel(solid, Vec3::new(4.6, 0.0, 12.0), (4.8, 0.1), 0.36, paint * 0.72);
-    barrel(solid, Vec3::new(4.6, -1.0, 12.1), (1.4, 0.0), 0.15, GUNMETAL);
-    hatch(solid, Vec3::new(-0.4, 0.0, 13.6), (1.7, 1.9), paint * 0.86);
-    solid.block(
-        Vec3::new(-0.4, 0.0, 13.75),
-        Vec3::new(1.7, 0.06, 0.04),
-        paint * 0.6,
-    );
-    for way in [-1.0, 1.0] {
-        rivets(
-            solid,
-            (Vec3::new(-3.2, way * 2.6, 13.0), Vec3::new(3.4, way * 2.6, 13.0)),
-            5,
-            paint * 0.7,
+    let pivot = Vec3::new(0.2, 0.0, 10.5);
+    race(solid, pivot, 2.6, paint);
+    solid.turning(pivot, |solid| {
+        let plan = [
+            (4.2, 1.9),
+            (1.8, 3.2),
+            (-2.2, 3.2),
+            (-3.8, 1.7),
+            (-3.8, -1.7),
+            (-2.2, -3.2),
+            (1.8, -3.2),
+            (4.2, -1.9),
+        ];
+        stack(solid, &plan, (10.5, 13.6), (0.9, 0.0), paint * 1.06);
+        solid.block(Vec3::new(4.3, 0.0, 12.0), Vec3::new(0.4, 1.5, 0.9), paint * 0.88);
+        barrel(solid, Vec3::new(4.6, 0.0, 12.0), (4.8, 0.1), 0.36, paint * 0.72);
+        barrel(solid, Vec3::new(4.6, -1.0, 12.1), (1.4, 0.0), 0.15, GUNMETAL);
+        hatch(solid, Vec3::new(-0.4, 0.0, 13.6), (1.7, 1.9), paint * 0.86);
+        solid.block(
+            Vec3::new(-0.4, 0.0, 13.75),
+            Vec3::new(1.7, 0.06, 0.04),
+            paint * 0.6,
         );
-    }
+        for way in [-1.0, 1.0] {
+            rivets(
+                solid,
+                (Vec3::new(-3.2, way * 2.6, 13.0), Vec3::new(3.4, way * 2.6, 13.0)),
+                5,
+                paint * 0.7,
+            );
+        }
+    });
     aerial(solid, Vec3::new(-3.0, 5.2, 10.5), Vec3::new(-4.6, 5.2, 17.0));
 }
 
