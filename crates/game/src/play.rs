@@ -1460,6 +1460,21 @@ pub fn flash(
         RADIUS * (1.0 - left / FLASH),
         FORBIDDEN.with_alpha(left / FLASH),
     );
+    // Who has just been destroyed is gone with its frame: the place is still shown.
+    let gone = |unit: &usize| {
+        let unit = game.battle.units.get(*unit);
+        unit.is_none_or(|unit| unit.state == State::Lost)
+    };
+    if shot.targets.iter().any(gone) {
+        for margin in [1.0, 2.0, 3.0, 4.0, 5.0] {
+            let color = FORBIDDEN.with_alpha((3.0 * left / FLASH).min(1.0));
+            gizmos.rect(
+                Isometry3d::from_translation(above(to)),
+                Vec2::splat(CARD + margin),
+                color,
+            );
+        }
+    }
     shot.left -= time.delta_secs();
     if shot.left <= 0.0 {
         tracer.0 = None;
