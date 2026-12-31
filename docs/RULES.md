@@ -103,9 +103,25 @@ If a landing craft sinks, its passengers lose men and reach the beach next to it
 
 They never fire. Their fire only counts in close combat: they run, stop next to the enemy, then throw themselves on them during the advance.
 
-Otherwise they follow the rules of foot units. Hit them from afar, before they arrive: each creature lost is that much less strength at contact.
+Otherwise most of them follow the rules of foot units. Hit them from afar, before they arrive: each creature lost is that much less strength at contact.
 
-Their shell stops part of the fire, 60% for warriors, unless the weapon can pierce armour: rocket launcher, gun, heavy rifle. It is of no use in close combat.
+The shell of those on foot stops part of the fire, from 20% for runners to 70% for burrowers, unless the weapon can pierce armour: rocket launcher, gun, heavy rifle. It is of no use in close combat.
+
+## Flying creatures
+<!-- pour : volante -->
+
+A flying creature passes over everything, even enemies, for 1 point per hex. It can throw itself on any hex next to it, a wood or a house included, but it never holds an objective.
+
+No cover protects it and a bullet is enough to pierce it. Mortars can do nothing against it.
+
+## Colossus and matriarch
+<!-- pour : colosse -->
+
+They follow the rules of vehicles: their shell is armour, thinner on the sides, and they do not enter where a tank cannot go. Rifles do nothing to them.
+
+There is only one per counter: its strength counts the wounds it can still take. A hit that pierces makes one. Each wound also takes away part of its force.
+
+The matriarch helps her own to rally, like a leader.
 
 ## Swimmers and Zodiacs
 <!-- pour : nageur -->

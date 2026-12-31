@@ -1091,7 +1091,7 @@ impl Battle {
         // Those with a long range support from behind.
         let place = if kind.leader && attacking {
             1
-        } else if kind.flies {
+        } else if kind.flies && !kind.has_claws() {
             AWAY / 2
         } else if kind.range > 5 {
             3
@@ -1135,10 +1135,10 @@ impl Battle {
                 danger += self.strength(data, enemy) as f32 / 10.0 * effect;
             }
         }
-        if kind.carries > 0 || kind.flies {
-            danger *= FRAGILE;
-        } else if kind.has_claws() {
+        if kind.has_claws() {
             danger *= RUSH;
+        } else if kind.carries > 0 || kind.flies {
+            danger *= FRAGILE;
         }
         score - danger * style.danger / (1.0 + f32::from(cover) * 0.5)
             + if target { style.target } else { 0.0 }
@@ -1164,7 +1164,10 @@ impl Battle {
             // Vehicles do not follow men into houses.
             let (vehicles, men): (Vec<usize>, Vec<usize>) =
                 ready.partition(|unit| self.with_vehicle(data, &[*unit]));
-            for assailants in [men, vehicles] {
+            // Those who fly go on their own.
+            let (flying, vehicles): (Vec<usize>, Vec<usize>) =
+                vehicles.into_iter().partition(|unit| self.fly(data, &[*unit]));
+            for assailants in [men, vehicles, flying] {
                 let Ok(reach) = self.reach(data, &assailants) else {
                     continue;
                 };

@@ -14,3 +14,101 @@ range = 0
 morale = 9
 movement = 10
 carapace = 60
+
+[swarm_runner]
+name.fr = "Coureurs"
+name.en = "Runners"
+nation = "swarm"
+weapon = "rifles"
+figures = "creature"
+model = "runner"
+strength = 10
+fire = 12
+range = 0
+morale = 7
+movement = 16
+reconnaissance = true
+carapace = 20
+
+# L'acide ronge aussi les blindages : c'est son pierce.
+[swarm_spitter]
+name.fr = "Cracheurs"
+name.en = "Spitters"
+nation = "swarm"
+weapon = "bombardment"
+figures = "creature"
+model = "spitter"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 9
+nearest = 2
+indirect = true
+heavy = true
+pierce = 4
+morale = 7
+movement = 6
+carapace = 40
+
+# Il attend sous terre, même à découvert.
+[swarm_burrower]
+name.fr = "Fouisseurs"
+name.en = "Burrowers"
+nation = "swarm"
+weapon = "rifles"
+figures = "creature"
+model = "burrower"
+strength = 4
+fire = 24
+range = 0
+morale = 9
+movement = 6
+carapace = 70
+stealth = { quiet = 10, firing = 100, open = 20 }
+
+[swarm_flyer]
+name.fr = "Volants"
+name.en = "Flyers"
+nation = "swarm"
+weapon = "rifles"
+figures = "creature"
+model = "flyer"
+strength = 8
+fire = 12
+range = 0
+morale = 7
+movement = 18
+armour = { front = 0, side = 0 }
+flies = true
+
+# strength compte ici les blessures qu'il peut subir : il n'y en a qu'un.
+[swarm_colossus]
+name.fr = "Colosse"
+name.en = "Colossus"
+nation = "swarm"
+weapon = "rifles"
+figures = "creature"
+model = "colossus"
+strength = 3
+counted = "weapons"
+fire = 40
+range = 0
+morale = 10
+movement = 9
+armour = { front = 9, side = 5 }
+
+[swarm_matriarch]
+name.fr = "Matriarche"
+name.en = "Matriarch"
+nation = "swarm"
+weapon = "rifles"
+figures = "creature"
+model = "matriarch"
+strength = 5
+counted = "weapons"
+fire = 50
+range = 0
+morale = 10
+movement = 4
+armour = { front = 7, side = 5 }
+leader = true

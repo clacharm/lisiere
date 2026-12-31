@@ -1,7 +1,7 @@
 //! The rules, read from the files that the documentation shows: `docs/RULES_fr.md` in French and
 //! `docs/RULES.md` in English. Both have the same parts, for the same readers, in the same order.
 
-use lisiere_rules::data::{Counted, Lang, Unit};
+use lisiere_rules::data::{Counted, Figures, Lang, Unit};
 
 use crate::lang;
 
@@ -33,6 +33,7 @@ pub struct Section {
 /// What the rules say about a unit, by the names used in the file.
 pub fn traits(unit: &Unit) -> Vec<&'static str> {
     let vehicle = unit.is_vehicle();
+    let creature = unit.figures == Figures::Creature;
     let team = !vehicle && !unit.heavy && !unit.precise && !unit.leader && unit.counted == Counted::Men;
     [
         ("lourde", unit.heavy),
@@ -49,7 +50,9 @@ pub fn traits(unit: &Unit) -> Vec<&'static str> {
         ("barge", unit.boat && unit.carries > 0),
         ("navire", unit.boat && unit.carries == 0),
         ("nageur", unit.swims || unit.inflatable),
-        ("hélicoptère", unit.flies),
+        ("hélicoptère", unit.flies && !creature),
+        ("volante", unit.flies && creature),
+        ("colosse", vehicle && creature && !unit.flies),
         ("nocturne", unit.night_vision),
         ("antiaérienne", unit.flak.is_some()),
         ("sapeur", unit.engineer),

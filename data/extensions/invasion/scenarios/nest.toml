@@ -1,0 +1,51 @@
+# Bataille inventée : l'assaut d'un nid de l'Essaim, dans une vallée imaginaire de la forêt de Guyane.
+name.fr = "Le nid"
+name.en = "The nest"
+briefing.fr = "Hiver 2031, dans la forêt de Guyane. Un satellite a vu la jungle mourir autour d'une clairière : l'Essaim y a creusé un nid, et sa matriarche y pond. Légionnaires et paras arrivent en hélicoptère. Posez-vous à distance, avancez groupés, et gardez vos missiles pour elle : les fusils n'y feront rien. Quand vous tiendrez la clairière, tout sera fini."
+briefing.en = "Winter 2031, in the forest of French Guiana. A satellite saw the jungle die around a clearing: the Swarm has dug a nest there, and its matriarch lays her eggs in it. Legionnaires and paratroopers arrive by helicopter. Land at a distance, move forward together, and keep your missiles for her: rifles will do nothing. Once you hold the clearing, it will be over."
+map = "valley"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Légion et paras"
+name.en = "Legion and paratroopers"
+nation = "france_modern"
+team = 1
+control = "human"
+units = [
+  { unit = "frm_cougar", at = ["E19", "G19", "I19"] },
+  { unit = "frm_legion", at = ["E19", "G19", "I19"], aboard = true },
+  { unit = "frm_leader", at = ["G19"], aboard = true },
+  { unit = "frm_eryx", at = ["E19", "I19"], aboard = true },
+  { unit = "frm_legion", at = ["F18", "H18"] },
+  { unit = "frm_rpima", at = ["F20", "H20", "G18"] },
+  { unit = "frm_minimi", at = ["F18", "H18", "F20"] },
+  { unit = "frm_eryx", at = ["H20"] },
+  { unit = "frm_hecate", at = ["G20"] },
+  { unit = "frm_tigre", at = ["J19"] },
+  { unit = "frm_mortar", at = ["G20"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_matriarch", at = ["F9"] },
+  { unit = "swarm_warrior", at = ["F9", "E8", "G10", "H11"] },
+  { unit = "swarm_colossus", at = ["G9"] },
+  { unit = "swarm_spitter", at = ["E9", "F8"] },
+  { unit = "swarm_burrower", at = ["F13", "I14", "D13"] },
+  { unit = "swarm_runner", at = ["K12", "C12"] },
+  { unit = "swarm_flyer", at = ["M5"], turn = 2 },
+  { unit = "swarm_warrior", at = ["F9"], turn = 4 },
+  { unit = "swarm_warrior", at = ["F9"], turn = 6 },
+]
+
+[[objectives]]
+name.fr = "Le nid"
+name.en = "The nest"
+at = "F9"

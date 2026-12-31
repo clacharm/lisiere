@@ -1,4 +1,4 @@
-//! The creatures of the Swarm.
+//! The warrior of the Swarm, and what every creature is made of.
 
 use bevy::prelude::*;
 
@@ -8,13 +8,13 @@ use super::{Clay, Skin, ball, limb, melt, tilt};
 pub const WARRIOR: (Vec3, Vec3) = (Vec3::new(-2.0, -0.05, -2.5), Vec3::new(2.0, 3.35, 2.4));
 
 /// Bars from one point to the next, thinner and thinner.
-fn chain(point: Vec3, bends: &[(Vec3, f32)]) -> f32 {
+pub fn chain(point: Vec3, bends: &[(Vec3, f32)]) -> f32 {
     let bars = bends.windows(2).map(|pair| limb(point, pair[0], pair[1]));
     bars.fold(f32::MAX, f32::min)
 }
 
 /// A plate of shell, of which only the part above `low` is kept.
-fn plate(point: Vec3, half: Vec3, low: f32) -> f32 {
+pub fn plate(point: Vec3, half: Vec3, low: f32) -> f32 {
     ball(point, Vec3::ZERO, half).max(low)
 }
 

@@ -2,9 +2,9 @@
 
 use bevy::prelude::*;
 
-use super::Clay;
+use super::{Clay, Mould};
 
-/// Side of the cells that the sculpture is cut into, in metres.
+/// Side of the cells that a sculpture is cut into, in metres, for a creature of size 1.
 const CELL: f32 = 0.077;
 /// Cells along a block. A block far from the surface is not looked at any closer.
 const BLOCK: i32 = 5;
@@ -51,25 +51,28 @@ const fn turned(point: Vec3) -> Vec3 {
 
 /// The distances at every corner of the cells.
 struct Grid {
+    /// Side of a cell.
+    cell: f32,
     low: Vec3,
     size: IVec3,
     far: Vec<f32>,
 }
 
 impl Grid {
-    fn of(clay: fn(Vec3) -> Clay, (low, high): (Vec3, Vec3)) -> Self {
-        let blocks = ((high - low) / (CELL * BLOCK as f32)).ceil().as_ivec3();
+    fn of(clay: fn(Vec3) -> Clay, (low, high): (Vec3, Vec3), cell: f32) -> Self {
+        let blocks = ((high - low) / (cell * BLOCK as f32)).ceil().as_ivec3();
         let size = blocks * BLOCK + 1;
         let mut grid = Self {
+            cell,
             low,
             size,
             far: vec![f32::MAX; (size.x * size.y * size.z) as usize],
         };
         // Half of the diagonal of a block, and room for distances that are only close to the truth.
-        let reach = 0.5 * CELL * BLOCK as f32 * 3f32.sqrt() * 1.6;
+        let reach = 0.5 * cell * BLOCK as f32 * 3f32.sqrt() * 1.6;
         for_each(blocks, |block| {
             let first = block * BLOCK;
-            let middle = grid.place(first) + CELL * BLOCK as f32 / 2.0;
+            let middle = grid.place(first) + cell * BLOCK as f32 / 2.0;
             let around = clay(middle).far;
             for_each(IVec3::splat(BLOCK + 1), |step| {
                 let at = first + step;
@@ -85,7 +88,7 @@ impl Grid {
     }
 
     fn place(&self, at: IVec3) -> Vec3 {
-        self.low + at.as_vec3() * CELL
+        self.low + at.as_vec3() * self.cell
     }
 
     const fn number(&self, at: IVec3) -> usize {
@@ -117,9 +120,12 @@ fn outwards(clay: fn(Vec3) -> Clay, at: Vec3) -> Vec3 {
 }
 
 impl Cast {
-    /// Casts a sculpture that fits in a box.
-    pub fn of(clay: fn(Vec3) -> Clay, bounds: (Vec3, Vec3)) -> Self {
-        let grid = Grid::of(clay, bounds);
+    /// Casts a sculpture that fits in a box, and makes it as large as asked: its details keep the
+    /// same size on the counter.
+    pub(super) fn of(mould: &Mould) -> Self {
+        let (clay, bounds, size) = (mould.clay, mould.bounds, mould.size);
+        let side = CELL * mould.coarse / size;
+        let grid = Grid::of(clay, bounds, side);
         let mut cast = Self::default();
         let mut known = vec![u32::MAX; grid.far.len()];
         for_each(grid.size - 1, |cell| {
@@ -136,7 +142,7 @@ impl Cast {
                 return;
             }
             known[grid.number(cell)] = u32::try_from(cast.points.len()).unwrap_or(u32::MAX);
-            cast.point(clay, grid.place(cell) + sum / f32::from(count) * CELL);
+            cast.point(clay, grid.place(cell) + sum / f32::from(count) * side, side);
         });
         // Four cells meet along each side of the grid: where it crosses the surface, they make a face.
         for_each(grid.size - 1, |at| {
@@ -160,14 +166,17 @@ impl Cast {
                 cast.corners.extend(face);
             }
         });
+        for point in &mut cast.points {
+            *point *= size;
+        }
         cast
     }
 
-    fn point(&mut self, clay: fn(Vec3) -> Clay, at: Vec3) {
+    fn point(&mut self, clay: fn(Vec3) -> Clay, at: Vec3, side: f32) {
         let away = outwards(clay, at);
         let touched = clay(at);
         // Onto the surface itself, without leaving the cell.
-        let at = at - away * touched.far.clamp(-0.5 * CELL, 0.5 * CELL);
+        let at = at - away * touched.far.clamp(-0.5 * side, 0.5 * side);
         // What is near above a point keeps the light from it.
         let mut open = 1.0;
         for step in [0.06, 0.14, 0.3] {
@@ -181,7 +190,7 @@ impl Cast {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Skin, ball, creatures};
+    use super::super::{MOULDS, Mould, Skin, ball};
     use super::*;
     use std::collections::HashMap;
 
@@ -207,7 +216,12 @@ mod tests {
 
     #[test]
     fn an_egg_is_closed_and_seen_from_outside() {
-        let cast = Cast::of(egg, (Vec3::splat(-1.0), Vec3::ONE));
+        let cast = Cast::of(&Mould {
+            clay: egg,
+            bounds: (Vec3::splat(-1.0), Vec3::ONE),
+            size: 1.0,
+            coarse: 1.0,
+        });
         assert!(closed(&cast) && cast.points.len() > 500);
         for corners in cast.corners.as_chunks::<3>().0 {
             let [a, b, c] = corners.map(|number| cast.points[number as usize]);
@@ -219,12 +233,14 @@ mod tests {
     }
 
     #[test]
-    fn the_warrior_fits_in_its_box_and_is_closed() {
-        let (low, high) = creatures::WARRIOR;
-        let cast = Cast::of(creatures::warrior, (low, high));
-        assert!(closed(&cast), "the box cuts it");
-        let triangles = cast.corners.len() / 3;
-        assert!((4_000..14_000).contains(&triangles), "{triangles}");
-        assert!(cast.corners.iter().all(|number| *number != u32::MAX));
+    fn every_creature_fits_in_its_box_and_is_closed() {
+        for (model, mould) in &MOULDS {
+            let cast = Cast::of(mould);
+            assert!(closed(&cast), "{model:?}: the box cuts it");
+            let triangles = cast.corners.len() / 3;
+            println!("{model:?}: {triangles}");
+            assert!((4_000..14_000).contains(&triangles), "{model:?}: {triangles}");
+            assert!(cast.corners.iter().all(|number| *number != u32::MAX));
+        }
     }
 }

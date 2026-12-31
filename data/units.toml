@@ -37,7 +37,8 @@
 #     "amx10", "humvee". Hélicoptères : "huey", "gunship", "mi8", "mi24", "apache", "blackhawk", "gazelle". Canons : "infantrygun",
 #     "longgun", "fieldgun", "howitzer", "recoilless". Antiaériens : "bofors", "dshk", "shilka". Infanterie : "tripod" (mitrailleuse
 #     sur trépied), "grenadiers", "heavyrifle", "panzerfaust", "rpg", "missile" (sur son poste de tir), "javelin", "stinger".
-#     Navires et bateaux : "cruiser", "zodiac", "etraco". Créatures : "warrior".
+#     Navires et bateaux : "cruiser", "zodiac", "etraco". Créatures : "warrior", "runner", "spitter", "burrower", "flyer",
+#     "colossus", "matriarch".
 #   headgear : la coiffure de ses soldats, si ce n'est pas celle de leur nation (liste dans nations.toml).
 #   uniform : la couleur de leur tenue, si ce n'est pas celle de leur nation.
 #   beret : la couleur de leurs bérets, qui remplacent alors la coiffure.
