@@ -532,6 +532,7 @@ fn main() -> AppExit {
                     relief::repaint,
                     relief::lay_pictures,
                     relief::fortify,
+                    relief::wave,
                     relief::lay_marks,
                     relief::fly,
                     relief::darken,
