@@ -36,9 +36,14 @@ pub fn weapon(solid: &mut Solid, soldier: &Soldier) -> bool {
     } else if held == men::LIGHT_MACHINE_GUN {
         light_machine_gun(solid, soldier);
     } else if held == men::PANZERFAUST {
-        Line::of(held, 2).build(solid, panzerfaust);
+        // On the right shoulder, beside the head.
+        solid.within(Transform::from_xyz(0.0, -1.1, 0.0), |solid| {
+            Line::of(held, 2).build(solid, panzerfaust);
+        });
     } else if held == men::BAZOOKA {
-        Line::of(held, 0).build(solid, stovepipe);
+        solid.within(Transform::from_xyz(0.0, -1.2, 0.0), |solid| {
+            Line::of(held, 0).build(solid, stovepipe);
+        });
     } else if held == men::DETECTOR {
         detector(solid, held);
     } else {
