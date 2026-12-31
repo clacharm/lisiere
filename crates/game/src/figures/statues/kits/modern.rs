@@ -2,6 +2,7 @@
 
 mod armour;
 mod arms;
+mod boats;
 mod fittings;
 mod french;
 mod gear;
@@ -159,6 +160,8 @@ fn machine(solid: &mut Solid, engine: &Engine) -> bool {
         (_, Some(Model::BlackHawk), _) => rotors::black_hawk(solid, palette),
         (_, Some(Model::Tigre), _) => french::tigre(solid, palette),
         (_, Some(Model::Cougar), _) => french::cougar(solid, palette),
+        (_, Some(Model::Zodiac), _) => boats::zodiac(solid, palette),
+        (_, Some(Model::Etraco), _) => boats::etraco(solid, palette),
         (_, Some(Model::Gazelle), _) => rotors::gazelle(solid, palette),
         (_, Some(Model::Missile), _) => posts::missile(solid, Army::of(engine.nation)),
         (Figures::Mortar, _, Some(army)) => posts::mortar(solid, palette, army),

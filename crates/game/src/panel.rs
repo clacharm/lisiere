@@ -523,6 +523,18 @@ fn chosen(body: &mut ChildSpawnerCommands, pen: &Pen, game: &Game, selection: &S
             ),
         ));
     }
+    if let Some(order) = play::diving(game, selection) {
+        let down = matches!(order, Order::Sink { .. });
+        let text = if down { texts::SINK } else { texts::RAISE };
+        body.spawn((
+            pen.button(text.say(), false),
+            observe(
+                |_: On<Activate>, mut game: ResMut<Game>, mut selection: ResMut<Selection>| {
+                    play::dive(&mut game, &mut selection);
+                },
+            ),
+        ));
+    }
     if let Some((_, chance)) = play::hiding(game, selection) {
         body.spawn((
             pen.button(&texts::hide(chance), false),

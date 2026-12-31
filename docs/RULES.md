@@ -98,6 +98,17 @@ The landing craft carries 2 foot units or guns; the tank landing craft, 2 units 
 
 If a landing craft sinks, its passengers lose men and reach the beach next to it. Far from the shore, all are lost, and a vehicle aboard always sinks with it.
 
+## Swimmers and Zodiacs
+<!-- pour : nageur -->
+
+Commandos cross deep water by swimming, for 3 points per hex. In the water, they do not fire, but they are hard to see: 15% per turn, half of that if they hide (H key). They dive and climb back on any bank.
+
+The Zodiac carries 2 teams and runs aground on any bank where men can walk. Swimmers can leave it anywhere, even in open water.
+
+Commandos in the water, in the hex of an empty Zodiac, can hide it under the water (G key). Nobody sees it any more, but an enemy boat that sails over it finds it. Later, they come back to the same hex and blow it up again with their bottles of air, for 1 point: they get aboard, and it leaves in the same turn.
+
+The ETRACO is faster and carries a heavy machine gun, but it cannot be hidden, and only lands on a beach.
+
 ## Helicopters
 <!-- pour : hélicoptère -->
 

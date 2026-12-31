@@ -490,6 +490,9 @@ pub enum Model {
     BlackHawk,
     Tigre,
     Cougar,
+    // Boats of the commandos.
+    Zodiac,
+    Etraco,
     Gazelle,
     // Guns.
     /// A short gun behind a tall shield.
@@ -649,6 +652,13 @@ pub struct Unit {
     /// For boats: whether it also carries vehicles.
     #[serde(default)]
     pub ferry: bool,
+    /// For boats: whether it is made of rubber. It runs aground on any bank, and swimmers can hide it
+    /// under the water.
+    #[serde(default)]
+    pub inflatable: bool,
+    /// Whether it crosses deep water by swimming.
+    #[serde(default)]
+    pub swims: bool,
     /// Whether it finds mines and clears obstacles.
     #[serde(default)]
     pub engineer: bool,
@@ -1363,7 +1373,7 @@ impl GameData {
                             let sea = map.ground(hex).is_some_and(|ground| ground.foot.is_none());
                             if boat
                                 && map.ground(hex).is_some_and(|ground| {
-                                    ground.sail(unit.is_some_and(|unit| unit.carries > 0)).is_none()
+                                    unit.is_some_and(|unit| ground.sail(unit).is_none())
                                 })
                             {
                                 messages.push(said!(
@@ -1382,7 +1392,8 @@ impl GameData {
                                     "{name}: at {position}, no vehicle has room on board"
                                 ));
                             }
-                            if sea && !boat && !flies && aboard().is_none() {
+                            let swims = unit.is_some_and(|unit| unit.swims);
+                            if sea && !boat && !flies && aboard().is_none() && !swims {
                                 messages.push(said!(
                                     "{name} : {position} est dans l'eau, il faut d'abord une barge avec de la place", "{name}: {position} is in the water, a landing craft with room is needed first"
                                 ));
@@ -1554,6 +1565,24 @@ fn check_units(
                 said!(
                     "{key} : ferry demande boat et carries",
                     "{key}: ferry needs boat and carries"
+                ),
+            );
+        }
+        if unit.inflatable && (!unit.boat || unit.carries == 0) {
+            problems.add(
+                "units.toml",
+                said!(
+                    "{key} : inflatable demande boat et carries",
+                    "{key}: inflatable needs boat and carries"
+                ),
+            );
+        }
+        if unit.swims && unit.is_vehicle() {
+            problems.add(
+                "units.toml",
+                said!(
+                    "{key} : swims est pour les unités à pied",
+                    "{key}: swims is for units on foot"
                 ),
             );
         }

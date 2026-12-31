@@ -2,6 +2,7 @@
 
 use crate::battle::{Battle, Refusal, State};
 use crate::data::GameData;
+use crate::divers::DIVING;
 use crate::turn::Phase;
 
 /// The chance of scouts to be spotted while they hide, in percent. Discreet units have their own.
@@ -10,11 +11,15 @@ const SCOUTS: u8 = 50;
 impl Battle {
     /// Whether a unit hides on order, with something to hide behind.
     pub(crate) fn lies_low(&self, data: &GameData, unit: usize) -> bool {
-        self.hiding.contains(&unit) && self.cover(data, self.units[unit].hex) > 0
+        let hidden = self.cover(data, self.units[unit].hex) > 0 || self.is_swimming(data, unit);
+        self.hiding.contains(&unit) && hidden
     }
 
     /// The chance of a unit to be spotted while it does nothing, in percent.
     pub(crate) fn quiet(&self, data: &GameData, unit: usize) -> u8 {
+        if self.is_swimming(data, unit) {
+            return DIVING;
+        }
         let there = &self.units[unit];
         let bare = self.cover(data, there.hex) == 0;
         let stealth = data.units[&there.kind].stealth;

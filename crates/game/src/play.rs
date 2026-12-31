@@ -209,6 +209,8 @@ pub fn can_act(game: &Game, unit: usize) -> bool {
         || !game.battle.targets(&game.data, &[unit]).is_empty()
         || game.battle.rally_chance(&game.data, unit).is_ok()
         || game.battle.can_alight(&game.data, unit).is_ok()
+        || game.battle.can_sink(&game.data, unit).is_ok()
+        || game.battle.can_raise(&game.data, unit).is_ok()
         || !clearable(game, unit).is_empty()
 }
 
@@ -286,6 +288,30 @@ pub fn hiding(game: &Game, selection: &Selection) -> Option<(Vec<usize>, u8)> {
     let units: Vec<usize> = selection.units.iter().copied().filter(able).collect();
     let chance = game.battle.can_lie_low(&game.data, &units).ok()?;
     Some((units, chance))
+}
+
+/// What the chosen swimmers can do with a rubber boat now: hide it under the water, or blow it up.
+pub fn diving(game: &Game, selection: &Selection) -> Option<Order> {
+    let mut units = selection.units.iter().copied();
+    units.find_map(|unit| {
+        let sink = game.battle.can_sink(&game.data, unit);
+        let raise = game.battle.can_raise(&game.data, unit);
+        raise
+            .map(|boat| Order::Raise { unit, boat })
+            .or(sink.map(|boat| Order::Sink { unit, boat }))
+            .ok()
+    })
+}
+
+/// Hides a rubber boat, or brings it back. The swimmers stay chosen: they can get on it.
+pub fn dive(game: &mut Game, selection: &mut Selection) {
+    let Some(order) = diving(game, selection) else {
+        return;
+    };
+    let units = selection.units.clone();
+    game.news.clear();
+    carry_out(game, order);
+    selection.choose(game, units.clone(), units);
 }
 
 /// Hides the chosen units that can.
@@ -528,6 +554,8 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
         | Order::Board { units, .. } => game.battle.units.get(*units.first()?)?.hex,
         Order::Rally { unit }
         | Order::Split { unit }
+        | Order::Sink { unit, .. }
+        | Order::Raise { unit, .. }
         | Order::Turn { unit, .. }
         | Order::Clear { unit, .. }
         | Order::Work { unit, .. }
@@ -689,7 +717,20 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
                 tell(game, news);
             }
         }
+        // Nobody sees where a boat disappears.
+        Event::Sunk { boat } if own => {
+            let kind = &game.data.units[&game.battle.units[boat].kind];
+            let news = texts::under_water(kind, true);
+            tell(game, news);
+        }
+        Event::Raised { boat } if own => {
+            let kind = &game.data.units[&game.battle.units[boat].kind];
+            let news = texts::under_water(kind, false);
+            tell(game, news);
+        }
         Event::Turned { .. }
+        | Event::Sunk { .. }
+        | Event::Raised { .. }
         | Event::Regrouped { .. }
         | Event::PhaseBegan { .. }
         | Event::Over
@@ -955,6 +996,10 @@ pub fn act(
     }
     if keys.just_pressed(KeyCode::KeyH) {
         hide(&mut game, &mut selection);
+        return;
+    }
+    if keys.just_pressed(KeyCode::KeyG) {
+        dive(&mut game, &mut selection);
         return;
     }
     if keys.just_pressed(KeyCode::KeyE) {
@@ -2096,6 +2141,45 @@ mod tests {
         assert_eq!(game.battle.orders.last(), Some(&order));
         assert_eq!(game.news.len(), 1);
         assert!(app.world().resource::<Selection>().units.is_empty());
+    }
+
+    #[test]
+    fn a_key_hides_a_rubber_boat_then_brings_it_back() {
+        let mut app = app();
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let data = GameData::load(&folder).expect("data folder");
+        let scenario = data.scenarios["harbour"].clone();
+        let battle = Battle::new(&data, &scenario, 1);
+        let mut game = Game::new(data, scenario, battle);
+        while game.battle.clock.phase != Phase::Movement {
+            end_phase(&mut game);
+        }
+        let kind = |unit: &usize| game.battle.units[*unit].kind.as_str();
+        let units = 0..game.battle.units.len();
+        let boat = units
+            .clone()
+            .find(|unit| kind(unit) == "frm_zodiac")
+            .expect("a boat");
+        let crew: Vec<usize> = game.battle.passengers(boat).collect();
+        assert_eq!(crew.len(), 2);
+        carry_out(&mut game, Order::Alight { carrier: boat }).expect("overboard");
+        let mut selection = Selection::default();
+        selection.choose(&game, crew.clone(), crew.clone());
+        app.insert_resource(game).insert_resource(selection);
+        press(&mut app, KeyCode::KeyG);
+        let game = app.world().resource::<Game>();
+        assert!(game.battle.sunk.contains(&boat) && game.news.len() == 1);
+        assert_eq!(app.world().resource::<Selection>().units, crew, "still chosen");
+        assert_eq!(diving(game, app.world().resource::<Selection>()), None, "tired");
+        let mut game = app.world_mut().resource_mut::<Game>();
+        for unit in &crew {
+            game.battle.units[*unit].spent = 0;
+        }
+        press(&mut app, KeyCode::KeyG);
+        let game = app.world().resource::<Game>();
+        assert!(game.battle.sunk.is_empty());
+        let order = loading(game, app.world().resource::<Selection>());
+        assert!(matches!(order, Some(Order::Board { carrier, .. }) if carrier == boat));
     }
 
     #[test]

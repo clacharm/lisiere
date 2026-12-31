@@ -108,6 +108,8 @@ fn tell(game: &mut Game, selection: &mut Selection, pointed: &mut Pointed, order
         Order::Rally { unit }
         | Order::Turn { unit, .. }
         | Order::Split { unit }
+        | Order::Sink { unit, .. }
+        | Order::Raise { unit, .. }
         | Order::Alight { carrier: unit } => (game.battle.group(*unit), None),
         Order::Strike { at, .. } | Order::Flare { at } => (Vec::new(), Some(*at)),
         Order::EndPhase | Order::Pursue => (Vec::new(), None),

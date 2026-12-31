@@ -221,8 +221,8 @@ pub const HELP: &[(Tr, Tr)] = &[
     (
         tr("Commandos", "Commandos"),
         tr(
-            "Se cachent partout, même à découvert, mais mieux à l'abri. Leurs charges détruisent ponts, obstacles, véhicules et canons voisins. L'explosion les trahit.",
-            "They hide anywhere, even in the open, but better in cover. Their charges destroy bridges, obstacles, vehicles and guns next to them. The blast gives them away.",
+            "Se cachent partout, même à découvert, mais mieux à l'abri. Leurs charges détruisent ponts, obstacles, véhicules et canons voisins. L'explosion les trahit. Ils traversent l'eau à la nage.",
+            "They hide anywhere, even in the open, but better in cover. Their charges destroy bridges, obstacles, vehicles and guns next to them. The blast gives them away. They swim across water.",
         ),
     ),
     (
@@ -1204,6 +1204,33 @@ pub fn hide(chance: u8) -> String {
     )
 }
 
+pub const SINK: Tr = tr(
+    "Cacher le bateau sous l'eau (G)",
+    "Hide the boat under the water (G)",
+);
+pub const RAISE: Tr = tr("Regonfler le bateau (G)", "Blow the boat up again (G)");
+
+/// A rubber boat has just gone under the water, or come back.
+pub fn under_water(boat: &Unit, down: bool) -> News {
+    News {
+        what: boat.name.say().to_owned(),
+        effect: if down {
+            t!(
+                "Sous l'eau : personne ne peut le voir",
+                "Under the water: nobody can see it"
+            )
+            .into()
+        } else {
+            t!(
+                "Regonflé : montez à bord, il peut partir tout de suite",
+                "Full of air again: get aboard, it can leave at once"
+            )
+            .into()
+        },
+        tone: Tone::Good,
+    }
+}
+
 /// Whether a unit that has tried to hide is out of sight.
 pub fn hidden(unit: &Unit, unseen: bool) -> News {
     News {
@@ -1930,6 +1957,14 @@ pub fn advice(game: &Game, selection: &Selection, order: &Order, goal: Option<(&
             format!("{who} : {} en {}.", self::task(*task).to_lowercase(), place(*at)),
             format!("{who}: {} at {}.", self::task(*task).to_lowercase(), place(*at)),
         ),
+        Order::Sink { .. } => t!(
+            format!("{who} : cachez le bateau sous l'eau."),
+            format!("{who}: hide the boat under the water."),
+        ),
+        Order::Raise { .. } => t!(
+            format!("{who} : regonflez le bateau."),
+            format!("{who}: blow the boat up again."),
+        ),
         Order::Hide { .. } => t!(format!("{who} : cachez-vous."), format!("{who}: hide."),),
         Order::EndPhase | Order::Pursue => t!(
             "Rien de mieux à faire maintenant : finissez la phase.",
@@ -2364,6 +2399,9 @@ pub fn refusal(why: Refusal) -> String {
             Refusal::NotHiding => {
                 "only discreet units and rifle teams hide, in cover, instead of moving".into()
             }
+            Refusal::Swimming => "nobody fires while swimming".into(),
+            Refusal::NoBoat => "it takes swimmers in the water, next to an empty Zodiac".into(),
+            Refusal::Underwater => "this Zodiac is under the water: swimmers must blow it up first".into(),
             Refusal::Aboard => "this unit is aboard a vehicle: unload it first".into(),
             Refusal::NotLoading => "units only board and unload during movement".into(),
             Refusal::NotCarrier => "this vehicle carries nobody".into(),

@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- Every commando swims across water, and dives to hide there. Two boats: the Zodiac, which swimmers hide under the water, then blow up again to leave in the same turn (G key), and the ETRACO. A night battle, "The harbour at night".
 - A French army of the 2000s: twenty units, among them the Foreign Legion, the marines and marine paras, para commandos and naval commandos, the Leclerc and the Tigre, with a battle, "Twenty years later".
 - What is wrong in a map or a scenario, and `--help`, are now said in the language of the player.
 - The rules give the highest chance to pierce armour, 95%.

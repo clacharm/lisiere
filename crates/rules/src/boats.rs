@@ -2,14 +2,16 @@
 
 use crate::battle::{Arrival, Battle, BattleUnit, State};
 use crate::data::{GameData, Unit};
+use crate::divers::SWIM;
 use crate::hex::Hex;
 use crate::map::Ground;
 
 impl Ground {
     /// Movement points for a boat: deep water and, for those that land units, the shores where
     /// they run aground.
-    pub(crate) fn sail(self, lands: bool) -> Option<u8> {
-        (self.foot.is_none() || lands && self.landing).then_some(1)
+    pub(crate) fn sail(self, boat: &Unit) -> Option<u8> {
+        let bank = self.landing || boat.beaches_anywhere();
+        (self.foot.is_none() || boat.carries > 0 && bank).then_some(1)
     }
 
     /// Movement points for one type of unit.
@@ -17,9 +19,10 @@ impl Ground {
         if unit.flies {
             Some(1)
         } else if unit.boat {
-            self.sail(unit.carries > 0)
+            self.sail(unit)
         } else {
-            self.cost(unit.is_vehicle())
+            let swim = unit.swims.then_some(SWIM);
+            self.cost(unit.is_vehicle()).or(swim)
         }
     }
 }
