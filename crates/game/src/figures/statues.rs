@@ -21,6 +21,9 @@ pub const THICK: f32 = 2.6;
 /// How high helicopters fly over their base.
 const FLIGHT: f32 = 13.0;
 
+/// How far aside those who serve a weapon hold out their hands.
+const REACH: f32 = 3.0;
+
 /// The base: the colour of the nation, with a dark edge.
 pub fn base(look: &Look) -> Mesh {
     let mut solid = Solid::default();
@@ -43,7 +46,9 @@ pub fn statue(look: &Look, nation: &str) -> (Mesh, Option<(Mesh, Vec3)>) {
     for (rank, (x, scale, pose, held)) in men.iter().enumerate() {
         // In a line on the counter, spread out on the base. Those who serve a weapon stand beside it.
         let sides: &[f32] = match (machine.is_some(), rank) {
-            (true, _) => &[-6.5, 6.5],
+            // Between the trails of a gun, close to anything narrower.
+            (true, _) if matches!(look.figures, Figures::Gun | Figures::Flak) => &[-6.5, 6.5],
+            (true, _) => &[-5.2, 5.2],
             (false, 0) => &[8.0],
             (false, 1) => &[-7.5],
             (false, _) => &[7.0],
@@ -58,7 +63,14 @@ pub fn statue(look: &Look, nation: &str) -> (Mesh, Option<(Mesh, Vec3)>) {
                 rank: made,
                 pose,
                 held,
-                body: Body::of(pose),
+                body: Body::of(
+                    pose,
+                    if machine.is_some() {
+                        -y.signum() * REACH
+                    } else {
+                        0.0
+                    },
+                ),
             };
             man(&mut solid, &soldier);
             made += 1;
@@ -326,7 +338,8 @@ pub struct Body {
 }
 
 impl Body {
-    fn of(pose: &Pose) -> Self {
+    /// `reach` is how far to his left he holds out his hands.
+    fn of(pose: &Pose, reach: f32) -> Self {
         let at = |(x, z): Joint, y: f32| Vec3::new(x, y, z);
         let both = |near: Joint, far: Joint, y: f32| [at(near, -y), at(far, y)];
         let (hip, chest) = (at(pose.hip, 0.0), at(pose.chest, 0.0));
@@ -341,9 +354,9 @@ impl Body {
             ankles: both(pose.near_leg[1], pose.far_leg[1], 1.45),
             toes: both(pose.near_leg[2], pose.far_leg[2], 1.75),
             shoulders: both(pose.near_arm[0], pose.far_arm[0], 2.25),
-            elbows: both(pose.near_arm[1], pose.far_arm[1], 2.3),
+            elbows: both(pose.near_arm[1], pose.far_arm[1], 2.3).map(|elbow| elbow + Vec3::Y * 0.4 * reach),
             // They come together on what they hold.
-            hands: both(pose.near_arm[2], pose.far_arm[2], 0.55),
+            hands: both(pose.near_arm[2], pose.far_arm[2], 0.55).map(|hand| hand + Vec3::Y * reach),
         }
     }
 }
