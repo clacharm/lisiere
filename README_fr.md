@@ -2,7 +2,7 @@
 
 *[English version](README.md)*
 
-**Un jeu de guerre tactique au tour par tour, de mai 1940 aux années 2000.** Vous commandez des équipes de quelques hommes, des chars et des avions, sur des cartes à hexagones, contre un ordinateur qui ne triche pas. Pour Mac et Linux, libre et gratuit.
+**Un jeu de guerre tactique au tour par tour, de mai 1940 aux années 2000.** Vous commandez des équipes de quelques hommes, des chars et des avions, sur des cartes à hexagones, contre un ordinateur qui ne triche pas. Pour Mac, Linux et Windows, libre et gratuit.
 
 ![Une bataille en relief : une rivière et son pont, des champs, un village, et les figurines des deux camps](docs/images/relief_fr.jpg)
 
@@ -41,11 +41,13 @@ Il n'y a pas encore de version prête à l'emploi : le jeu se compile sur votre 
    scripts/installer.sh
    ```
 
-Le jeu se lance ensuite comme les autres applications : `Lisière` dans les Applications du Mac, ou dans le menu de Linux.
+   Sous Windows, la dernière ligne est `powershell -ExecutionPolicy Bypass -File scripts\installer.ps1`. Rust demande les outils C++ de Visual Studio à son installation.
 
-**Mettre à jour** : `git pull`, puis `scripts/installer.sh`. Vos parties restent en place, mais une partie en cours est refusée, avec un message, si les règles ou sa bataille ont changé.
+Le jeu se lance ensuite comme les autres applications : `Lisière` dans les Applications du Mac, dans le menu de Linux ou dans le menu Démarrer de Windows.
 
-Le jeu est surtout essayé sur Mac. Il démarre aussi sur Fedora 45 (GNOME, Wayland) ; les autres Linux n'ont pas été essayés.
+**Mettre à jour** : `git pull`, puis le même script. Vos parties restent en place, mais une partie en cours est refusée, avec un message, si les règles ou sa bataille ont changé.
+
+Le jeu est surtout essayé sur Mac. Il démarre aussi sur Fedora 45 (GNOME, Wayland) ; les autres Linux n'ont pas été essayés. **Sous Windows, personne n'a encore joué** : le jeu y est compilé, testé et installé automatiquement à chaque changement, mais personne n'a vu sa fenêtre. [Dites-nous](https://github.com/clacharm/lisiere/issues) ce que ça donne.
 
 ## Première partie
 

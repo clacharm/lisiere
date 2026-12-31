@@ -4,6 +4,7 @@
 
 ## Non publié
 
+- Windows : `scripts/installer.ps1` installe le jeu, avec une entrée dans le menu Démarrer. Compilé et testé automatiquement, mais personne n'y a encore joué.
 - Tir : 50 % de feu en plus à bout portant, feu doublé en embuscade à 3 cases ou moins, et feu triplé pour le premier tir d'un tireur d'élite caché, à toute distance. Le panneau explique chaque chance (distance, abri, pile, mouvement) et donne celle de toucher au moins une unité. Les parties en cours peuvent ne plus se reprendre.
 - L'assaut est montré : pendant l'avance, une pastille orange marque les unités qui peuvent entrer chez l'ennemi. Les positions à leur portée sont en rouge, avec les chances de l'emporter, sur la case et sur un bouton. Pendant le mouvement, le jeu explique pourquoi on ne peut pas encore entrer.
 - L'espion : un civil sans arme que seul un ennemi voisin repère, et qui voit pour vos mortiers. Un résistant dans les haies de 1944, un agent infiltré aux dépôts d'Indochine et un autre au canal du Vietnam. Une partie en cours dans une de ces trois batailles ne peut plus se reprendre.

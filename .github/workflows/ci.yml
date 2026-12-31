@@ -51,6 +51,50 @@ jobs:
       - run: cargo install --locked cargo-llvm-cov
       - run: scripts/ci.sh couverture
 
+  # Personne n'a encore joué sous Windows : ces contrôles disent au moins que le jeu s'y compile,
+  # que ses tests passent et qu'il s'installe.
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      CARGO_BUILD_JOBS: "4"
+      RUST_TEST_THREADS: "4"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+        shell: bash
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --workspace --locked
+
+  windows-installation:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup show active-toolchain || rustup toolchain install
+        shell: bash
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Deux fois : la seconde met à jour la première.
+      - name: Installer, puis mettre à jour
+        shell: powershell
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts\installer.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell -ExecutionPolicy Bypass -File scripts\installer.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Un scénario inconnu : le programme installé trouve ses données, le dit et s'arrête avant la fenêtre.
+      - name: Lancer le programme installé
+        shell: powershell
+        run: |
+          $app = Join-Path $env:LOCALAPPDATA "Programs\Lisiere"
+          $game = Start-Process "$app\bin\lisiere.exe" "scenario-inconnu" -WorkingDirectory $env:TEMP -Wait -PassThru -RedirectStandardError erreurs.txt
+          Get-Content erreurs.txt
+          if ($game.ExitCode -eq 0 -or -not (Select-String -Quiet "farm" erreurs.txt)) { exit 1 }
+
   failles:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
