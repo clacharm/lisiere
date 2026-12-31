@@ -1,4 +1,6 @@
 //! The window of the game: shows a scenario, its map and its units.
+// On Windows, no black console behind the game once it is installed.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod advice;
 mod bar;

@@ -2,7 +2,7 @@
 
 *[Version française](README_fr.md)*
 
-**A turn-based tactical wargame, from May 1940 to the 2000s.** You command teams of a few men, tanks and aircraft on hex maps, against a computer that does not cheat. For Mac and Linux, free software, free of charge. *Lisière* is the French word for the edge of a wood.
+**A turn-based tactical wargame, from May 1940 to the 2000s.** You command teams of a few men, tanks and aircraft on hex maps, against a computer that does not cheat. For Mac, Linux and Windows, free software, free of charge. *Lisière* is the French word for the edge of a wood.
 
 ![A battle in relief: a river and its bridge, fields, a village, and the figures of both sides](docs/images/relief.jpg)
 
@@ -41,11 +41,13 @@ There is no ready-made version yet: the game is built on your computer, which ta
    scripts/installer.sh
    ```
 
-The game then starts like any other application: `Lisière` in the Applications of the Mac, or in the menu of Linux. It opens in English if that is the language of your system; the settings (F2) change it.
+   On Windows, the last line is `powershell -ExecutionPolicy Bypass -File scripts\installer.ps1`. Rust asks for the C++ tools of Visual Studio when it is installed.
 
-**Updating**: `git pull`, then `scripts/installer.sh`. Your games stay in place, but a game under way is refused, with a message, if the rules or its battle have changed.
+The game then starts like any other application: `Lisière` in the Applications of the Mac, in the menu of Linux or in the Start menu of Windows. It opens in English if that is the language of your system; the settings (F2) change it.
 
-The game is mostly tried on Mac. It also starts on Fedora 45 (GNOME, Wayland); other Linux systems have not been tried.
+**Updating**: `git pull`, then the same script again. Your games stay in place, but a game under way is refused, with a message, if the rules or its battle have changed.
+
+The game is mostly tried on Mac. It also starts on Fedora 45 (GNOME, Wayland); other Linux systems have not been tried. **On Windows, nobody has played yet**: the game is built, tested and installed there automatically at each change, but nobody has looked at its window. [Tell us](https://github.com/clacharm/lisiere/issues) how it goes.
 
 ## First game
 
