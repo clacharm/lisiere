@@ -105,11 +105,13 @@ impl Player {
             Self::Program { address } => {
                 let report =
                     serde_json::to_value(&report).map_err(|error| Silence::Unclear(error.to_string()))?;
-                post(address, &report)?.to_string()
+                post(address, &report, "rien à cette adresse")?.to_string()
             }
             Self::Ollama { address, model } => {
                 let address = format!("{}/api/chat", address.trim_end_matches('/'));
-                let answer = post(&address, &question(model, &report))?;
+                let absent =
+                    format!("modèle « {model} » absent d'Ollama, l'installer avec « ollama pull {model} »");
+                let answer = post(&address, &question(model, &report), &absent)?;
                 let text = answer["message"]["content"].as_str();
                 text.ok_or_else(|| Silence::Unclear(short(&answer.to_string())))?
                     .to_owned()
@@ -144,11 +146,15 @@ fn agent(patience: Duration) -> ureq::Agent {
         .new_agent()
 }
 
-fn post(address: &str, body: &Value) -> Result<Value, Silence> {
+/// Sends a question. `absent` says what is missing when the server does not know what is asked.
+fn post(address: &str, body: &Value, absent: &str) -> Result<Value, Silence> {
     let mut answer = agent(PATIENCE)
         .post(address)
         .send_json(body)
-        .map_err(|error| Silence::Unreachable(error.to_string()))?;
+        .map_err(|error| match error {
+            ureq::Error::StatusCode(404) => Silence::Unreachable(absent.into()),
+            error => Silence::Unreachable(error.to_string()),
+        })?;
     let body = answer.body_mut().with_config().limit(LONGEST);
     body.read_json()
         .map_err(|error| Silence::Unclear(error.to_string()))
@@ -293,6 +299,10 @@ mod tests {
 
     /// Answers once with this text, and gives back what was asked.
     fn serve(answer: &'static str) -> (String, std::thread::JoinHandle<String>) {
+        serve_with("200 OK", answer)
+    }
+
+    fn serve_with(status: &'static str, answer: &'static str) -> (String, std::thread::JoinHandle<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
         let address = format!("http://{}", listener.local_addr().expect("an address"));
         let server = std::thread::spawn(move || {
@@ -312,9 +322,13 @@ mod tests {
                     break;
                 }
             }
-            let head =
-                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\nconnection: close\r\ncontent-length:";
-            write!(stream, "{head} {}\r\n\r\n{answer}", answer.len()).expect("an answer");
+            let head = "content-type: application/json\r\nconnection: close\r\ncontent-length:";
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\n{head} {}\r\n\r\n{answer}",
+                answer.len()
+            )
+            .expect("an answer");
             String::from_utf8_lossy(&asked).into_owned()
         });
         (address, server)
@@ -339,6 +353,14 @@ mod tests {
         let model = Player::at(Some(address), Some("small".into()));
         assert_eq!(model.orders(&data, scenario, &battle), Ok(vec![first]));
         assert!(server.join().expect("a question").starts_with("POST /api/chat"));
+    }
+
+    #[test]
+    fn a_model_that_is_not_installed_is_named() {
+        let (address, server) = serve_with("404 Not Found", "{}");
+        let silence = post(&address, &json!({}), "modèle absent");
+        assert_eq!(silence, Err(Silence::Unreachable("modèle absent".into())));
+        server.join().expect("a question");
     }
 
     #[test]
