@@ -77,9 +77,13 @@ PLIST
 }
 
 linux() {
-  local home="${DESTINATION:-$HOME/.local}"
+  local home="${DESTINATION:-$HOME/.local}" size
   install -Dm755 target/release/lisiere "$home/bin/lisiere"
-  install -Dm644 packaging/icon.png "$home/share/icons/hicolor/1024x1024/apps/lisiere.png"
+  # Tailles déclarées par le thème hicolor : une icône rangée ailleurs, en 1024 par exemple, est ignorée.
+  for size in 256 512; do
+    install -Dm644 "packaging/icon-$size.png" "$home/share/icons/hicolor/${size}x${size}/apps/lisiere.png"
+  done
+  rm -f "$home/share/icons/hicolor/1024x1024/apps/lisiere.png"
   # Seulement les données du jeu : les parties sauvegardées sont dans le dossier voisin.
   mkdir -p "$home/share/lisiere-data"
   if [ -d "$home/share/lisiere-data/data" ]; then rm -r "$home/share/lisiere-data/data"; fi
@@ -92,6 +96,7 @@ Name=Lisière
 Comment=Jeu de plateau tactique au tour par tour
 Exec="$home/bin/lisiere"
 Icon=lisiere
+StartupWMClass=$id
 Categories=Game;StrategyGame;
 DESKTOP
   echo "Lisière $version installée : $home/bin/lisiere"
