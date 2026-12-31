@@ -103,7 +103,7 @@ fn tell(game: &mut Game, selection: &mut Selection, pointed: &mut Pointed, order
     let (units, to) = match order {
         Order::Move { units, to } => (units.clone(), Some(*to)),
         Order::Fire { units, at } => (units.clone(), Some(*at)),
-        Order::Board { units, .. } | Order::Join { units } => (units.clone(), None),
+        Order::Board { units, .. } | Order::Join { units } | Order::Hide { units } => (units.clone(), None),
         Order::Clear { unit, at } | Order::Work { unit, at, .. } => (game.battle.group(*unit), Some(*at)),
         Order::Rally { unit }
         | Order::Turn { unit, .. }

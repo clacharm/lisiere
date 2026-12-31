@@ -429,6 +429,7 @@ impl Battle {
         for unit in units {
             self.units[*unit].shots += 1;
             self.units[*unit].exposed = true;
+            self.hiding.remove(unit);
             if let Some(stealth) = data.units[&self.units[*unit].kind].stealth
                 && !self.units[*unit].spotted
             {
@@ -488,11 +489,13 @@ impl Battle {
 
     /// Whether a unit knows how to hide, and has something to hide behind.
     pub(crate) fn can_hide(&self, data: &GameData, unit: usize) -> bool {
+        let low = self.lies_low(data, unit);
         let unit = &self.units[unit];
         unit.aboard.is_none()
-            && data.units[&unit.kind]
-                .stealth
-                .is_some_and(|stealth| stealth.open.is_some() || self.cover(data, unit.hex) > 0)
+            && (low
+                || data.units[&unit.kind]
+                    .stealth
+                    .is_some_and(|stealth| stealth.open.is_some() || self.cover(data, unit.hex) > 0))
     }
 
     /// The range of the nearest enemy with a clear view on a unit.
@@ -534,11 +537,8 @@ impl Battle {
                 self.units[unit].spotted = self.watched(data, unit).is_some();
                 continue;
             }
-            let bare = self.cover(data, self.units[unit].hex) == 0;
-            let stealth = data.units[&self.units[unit].kind].stealth;
-            let quiet = stealth.map_or(100, |stealth| {
-                stealth.open.filter(|_| bare).unwrap_or(stealth.quiet)
-            });
+            // Lying low, it is twice as hard to find.
+            let quiet = self.quiet(data, unit) / if self.lies_low(data, unit) { 2 } else { 1 };
             self.units[unit].spotted = self.watched(data, unit).is_some() && self.dice.succeeds(quiet);
         }
         self.uncover(data);

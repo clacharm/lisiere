@@ -4,7 +4,7 @@
 //! always give the same battle: this is what saving and replaying will rely on.
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BinaryHeap};
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
 use serde::{Deserialize, Serialize};
 
@@ -180,6 +180,11 @@ pub enum Order {
         /// Where.
         at: Hex,
     },
+    /// Units disappear instead of moving, if they know how.
+    Hide {
+        /// The units.
+        units: Vec<usize>,
+    },
     /// Leaves the current phase. In the rally phase, those who have not tried to recover do.
     EndPhase,
     /// The only team left has won: it goes on, to take the objectives that it does not hold yet.
@@ -284,6 +289,13 @@ pub enum Event {
     Over,
     /// The winners go on, to take the last objectives.
     Pursued,
+    /// Units have tried to disappear.
+    Hidden {
+        /// Those that tried.
+        units: Vec<usize>,
+        /// Those that the enemy does not see.
+        unseen: Vec<usize>,
+    },
 }
 
 /// Why an order is not allowed.
@@ -403,6 +415,9 @@ pub enum Refusal {
     /// Engineers and commandos work in the movement phase.
     #[error("on construit et on détruit pendant le mouvement")]
     NotWorking,
+    /// Only discreet units and scouts hide, in cover, instead of moving.
+    #[error("seules les unités discrètes et la voltige se cachent, à l'abri, au lieu de bouger")]
+    NotHiding,
     /// No charge left.
     #[error("cette unité n'a plus de charges")]
     NoCharge,
@@ -539,6 +554,8 @@ pub struct Battle {
     pub attacker: u8,
     /// The objectives, each with the team that holds it.
     pub objectives: Vec<(Hex, Option<u8>)>,
+    /// The units that hide on order, until they move or fire.
+    pub hiding: BTreeSet<usize>,
     /// Whether the only team left goes on, to take the last objectives.
     pub pursuit: bool,
     /// Every order obeyed since the beginning.
@@ -643,6 +660,7 @@ impl Battle {
                 .iter()
                 .filter_map(|objective| Some((parse_position(&objective.at)?, None)))
                 .collect(),
+            hiding: BTreeSet::new(),
             pursuit: false,
             orders: Vec::new(),
             dice: Dice::new(seed),
@@ -1106,6 +1124,7 @@ impl Battle {
                     unit.spent += cost;
                     unit.moved = true;
                 }
+                self.hiding.retain(|unit| !all.contains(unit));
                 if underground {
                     // Nobody saw where they went.
                     for unit in &all {
@@ -1185,6 +1204,7 @@ impl Battle {
             Order::Board { units, carrier } => {
                 self.can_board(data, units, *carrier)?;
                 self.ride(data, units, Some(*carrier));
+                self.hiding.retain(|unit| !units.contains(unit));
                 Event::Loaded {
                     carrier: *carrier,
                     units: units.clone(),
@@ -1218,6 +1238,13 @@ impl Battle {
                     task: *task,
                     at: *at,
                     done,
+                }
+            }
+            Order::Hide { units } => {
+                self.can_lie_low(data, units)?;
+                Event::Hidden {
+                    units: units.clone(),
+                    unseen: self.lie_low(data, units),
                 }
             }
             Order::Pursue if !self.can_pursue() => return Err(Refusal::Over),

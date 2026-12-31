@@ -15,6 +15,7 @@ pub mod engineers;
 pub mod fire;
 pub mod generator;
 pub mod hex;
+pub mod hiding;
 pub mod map;
 pub mod night;
 pub mod save;
