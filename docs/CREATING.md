@@ -43,7 +43,7 @@ cargo run -p lisiere-tool -- verifier
 ## Making the documents again
 
 ```bash
-uv run --no-project --with pillow --with fonttools scripts/pions.py  # docs/PIONS.html, with the counters painted by the game
+uv run --no-project --with pillow --with fonttools scripts/pions.py  # docs/COUNTERS.html and COUNTERS_fr.html, with the counters painted by the game
 uv run --no-project scripts/livret.py                                # the chapters of the booklet drawn from the game
 cd docs/livret && bookai compile                                     # the PDF (or: latexmk -lualatex livret.tex)
 ```

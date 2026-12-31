@@ -1,142 +1,144 @@
-# Changements
+# Changes
 
-## Non publié
+*[Version française](CHANGELOG_fr.md)*
 
-- L'espion : un civil sans arme que seul un ennemi voisin repère, et qui voit pour vos mortiers. Un résistant dans les haies de 1944, un agent infiltré aux dépôts d'Indochine et un autre au canal du Vietnam. Une partie en cours dans une de ces trois batailles ne peut plus se reprendre.
-- Un ordre « Se cacher » (touche H) : pendant le mouvement, tireurs d'élite, commandos et équipes de voltige à l'abri peuvent disparaître au lieu de bouger. L'ordinateur ne donne pas encore cet ordre.
-- Entre deux batailles d'une campagne, une page fait le bilan : pertes, équipes de vétérans qui continuent, avancement, et présentation de la bataille suivante. Après une défaite, elle propose de rejouer avec les mêmes équipes. Chaque bataille de campagne s'ouvre sur sa mission.
-- Une fois l'ennemi éliminé, la bataille est gagnée mais ne se ferme plus : un bouton permet de prendre les drapeaux restants, tant qu'il reste des tours.
-- Sous Linux, l'icône du jeu s'affiche dans le menu des applications et dans la barre des tâches.
-- Chaque tir montre qui tire sur qui : cadre jaune autour du tireur, rouge autour de la cible. Un tir de mortier ou d'artillerie est dessiné en cloche, un tir tendu en ligne droite. Un ennemi caché qui tire n'est toujours pas montré.
-- Une hauteur arrête la vue et les tirs tendus même quand la ligne longe son bord. Une partie en cours sur une carte à relief peut ne plus se reprendre si un de ses tirs passait par là.
-- Les pions à plat se tournent aussi : leur dessin regarde l'ennemi, à gauche ou à droite. Sans ennemi en vue, l'attaquant regarde à droite et le défenseur à gauche. Un véhicule suit sa flèche. Les chiffres et l'emblème ne bougent pas.
-- Vue en relief (touche B, réglages ou `--relief`) : soldats, véhicules et avions en volume sur leur socle, maisons, cabanes, ponts et arbres là où la carte les montre, collines, ombres et nuit. Une maison occupée perd son toit pour montrer ses occupants. Les mêmes clics et les mêmes règles ; Alt et deux doigts, Alt et les flèches ou le bouton du milieu tournent autour. La vue à plat reste celle du départ, et celle des éditeurs.
-- Le jeu en anglais : textes, règles, batailles et unités. La langue se choisit dans les réglages ou avec `--langue`, et change tout de suite. README et règles en anglais (`README.en.md`, `docs/RULES.md`).
-- Une IA extérieure peut jouer l'adversaire : un modèle servi par Ollama, à choisir dans les réglages, ou n'importe quel programme qui répond à une adresse (`--ia`, `--modele`). Elle ne reçoit que ce que voit son camp et choisit parmi les ordres permis. Si elle ne répond plus, l'ordinateur reprend. Voir `docs/API.md`.
-- `lisiere-tool affronter` fait jouer une bataille à une IA extérieure sans fenêtre ; `lisiere-tool situation` montre ce qu'elle reçoit.
-- Trois très grandes batailles, à jouer seules : « La percée » (Normandie 1944, 5 × 3 km), « La grande vallée » (Vietnam, 4,5 × 3 km) et « La grande charge » (Koweït 1991, 6 × 4 km). Cinquante-trois batailles en tout.
-- Nouveaux pions : les 270 unités sont redessinées en couleur, avec la tenue et la coiffure de chaque armée et une silhouette propre à chaque machine. `model`, `headgear` et `uniform`, dans les données, les règlent.
-- Document des pions, `docs/PIONS.html` : chaque unité avant et après, par époque et par armée, avec ses points forts, ses points faibles et la façon de s'en servir.
-- Livret du jeu en PDF, fait avec bookai (`docs/livret`) : règles, écran, première bataille, terrains en images, batailles et présentation des troupes.
-- Cartes jusqu'à 200 × 200 cases (10 × 10 km), contre 60 × 40 auparavant dans l'éditeur, qui affiche aussi la taille en kilomètres. Sur les très grandes, les détails se peignent là où l'on regarde, et la bataille s'ouvre sur vos troupes ; Espace montre toute la carte.
-- Quand l'ennemi tire sur vos troupes, donne l'assaut ou envoie un avion, la vue va d'elle-même cadrer l'attaque, puis revient où vous étiez quand c'est à vous. Bouger la carte reprend la main. Un ennemi qui tire sans être vu reste secret.
-- Campagnes plus longues : cinq batailles chacune, quatre au Koweït et pour « Les portes ». Vingt-deux batailles et dix cartes de plus, de mai 1940 aux années 2000 : cinquante batailles en tout. Les deux campagnes américaines du Vietnam n'en font plus qu'une.
-- Bouton « Conseil » (touche C) : le meilleur ordre que trouve l'ordinateur au niveau difficile, sans rien savoir de plus que vous, avec les unités déjà choisies, une flèche sur la carte et l'astuce qui l'explique.
-- Page « Astuces » (touche I) : les meilleures troupes contre chaque ennemi en vue, et à quoi sert chacune des vôtres.
-- Bouton « Mission » (touche O) : relire la présentation de la bataille, ce qu'il faut tenir et jusqu'à quand. « Voir » montre un objectif sur la carte.
-- « Mes troupes » : l'unité choisie sur la carte est mise en évidence et amenée à l'écran, ses voisines de case sont cerclées d'orange. Un nouveau tri, « À jouer d'abord », place en haut celles qui peuvent encore agir.
-- Campagnes en deux temps : d'abord le conflit, puis ses batailles. Elles se jouent dans l'ordre : une victoire ouvre la suivante.
-- « Nouvelle partie » s'appelle « Batailles » : chaque bataille s'y joue seule, dans l'ordre et dans le camp de son choix. Elles y sont rangées par date.
-- Extension « Indochine 1946-1954 » : la Légion au béret vert et les parachutistes au béret rouge, avec des armes de l'après-guerre, contre le Viêt-Minh. Trois batailles et leur campagne : une route, un poste la nuit, un camp dans une cuvette.
-- Vietnam : deux campagnes de plus, « La ville et le canal » avec les Américains (1968-1969) et « La route du sud » avec les Nord-Vietnamiens (1972-1975), soit quatre batailles.
-- `beret`, dans la description d'une unité : la couleur des bérets dessinés sur son pion à la place des casques.
-- Huit campagnes, dans l'ordre des conflits : mai 1940, front russe, débarquement, Vietnam, Afghanistan des années 1980, Koweït, années 2000, puis les portes entre les époques. Le menu range aussi les guerres par date.
-- Vétérans : dans une campagne, une équipe qui garde la moitié de ses hommes revient complétée dans la bataille suivante, avec un meilleur moral et un meilleur tir. Un trait jaune la marque, deux pour l'élite.
-- Pièges à pied : cachés, ils touchent une seule équipe, une seule fois. Éclaireurs et sapeurs les repèrent. « La vallée aux clairières » en a quatre, et l'éditeur de scénarios les propose.
-- Trois batailles de plus, les suites de campagne : « Tenir le col », « La poursuite » et « Une longue journée ».
-- Pays aride : `arid = true` dans une carte remplace l'herbe par de la terre sèche et les toits de tuiles par des maisons en terre. Un bouton de l'éditeur de cartes le règle. Les cartes d'Afghanistan et du Koweït s'en servent.
-- Extension « Koweït 1991 » : Américains (Abrams, Bradley, Apache, A-10) et Français (AMX-10 RC, VAB, Milan, Gazelle) contre Irakiens (T-72, T-55, BMP-1, ZSU-23-4). Dix-huitième scénario, « Tempête sur le carrefour », avec un allié joué par l'ordinateur.
-- Extension « Afghanistan 1979-1989 » : armée soviétique (AK-74, AGS-17, BMP-2, T-62, Mi-8, Mi-24, Su-25, Spetsnaz) contre moudjahidines, avec leurs missiles Stinger contre les hélicoptères et les avions. Seizième scénario, « Le col de la piste ».
-- L'extension « Années 2000 » a son bouton dans le menu, une armée d'insurgés afghans et sa bataille, « Raid avant l'aube » : le dix-septième scénario commence la nuit et finit au jour.
-- Combat de nuit : `night` dans un scénario donne le nombre de tours de nuit. On ne voit qu'à 3 cases, un tir trahit celui qui tire, et la carte s'assombrit là où personne ne voit. Des fusées éclairantes (`flares`, touche F ou bouton) éclairent une zone. L'éditeur de scénarios règle les deux.
-- Armée américaine des années 2000, pour les batailles entre époques : fusil d'assaut à lunette, Minimi, lance-grenades à barillet M32, fusil McMillan de 12,7 mm qui porte à 1 200 m, missile Javelin, Humvee, char Abrams, Black Hawk et Apache. Leurs lunettes de vision nocturne voient à 14 cases dans le noir. Quinzième scénario, « La porte, la nuit ».
-- Armes des années 1960 nettement plus puissantes que celles de 1944 : fusils d'assaut (feu 12 contre 7), lance-grenades, chars, hélicoptères armés, avions. « La porte » oppose donc peu d'Américains bien armés à une garnison plus nombreuse.
-- Quatorzième scénario, « La base dans la nuit » : une base américaine attaquée de trois côtés, avec les secours à l'aube.
-- Extensions : une autre guerre tient dans un dossier `data/extensions/<nom>/`, avec les mêmes fichiers que le jeu. Ses camps, unités, terrains, cartes et batailles s'ajoutent à ceux du jeu sans rien remplacer. Dans le menu, un bouton par guerre filtre les batailles, les campagnes et l'éditeur de scénarios.
-- « Entre les époques » : des armées de guerres différentes peuvent se battre. L'éditeur de scénarios propose les camps de toutes les époques, et le terrain « Porte dimensionnelle » peut servir d'arrivée aux renforts. Première bataille, « La porte » : des Américains de 1967 face à une garnison allemande de 1944.
-- Première extension, le Vietnam : Américains, Sud-Vietnamiens, Nord-Vietnamiens et Viêt-Cong, 38 unités, Skyraider et Phantom ; jungle, rizières et paillotes.
-- Hélicoptères : ils survolent tout, prennent et déposent des troupes dans les clairières, et ne craignent pas les mortiers. L'ordinateur s'en sert : il dépose, revient chercher les autres, puis se met à l'abri.
-- Tunnels : un camp passe d'une entrée cachée à une autre. L'ennemi les découvre en s'arrêtant dessus ou avec ses sapeurs, qui les détruisent.
-- Napalm : aucun abri n'en protège.
-- Dans un scénario, `aboard = true` place des unités dans un véhicule de leur case, au départ ou en renfort.
-- Douzième scénario, « La vallée aux clairières » : un héliportage sur une carte de 34 × 24.
-- Défense antiaérienne : une pièce abat parfois l'avion ennemi qui frappe à sa portée. Chacune ne tire que sur un avion par phase. Le risque connu s'affiche avant l'appel, et l'avion touché tombe sous les yeux du joueur. Une pièce par armée, un semi-chenillé M16, et les navires de guerre.
-- Armée britannique, 1942-1945 : infanterie, PIAT, canons de 6, 17 et 25 livres, Cromwell, Churchill, Sherman Firefly, chenillette, commandos, barges et navires ; Typhoon et Mosquito.
-- Onzième scénario, « La crête aux canons », sur une carte de 34 × 24.
-- Barges de débarquement et barges à chars américaines : elles traversent l'eau, s'échouent sur le sable et débarquent hommes ou véhicules. Dans un scénario, une unité placée en mer est à bord de la barge de sa case, renforts compris.
-- Contre-tireur américain.
-- Navires de guerre américains : destroyer et croiseur restent au large et tirent très loin, là où un homme voit l'ennemi.
-- Les bombardiers touchent 2 ou 3 cases en ligne, montrées avant le clic ; les chasseurs en mitraillent une. Nouveaux avions : A-20 Havoc et Junkers 88.
-- Les avions passent au-dessus de la carte, et chaque frappe montre ses explosions et ses pertes. Quand deux avions frappaient ensemble, seul le dernier impact s'affichait.
-- Dixième scénario, « La plage aux deux sorties » : un débarquement en cinq vagues, appuyé par des navires, des chasseurs et des bombardiers, sur une carte de 34 × 26.
-- Chargement : la carte s'affiche tout de suite, un peu floue, puis se précise pendant que l'on joue. Elle se peint aussi trois à quatre fois plus vite.
-- Éditeurs : onglets « Carte » et « Scénario » pour passer de l'un à l'autre sans rien perdre. Ce qui n'a plus sa place quand la carte change est déplacé au plus près, et le jeu le dit. « Enregistrer » garde les deux, chacun dans son fichier.
-- Éditeurs : bouton « Enregistrer », qui confirme et dit où retrouver la carte ou le scénario. L'enregistrement automatique reste.
-- Boutons : un contour montre celui que la souris survole, et un clic laisse une marque qui s'efface.
-- Éditeur de cartes, panneaux refaits : terrains en vignettes, filtrés par type (Europe, désert, montagne, mer, ville ; `landscapes` dans `data/terrains.toml`), hauteurs dessinées, paysages en images, curseurs à glisser pour la taille et le contenu. La carte générée suit chaque réglage, sauf si l'on a dessiné dessus ; les parts qui ne tiennent pas ensemble se réduisent, au lieu d'un refus.
-- Éditeur de scénarios : liste des arrivées, avec le tour de chaque groupe d'unités à régler.
-- Éditeur de scénarios, dans le menu ou par `cargo run -- --composer village`. Sur une carte du jeu ou du joueur, on règle les camps, les unités, les renforts, les obstacles, les avions, les objectifs et la durée ; ce qui est impossible est refusé avec la raison, et l'éditeur liste ce qui manque avant de jouer. Les scénarios du joueur se jouent, se sauvegardent et se reprennent comme les autres. Une carte utilisée par un scénario ne peut pas être supprimée.
-- Un objectif posé dans l'eau est maintenant signalé comme une erreur.
-- Éditeur de cartes, dans le menu ou par `cargo run -- --editer nouvelle`. On dessine terrains et hauteurs à la souris, on génère une carte entière, ou on refait seulement les cases choisies, avec des raccords aux bords. Annuler : bouton ou Cmd + Z (Ctrl + Z sous Linux), 50 changements au plus. Chaque changement est enregistré aussitôt dans le dossier du joueur, à côté des parties ; les cartes du jeu ne sont jamais modifiées, on en fait une copie. Générer une carte après avoir dessiné ouvre un nouveau fichier : le dessin est gardé.
-- Hauteurs : chaque case peut avoir une hauteur de 0 à 3 (`heights` dans les fichiers de carte, facultatif). D'en haut, on voit par-dessus un bois ou une maison plus bas ; une crête cache ce qui est derrière. Monter coûte plus cher, tirer vers le bas donne 10 % de feu en plus, et un véhicule ne franchit pas 2 niveaux d'un coup. La carte montre les pentes et des courbes de niveau. Le plateau et la ligne barbelée ont maintenant des collines ; les autres cartes restent plates.
-- Générateur de cartes : collines, part au choix avec `--collines`.
-- Jonction : le groupe tire mieux, 10 % de feu en plus par équipe ajoutée.
-- Chef de section : les unités à pied et les canons de sa case ont 15 % de feu, 1 point de moral et 1 point de mouvement de plus, et ne sont pas démoralisés avant d'avoir perdu la moitié de leurs hommes. L'ordinateur garde ses chefs avec leurs hommes.
-- Règles écrites dans `docs/REGLES.md`, et affichées par le jeu : dans le menu, dans l'aide, et par un bouton sur l'unité choisie, qui ne montre que ce qui la concerne.
-- Réglage du tir : un mortier ou un canon qui ne bouge pas gagne 25 % de puissance à chaque tir sur la même case ou une case voisine, jusqu'à 75 %. Bouger ou viser ailleurs annule le réglage. Le panneau indique la case réglée. Les parties sauvegardées avec la version 0.0.1 ne peuvent pas être reprises.
+## Unreleased
+
+- The spy: a civilian without a weapon whom only an enemy next door spots, and who observes for your mortars. A Resistance agent in the hedgerows of 1944, an undercover agent at the depots of Indochina and another at the canal of Vietnam. A game under way in one of these three battles can no longer be resumed.
+- A “Hide” order (H key): during movement, snipers, commandos and rifle teams in cover can disappear instead of moving. The computer does not give this order yet.
+- Between two battles of a campaign, a page sums things up: losses, veteran teams that go on, progress, and the briefing of the next battle. After a defeat, it offers to play again with the same teams. Each battle of a campaign opens on its mission.
+- Once the enemy is eliminated, the battle is won but no longer closes: a button lets you take the remaining flags, as long as there are turns left.
+- On Linux, the icon of the game shows in the applications menu and in the task bar.
+- Each shot shows who fires at whom: a yellow frame around the shooter, a red one around the target. Mortar and artillery fire is drawn as a curve, direct fire as a straight line. A hidden enemy who fires is still not shown.
+- High ground stops the view and direct fire even when the line runs along its edge. A game under way on a map with hills may no longer be resumed if one of its shots went that way.
+- Flat counters turn too: their drawing looks at the enemy, to the left or to the right. Without an enemy in sight, the attacker looks right and the defender left. A vehicle follows its arrow. The figures and the emblem do not move.
+- View in relief (B key, settings or `--relief`): soldiers, vehicles and aircraft in volume on their base, houses, huts, bridges and trees where the map shows them, hills, shadows and night. An occupied house loses its roof to show who is inside. The same clicks and the same rules; Alt and two fingers, Alt and the arrow keys or the middle button turn around it. The flat view is still the one at the start, and the one of the editors.
+- The game in English: texts, rules, battles and units. The language is chosen in the settings or with `--langue`, and changes at once. Documents are in English by default; their French version ends with `_fr`.
+- An outside AI can play the opponent: a model served by Ollama, to choose in the settings, or any program that answers at an address (`--ia`, `--modele`). It receives only what its side sees and chooses among the orders allowed. If it stops answering, the computer takes over. See `docs/API.md`.
+- `lisiere-tool affronter` has an outside AI play a battle without a window; `lisiere-tool situation` shows what it receives.
+- Three very large battles, to play on their own: “The breakout” (Normandy 1944, 5 × 3 km), “The great valley” (Vietnam, 4.5 × 3 km) and “The great charge” (Kuwait 1991, 6 × 4 km). Fifty-three battles in all.
+- New counters: the 270 units are redrawn in colour, with the uniform and headgear of each army and a silhouette for each machine. `model`, `headgear` and `uniform`, in the data, set them.
+- Document of the counters, `docs/COUNTERS.html`: each unit before and after, by era and by army, with its strong points, its weak points and how to use it.
+- Booklet of the game as a PDF, made with bookai (`docs/livret`): rules, screen, first battle, terrains in pictures, battles and presentation of the troops.
+- Maps up to 200 × 200 hexes (10 × 10 km), against 60 × 40 before in the editor, which also shows the size in kilometres. On very large ones, details are painted where you look, and the battle opens on your troops; Space shows the whole map.
+- When the enemy fires at your troops, assaults or sends an aircraft, the view goes to the attack by itself, then comes back to where you were when it is your turn. Moving the map takes back control. An enemy who fires without being seen stays secret.
+- Longer campaigns: five battles each, four in Kuwait and for “The gates”. Twenty-two battles and ten maps more, from May 1940 to the 2000s: fifty battles in all. The two American campaigns of Vietnam are now one.
+- “Advice” button (C key): the best order that the computer finds at the hard level, without knowing more than you do, with the units already chosen, an arrow on the map and the tip that explains it.
+- “Tips” page (I key): the best troops against each enemy in sight, and what each of yours is for.
+- “Mission” button (O key): read again the briefing of the battle, what must be held and until when. “Show” shows an objective on the map.
+- “My troops”: the unit chosen on the map is highlighted and brought into view, those in the same hex are circled in orange. A new order, “To play first”, puts at the top those that can still act.
+- Campaigns in two steps: first the conflict, then its battles. They are played in order: a victory opens the next one.
+- “New game” is now “Battles”: each battle is played on its own, in the order and on the side of your choice. They are sorted by date.
+- “Indochina 1946-1954” extension: the Legion in green berets and the paratroopers in red berets, with post-war weapons, against the Viet Minh. Three battles and their campaign: a road, a post at night, a camp in a basin.
+- Vietnam: two more campaigns, “The city and the canal” with the Americans (1968-1969) and “The road south” with the North Vietnamese (1972-1975), four battles in all.
+- `beret`, in the description of a unit: the colour of the berets drawn on its counter instead of helmets.
+- Eight campaigns, in the order of the conflicts: May 1940, Russian front, landing, Vietnam, Afghanistan in the 1980s, Kuwait, 2000s, then the gates between the eras. The menu also sorts the wars by date.
+- Veterans: in a campaign, a team that keeps half of its men comes back at full strength in the next battle, with better morale and better fire. One yellow stripe marks it, two for the elite.
+- Booby traps: hidden, they hit a single team, only once. Scouts and engineers spot them. “The valley of the clearings” has four, and the scenario editor offers them.
+- Three more battles, the next steps of campaigns: “Holding the pass”, “The pursuit” and “A long day”.
+- Arid country: `arid = true` in a map replaces grass with dry earth and tiled roofs with mud houses. A button of the map editor sets it. The maps of Afghanistan and Kuwait use it.
+- “Kuwait 1991” extension: Americans (Abrams, Bradley, Apache, A-10) and French (AMX-10 RC, VAB, Milan, Gazelle) against Iraqis (T-72, T-55, BMP-1, ZSU-23-4). Eighteenth scenario, “Storm over the crossroads”, with an ally played by the computer.
+- “Afghanistan 1979-1989” extension: Soviet army (AK-74, AGS-17, BMP-2, T-62, Mi-8, Mi-24, Su-25, Spetsnaz) against mujahideen, with their Stinger missiles against helicopters and aircraft. Sixteenth scenario, “The pass on the track”.
+- The “2000s” extension has its button in the menu, an army of Afghan insurgents and its battle, “Raid before dawn”: the seventeenth scenario begins at night and ends in daylight.
+- Night fighting: `night` in a scenario gives the number of night turns. You see only 3 hexes away, a shot gives away who fires, and the map darkens where nobody sees. Flares (`flares`, F key or button) light up an area. The scenario editor sets both.
+- American army of the 2000s, for battles between eras: assault rifle with a sight, Minimi, M32 revolver grenade launcher, 12.7 mm McMillan rifle that reaches 1,200 m, Javelin missile, Humvee, Abrams tank, Black Hawk and Apache. Their night-vision goggles see 14 hexes away in the dark. Fifteenth scenario, “The gate, at night”.
+- Weapons of the 1960s clearly stronger than those of 1944: assault rifles (fire 12 against 7), grenade launchers, tanks, armed helicopters, aircraft. “The gate” therefore sets a few well-armed Americans against a larger garrison.
+- Fourteenth scenario, “The base in the night”: an American base attacked from three sides, with help at dawn.
+- Extensions: another war fits in a `data/extensions/<name>/` folder, with the same files as the game. Its sides, units, terrains, maps and battles are added to those of the game without replacing anything. In the menu, a button for each war filters the battles, the campaigns and the scenario editor.
+- “Between the eras”: armies of different wars can fight each other. The scenario editor offers the sides of every era, and the “Dimensional gate” terrain can be where reinforcements arrive. First battle, “The gate”: Americans of 1967 facing a German garrison of 1944.
+- First extension, Vietnam: Americans, South Vietnamese, North Vietnamese and Viet Cong, 38 units, Skyraider and Phantom; jungle, rice paddies and thatched huts.
+- Helicopters: they fly over everything, pick up and set down troops in clearings, and do not fear mortars. The computer uses them: it sets down, comes back for the others, then gets out of danger.
+- Tunnels: a side goes from one hidden entrance to another. The enemy finds them by stopping on them or with his engineers, who destroy them.
+- Napalm: no cover protects from it.
+- In a scenario, `aboard = true` puts units in a vehicle of their hex, at the start or as reinforcements.
+- Twelfth scenario, “The valley of the clearings”: a landing by helicopter on a 34 × 24 map.
+- Anti-aircraft defence: a gun sometimes shoots down the enemy aircraft that strikes within its range. Each fires at only one aircraft per phase. The known risk is shown before the call, and an aircraft that is hit falls before the eyes of the player. One gun per army, an M16 half-track, and the warships.
+- British army, 1942-1945: infantry, PIAT, 6, 17 and 25-pounder guns, Cromwell, Churchill, Sherman Firefly, carrier, commandos, landing craft and ships; Typhoon and Mosquito.
+- Eleventh scenario, “The ridge of the guns”, on a 34 × 24 map.
+- American landing craft for men and for tanks: they cross the water, beach on the sand and unload men or vehicles. In a scenario, a unit placed at sea is aboard the craft of its hex, reinforcements included.
+- American counter-sniper.
+- American warships: destroyer and cruiser stay offshore and fire very far, where a man sees the enemy.
+- Bombers hit 2 or 3 hexes in a line, shown before the click; fighters strafe one. New aircraft: A-20 Havoc and Junkers 88.
+- Aircraft fly over the map, and each strike shows its explosions and its losses. When two aircraft struck together, only the last impact was shown.
+- Tenth scenario, “The beach with two exits”: a landing in five waves, supported by ships, fighters and bombers, on a 34 × 26 map.
+- Loading: the map shows at once, a little blurred, then sharpens while you play. It is also painted three to four times faster.
+- Editors: “Map” and “Scenario” tabs to go from one to the other without losing anything. What no longer has its place when the map changes is moved to the nearest spot, and the game says so. “Save” keeps both, each in its file.
+- Editors: “Save” button, which confirms and says where to find the map or the scenario. Automatic saving remains.
+- Buttons: an outline shows the one under the mouse, and a click leaves a mark that fades.
+- Map editor, new panels: terrains as thumbnails, filtered by type (Europe, desert, mountain, sea, town; `landscapes` in `data/terrains.toml`), drawn heights, landscapes as pictures, sliders for the size and the content. The generated map follows each setting, unless you have drawn on it; shares that do not fit together shrink, instead of a refusal.
+- Scenario editor: list of arrivals, with the turn of each group of units to set.
+- Scenario editor, in the menu or with `cargo run -- --composer village`. On a map of the game or of the player, you set the sides, the units, the reinforcements, the obstacles, the aircraft, the objectives and the length; what is impossible is refused with the reason, and the editor lists what is missing before playing. The scenarios of the player are played, saved and resumed like the others. A map used by a scenario cannot be deleted.
+- An objective placed in water is now reported as a mistake.
+- Map editor, in the menu or with `cargo run -- --editer nouvelle`. You draw terrains and heights with the mouse, generate a whole map, or redo only the chosen hexes, with joins at the edges. Undo: button or Cmd + Z (Ctrl + Z on Linux), 50 changes at most. Each change is saved at once in the folder of the player, next to the games; the maps of the game are never changed, a copy is made. Generating a map after drawing opens a new file: the drawing is kept.
+- Heights: each hex can have a height from 0 to 3 (`heights` in the map files, optional). From above, you see over a wood or a house that is lower; a crest hides what is behind. Climbing costs more, firing downwards gives 10% more fire, and a vehicle does not climb 2 levels at once. The map shows slopes and contour lines. The plateau and the wire line now have hills; the other maps stay flat.
+- Map generator: hills, share of your choice with `--collines`.
+- Joining: the group fires better, 10% more fire for each team added.
+- Platoon leader: units on foot and guns in his hex have 15% more fire, 1 more point of morale and 1 more movement point, and are not broken before they have lost half of their men. The computer keeps its leaders with their men.
+- Rules written in `docs/RULES.md`, and shown by the game: in the menu, in the help, and with a button on the chosen unit, which shows only what is about it.
+- Ranging in: a mortar or a gun that does not move gains 25% power with each shot at the same hex or one next to it, up to 75%. Moving or aiming elsewhere cancels it. The panel shows the hex ranged in on. Games saved with version 0.0.1 cannot be resumed.
 
 ## 0.0.1 (2026-12-29)
 
-- Première version numérotée. `scripts/installer.sh` installe le jeu, avec son icône : Lisière.app sur Mac, une entrée dans le menu sous Linux. Le numéro de version est affiché dans le menu.
-- Ouvrages : pendant le mouvement, des sapeurs qui n'ont ni bougé ni tiré posent des barbelés ou des mines, creusent un retranchement (abri 2), construisent un pont en trois tours de travail ou en réparent un en deux. Ils peuvent aussi faire sauter un pont (70 %) : qui est dessus tombe avec lui. Chaque ouvrage, chaque tour de travail et chaque explosion prend une charge (`charges` dans `data/units.toml`). Un pont qui est un objectif ne peut pas être détruit.
-- Commandos, dans les armées allemande, américaine, soviétique et italienne : ils se cachent sur tous les terrains, moins bien à découvert (`open`), et leurs charges détruisent ponts, obstacles, véhicules et canons voisins. L'explosion les trahit. Le corps franc français a les mêmes capacités.
-- Scénario « Le passage de la rivière », automne 1943, sur une carte de 30 × 20 : `cargo run -- crossing`. L'ordinateur construit, détruit et répare lui aussi.
-- Transport : camions et semi-chenillés embarquent jusqu'à deux unités à pied ou canons de leur case (touche E ou bouton), roulent, puis les débarquent. Un seul trajet par tour et par unité. Un véhicule détruit coûte des hommes à ses passagers. Un camion n'a ni arme ni blindage : une balle suffit.
-- Génie : un scénario peut poser des barbelés et des mines (`works`). Les barbelés ralentissent et arrêtent l'avance à pied ; les mines ennemies sont cachées et sautent quand on y entre. Les sapeurs, nouveaux dans les cinq armées, repèrent les mines voisines et dégagent mines et barbelés.
-- Scénario « La ligne barbelée », automne 1944, sur une carte de 32 × 20 : `cargo run -- line`. L'ordinateur se sert des camions et des sapeurs.
-- Les parties sauvegardées avec une version précédente ne peuvent pas être reprises : les règles ont changé.
-- Appui aérien : pendant son tir, un camp demande un avion sur une case que ses hommes voient (touche V ou bouton). Il frappe après le mouvement, avant l'assaut, peut dévier d'une case et n'épargne personne. Le scénario fixe les avions disponibles et leur tour (`air`), et `data/aircraft.toml` décrit les avions. L'ordinateur s'en sert aussi.
-- Armée soviétique (T-34, KV-1, T-70, fusil antichar, canon de 76) et armée italienne (bersagliers, M14/41, chenillette L3, canon automoteur de 75).
-- Trois scénarios avec renforts et avions : « Deux villages dans la steppe » (front russe, 1943), « Le faubourg » (combat de rues, 1942) et « Le puits du désert » (1942).
-- Page d'accueil, avec un tableau peint par le programme : nouvelle partie (scénario et camp au choix), campagnes, parties sauvegardées, réglages, aide. `cargo run` ouvre maintenant ce menu ; `cargo run -- farm` ouvre directement « La ferme à la lisière ».
-- Sauvegardes : F5 ou le menu (F10) pendant la bataille. La partie en cours est gardée toute seule après chaque ordre et se reprend au lancement, ou avec `--reprendre`. Les trois dernières parties remplacées par une autre restent dans la liste.
-- Première campagne, « Mai 1940 » : trois batailles, chaque victoire ouvre la suivante. Les pertes ne passent pas de l'une à l'autre.
-- Armée américaine de 1942 à 1945 : infanterie, bazooka, mortier, canon de 57, Sherman, Stuart, chasseur de chars M10 et automitrailleuse M8.
-- Armée allemande de 1942 à 1945 : grenadiers, MG 42, Panzerfaust, Panzerschreck, canon de 75, Panzer IV à canon long, Panther et Tigre.
-- Quatrième scénario, « Le pont intact », été 1944, sur une carte de 30 × 20, avec des renforts dans les deux camps : `cargo run -- bridge`.
-- L'ordinateur contourne les chars qu'il ne perce que de flanc, et tente le tout pour le tout sur un objectif dans les deux derniers tours.
-- Renforts : un scénario peut faire arriver des unités à un tour prévu (`turn` dans son fichier). La fenêtre les annonce, et « Mes troupes » dit quand et où les siens arrivent. L'ordinateur ne connaît pas ceux de l'ennemi. Un camp qui en attend n'est pas battu.
-- « Les chars sur le plateau » : un second échelon allemand et des secours français arrivent en cours de partie.
-- Générateur de cartes, en ligne de commande : plaine, forêt, rivière, côte, montagne, désert ou ville, taille et parts au choix. Il refait aussi une partie seulement d'une carte, en prolongeant les routes et les rivières.
-- Nouveaux terrains : eau profonde, pont, gué, rochers et sable. L'ordinateur contourne ce qui barre la route.
-- `--carte` montre une carte seule.
-- Blindés, dans les deux camps : chars et automitrailleuses. Blindage de face et de flanc, force de perçage des armes, orientation du véhicule (touche R ou boutons), bois et maisons interdits, routes plus rapides. L'infanterie ne peut les détruire qu'au corps à corps.
-- Troisième scénario, « Les chars sur le plateau », sur une carte de 34 × 22 : le joueur défend.
-- Sons, tous calculés par le programme : tirs selon l'arme, explosions, pas, ralliement, pertes, début de tour, victoire et défaite. Volume dans les réglages, touche M ou `--muet` pour couper.
-- Second scénario, « Le village du carrefour », sur une carte de 26 × 20 : `cargo run -- village`.
-- Appui lourd : mortier (tire par-dessus les obstacles si une unité voit la cible), canon d'infanterie, canon antichar (l'abri protège deux fois moins). Ces armes ne tirent pas dans un tour où elles ont bougé.
-- Chef de section : 30 points de plus pour se rallier sur sa case et les cases voisines.
-- Contre-tireur au fusil lourd : 18 hexagones, une balle par tour, l'abri protège deux fois moins, mais il se trahit presque toujours en tirant.
-- La liste des troupes montre le pion et une jauge d'hommes pour chaque unité, et elle défile. Un clic choisit l'unité et amène la carte dessus.
-- L'ordinateur calcule plus vite, et le niveau difficile réfléchit sur quatre cœurs.
-- Jonction : pendant le mouvement, 2 ou 3 équipes d'infanterie d'une même case peuvent former un seul pion. Le groupe agit d'un bloc et a un point de moral de plus, mais il reçoit tout le feu d'un tir et craque en entier. On peut le séparer.
-- Repli : les unités démoralisées reculent vers un abri ou hors de vue. À découvert devant l'ennemi, elles se rallient deux fois moins bien.
-- Ralliement joué : au début du tour, un clic tente de rallier une unité démoralisée, avec la chance affichée. Un camarade valide sur la même case ajoute 20 points. Finir la phase le tente pour les autres.
-- Les unités cachées portent la mention « caché » sur la carte, dans la liste des troupes et dans le panneau.
-- Corps à corps : le camp touché peut lâcher et fuir sur une case voisine, démoralisé, plus souvent s'il est en infériorité. Sans issue, il est capturé.
-- « La ferme à la lisière » : une équipe de voltige française de plus, pour garder l'équilibre.
-- Bandeau au-dessus de la carte : qui joue, le tour et toutes les phases, celle en cours allumée.
-- Panneau de droite réorganisé en cartes : à faire, sélection, case survolée, ce qui vient de se passer.
-- Liste des troupes, à ouvrir à gauche (bouton ou touche T) : effectif, position et ce que chaque unité peut encore faire. Un clic la choisit.
-- Réglages (F2) et aide (F1) dans une fenêtre à part. Le niveau de l'ordinateur s'y règle.
-- Tireurs d'élite : portée de 12 hexagones (600 m, à 50 m par hexagone).
-- Trois niveaux pour l'ordinateur : facile, normal, difficile (`--niveau`, ou les réglages). Le difficile imagine la suite avant chaque ordre.
-- `lisiere-tool simuler` oppose les niveaux (`--attaque`, `--defense`) et joue plusieurs parties à la fois (`--taches`).
-- Ordinateur adverse : il tire, se déplace, défend ou prend les objectifs, sans connaître les unités cachées.
-- Avance, assaut et corps à corps ; victoire de l'attaque si elle tient tous les objectifs à la fin.
-- `lisiere-tool simuler` : l'ordinateur joue contre lui-même pour juger l'équilibre d'un scénario.
-- Tireurs d'élite et dissimulation : unités cachées, repérées au hasard, en tirant ou de près ; embuscades pendant le mouvement.
-- Équipes d'assaut, de voltige et d'appui, infanterie et corps franc : les tirs coûtent des hommes, et le feu baisse avec eux.
-- Tir : ligne de vue, portée, abri, chances de toucher affichées avant de tirer. Une pile additionne ses feux et partage ce qu'elle reçoit selon l'arme (`data/fire.toml`). Démoralisation, pertes et ralliement.
-- Mitrailleuses, une par camp.
-- Déplacement des unités à la souris, seules ou en pile : contour de la zone accessible, trajet et coût sous la souris, unités encore disponibles signalées, le terrain coûte des points.
-- Carte peinte par le programme, vue d'avion : bois arbre par arbre, toits, blé, chemins. Pions en carton avec silhouettes de soldats.
-- Piles d'unités : 3 au plus par hexagone.
-- Fenêtre : carte dessinée, pions, objectifs, panneau d'informations, zoom et déplacement. `--capture` enregistre une image.
-- De 2 à 4 camps répartis en équipes ; chaque ennemi joue son tir défensif.
-- Fichiers du jeu dans `data/` : nations, terrains, unités, une carte et un scénario ; `lisiere-tool verifier` les contrôle et explique chaque erreur.
-- Le jeu s'appelle Lisière, sous licence GPL-3.0-or-later.
-- Trois paquets : règles, outil sans fenêtre, fenêtre Bevy.
-- Plateau hexagonal : voisins et distances.
-- Suite de jeu : huit phases, numéro de tour.
-- Création du projet à partir du modèle `modeles-projets` 1.1.0.
+- First numbered version. `scripts/installer.sh` installs the game, with its icon: Lisière.app on Mac, an entry in the menu on Linux. The version number is shown in the menu.
+- Works: during movement, engineers who have neither moved nor fired lay wire or mines, dig an entrenchment (cover 2), build a bridge in three turns of work or repair one in two. They can also blow up a bridge (70%): whoever is on it falls with it. Each work, each turn of work and each explosion takes a charge (`charges` in `data/units.toml`). A bridge that is an objective cannot be destroyed.
+- Commandos, in the German, American, Soviet and Italian armies: they hide on every terrain, less well in the open (`open`), and their charges destroy bridges, obstacles, vehicles and guns next to them. The explosion gives them away. The French raiders have the same abilities.
+- Scenario “The river crossing”, autumn 1943, on a 30 × 20 map: `cargo run -- crossing`. The computer builds, destroys and repairs too.
+- Transport: trucks and half-tracks take aboard up to two units on foot or guns of their hex (E key or button), drive, then unload them. One trip only per turn and per unit. A destroyed vehicle costs its passengers men. A truck has neither weapon nor armour: one bullet is enough.
+- Engineers: a scenario can place wire and mines (`works`). Wire slows down and stops the advance on foot; enemy mines are hidden and go off when someone enters. Engineers, new in the five armies, spot the mines next to them and clear mines and wire.
+- Scenario “The wire line”, autumn 1944, on a 32 × 20 map: `cargo run -- line`. The computer uses trucks and engineers.
+- Games saved with an earlier version cannot be resumed: the rules have changed.
+- Air support: during its fire, a side asks for an aircraft on a hex that its men see (V key or button). It strikes after movement, before the assault, may drift by one hex and spares nobody. The scenario sets the aircraft available and their turn (`air`), and `data/aircraft.toml` describes the aircraft. The computer uses it too.
+- Soviet army (T-34, KV-1, T-70, anti-tank rifle, 76 mm gun) and Italian army (bersaglieri, M14/41, L3 tankette, self-propelled 75 mm gun).
+- Three scenarios with reinforcements and aircraft: “Two villages in the steppe” (Russian front, 1943), “The suburb” (street fighting, 1942) and “The desert well” (1942).
+- Home page, with a picture painted by the program: new game (scenario and side of your choice), campaigns, saved games, settings, help. `cargo run` now opens this menu; `cargo run -- farm` opens “The farm at the edge of the wood” straight away.
+- Saved games: F5 or the menu (F10) during the battle. The game under way is kept by itself after each order and can be resumed at the start, or with `--reprendre`. The last three games replaced by another one stay in the list.
+- First campaign, “May 1940”: three battles, each victory opens the next one. Losses do not carry over from one to the next.
+- American army from 1942 to 1945: infantry, bazooka, mortar, 57 mm gun, Sherman, Stuart, M10 tank destroyer and M8 armoured car.
+- German army from 1942 to 1945: grenadiers, MG 42, Panzerfaust, Panzerschreck, 75 mm gun, long-barrelled Panzer IV, Panther and Tiger.
+- Fourth scenario, “The bridge intact”, summer 1944, on a 30 × 20 map, with reinforcements on both sides: `cargo run -- bridge`.
+- The computer goes round the tanks that it can only pierce from the side, and stakes everything on an objective in the last two turns.
+- Reinforcements: a scenario can bring in units on a given turn (`turn` in its file). The window announces them, and “My troops” says when and where yours arrive. The computer does not know those of the enemy. A side that expects some is not beaten.
+- “Tanks on the plateau”: a second German echelon and French help arrive during the game.
+- Map generator, on the command line: plain, forest, river, coast, mountain, desert or town, size and shares of your choice. It also redoes only a part of a map, extending roads and rivers.
+- New terrains: deep water, bridge, ford, rocks and sand. The computer goes round what blocks the way.
+- `--carte` shows a map alone.
+- Armour, on both sides: tanks and armoured cars. Front and side armour, piercing strength of weapons, facing of the vehicle (R key or buttons), woods and houses forbidden, roads faster. Infantry can only destroy them in close combat.
+- Third scenario, “Tanks on the plateau”, on a 34 × 22 map: the player defends.
+- Sounds, all worked out by the program: shots according to the weapon, explosions, steps, rally, losses, start of a turn, victory and defeat. Volume in the settings, M key or `--muet` to turn it off.
+- Second scenario, “The crossroads village”, on a 26 × 20 map: `cargo run -- village`.
+- Heavy support: mortar (fires over obstacles if a unit sees the target), infantry gun, anti-tank gun (cover protects half as much). These weapons do not fire in a turn when they have moved.
+- Platoon leader: 30 more points to rally in his hex and the next hexes.
+- Counter-sniper with a heavy rifle: 18 hexes, one bullet per turn, cover protects half as much, but he almost always gives himself away by firing.
+- The list of troops shows the counter and a gauge of men for each unit, and it scrolls. A click chooses the unit and brings the map to it.
+- The computer works faster, and the hard level thinks on four cores.
+- Joining: during movement, 2 or 3 infantry teams of the same hex can form a single counter. The group acts as one and has one more point of morale, but it receives all the fire of a shot and breaks as a whole. It can be split.
+- Retreat: broken units fall back to cover or out of sight. In the open in front of the enemy, they rally half as well.
+- Rally played by hand: at the start of the turn, a click tries to rally a broken unit, with the chance shown. A steady comrade in the same hex adds 20 points. Ending the phase tries it for the others.
+- Hidden units bear the word “hidden” on the map, in the list of troops and in the panel.
+- Close combat: the side that is hit may give up and flee to the next hex, broken, more often if it is outnumbered. With no way out, it is captured.
+- “The farm at the edge of the wood”: one more French rifle team, to keep the balance.
+- Banner above the map: who plays, the turn and all the phases, the current one lit.
+- Panel on the right arranged in cards: to do, selection, hex under the mouse, what has just happened.
+- List of troops, to open on the left (button or T key): strength, position and what each unit can still do. A click chooses it.
+- Settings (F2) and help (F1) in a separate window. The level of the computer is set there.
+- Snipers: range of 12 hexes (600 m, at 50 m per hex).
+- Three levels for the computer: easy, normal, hard (`--niveau`, or the settings). The hard one imagines what comes next before each order.
+- `lisiere-tool simuler` sets the levels against each other (`--attaque`, `--defense`) and plays several games at once (`--taches`).
+- Computer opponent: it fires, moves, defends or takes the objectives, without knowing the hidden units.
+- Advance, assault and close combat; the attack wins if it holds every objective at the end.
+- `lisiere-tool simuler`: the computer plays against itself to judge the balance of a scenario.
+- Snipers and concealment: hidden units, spotted by chance, by firing or from close by; ambushes during movement.
+- Assault, rifle and support teams, infantry and raiders: shots cost men, and fire drops with them.
+- Fire: line of sight, range, cover, chances to hit shown before firing. A stack adds up its fire and shares what it receives according to the weapon (`data/fire.toml`). Broken units, losses and rally.
+- Machine guns, one per side.
+- Moving units with the mouse, alone or as a stack: outline of the area within reach, way and cost under the mouse, units still available marked, terrain costs points.
+- Map painted by the program, seen from the air: woods tree by tree, roofs, wheat, tracks. Cardboard counters with silhouettes of soldiers.
+- Stacks of units: 3 at most per hex.
+- Window: drawn map, counters, objectives, information panel, zoom and moving around. `--capture` saves a picture.
+- From 2 to 4 sides grouped in teams; each enemy plays its defensive fire.
+- Files of the game in `data/`: nations, terrains, units, a map and a scenario; `lisiere-tool verifier` checks them and explains each mistake.
+- The game is called Lisière, under the GPL-3.0-or-later licence.
+- Three packages: rules, tool without a window, Bevy window.
+- Hex board: neighbours and distances.
+- Sequence of play: eight phases, turn number.
+- Project created from the `modeles-projets` 1.1.0 template.
