@@ -1,7 +1,7 @@
 //! Boats: they carry units over deep water and run aground where they can put them down.
 
 use crate::battle::{Arrival, Battle, BattleUnit, State};
-use crate::data::{GameData, Unit};
+use crate::data::{Closed, GameData, Unit};
 use crate::divers::SWIM;
 use crate::hex::Hex;
 use crate::map::Ground;
@@ -11,17 +11,17 @@ impl Ground {
     /// they run aground.
     pub(crate) fn sail(self, boat: &Unit) -> Option<u8> {
         let bank = self.landing || boat.beaches_anywhere();
-        (self.foot.is_none() || boat.carries > 0 && bank).then_some(1)
+        (self.is_deep() || boat.carries > 0 && bank).then_some(1)
     }
 
     /// Movement points for one type of unit.
     pub(crate) fn enter(self, unit: &Unit) -> Option<u8> {
         if unit.flies {
-            Some(1)
+            (self.closed != Some(Closed::All)).then_some(1)
         } else if unit.boat {
             self.sail(unit)
         } else {
-            let swim = unit.swims.then_some(SWIM);
+            let swim = (unit.swims && self.is_deep()).then_some(SWIM);
             self.cost(unit.is_vehicle()).or(swim)
         }
     }
@@ -56,7 +56,7 @@ impl Battle {
 
     /// Whether a hexagon is deep water, where only boats go.
     pub(crate) fn at_sea(&self, data: &GameData, hex: Hex) -> bool {
-        self.ground(data, hex).is_some_and(|ground| ground.foot.is_none())
+        self.ground(data, hex).is_some_and(|ground| ground.is_deep())
     }
 
     /// Puts the units that start at sea aboard the boats of their hexagon, and `riders` aboard

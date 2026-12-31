@@ -1,0 +1,146 @@
+# Voir data/terrains.toml. Les terrains des autres mondes et des vaisseaux.
+# closed : personne n'entre à pied ("ground" : on peut voler au-dessus ; "all" : même pas) ; movement vaut alors 0.
+# L'aspect du sol, des rochers et de l'eau vient du monde de la carte (world, dans son fichier).
+[crater]
+name.fr = "Cratère"
+name.en = "Crater"
+landscapes = ["space"]
+symbol = "u"
+color = "#8c8a86"
+drawing = "crater"
+movement = 2
+vehicles = 3
+cover = 2
+blocks_sight = false
+
+[crystal]
+name.fr = "Cristaux"
+name.en = "Crystals"
+landscapes = ["space"]
+symbol = "k"
+color = "#a9cfe0"
+drawing = "crystal"
+movement = 3
+vehicles = 0
+cover = 2
+blocks_sight = true
+
+[lava]
+name.fr = "Lave"
+name.en = "Lava"
+landscapes = ["space"]
+symbol = "l"
+color = "#f0761e"
+drawing = "lava"
+closed = "ground"
+movement = 0
+cover = 0
+blocks_sight = false
+
+[chasm]
+name.fr = "Crevasse"
+name.en = "Crevasse"
+landscapes = ["space"]
+symbol = "v"
+color = "#1c2a38"
+drawing = "chasm"
+closed = "ground"
+movement = 0
+cover = 0
+blocks_sight = false
+
+[mushroom]
+name.fr = "Champignons géants"
+name.en = "Giant mushrooms"
+landscapes = ["space"]
+symbol = "m"
+color = "#e07fb8"
+drawing = "mushroom"
+movement = 2
+vehicles = 0
+cover = 2
+blocks_sight = true
+
+[spire]
+name.fr = "Tours de l'Essaim"
+name.en = "Towers of the Swarm"
+landscapes = ["space"]
+symbol = "t"
+color = "#7a4526"
+drawing = "spire"
+movement = 3
+vehicles = 0
+cover = 3
+blocks_sight = true
+
+[eggs]
+name.fr = "Œufs"
+name.en = "Eggs"
+landscapes = ["space"]
+symbol = "e"
+color = "#c9d65a"
+drawing = "eggs"
+movement = 2
+vehicles = 3
+cover = 1
+blocks_sight = false
+
+[dome]
+name.fr = "Dôme"
+name.en = "Dome"
+landscapes = ["space"]
+symbol = "D"
+color = "#e8e8e4"
+drawing = "dome"
+movement = 2
+vehicles = 0
+cover = 4
+blocks_sight = true
+
+[bulkhead]
+name.fr = "Cloison"
+name.en = "Bulkhead"
+landscapes = ["space"]
+symbol = "X"
+color = "#b9bcbc"
+drawing = "bulkhead"
+closed = "all"
+movement = 0
+cover = 0
+blocks_sight = true
+
+[door]
+name.fr = "Porte"
+name.en = "Door"
+landscapes = ["space"]
+symbol = "P"
+color = "#e0b62c"
+drawing = "door"
+movement = 2
+vehicles = 2
+cover = 2
+blocks_sight = true
+
+[gear]
+name.fr = "Machines et caisses"
+name.en = "Machines and crates"
+landscapes = ["space"]
+symbol = "q"
+color = "#58c4d8"
+drawing = "gear"
+movement = 2
+vehicles = 0
+cover = 2
+blocks_sight = false
+
+[void]
+name.fr = "Vide"
+name.en = "Void"
+landscapes = ["space"]
+symbol = "_"
+color = "#06070c"
+drawing = "void"
+closed = "all"
+movement = 0
+cover = 0
+blocks_sight = false

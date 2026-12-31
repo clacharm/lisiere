@@ -1,0 +1,63 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La prairie"
+name.en = "The prairie"
+briefing.fr = "Octobre 2031, dans les grandes plaines américaines. L'Essaim est tombé là aussi, et la moisson n'était pas finie. Les fermiers se sont barricadés dans le bourg, une compagnie de l'armée vient d'arriver par la route. Des paras français, qui s'entraînaient dans l'État voisin, se sont joints à eux. Le terrain est plat : vous les verrez venir de loin. Eux aussi."
+briefing.en = "October 2031, on the great plains of America. The Swarm fell here too, and the harvest was not over. The farmers have barricaded themselves in the town, and a company of the army has just arrived by road. French paratroopers, who were training in the next state, have joined them. The land is flat: you will see them coming from afar. So will they."
+map = "prairie31"
+turns = 11
+attacker = 2
+
+[[sides]]
+name.fr = "Armée américaine"
+name.en = "United States Army"
+nation = "us_modern"
+team = 1
+control = "human"
+units = [
+  { unit = "us_modern_farmers", at = ["N11", "Q9", "L10"] },
+  { unit = "us_modern_leader", at = ["S9", "P10"] },
+  { unit = "us_modern_rifles", at = ["N9", "O10", "M11"] },
+  { unit = "us_modern_minimi", at = ["P9", "M10"] },
+  { unit = "us_modern_javelin", at = ["R11"] },
+  { unit = "us_modern_humvee", at = ["U10"] },
+  { unit = "us_modern_abrams", at = ["W10"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "Paras français"
+name.en = "French paratroopers"
+nation = "france_modern"
+team = 1
+control = "computer"
+units = [
+  { unit = "frm_leader", at = ["N12"] },
+  { unit = "frm_rpima", at = ["P12", "O14"] },
+  { unit = "frm_minimi", at = ["N13"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_runner", at = ["D17", "C14", "D14", "D15"] },
+  { unit = "swarm_warrior", at = ["B11", "D4", "B8", "C12", "F12", "A4", "E8", "A11", "E15", "F4"] },
+  { unit = "swarm_warrior", at = ["A9", "A13", "A5", "B16", "B3", "A12"], turn = 2 },
+  { unit = "swarm_warrior", at = ["B12", "A7", "B3", "A3", "A16", "A2"], turn = 3 },
+  { unit = "swarm_warrior", at = ["B2", "A14", "B12", "A8"], turn = 4 },
+  { unit = "swarm_flyer", at = ["C17", "C9", "C16"], turn = 3 },
+  { unit = "swarm_spitter", at = ["C11", "C6", "B5"], turn = 2 },
+  { unit = "swarm_colossus", at = ["B7"], turn = 4 },
+]
+
+[[objectives]]
+name.fr = "Le bourg"
+name.en = "The town"
+at = "P10"
+
+[[objectives]]
+name.fr = "Le silo"
+name.en = "The silo"
+at = "N12"

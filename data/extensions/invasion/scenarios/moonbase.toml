@@ -1,0 +1,51 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La mer de la Tranquillité"
+name.en = "The Sea of Tranquility"
+briefing.fr = "2034. Les graines de l'Essaim venaient de la Lune : elles y dormaient sous la poussière. La Terre a uni ses armées, et la Coalition a bâti sa première base là où des hommes ont marché pour la première fois. Cette nuit, le sol a bougé autour des dômes. Ici, un scaphandre percé est un homme perdu : ne les laissez pas approcher."
+briefing.en = "2034. The seeds of the Swarm came from the Moon: they slept there under the dust. The Earth has united its armies, and the Coalition has built its first base where people first walked. Tonight, the ground moved around the domes. Here, a torn suit is a lost life: do not let them come close."
+map = "moon_base"
+turns = 11
+attacker = 2
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["S9", "P9"] },
+  { unit = "earth_exo", at = ["Q12", "Q13", "S13", "R12", "P8"] },
+  { unit = "earth_drone", at = ["N10"] },
+  { unit = "earth_sniper", at = ["Q10"] },
+  { unit = "earth_railgun", at = ["R10"] },
+  { unit = "earth_flamer", at = ["R8"] },
+  { unit = "earth_mecha", at = ["T9"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["A5", "A11", "G7", "F17", "B8", "G10", "C14", "G14"] },
+  { unit = "swarm_runner", at = ["E4", "A2"] },
+  { unit = "swarm_warrior", at = ["C14", "B15", "A8", "C11", "B6"], turn = 2 },
+  { unit = "swarm_warrior", at = ["A4", "C9", "A12", "B15", "B14"], turn = 3 },
+  { unit = "swarm_warrior", at = ["A17", "B13", "C9", "B9"], turn = 4 },
+  { unit = "swarm_spitter", at = ["E8", "A12"], turn = 2 },
+  { unit = "swarm_burrower", at = ["M6", "M8", "M9", "N8"], turn = 3 },
+  { unit = "swarm_colossus", at = ["B10"], turn = 3 },
+]
+
+[[objectives]]
+name.fr = "Le module central"
+name.en = "The central module"
+at = "R10"
+
+[[objectives]]
+name.fr = "Le réacteur"
+name.en = "The reactor"
+at = "R12"

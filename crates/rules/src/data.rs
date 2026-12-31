@@ -172,6 +172,8 @@ pub enum Emblem {
     FlatBars,
     /// A green eye with a slit, for those who come from elsewhere.
     Eye,
+    /// A blue globe with its meridians, for the whole Earth.
+    Globe,
 }
 
 /// A country taking part in the war.
@@ -265,6 +267,30 @@ pub enum Drawing {
     Hut,
     /// A door to another time.
     Gate,
+    /// A round hollow with a rim.
+    Crater,
+    /// Crystals taller than a man.
+    Crystal,
+    /// Molten stone.
+    Lava,
+    /// A crack without a bottom.
+    Chasm,
+    /// Giant mushrooms.
+    Mushroom,
+    /// Towers built by the insects.
+    Spire,
+    /// Eggs of the insects.
+    Eggs,
+    /// A shelter of a colony.
+    Dome,
+    /// A wall inside a ship.
+    Bulkhead,
+    /// A door in such a wall.
+    Door,
+    /// Consoles, crates and tanks.
+    Gear,
+    /// Nothing at all, around a ship.
+    Void,
 }
 
 /// A type of country, to find terrains when drawing maps.
@@ -283,17 +309,20 @@ pub enum Landscape {
     Town,
     /// Jungle and paddies.
     Jungle,
+    /// Other worlds, and ships.
+    Space,
 }
 
 impl Landscape {
     /// All of them.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Europe,
         Self::Desert,
         Self::Mountain,
         Self::Sea,
         Self::Town,
         Self::Jungle,
+        Self::Space,
     ];
 }
 
@@ -323,6 +352,73 @@ pub struct Terrain {
     pub landing: bool,
     /// Whether it stops the line of sight.
     pub blocks_sight: bool,
+    /// Who cannot go there, when it is not water. Its movement is then 0.
+    pub closed: Option<Closed>,
+}
+
+/// Whom a terrain stops, whatever they spend.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Closed {
+    /// All but those who fly: lava, a crevasse.
+    Ground,
+    /// Everyone: a wall of a ship, the void around it.
+    All,
+}
+
+/// Where a map is, when it is not on Earth. Only its look changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum World {
+    /// The Moon: grey dust.
+    Moon,
+    /// Mars: rust.
+    Mars,
+    /// An asteroid: broken stone.
+    Asteroid,
+    /// A frozen moon.
+    Ice,
+    /// Basalt and lava.
+    Fire,
+    /// Giant mushrooms and green lagoons.
+    Mauve,
+    /// The planet of the insects.
+    Hive,
+    /// The decks of a ship of the Earth.
+    Ship,
+    /// The inside of a living ship.
+    Nest,
+}
+
+impl World {
+    /// All of them.
+    pub const ALL: [Self; 9] = [
+        Self::Moon,
+        Self::Mars,
+        Self::Asteroid,
+        Self::Ice,
+        Self::Fire,
+        Self::Mauve,
+        Self::Hive,
+        Self::Ship,
+        Self::Nest,
+    ];
+
+    /// Its name in the map files.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::Moon => "moon",
+            Self::Mars => "mars",
+            Self::Asteroid => "asteroid",
+            Self::Ice => "ice",
+            Self::Fire => "fire",
+            Self::Mauve => "mauve",
+            Self::Hive => "hive",
+            Self::Ship => "ship",
+            Self::Nest => "nest",
+        }
+    }
 }
 
 impl Terrain {
@@ -396,6 +492,9 @@ pub enum Figures {
     Spy,
     /// A creature: its [`Model`] tells which one.
     Creature,
+    /// Troops or a machine of the Earth to come, sculpted like the creatures: its [`Model`] tells
+    /// which one. They follow the rules of men, vehicles and helicopters.
+    Sculpted,
 }
 
 /// What the soldiers of a counter wear on their heads.
@@ -505,6 +604,16 @@ pub enum Model {
     Flyer,
     Colossus,
     Matriarch,
+    // The Earth to come.
+    Exo,
+    ExoLeader,
+    Railgun,
+    ExoFlamer,
+    ScoutRobot,
+    Mecha,
+    HoverTank,
+    Shuttle,
+    ExoSniper,
     // Boats of the commandos.
     Zodiac,
     Etraco,
@@ -739,9 +848,25 @@ pub struct Aircraft {
     /// Whether no cover protects from it.
     #[serde(default)]
     pub napalm: bool,
+    /// What it is, for the drawing. Nothing shoots down a strike from orbit.
+    #[serde(default)]
+    pub craft: Craft,
     /// Key of the extension it comes from.
     #[serde(skip)]
     pub era: Option<String>,
+}
+
+/// What strikes from above.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Craft {
+    /// An aircraft.
+    #[default]
+    Plane,
+    /// A fighter that comes down from space.
+    Spaceship,
+    /// A shot from a ship in orbit: nothing flies over the map.
+    Orbit,
 }
 
 /// Who gives the orders.
@@ -912,6 +1037,8 @@ struct MapFile {
     /// Dust instead of grass, and houses of earth.
     #[serde(default)]
     arid: bool,
+    /// Another world than the Earth.
+    world: Option<World>,
 }
 
 impl MapFile {
@@ -925,6 +1052,7 @@ impl MapFile {
             map.raise(&heights)?;
         }
         map.arid = self.arid;
+        map.world = self.world;
         map.survey(terrains);
         Ok(map)
     }
@@ -1380,10 +1508,17 @@ impl GameData {
                         }
                         Ok(hex) => {
                             if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) {
-                                messages.push(said!(
-                                    "{name} : obstacle dans l'eau en {position}",
-                                    "{name}: obstacle in the water at {position}"
-                                ));
+                                messages.push(if map.ground(hex).is_some_and(|ground| ground.is_deep()) {
+                                    said!(
+                                        "{name} : obstacle dans l'eau en {position}",
+                                        "{name}: obstacle in the water at {position}"
+                                    )
+                                } else {
+                                    said!(
+                                        "{name} : aucun obstacle ne tient en {position}",
+                                        "{name}: no obstacle can stand at {position}"
+                                    )
+                                });
                             }
                             if laid.contains(&(hex, works.kind)) {
                                 messages.push(said!(
@@ -1426,7 +1561,7 @@ impl GameData {
                         Ok(hex) => {
                             let unit = self.units.get(&placement.unit);
                             let boat = unit.is_some_and(|unit| unit.boat);
-                            let sea = map.ground(hex).is_some_and(|ground| ground.foot.is_none());
+                            let sea = map.ground(hex).is_some_and(|ground| ground.is_deep());
                             if boat
                                 && map.ground(hex).is_some_and(|ground| {
                                     unit.is_some_and(|unit| ground.sail(unit).is_none())
@@ -1435,6 +1570,15 @@ impl GameData {
                                 messages.push(said!(
                                     "{name} : un navire ne va que sur l'eau, et une barge aussi sur la plage : pas en {position}", "{name}: a ship only goes on water, and a landing craft on the beach too: not at {position}"
                                 ));
+                            }
+                            let closed = map.ground(hex).and_then(|ground| ground.closed);
+                            let above = unit.is_some_and(|unit| unit.flies);
+                            if closed.is_some() && !(above && closed == Some(Closed::Ground)) {
+                                messages.push(said!(
+                                    "{name} : personne ne peut être en {position}",
+                                    "{name}: nobody can be at {position}"
+                                ));
+                                continue;
                             }
                             // At sea, they come aboard a boat.
                             let mut aboard = || {
@@ -1487,11 +1631,19 @@ impl GameData {
                     messages.push(message.after(&said!("objectif « {name} » : ", "objective '{name}': ")))
                 }
                 Ok(hex) if map.ground(hex).is_some_and(|ground| ground.foot.is_none()) => {
-                    messages.push(said!(
-                        "objectif « {name} » : {} est dans l'eau",
-                        "objective '{name}': {} is in the water",
-                        objective.at
-                    ));
+                    messages.push(if map.ground(hex).is_some_and(|ground| ground.is_deep()) {
+                        said!(
+                            "objectif « {name} » : {} est dans l'eau",
+                            "objective '{name}': {} is in the water",
+                            objective.at
+                        )
+                    } else {
+                        said!(
+                            "objectif « {name} » : personne ne peut tenir {}",
+                            "objective '{name}': nobody can hold {}",
+                            objective.at
+                        )
+                    });
                 }
                 Ok(_) => {}
             }
@@ -1528,12 +1680,13 @@ fn check_terrains(terrains: &BTreeMap<String, Terrain>, problems: &mut Problems)
                 ),
             );
         }
-        if terrain.movement == 0 && terrain.drawing != Some(Drawing::Water) {
+        let open = terrain.closed.is_none();
+        if (terrain.movement == 0) == open && (!open || terrain.drawing != Some(Drawing::Water)) {
             problems.add(
                 "terrains.toml",
                 said!(
-                    "{key} : movement doit valoir au moins 1",
-                    "{key}: movement must be at least 1"
+                    "{key} : movement doit valoir au moins 1, ou 0 si closed est donné",
+                    "{key}: movement must be at least 1, or 0 when closed is given"
                 ),
             );
         }

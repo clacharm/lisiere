@@ -8,7 +8,7 @@
 
 ## Le jeu
 
-- **Cinquante-neuf batailles**, une par une ou en **dix campagnes** : vos équipes survivantes deviennent vétéranes et passent à la bataille suivante.
+- **Soixante-dix-neuf batailles**, une par une ou en **quinze campagnes** : vos équipes survivantes deviennent vétéranes et passent à la bataille suivante.
 - **Six époques** : Seconde Guerre mondiale, Indochine, Vietnam, Afghanistan, Koweït 1991 et années 2000, plus des batailles imaginaires entre deux époques.
 - **À plat ou en relief** : des pions sur une carte, ou des figurines entre les maisons et les arbres. La touche B passe de l'un à l'autre.
 - **Voir sans être vu** : les collines arrêtent les tirs tendus, les tireurs d'élite se cachent, un espion observe pour vos mortiers.

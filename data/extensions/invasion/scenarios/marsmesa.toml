@@ -1,0 +1,47 @@
+# Bataille inventée, de l'invasion.
+name.fr = "Les mesas"
+name.en = "The mesas"
+briefing.fr = "2035. L'Essaim s'est replié dans un canyon, entre quatre plateaux de grès. Il tient la station de pompage qui donne l'eau à toute la colonie. La piste passe au milieu, sous les falaises : ne la suivez pas sans avoir pris les hauteurs."
+briefing.en = "2035. The Swarm has fallen back into a canyon, between four sandstone plateaus. It holds the pumping station that gives water to the whole colony. The track runs in the middle, under the cliffs: do not follow it before taking the heights."
+map = "mars_mesa"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "earth_fighter", count = 2, turn = 2 }]
+units = [
+  { unit = "earth_leader", at = ["C13", "B14"] },
+  { unit = "earth_exo", at = ["B15", "D15", "D13", "D14", "C10"] },
+  { unit = "earth_drone", at = ["C9", "E11"] },
+  { unit = "earth_hovertank", at = ["B11", "A10"] },
+  { unit = "earth_mecha", at = ["D11", "B13"] },
+  { unit = "earth_railgun", at = ["D8"] },
+  { unit = "earth_flamer", at = ["A9"] },
+  { unit = "earth_sniper", at = ["A11"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["T9", "W9", "S12", "M11", "M13", "W15", "S5", "Q15", "N7", "Q17", "V15", "U17", "Q16", "O7", "V8"] },
+  { unit = "swarm_spitter", at = ["R11", "X16", "V9", "X8", "R15"] },
+  { unit = "swarm_colossus", at = ["V10", "X10", "W11"] },
+  { unit = "swarm_burrower", at = ["J11", "N9", "M12", "M9", "L12"] },
+  { unit = "swarm_flyer", at = ["V4", "Y9", "X9"] },
+  { unit = "swarm_warrior", at = ["Y7", "X9", "Y11", "X8", "X12"], turn = 3 },
+  { unit = "swarm_warrior", at = ["Z7", "Z11", "Y8"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "La station de pompage"
+name.en = "The pumping station"
+at = "W10"

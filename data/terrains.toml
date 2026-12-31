@@ -1,10 +1,10 @@
 # Les terrains.
 # symbol : la lettre qui les dessine dans les cartes. movement : points dépensés pour entrer, 0 pour l'eau profonde.
 # vehicles : la même chose pour les véhicules, 0 s'ils ne passent pas (facultatif : comme à pied).
-# color : couleur du dessin (feuillage, blé, terre, tuiles), ou de l'herbe sans dessin. drawing : dessin, "road", "trees", "wheat", "house", "water", "bridge", "ford", "rocks" ou "sand" (facultatif).
+# color : couleur du dessin (feuillage, blé, terre, tuiles), ou de l'herbe sans dessin. drawing : dessin, "road", "trees", "wheat", "house", "water", "bridge", "ford", "rocks" ou "sand" (facultatif). D'autres, et closed, sont expliqués dans data/extensions/invasion/terrains.toml.
 # cover : protection contre les tirs, 0 pour aucune. blocks_sight : arrête la vue.
 # landing : les barges peuvent s'y échouer pour débarquer (facultatif).
-# landscapes : où l'éditeur de cartes propose ce terrain, "europe", "desert", "mountain", "sea" ou "town" (facultatif : partout).
+# landscapes : où l'éditeur de cartes propose ce terrain, "europe", "desert", "mountain", "sea", "town" ou "space" (facultatif : partout).
 [open]
 name.fr = "Terrain découvert"
 name.en = "Open ground"

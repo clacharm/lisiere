@@ -1,0 +1,37 @@
+# Carte inventée : l'intérieur d'un vaisseau vivant de l'Essaim.
+name.fr = "Le vaisseau-ruche"
+name.en = "The hive ship"
+world = "nest"
+grid = '''
+_________________
+_______XXX_______
+_____XX...XX_____
+___XXX.....XXX___
+__X..X.....X..X__
+__Xe.P....tP.eX__
+__X..Xt....X..X__
+__Xe.X.XPX.X.eX__
+__X..XX...XX..X__
+__XXXX.e...XXXX__
+__X..X.....X..X__
+__Xe.P...etP.eX__
+__X..X.....X..X__
+__Xe.X.e...X.eX__
+__X..Xt....X..X__
+__XXXX...e.XXXX__
+__X..X.....X..X__
+__Xe.P.e...P.eX__
+__X..X....tX..X__
+__Xe.XtXPX.X.eX__
+__X..XX...XX..X__
+__XXX.......XXX__
+__X...........X__
+__Xee.......eeX__
+__X...........X__
+__X...........X__
+__Xee..XXX..eeX__
+__X..XX___XX..X__
+__XXX_______XXX__
+__X___________X__
+_________________
+'''

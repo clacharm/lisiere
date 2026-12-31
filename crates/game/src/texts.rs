@@ -9,7 +9,9 @@ use lisiere_rules::air::Raid;
 use lisiere_rules::battle::{BattleUnit, Order, Refusal, STACK_LIMIT, State};
 use lisiere_rules::building::{Done, Task};
 use lisiere_rules::computer::Level;
-use lisiere_rules::data::{Aircraft, Armour, Flak, Landscape, Lang, Obstacle, Terrain, Unit};
+use lisiere_rules::data::{
+    Aircraft, Armour, Closed, Craft, Flak, Landscape, Lang, Obstacle, Terrain, Unit, World,
+};
 use lisiere_rules::fire::{Factor, Impact};
 use lisiere_rules::generator::{self, Kind, Trouble};
 use lisiere_rules::hex::Hex;
@@ -494,6 +496,23 @@ pub const ARID: Tr = tr(
     "Pays aride : terre sèche, maisons en terre",
     "Arid country: dry earth, mud houses",
 );
+/// Where a map is.
+pub fn world(world: Option<World>) -> String {
+    let place = match world {
+        None => t!("la Terre", "the Earth"),
+        Some(World::Moon) => t!("la Lune", "the Moon"),
+        Some(World::Mars) => t!("Mars", "Mars"),
+        Some(World::Asteroid) => t!("un astéroïde", "an asteroid"),
+        Some(World::Ice) => t!("une lune de glace", "a moon of ice"),
+        Some(World::Fire) => t!("un monde de feu", "a world of fire"),
+        Some(World::Mauve) => t!("une planète mauve", "a mauve planet"),
+        Some(World::Hive) => t!("la planète des insectes", "the planet of the insects"),
+        Some(World::Ship) => t!("un vaisseau de la Terre", "a ship of the Earth"),
+        Some(World::Nest) => t!("un vaisseau de l'Essaim", "a ship of the Swarm"),
+    };
+    t!(format!("Lieu : {place}"), format!("Place: {place}"))
+}
+
 pub const NIGHT_TURNS: Tr = tr("Tours de nuit", "Night turns");
 pub const FLARES: Tr = tr("Fusées éclairantes", "Flares");
 
@@ -663,6 +682,7 @@ pub fn country(landscape: Landscape) -> &'static str {
         Landscape::Sea => t!("Mer", "Sea"),
         Landscape::Town => t!("Ville", "Town"),
         Landscape::Jungle => t!("Jungle", "Jungle"),
+        Landscape::Space => t!("Espace", "Space"),
     }
 }
 
@@ -2165,14 +2185,18 @@ pub fn expected_aircraft(aircraft: &Aircraft, count: usize, turn: u32) -> String
 }
 
 pub fn drift(aircraft: &Aircraft) -> String {
+    let orbit = aircraft.craft == Craft::Orbit;
     let hits = match aircraft.hexes {
+        1 if orbit => t!("Frappe 1 case depuis l'orbite", "Strikes 1 hex from orbit").into(),
         1 => t!("Mitraille 1 case", "Strafes 1 hex").into(),
         hexes => t!(
             format!("Bombarde {hexes} cases en ligne"),
             format!("Bombs {hexes} hexes in a line"),
         ),
     };
-    let napalm = if aircraft.napalm {
+    let napalm = if aircraft.napalm && orbit {
+        t!(" : aucun abri ne protège", ": no cover protects")
+    } else if aircraft.napalm {
         t!(
             ", au napalm : aucun abri ne protège",
             ", with napalm: no cover protects",
@@ -2529,7 +2553,21 @@ pub fn ready(units: usize, phase: Phase) -> String {
 
 pub fn terrain(terrain: &Terrain) -> String {
     if terrain.movement == 0 {
-        return t!("Barges seulement, vue libre", "Boats only, clear view").into();
+        let text = match terrain.closed {
+            None => t!("Barges seulement, vue libre", "Boats only, clear view"),
+            Some(Closed::Ground) => t!(
+                "On ne passe qu'en volant, vue libre",
+                "Only for those who fly, clear view"
+            ),
+            Some(Closed::All) if terrain.blocks_sight => {
+                t!(
+                    "Personne ne passe, bloque la vue",
+                    "Nobody goes through, blocks sight"
+                )
+            }
+            Some(Closed::All) => t!("Personne ne passe, vue libre", "Nobody goes there, clear view"),
+        };
+        return text.into();
     }
     let cover = match terrain.cover {
         0 => t!("Aucun abri", "No cover").into(),

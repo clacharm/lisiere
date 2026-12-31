@@ -12,7 +12,7 @@ use bevy::ui_widgets::{
     ValueChange, observe,
 };
 use lisiere_rules::battle::Battle;
-use lisiere_rules::data::{Drawing, Landscape, Terrain, Text as Words};
+use lisiere_rules::data::{Drawing, Landscape, Terrain, Text as Words, World};
 use lisiere_rules::generator::{self, Kind, LARGEST_SHARE, Recipe};
 use lisiere_rules::hex::Hex;
 use lisiere_rules::map::{HIGHEST, Map, parse_position};
@@ -321,6 +321,22 @@ impl Editor {
         put(game, map);
     }
 
+    /// Takes the map to the next world, or back to the Earth.
+    fn travel(&mut self, game: &mut Game) {
+        let mut map = game.map().clone();
+        map.world = match map.world {
+            None => World::ALL.first().copied(),
+            Some(world) => World::ALL
+                .iter()
+                .skip_while(|other| **other != world)
+                .nth(1)
+                .copied(),
+        };
+        self.remember(game.map());
+        self.unsaved = true;
+        put(game, map);
+    }
+
     /// Gives the map the name that has been typed.
     fn name(&mut self, game: &mut Game) {
         let name = self.naming.take().unwrap_or_default().trim().to_owned();
@@ -342,6 +358,7 @@ impl Editor {
         match generator::generate(name, &self.recipe, &game.data.terrains) {
             Ok(mut map) => {
                 map.arid = game.map().arid;
+                map.world = game.map().world;
                 self.remember(game.map());
                 if self.drawn {
                     // The old one is written, and can be opened again: nothing to take back here.
@@ -811,6 +828,12 @@ pub fn tools(
     body.spawn((
         pen.segment(texts::ARID.say(), game.map().arid),
         observe(|_: On<Activate>, mut game: ResMut<Game>, mut editor: ResMut<Editor>| editor.dry(&mut game)),
+    ));
+    body.spawn((
+        pen.segment(&texts::world(game.map().world), game.map().world.is_some()),
+        observe(
+            |_: On<Activate>, mut game: ResMut<Game>, mut editor: ResMut<Editor>| editor.travel(&mut game),
+        ),
     ));
     body.spawn(grid(3)).with_children(|line| {
         for (tab, text) in [

@@ -39,6 +39,7 @@ use crate::tiles::Tile;
 use crate::ui::{Opened, Pen};
 use crate::view::{beside, over_map};
 use crate::works::Barrier;
+use crate::worlds;
 use crate::{Fonts, Game, texts, troops};
 
 /// Half of the angle that the camera sees from top to bottom.
@@ -110,7 +111,7 @@ pub fn open_eye(mut commands: Commands) {
         Camera3d::default(),
         Camera {
             is_active: false,
-            clear_color: ClearColorConfig::Custom(Color::srgb_u8(0x6f, 0x80, 0x8a)),
+            clear_color: ClearColorConfig::Custom(worlds::sky(None)),
             ..default()
         },
         Projection::Perspective(PerspectiveProjection {
@@ -158,6 +159,11 @@ pub fn switch(
         let (seen, hidden) = if on { (eye.0, flat.0) } else { (flat.0, eye.0) };
         commands.entity(hidden).remove::<IsDefaultUiCamera>();
         commands.entity(seen).insert(IsDefaultUiCamera);
+    }
+    let back = ClearColorConfig::Custom(worlds::sky(game.map().world));
+    let same = matches!((&eye.1.clear_color, &back), (ClearColorConfig::Custom(one), ClearColorConfig::Custom(other)) if one == other);
+    if !same {
+        eye.1.clear_color = back;
     }
     let night = game.battle.is_dark();
     let of = |pair: (f32, f32)| if night { pair.1 } else { pair.0 };
@@ -625,7 +631,11 @@ pub fn fly(
 ) {
     for (entity, flight) in &flights {
         commands.entity(entity).insert(Doubled).with_child((
-            Mesh3d(meshes.add(statues::aircraft(flight.bomber))),
+            Mesh3d(meshes.add(if flight.spaceship {
+                statues::spaceship()
+            } else {
+                statues::aircraft(flight.bomber)
+            })),
             MeshMaterial3d(materials.add(matt(Color::WHITE))),
             Transform::from_xyz(0.0, 0.0, 95.0),
         ));

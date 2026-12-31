@@ -50,6 +50,7 @@ INK = (0x1E, 0x1D, 0x18, 255)
 ORDER = [
     "squad", "scouts", "gunners", "leader", "spy", "sniper", "engineers", "rocket", "mortar", "gun", "flak",
     "armouredcar", "lighttank", "tank", "halftrack", "truck", "helicopter", "barge", "tankbarge", "ship", "creature",
+    "sculpted",
 ]  # fmt: skip
 SAMPLE = [
     "french_assault", "french_leader", "french_machine_gun", "french_sniper", "german_tiger",
@@ -80,10 +81,11 @@ def eras() -> list[dict]:
             about = load(folder / "extension.toml")
             folders.append((folder.name, folder, about["name"], about.get("year", 9999)))
     folders.sort(key=lambda era: era[3])
+    # Une extension peut ajouter des unités à l'armée d'une autre : les civils de l'invasion.
+    units = {unit: kind for _, folder, _, _ in folders for unit, kind in load(folder / "units.toml").items()}
     found = []
     for key, folder, name, _ in folders:
         nations = load(folder / "nations.toml")
-        units = load(folder / "units.toml")
         armies = []
         for nation, about in nations.items():
             own = [(unit, kind) for unit, kind in units.items() if kind["nation"] == nation]
@@ -198,6 +200,8 @@ def values(kind: dict) -> tuple[str, str]:
             counted = say("créature" if one else "créatures", "creature" if one else "creatures")
     elif vehicle:
         counted = say("véhicule" if one else "véhicules", "vehicle" if one else "vehicles")
+    elif kind.get("model") == "scoutrobot":
+        counted = say("robot" if one else "robots", "robot" if one else "robots")
     elif kind.get("counted") == "weapons":
         counted = say("pièce" if one else "pièces", "gun" if one else "guns")
     else:

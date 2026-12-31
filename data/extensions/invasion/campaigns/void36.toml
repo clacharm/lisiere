@@ -1,0 +1,7 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "Dans le vide"
+name.en = "In the void"
+year = 2036
+briefing.fr = "De 2036 à 2037 : une mine silencieuse sur un astéroïde, un croiseur abordé et repris porte par porte, puis l'assaut du vaisseau vivant qui a semé l'invasion."
+briefing.en = "From 2036 to 2037: a silent mine on an asteroid, a cruiser boarded and retaken door by door, then the assault on the living ship that sowed the invasion."
+battles = ["mine36", "boarding36", "retake36", "hiveship37"]

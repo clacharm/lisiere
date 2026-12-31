@@ -1,0 +1,47 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La balise"
+name.en = "The beacon"
+briefing.fr = "2038, sur une lune gelée, à trente années-lumière. La route que suivait le vaisseau-ruche passe par ici. La Coalition a posé une balise dans la glace : sans elle, la flotte ne trouvera pas le passage. Il fait cent soixante degrés sous zéro, et l'Essaim s'y sent très bien."
+briefing.en = "2038, on a frozen moon, thirty light years away. The route of the hive ship goes through here. The Coalition has set up a beacon in the ice: without it, the fleet will not find the way. It is a hundred and sixty degrees below zero, and the Swarm feels quite at home."
+map = "ice_field"
+turns = 11
+attacker = 2
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["W9", "U8"] },
+  { unit = "earth_exo", at = ["S11", "U6", "V9", "V7", "R7", "U11"] },
+  { unit = "earth_railgun", at = ["T9"] },
+  { unit = "earth_sniper", at = ["W10"] },
+  { unit = "earth_drone", at = ["Q10"] },
+  { unit = "earth_mecha", at = ["T8"] },
+  { unit = "earth_flamer", at = ["T10"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["D13", "F3", "E7", "D9", "B16", "C9"] },
+  { unit = "swarm_runner", at = ["F9", "B11", "C15"] },
+  { unit = "swarm_warrior", at = ["C2", "B9", "B4", "B14"], turn = 2 },
+  { unit = "swarm_warrior", at = ["C11", "A12", "B3", "A2"], turn = 3 },
+  { unit = "swarm_warrior", at = ["B8", "C17", "A8"], turn = 4 },
+  { unit = "swarm_flyer", at = ["C11", "A11"], turn = 2 },
+  { unit = "swarm_burrower", at = ["Q9", "Q11", "P5"], turn = 3 },
+  { unit = "swarm_spitter", at = ["E9", "E7"], turn = 2 },
+  { unit = "swarm_colossus", at = ["B5"], turn = 3 },
+]
+
+[[objectives]]
+name.fr = "La balise"
+name.en = "The beacon"
+at = "U9"

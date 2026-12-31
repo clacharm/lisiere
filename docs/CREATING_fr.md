@@ -28,7 +28,7 @@ Les scénarios sont dans le dossier `scenarios` à côté des parties, enregistr
 
 ## Créer une carte ou un scénario à la main
 
-Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Une seconde grille, `heights`, donne si on veut la hauteur de chaque case, de 0 à 3. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `night = 7` met les sept premiers tours de nuit, et `flares` donne des fusées éclairantes à un camp. `air` lui donne des avions à appeler, `works` des barbelés (`wire`) et des mines (`mines`) : voir `data/scenarios/line.toml`. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
+Tout est dans `data/`, et chaque fichier commence par son mode d'emploi. Une carte est une simple grille de lettres : `b` pour un bois, `=` pour une route, `M` pour une maison. Une seconde grille, `heights`, donne si on veut la hauteur de chaque case, de 0 à 3. `world = "moon"` place la carte ailleurs que sur la Terre : `moon`, `mars`, `asteroid`, `ice`, `fire`, `mauve`, `hive`, `ship` ou `nest` (l'intérieur d'un vaisseau de l'Essaim). Le bouton « Lieu » de l'éditeur fait la même chose. Dans un scénario, `turn = 3` fait arriver des unités en renfort au troisième tour. `night = 7` met les sept premiers tours de nuit, et `flares` donne des fusées éclairantes à un camp. `air` lui donne des avions à appeler, `works` des barbelés (`wire`) et des mines (`mines`) : voir `data/scenarios/line.toml`. Une campagne, dans `data/campaigns/`, est une liste de scénarios.
 
 Chaque texte montré au joueur a deux lignes : `name.fr`, obligatoire, et `name.en`. Sans la ligne anglaise, le jeu montre le français.
 

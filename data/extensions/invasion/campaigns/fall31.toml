@@ -1,0 +1,7 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "L'arrivée"
+name.en = "The arrival"
+year = 2031
+briefing.fr = "Automne 2031 : des lueurs tombent du ciel sur un village français, puis sur l'Amérique. Habitants, gendarmes, soldats français et américains tiennent ensemble, jusqu'à l'assaut du premier nid."
+briefing.en = "Autumn 2031: lights fall from the sky on a French village, then on America. Villagers, gendarmes, French and American soldiers hold together, until the assault on the first nest."
+battles = ["orbit31", "contact", "prairie31", "wave", "nest"]

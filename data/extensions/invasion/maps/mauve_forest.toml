@@ -1,0 +1,26 @@
+# Carte inventée : une forêt de champignons plus hauts que des maisons, et une clairière.
+name.fr = "La forêt mauve"
+name.en = "The mauve forest"
+world = "mauve"
+grid = '''
+.......rr.mm...m.mm..mmm
+.........mmm...rmm....m.
+.......m..m.....r.....m.
+.......m.mm............m
+.m.m~~.mmm...........mmm
+mmmm~~mmmmm...........m.
+mmmmmmmmm...........mm.m
+.r.mmmm..m..........mmmm
+.r...m..mm............m.
+.....mmmmm.....m.....~..
+.....mm......mmmm....~..
+....m.......=.mm.....~..
+.........m..=.m..m..~...
+....mm...mm.=m...mm.....
+.....mm..mm.=m...mm.....
+...mm.m.....=mmm..m.....
+~~~~mmm.....=..m........
+.~~m.m.....m=..mmmmmmm..
+.mmmmm...mmm=...mrmrmmm.
+..mmm....mmm=....rr.....
+'''

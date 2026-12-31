@@ -1,0 +1,48 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La grande crevasse"
+name.en = "The great crevasse"
+briefing.fr = "2038. Une crevasse coupe la lune en deux. Trois ponts de glace la franchissent, et l'Essaim les garde tous les trois. Vos navettes, elles, n'ont pas besoin de pont. Prenez le relais planté de l'autre côté avant que d'autres n'arrivent."
+briefing.en = "2038. A crevasse cuts the moon in two. Three bridges of ice cross it, and the Swarm guards all three. Your shuttles need no bridge. Take the relay on the other side before more of them come."
+map = "ice_chasm"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "earth_fighter", count = 1, turn = 2 }]
+units = [
+  { unit = "earth_leader", at = ["B10", "C13"] },
+  { unit = "earth_exo", at = ["C4", "C11", "G8", "D13"] },
+  { unit = "earth_sniper", at = ["D14"] },
+  { unit = "earth_railgun", at = ["G10"] },
+  { unit = "earth_mecha", at = ["D11"] },
+  { unit = "earth_flamer", at = ["E8"] },
+  { unit = "earth_shuttle", at = ["A14"] },
+  { unit = "earth_exo", at = ["A14"], aboard = true },
+  { unit = "earth_exo", at = ["A14"], aboard = true },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["U12", "R7", "O10", "U13", "O3", "S15", "R4", "P5", "O9", "P4", "T3", "V8"] },
+  { unit = "swarm_spitter", at = ["S12", "V6", "U11"] },
+  { unit = "swarm_colossus", at = ["T10", "T9"] },
+  { unit = "swarm_runner", at = ["S16", "T4", "Q12"] },
+  { unit = "swarm_flyer", at = ["Y3", "X7"] },
+  { unit = "swarm_warrior", at = ["Z10", "X8", "Z12"], turn = 3 },
+  { unit = "swarm_warrior", at = ["Z8", "X5", "Z12"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "Le relais"
+name.en = "The relay"
+at = "U10"

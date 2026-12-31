@@ -1,0 +1,46 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La reprise"
+name.en = "Taking her back"
+briefing.fr = "2036. La passerelle a tenu, mais l'Essaim est installé dans la salle des machines, et il y pond déjà. Sans moteurs, le croiseur dérive vers le Soleil. Descendez le couloir central et nettoyez chaque salle au passage : ce que vous laissez derrière vous reviendra dans votre dos."
+briefing.en = "2036. The bridge held, but the Swarm has settled in the engine room, and is already laying eggs there. Without engines, the cruiser is drifting towards the Sun. Go down the central passageway and clear every room on the way: what you leave behind will come back at you."
+map = "cruiser"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["G4", "K6"] },
+  { unit = "earth_exo", at = ["K5", "I4", "M6", "J4", "M7"] },
+  { unit = "earth_flamer", at = ["H5", "K4"] },
+  { unit = "earth_mecha", at = ["H4", "G5"] },
+  { unit = "earth_drone", at = ["J6"] },
+  { unit = "earth_exo", at = ["G4", "G5"], turn = 2 },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["I26", "H26", "E25", "I24", "I25", "L26"] },
+  { unit = "swarm_warrior", at = ["H17", "J16", "I19"] },
+  { unit = "swarm_warrior", at = ["D12", "E11"] },
+  { unit = "swarm_warrior", at = ["N17", "N18"] },
+  { unit = "swarm_runner", at = ["L11", "N12"] },
+  { unit = "swarm_spitter", at = ["J24", "J25"] },
+  { unit = "swarm_colossus", at = ["K24", "K27"] },
+  { unit = "swarm_warrior", at = ["M28", "H25", "F26"], turn = 4 },
+  { unit = "swarm_warrior", at = ["L26", "F25"], turn = 6 },
+]
+
+[[objectives]]
+name.fr = "La salle des machines"
+name.en = "The engine room"
+at = "I25"

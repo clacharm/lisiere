@@ -1,0 +1,50 @@
+# Bataille inventée, de l'invasion.
+name.fr = "Les lueurs"
+name.en = "The lights"
+briefing.fr = "Nuit du 3 octobre 2031. Vingt traînées de feu traversent le ciel et tombent dans les champs, à l'ouest du village. Les habitants sont sortis avec leurs fusils de chasse, une brigade de gendarmes garde le carrefour. Une section de marsouins roule vers vous. Tenez le pont et l'église jusqu'à son arrivée, puis jusqu'au jour. Personne ne sait encore ce qui sort des cratères."
+briefing.en = "The night of 3 October 2031. Twenty trails of fire cross the sky and fall in the fields west of the village. The villagers have come out with their hunting rifles, and a few gendarmes hold the crossroads. A platoon of marines is driving towards you. Hold the bridge and the church until it arrives, then until dawn. Nobody knows yet what is climbing out of the craters."
+map = "bridge"
+turns = 10
+night = 6
+attacker = 2
+
+[[sides]]
+name.fr = "Le village"
+name.en = "The village"
+nation = "france_modern"
+team = 1
+control = "human"
+flares = 3
+units = [
+  { unit = "frm_civilians", at = ["AA10", "AB11", "AA12"] },
+  { unit = "frm_gendarmes", at = ["W12", "W11"] },
+  { unit = "frm_civilians", at = ["T9"] },
+  { unit = "frm_leader", at = ["AC11"], turn = 2 },
+  { unit = "frm_rima", at = ["AD10", "AD11"], turn = 2 },
+  { unit = "frm_minimi", at = ["AC10", "AD12"], turn = 2 },
+  { unit = "frm_sniper", at = ["AC12"], turn = 2 },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["G13", "D12", "F6", "J9", "G6", "D6"] },
+  { unit = "swarm_warrior", at = ["B16", "C5", "A9"], turn = 2 },
+  { unit = "swarm_warrior", at = ["C9", "C11", "D14"], turn = 3 },
+  { unit = "swarm_warrior", at = ["D14", "B13", "A8"], turn = 4 },
+  { unit = "swarm_runner", at = ["A14", "D6", "D16"], turn = 4 },
+]
+
+[[objectives]]
+name.fr = "Le pont"
+name.en = "The bridge"
+at = "W11"
+
+[[objectives]]
+name.fr = "L'église"
+name.en = "The church"
+at = "AA10"

@@ -34,6 +34,7 @@ us_modern = "L'armée de 1991 en mieux : un moral de 8, des fusils qui portent �
 france_modern = "Une force légère et très mobile, portée par ses troupes d'élite : marsouins, paras, légionnaires et deux équipes de commandos. Peu de blindage hors du Leclerc : elle gagne par la vue de nuit, les hauteurs et la vitesse."
 insurgents = "Les mêmes hommes et les mêmes armes que les moudjahidines des années 1980, sans le missile antiaérien. Ils se cachent, ils tiennent, et leurs roquettes percent le flanc de n'importe quel char."
 swarm = "Des créatures sans armes ni véhicules, plus hautes qu'un cheval et bien plus rapides qu'un homme. Leur force est le nombre, leur faiblesse la distance : tant qu'elles courent, elles ne font aucun mal."
+earth = "L'infanterie de demain, en scaphandre fermé et en exosquelette, avec ses robots, ses mécas et ses chars sans chenilles. Tous voient la nuit, tous tirent plus fort que les armées de 2031, mais ils sont peu nombreux : chaque pion perdu manque longtemps. Face à l'Essaim, gardez la distance."
 
 [unites]
 # --- Seconde Guerre mondiale : France
@@ -338,6 +339,7 @@ us_modern_humvee = "Dix-huit points de mouvement, une équipe à bord, une mitra
 us_modern_abrams = "Feu de 18 à trente cases, blindage de 30 de face et de 12 de flanc. Aucun insurgé ne le perce de face ; de flanc, le RPG-7 le perce presque toujours. Il n'entre pas dans les maisons ni les rochers. Gardez de l'infanterie sur ses côtés, toujours."
 us_modern_blackhawk = "Trente points de mouvement, deux équipes à bord, vision de nuit. Son blindage de 1 arrête les fusils, pas la DShK, qui le perce sept fois sur dix. Posez les équipes sur une crête au-dessus de l'ennemi, hors de vue, et repartez."
 us_modern_apache = "Feu de 20 à vingt cases, 28 points de mouvement, vision de nuit. Les fusils et les PKM ne lui font rien. La DShK le perce une fois sur deux et le RPG-7 presque toujours, à cinq cases. Restez donc à plus de quatorze cases de toute DShK repérée."
+us_modern_farmers = "Huit fermiers des grandes plaines, mieux armés que les villageois français : feu de 8 à cinq cases, moral de 5. Bons derrière un mur, perdus à découvert. Placez-les en seconde ligne."
 
 # --- Insurgés afghans
 ins_fighters = "Huit combattants, feu de 10 à quatre cases, moral de 7, repérés une fois sur cinq au repos. L'ennemi tire à sept cases : en terrain ouvert, vous perdez sans répondre. Battez-vous dans les maisons et les rochers, où l'on se voit de près."
@@ -372,6 +374,8 @@ frm_cougar = "Trente points de mouvement, deux équipes à bord. Il ne se pose q
 frm_tigre = "Feu de 19 à dix-huit cases, trente points de mouvement, vue de nuit. Son canon et ses roquettes percent 9 : bien contre les blindés légers, trop peu contre un char. Restez loin des mitrailleuses lourdes."
 frm_zodiac = "Un bateau gonflable de seize points de mouvement, deux équipes à bord. Il aborde toute rive où l'on marche. Sans blindage ni arme lourde, il coule vite : arrêtez-le loin du bord, finissez à la nage et cachez-le sous l'eau. Des nageurs le regonflent en un instant, et il repart dans le même tour."
 frm_etraco = "Un gros semi-rigide de vingt-huit points de mouvement, deux équipes à bord, mitrailleuse lourde : feu de 14 à seize cases, perçage de 3. Il n'aborde que les plages, et rien ne le protège. Tirez du large, changez de place à chaque tour, et venez reprendre vos nageurs."
+frm_civilians = "Huit habitants avec leurs fusils de chasse : feu de 6 à quatre cases, moral de 5. Ils cèdent vite et tirent de près. Mettez-les dans les maisons, un chef à côté d'eux, et gardez les soldats pour la rue."
+frm_gendarmes = "Huit gendarmes : feu de 10 à cinq cases, moral de 7. Moins de feu que des fusiliers, mais ils tiennent. Ils gardent un pont ou un carrefour en attendant l'armée."
 
 # --- L'Essaim
 swarm_warrior = "Six pattes, deux faux, une carapace qui arrête 60 % des balles : huit guerriers avec un feu de 20, pour le corps à corps seulement, et un moral de 9. Ils font dix points de mouvement par tour. Tirez du plus loin possible, à plusieurs sur le même groupe. Les armes qui percent un blindage ignorent leur carapace. À une case, il est déjà tard."
@@ -381,3 +385,15 @@ swarm_burrower = "Il attend sous terre, même en plein champ, et on ne le voit q
 swarm_flyer = "Quatre ailes, dix-huit points de mouvement, et rien ne l'arrête : ni bois, ni pente, ni barbelés. Huit volants avec un feu de 12, au corps à corps seulement. Aucun abri ne les protège : toute arme qui les voit peut les toucher, sauf le mortier. Ils ne tiennent pas un objectif, mais ils vident ceux des autres."
 swarm_colossus = "Une seule bête, aussi grosse qu'un char, blindée à 9 de face et 5 de flanc, avec un feu de 40 au contact. Il faut la percer trois fois. Les fusils n'y font rien : missiles, canons et chars, de loin et de côté. Elle ne passe pas dans les bois."
 swarm_matriarch = "La mère de l'Essaim. Cinq blessures avant de mourir, un feu de 50, un moral de 10, et autour d'elle les siens se rallient. Elle bouge peu, quatre points par tour : gardez vos missiles pour elle et ne l'approchez jamais avant de l'avoir affaiblie."
+
+# --- La Coalition terrestre
+earth_exo = "Huit soldats en scaphandre fermé, portés par une armature d'acier : feu de 18 à sept cases, 8 points de mouvement, moral de 8, vue de nuit. Ils tirent plus fort que dix fusiliers et marchent plus vite. Leurs balles ne percent rien : la carapace des créatures en arrête une part. Tirez de loin, à plusieurs, puis reculez."
+earth_leader = "Le bras tendu et une longue antenne : on le reconnaît à ses marques orange. Feu de 6 à sept cases, moral de 9, 9 points de mouvement. Il aide à se rallier sur sa case et les cases voisines. Placez-le au milieu des exosquelettes, jamais en tête."
+earth_railgun = "Deux rails, pas de poudre : feu de 14 à vingt-deux cases, perçage de 10, abri compté pour moitié. Il perce le colosse sept fois sur dix de face, et aucune carapace ne l'arrête. Il ne tire pas après avoir bougé, et n'avance que de 4 points : posez-le tôt, face au plus long terrain nu."
+earth_flamer = "Un feu de 26 jusqu'à deux cases, qu'aucun abri n'arrête : une case de plus que les lance-flammes de 1940. Son perçage de 4 lui fait ignorer les carapaces. Deux appareils seulement. Gardez-le derrière les exosquelettes, pour ce qui arrive jusqu'à eux."
+earth_drone = "Cinq robots à quatre pattes : 14 points de mouvement, feu de 10 à sept cases, vue de nuit. Cachés, on ne les repère que trois fois sur dix par tour, mais huit fois sur dix quand ils tirent. Leur moral de 7 et leur petit nombre les rendent fragiles : ils trouvent les fouisseurs, les autres tirent."
+earth_mecha = "Deux fois la hauteur d'un homme : mitrailleuse au bras droit, grenades au bras gauche, roquettes à l'épaule. Feu de 20 à neuf cases, deux tirs par tour tant qu'ils sont deux, perçage de 7. Blindage de 7 de face et de 4 de flanc : l'acide des cracheurs ne le perce que de côté. Il tient une ligne, avec de l'infanterie sur ses flancs."
+earth_hovertank = "Il flotte au ras du sol : 20 points de mouvement, plus que le Leclerc. Feu de 19 à vingt-quatre cases, perçage de 10, blindage de 9 de face et de 5 de flanc. Il perce le colosse sept fois sur dix de face, presque toujours de côté. Bien moins épais qu'un char lourd : tirez, puis changez de place."
+earth_shuttle = "Trente-deux points de mouvement et deux unités à bord, par-dessus tout. Elle ne se pose que dans une clairière. Mitrailleuse de feu 12 à neuf cases, perçage de 3, blindage de 2 seulement. Déposez les exosquelettes sur une hauteur, puis repartez avant que les volants n'arrivent."
+earth_sniper = "Un fusil aussi long que lui : feu de 17 à vingt-six cases, deux tirs par tour à deux hommes, perçage de 5. Aucune carapace ne l'arrête, et il perce le colosse de flanc une fois sur deux. Repéré une fois sur dix au repos, quatre fois sur dix au tir. Visez la matriarche, de loin et de côté."
+earth_colonists = "Huit colons, mineurs ou marins, à qui l'on a donné un fusil : feu de 9 à cinq cases, moral de 6. Ils connaissent leurs dômes et leurs coursives. Qu'ils gardent une porte, avec un lance-flammes derrière."

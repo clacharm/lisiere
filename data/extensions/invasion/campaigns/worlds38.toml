@@ -1,0 +1,7 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "Trois mondes"
+name.en = "Three worlds"
+year = 2038
+briefing.fr = "De 2038 à 2039, la flotte remonte la route de l'Essaim : une lune de glace, un monde de feu, une planète mauve aux forêts de champignons."
+briefing.en = "From 2038 to 2039, the fleet follows the route of the Swarm back: a moon of ice, a world of fire, a mauve planet with forests of mushrooms."
+battles = ["icefield38", "icechasm38", "fireriver39", "lagoon39", "mauveforest39"]

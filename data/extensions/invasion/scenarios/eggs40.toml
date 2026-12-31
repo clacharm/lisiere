@@ -1,0 +1,49 @@
+# Bataille inventée, de l'invasion.
+name.fr = "Le champ des œufs"
+name.en = "The field of eggs"
+briefing.fr = "2040. Dix mille œufs au bord d'un lac de lave. S'ils éclosent, la tête de pont ne tiendra pas la semaine. Les guerriers qui les gardent ne reculeront pas. Brûlez tout. Les lance-flammes sont faits pour cela, et rien de ce qui se cache entre les œufs n'est à l'abri d'eux."
+briefing.en = "2040. Ten thousand eggs by a lake of lava. If they hatch, the bridgehead will not last the week. The warriors who guard them will not retreat. Burn everything. Flamethrowers are made for this, and nothing that hides among the eggs is safe from them."
+map = "hive_eggs"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["A14", "C12"] },
+  { unit = "earth_exo", at = ["D11", "E12", "D15", "C8", "C14"] },
+  { unit = "earth_flamer", at = ["C10", "F10", "D7"] },
+  { unit = "earth_mecha", at = ["E13", "C7"] },
+  { unit = "earth_hovertank", at = ["A9"] },
+  { unit = "earth_drone", at = ["G10"] },
+  { unit = "earth_sniper", at = ["C9"] },
+  { unit = "earth_shuttle", at = ["C9"], turn = 2 },
+  { unit = "earth_exo", at = ["C9"], turn = 2, aboard = true },
+  { unit = "earth_flamer", at = ["C9"], turn = 2, aboard = true },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["P8", "U11", "Q9", "R14", "M15", "Q3", "L13", "T11", "R13", "P6", "Q13", "U6", "L10", "N10", "O4"] },
+  { unit = "swarm_burrower", at = ["J6", "L8", "I5", "H9", "K11"] },
+  { unit = "swarm_spitter", at = ["R9", "T9", "Q11", "T8", "P10"] },
+  { unit = "swarm_colossus", at = ["R8", "S9", "S10"] },
+  { unit = "swarm_runner", at = ["O8", "R16", "Q16"] },
+  { unit = "swarm_warrior", at = ["W6", "W7", "V13"], turn = 3 },
+  { unit = "swarm_warrior", at = ["U3", "W3", "X7"], turn = 5 },
+  { unit = "swarm_warrior", at = ["U13", "V15", "V11"], turn = 7 },
+]
+
+[[objectives]]
+name.fr = "La couveuse"
+name.en = "The hatchery"
+at = "R9"

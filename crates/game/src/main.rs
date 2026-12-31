@@ -35,6 +35,7 @@ mod troops;
 mod ui;
 mod view;
 mod works;
+mod worlds;
 
 use std::collections::VecDeque;
 use std::env;

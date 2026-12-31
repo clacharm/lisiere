@@ -5,3 +5,11 @@ name.en = "The Swarm"
 color = "#b9a08c"
 emblem = "eye"
 uniform = "#5a2a20"
+
+# La Terre unie. Marque de plus : "globe" (un globe bleu et ses méridiens).
+[earth]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+color = "#7fb8b4"
+emblem = "globe"
+uniform = "#5d6b45"

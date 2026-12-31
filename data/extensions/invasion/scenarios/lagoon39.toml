@@ -1,0 +1,51 @@
+# Bataille inventée, de l'invasion.
+name.fr = "Les lagunes"
+name.en = "The lagoons"
+briefing.fr = "2039. L'air est presque respirable, les plantes brillent la nuit, et les cartes manquent. La flotte s'est posée au bord des lagunes pour prendre de l'eau. L'Essaim arrive par l'autre rive. Il ne sait pas nager : trois gués, trois feux croisés. Mais ses bêtes volantes se moquent des gués."
+briefing.en = "2039. The air is almost fit to breathe, the plants shine at night, and there are no maps. The fleet has landed by the lagoons to take on water. The Swarm is coming from the other bank. It cannot swim: three fords, three crossfires. But its flying beasts care nothing for fords."
+map = "mauve_lagoon"
+turns = 11
+attacker = 2
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+units = [
+  { unit = "earth_leader", at = ["T12", "S12"] },
+  { unit = "earth_exo", at = ["P12", "O12", "O8", "P4"] },
+  { unit = "earth_railgun", at = ["T8"] },
+  { unit = "earth_sniper", at = ["P9"] },
+  { unit = "earth_flamer", at = ["O16", "O13"] },
+  { unit = "earth_mecha", at = ["R9"] },
+  { unit = "earth_drone", at = ["N12"] },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["C11", "A8", "E2", "C13", "A4", "F17", "F14", "B17", "C12", "A14"] },
+  { unit = "swarm_runner", at = ["B4", "C17"] },
+  { unit = "swarm_warrior", at = ["A5", "A12", "B13", "B6", "A6"], turn = 2 },
+  { unit = "swarm_warrior", at = ["B10", "A13", "B2", "B15", "A9"], turn = 3 },
+  { unit = "swarm_warrior", at = ["C14", "A9", "A2", "B17"], turn = 4 },
+  { unit = "swarm_flyer", at = ["D6", "D5", "A16", "D2"], turn = 2 },
+  { unit = "swarm_spitter", at = ["B5", "F9", "G14", "C15"], turn = 2 },
+  { unit = "swarm_colossus", at = ["C10"], turn = 3 },
+]
+
+[[objectives]]
+name.fr = "Les navettes"
+name.en = "The shuttles"
+at = "T9"
+
+[[objectives]]
+name.fr = "La pompe"
+name.en = "The pump"
+at = "S14"

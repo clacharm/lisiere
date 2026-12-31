@@ -1,0 +1,7 @@
+# Voir data/campaigns/may1940.toml.
+name.fr = "La Lune et Mars"
+name.en = "The Moon and Mars"
+year = 2034
+briefing.fr = "De 2034 à 2035, les armées de la Terre, enfin unies, cherchent l'Essaim là où il dormait : dans la poussière de la Lune, puis dans les canyons de Mars."
+briefing.en = "From 2034 to 2035, the armies of the Earth, united at last, look for the Swarm where it slept: in the dust of the Moon, then in the canyons of Mars."
+battles = ["moonbase", "mooncrater", "marscolony", "marsmesa"]

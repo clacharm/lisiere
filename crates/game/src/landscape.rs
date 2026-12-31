@@ -14,6 +14,7 @@ use crate::ground::{self, House, Hut, MUD, Rooms, Tree};
 use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at};
 use crate::noise::hash;
 use crate::solid::Solid;
+use crate::worlds;
 
 /// How much higher each level is, on the board.
 pub const LEVEL: f32 = 28.0;
@@ -466,8 +467,20 @@ fn rooms(rooms: &Rooms) -> Building {
 /// The parapets of the bridges, the rocks of the heights and the stones of the gates.
 pub fn stones(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Solid {
     let mut solid = Solid::default();
+    let stone = map
+        .world
+        .and_then(|world| worlds::tint(world, Drawing::Rocks))
+        .unwrap_or(STONE);
     for (hex, key) in map.hexes() {
         let at = centre(hex);
+        let color = worlds::color(map, &terrains[key]);
+        for thing in worlds::things(hex, map, terrains) {
+            solid.stand(
+                Transform::from_translation(thing.at.extend(height(map, thing.at)))
+                    .with_rotation(Quat::from_rotation_z(thing.turn.to_angle())),
+            );
+            thing.build(&mut solid, map.world, color);
+        }
         let chance = |seed| hash(hex.q.into(), hex.r.into(), seed);
         match terrains[key].drawing {
             Some(Drawing::Bridge) => {
@@ -506,7 +519,7 @@ pub fn stones(map: &Map, terrains: &BTreeMap<String, Terrain>) -> Solid {
                     solid.block(
                         Vec3::Z * size * 0.4,
                         Vec3::new(size, 0.7 * size, 0.8 * size),
-                        STONE * (0.85 + 0.25 * own),
+                        stone * (0.85 + 0.25 * own),
                     );
                 }
             }

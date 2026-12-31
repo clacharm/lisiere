@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+## 0.2.0 (2026-12-31)
+
+- The invasion can be played from the first evening to the planet of the insects: five campaigns and twenty new battles, on the Earth, the Moon, Mars, an asteroid, aboard two ships, then on a moon of ice, a world of fire, a mauve planet and the mother planet.
+- The Earth coalition: exoskeletons, scout robots, mechas, railguns, hover tanks, shuttles, fighters and orbital strikes.
+- Civilians take up arms: villagers, gendarmes, American farmers and colonists.
+- Nine worlds to draw in the map editor, and twelve new terrains: craters, crystals, lava, crevasses, giant mushrooms, towers, eggs, domes, bulkheads, doors, machines and void.
+
 ## 0.1.3 (2026-12-31)
 
 - Flamethrowers: the German Flammenwerfer 35 and the American M1A1. No cover stops their fire, at the hex next door only. A battle, "The burning suburb", in October 1944.

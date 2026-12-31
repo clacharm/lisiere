@@ -1,0 +1,49 @@
+# Bataille inventée, de l'invasion.
+name.fr = "Le grand cratère"
+name.en = "The great crater"
+briefing.fr = "2034, face cachée de la Lune. Les sondes ont trouvé d'où partaient les graines : un cratère aux remparts hauts comme des collines, avec une colonie au fond. Montez sur la crête, tirez de haut, puis descendez finir le travail. Un vaisseau en orbite peut frapper deux fois. Réservez-lui le plus gros."
+briefing.en = "2034, the far side of the Moon. Probes have found where the seeds came from: a crater whose rim is as high as the hills, with a colony at its bottom. Climb to the crest, fire from above, then go down and finish the job. A ship in orbit can strike twice. Keep the biggest one for it."
+map = "moon_crater"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "orbital_strike", count = 2, turn = 2 }]
+units = [
+  { unit = "earth_leader", at = ["D14", "B12"] },
+  { unit = "earth_exo", at = ["A11", "E12", "E11", "B16"] },
+  { unit = "earth_drone", at = ["E10"] },
+  { unit = "earth_sniper", at = ["B10"] },
+  { unit = "earth_railgun", at = ["B17"] },
+  { unit = "earth_mecha", at = ["A12"] },
+  { unit = "earth_flamer", at = ["B13"] },
+  { unit = "earth_shuttle", at = ["A6"], turn = 2 },
+  { unit = "earth_exo", at = ["A6"], turn = 2, aboard = true },
+  { unit = "earth_exo", at = ["A6"], turn = 2, aboard = true },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["L7", "J8", "K7", "L11", "J9", "N6", "N9", "M10", "N11", "O7", "M12", "J7"] },
+  { unit = "swarm_colossus", at = ["M8", "M9"] },
+  { unit = "swarm_spitter", at = ["N7", "O10", "N8"] },
+  { unit = "swarm_burrower", at = ["I10", "F14", "G13"] },
+  { unit = "swarm_runner", at = ["Q10", "R9", "Q9"] },
+  { unit = "swarm_warrior", at = ["N8", "M9", "N9"], turn = 3 },
+  { unit = "swarm_warrior", at = ["N9", "L9", "M8"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "Le fond du cratère"
+name.en = "The crater floor"
+at = "M9"

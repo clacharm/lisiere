@@ -1,0 +1,45 @@
+# Bataille inventée, de l'invasion.
+name.fr = "La forêt mauve"
+name.en = "The mauve forest"
+briefing.fr = "2039. Sous les champignons, on ne voit pas à vingt mètres. Un éclaireur a vu une clairière où l'Essaim apporte ses blessés, et où ils guérissent. Il faut la prendre avant la nuit. Avancez groupés, lance-flammes devant : ici, rien ne se bat de loin."
+briefing.en = "2039. Under the mushrooms, you cannot see twenty metres ahead. A scout saw a clearing where the Swarm brings its wounded, and where they heal. It must be taken before night. Move forward together, flamethrowers in front: here, nothing is fought from afar."
+map = "mauve_forest"
+turns = 11
+attacker = 1
+
+[[sides]]
+name.fr = "Coalition terrestre"
+name.en = "Earth coalition"
+nation = "earth"
+team = 1
+control = "human"
+air = [{ aircraft = "orbital_strike", count = 1, turn = 3 }]
+units = [
+  { unit = "earth_leader", at = ["P18", "Q18"] },
+  { unit = "earth_exo", at = ["I20", "O19", "N18", "Q19", "I19", "O16"] },
+  { unit = "earth_flamer", at = ["Q17", "L18", "Q16"] },
+  { unit = "earth_mecha", at = ["N20", "O18"] },
+  { unit = "earth_drone", at = ["N15"] },
+  { unit = "earth_exo", at = ["O19"], turn = 3 },
+]
+
+[[sides]]
+name.fr = "L'Essaim"
+name.en = "The Swarm"
+nation = "swarm"
+team = 2
+control = "computer"
+units = [
+  { unit = "swarm_warrior", at = ["L7", "L12", "O6", "M6", "O8", "J6", "K7", "N9", "O10", "M9", "P10"] },
+  { unit = "swarm_runner", at = ["F10", "H13"] },
+  { unit = "swarm_burrower", at = ["J14", "N14", "K12", "M12"] },
+  { unit = "swarm_colossus", at = ["M8"] },
+  { unit = "swarm_spitter", at = ["N7", "N8"] },
+  { unit = "swarm_warrior", at = ["K4", "Q1"], turn = 3 },
+  { unit = "swarm_warrior", at = ["I3", "J4"], turn = 5 },
+]
+
+[[objectives]]
+name.fr = "La clairière"
+name.en = "The clearing"
+at = "M9"
