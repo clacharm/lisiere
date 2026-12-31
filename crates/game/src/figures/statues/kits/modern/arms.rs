@@ -36,7 +36,7 @@ pub fn weapon(solid: &mut Solid, soldier: &Soldier) -> bool {
         Task::Sweeper => detector(solid, soldier),
         Task::Tube if soldier.look.model == Some(Model::Javelin) => javelin(solid, soldier),
         Task::Tube if soldier.look.model == Some(Model::Rpg) => rpg(solid, soldier),
-        Task::Loader if soldier.rank % 2 == 0 => bomb(solid, soldier),
+        Task::Loader if soldier.rank.is_multiple_of(2) => bomb(solid, soldier),
         Task::Loader | Task::Crew => {}
         Task::Tube | Task::Other => return false,
     }

@@ -73,7 +73,7 @@ pub fn hat(solid: &mut Solid, soldier: &Soldier) -> bool {
         }
         (Headgear::Modern | Headgear::Helmet, Army::Recent) => {
             shell(solid, head, MICH, cover);
-            mount(solid, head, soldier.rank % 2 == 0);
+            mount(solid, head, soldier.rank.is_multiple_of(2));
             if soldier.rank % 2 == 1 {
                 goggles(solid, head, 1.1, COYOTE);
             }
