@@ -18,8 +18,10 @@ use lisiere_rules::turn::Phase;
 
 use crate::board::PILE_STEP;
 use crate::figures::CARD;
+use crate::landscape::height;
 use crate::lang::Say;
 use crate::layout::{RADIUS, centre};
+use crate::relief::Relief;
 use crate::sound::Sound;
 use crate::ui::Opened;
 use crate::view::{Goal, Pointed};
@@ -42,7 +44,7 @@ pub const THINKING: usize = 4;
 /// Lines of news kept.
 const NEWS_LINES: usize = 3;
 /// How long a shot stays visible, in seconds.
-const FLASH: f32 = 0.9;
+const FLASH: f32 = 1.6;
 
 /// The units about to receive an order, and where they can go.
 #[derive(Debug, Default, Resource)]
@@ -66,7 +68,43 @@ pub struct Selection {
 
 /// The last shot, drawn for a short time.
 #[derive(Debug, Default, Resource)]
-pub struct Tracer(Option<(Hex, Hex, f32)>);
+pub struct Tracer(Option<Shot>);
+
+/// Who fires at whom.
+#[derive(Debug, Clone)]
+pub struct Shot {
+    from: Hex,
+    to: Hex,
+    /// Mortars and artillery fire over what stands in the way.
+    lobbed: bool,
+    /// The units that fire, unless they are hidden.
+    shooters: Vec<usize>,
+    targets: Vec<usize>,
+    /// How long it still shows, in seconds.
+    left: f32,
+}
+
+impl Tracer {
+    /// Whether a shot is at its plainest.
+    pub fn is_plain(&self) -> bool {
+        let shot = self.0.as_ref();
+        shot.is_some_and(|shot| (0.6..0.85).contains(&(shot.left / FLASH)))
+    }
+
+    /// The colour of the frame around a unit while it fires, or while it is fired at.
+    pub fn frame(&self, unit: usize) -> Option<Color> {
+        let shot = self.0.as_ref()?;
+        // It stays plain to see, then goes at once with the shot.
+        let strength = (3.0 * shot.left / FLASH).min(1.0);
+        if shot.targets.contains(&unit) {
+            Some(FORBIDDEN.with_alpha(strength))
+        } else if shot.shooters.contains(&unit) {
+            Some(CHOSEN.with_alpha(strength))
+        } else {
+            None
+        }
+    }
+}
 
 /// Set by the button of the panel.
 #[derive(Debug, Default, Resource)]
@@ -406,7 +444,7 @@ fn tell(game: &mut Game, news: News) {
 #[derive(Debug, Default)]
 pub struct Carried {
     /// The shot to draw.
-    pub shot: Option<(Hex, Hex, f32)>,
+    pub shot: Option<Shot>,
     /// The units that walk, and their way.
     pub walk: Option<(Vec<usize>, Vec<Hex>)>,
 }
@@ -438,7 +476,15 @@ pub fn carry_out(game: &mut Game, order: Order) -> Option<Carried> {
             let seen = game.battle.sees(game.viewer, shooter);
             let name = seen.then(|| game.data.units[&shooter.kind].name.say().to_owned());
             // A hidden enemy does not show where it fires from.
-            carried.shot = Some((if seen { from } else { at }, at, FLASH));
+            let lobbed = |unit: &usize| game.data.units[&game.battle.units[*unit].kind].indirect;
+            carried.shot = Some(Shot {
+                from: if seen { from } else { at },
+                to: at,
+                lobbed: seen && units.iter().all(lobbed),
+                shooters: if seen { units.clone() } else { Vec::new() },
+                targets: impacts.iter().map(|impact| impact.unit).collect(),
+                left: FLASH,
+            });
             // Without seeing who fires, the ear must not tell either.
             let mut heard: Vec<Sound> = if seen {
                 units
@@ -1362,24 +1408,77 @@ pub fn outline_chosen(
     }
 }
 
-/// Draws the last shot, fading away.
-pub fn flash(mut tracer: ResMut<Tracer>, time: Res<Time>, mut gizmos: Gizmos) {
-    let Some((from, to, left)) = tracer.0 else {
+/// Frames who fires in yellow, and who is fired at in red.
+pub fn frame_shot(tracer: Res<Tracer>, counters: Query<(&Counter, &Transform)>, mut gizmos: Gizmos) {
+    for (counter, place) in &counters {
+        let Some(color) = tracer.frame(counter.unit) else {
+            continue;
+        };
+        for margin in [1.0, 2.0, 3.0, 4.0, 5.0] {
+            gizmos.rect_2d(place.translation.truncate(), Vec2::splat(CARD + margin), color);
+        }
+    }
+}
+
+/// How high a shell goes, for a length of its way on the board.
+const LOB: f32 = 0.35;
+
+/// Draws the last shot, fading away: straight, or in a curve over what stands in the way.
+pub fn flash(
+    (game, relief): (Res<Game>, Res<Relief>),
+    mut tracer: ResMut<Tracer>,
+    time: Res<Time>,
+    mut gizmos: Gizmos,
+) {
+    let Some(shot) = tracer.0.as_mut() else {
         return;
     };
-    let (from, to) = (centre(from), centre(to));
+    let left = shot.left;
+    let (from, to) = (centre(shot.from), centre(shot.to));
+    // At the height of the barrels, for the view in relief.
+    let above = |at: Vec2| at.extend(height(game.map(), at) + 16.0);
     let across = (to - from).perp().normalize_or_zero();
     for shift in [-5.0, 0.0, 5.0] {
-        let shift = across * shift;
-        gizmos.line_2d(from + shift, to + shift, CHOSEN.with_alpha(left / FLASH));
+        let shift = (across * shift).extend(0.0);
+        let (from, to) = (above(from) + shift, above(to) + shift);
+        let color = CHOSEN.with_alpha(left / FLASH);
+        if shot.lobbed {
+            // Seen from above, the curve leans towards the top of the map.
+            let up = if relief.on(&game) { Vec3::Z } else { Vec3::Y };
+            let top = up * (LOB * from.distance(to));
+            let along = |step: u8| {
+                let part = f32::from(step) / 24.0;
+                from.lerp(to, part) + top * (4.0 * part * (1.0 - part))
+            };
+            gizmos.linestrip((0..=24).map(along), color);
+        } else {
+            gizmos.line(from, to, color);
+        }
     }
-    gizmos.circle_2d(
-        to,
+    gizmos.circle(
+        Isometry3d::from_translation(above(to)),
         RADIUS * (1.0 - left / FLASH),
         FORBIDDEN.with_alpha(left / FLASH),
     );
-    let left = left - time.delta_secs();
-    tracer.0 = (left > 0.0).then_some((crate::layout::hex_at(from), crate::layout::hex_at(to), left));
+    // Who has just been destroyed is gone with its frame: the place is still shown.
+    let gone = |unit: &usize| {
+        let unit = game.battle.units.get(*unit);
+        unit.is_none_or(|unit| unit.state == State::Lost)
+    };
+    if shot.targets.iter().any(gone) {
+        for margin in [1.0, 2.0, 3.0, 4.0, 5.0] {
+            let color = FORBIDDEN.with_alpha((3.0 * left / FLASH).min(1.0));
+            gizmos.rect(
+                Isometry3d::from_translation(above(to)),
+                Vec2::splat(CARD + margin),
+                color,
+            );
+        }
+    }
+    shot.left -= time.delta_secs();
+    if shot.left <= 0.0 {
+        tracer.0 = None;
+    }
 }
 
 #[cfg(test)]
@@ -1691,7 +1790,17 @@ mod tests {
         let game = app.world().resource::<Game>();
         assert_eq!((game.battle.units[5].shots, game.battle.units[0].shots), (1, 0));
         assert_eq!(game.news.len(), 2, "one line for each target");
-        assert!(app.world().resource::<Tracer>().0.is_some());
+        let tracer = app.world().resource::<Tracer>();
+        assert_eq!(tracer.frame(5), Some(CHOSEN), "who fires");
+        let shot = tracer.0.as_ref().expect("a shot");
+        assert_eq!(shot.targets.len(), 2);
+        assert!(
+            shot.targets
+                .iter()
+                .all(|unit| tracer.frame(*unit) == Some(FORBIDDEN))
+        );
+        assert_eq!(tracer.frame(0), None, "the others are not concerned");
+        assert!(!shot.lobbed);
     }
 
     #[test]

@@ -2,6 +2,10 @@
 
 ## Non publié
 
+- Chaque tir montre qui tire sur qui : cadre jaune autour du tireur, rouge autour de la cible. Un tir de mortier ou d'artillerie est dessiné en cloche, un tir tendu en ligne droite. Un ennemi caché qui tire n'est toujours pas montré.
+- Une hauteur arrête la vue et les tirs tendus même quand la ligne longe son bord. Une partie en cours sur une carte à relief peut ne plus se reprendre si un de ses tirs passait par là.
+- Les pions à plat se tournent aussi : leur dessin regarde l'ennemi, à gauche ou à droite. Sans ennemi en vue, l'attaquant regarde à droite et le défenseur à gauche. Un véhicule suit sa flèche. Les chiffres et l'emblème ne bougent pas.
+- Vue en relief (touche B, réglages ou `--relief`) : soldats, véhicules et avions en volume sur leur socle, maisons, cabanes, ponts et arbres là où la carte les montre, collines, ombres et nuit. Une maison occupée perd son toit pour montrer ses occupants. Les mêmes clics et les mêmes règles ; Alt et deux doigts, Alt et les flèches ou le bouton du milieu tournent autour. La vue à plat reste celle du départ, et celle des éditeurs.
 - Le jeu en anglais : textes, règles, batailles et unités. La langue se choisit dans les réglages ou avec `--langue`, et change tout de suite. README et règles en anglais (`README.en.md`, `docs/RULES.md`).
 - Une IA extérieure peut jouer l'adversaire : un modèle servi par Ollama, à choisir dans les réglages, ou n'importe quel programme qui répond à une adresse (`--ia`, `--modele`). Elle ne reçoit que ce que voit son camp et choisit parmi les ordres permis. Si elle ne répond plus, l'ordinateur reprend. Voir `docs/API.md`.
 - `lisiere-tool affronter` fait jouer une bataille à une IA extérieure sans fenêtre ; `lisiere-tool situation` montre ce qu'elle reçoit.

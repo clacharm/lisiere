@@ -38,6 +38,8 @@ pub struct Flight {
     way: Vec2,
     /// Shot down: it falls instead of flying away.
     downed: bool,
+    /// Large, with two engines.
+    pub bomber: bool,
 }
 
 /// A cloud, or a text, that shows up at zero then goes away.
@@ -218,6 +220,7 @@ fn launch(
         over,
         way,
         downed: raid.downed,
+        bomber,
     };
     let body = (
         Transform::from_rotation(turn).with_scale(Vec3::new(1.4, 1.4, 1.0)),

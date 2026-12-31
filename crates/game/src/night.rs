@@ -26,6 +26,17 @@ pub enum Light {
     Flare,
 }
 
+impl Light {
+    /// The veil over a hexagon.
+    pub fn color(self) -> Color {
+        match self {
+            Self::None => DARK.with_alpha(0.68),
+            Self::Dim => DARK.with_alpha(0.38),
+            Self::Flare => FLAME.with_alpha(0.14),
+        }
+    }
+}
+
 /// The light of every hexagon. Nothing by day, nor in the editors.
 pub fn lights(game: &Game) -> Vec<(Hex, Light)> {
     if !game.battle.is_dark() || game.editing.is_some() {
@@ -69,9 +80,9 @@ pub fn fall(
     }
     if !now.is_empty() {
         let mesh = meshes.add(RegularPolygon::new(RADIUS + 0.4, 6));
-        let dark = materials.add(DARK.with_alpha(0.68));
-        let dim = materials.add(DARK.with_alpha(0.38));
-        let flare = materials.add(FLAME.with_alpha(0.14));
+        let dark = materials.add(Light::None.color());
+        let dim = materials.add(Light::Dim.color());
+        let flare = materials.add(Light::Flare.color());
         for (hex, light) in &now {
             let material = match light {
                 Light::None => &dark,

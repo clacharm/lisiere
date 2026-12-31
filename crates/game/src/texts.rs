@@ -120,6 +120,13 @@ pub const HELP: &[(Tr, Tr)] = &[
         ),
     ),
     (
+        tr("Vue en relief", "Relief view"),
+        tr(
+            "B, ou les réglages. W et X, ou les boutons en bas de la carte : tourner autour. Alt et les flèches, ou Alt et deux doigts : tourner et changer de hauteur. Les valeurs des unités s'affichent de très près.",
+            "B, or the settings. Z and X, or the buttons at the bottom of the map: turn around. Alt and the arrows, or Alt and two fingers: turn and change height. The values of the units show from very close.",
+        ),
+    ),
+    (
         tr("Lire un pion", "Read a counter"),
         tr(
             "En haut : hommes. En bas : feu, portée, moral.",
@@ -314,6 +321,13 @@ pub const QUIETER: Tr = tr("Moins fort", "Quieter");
 pub const MUTE: Tr = tr("Muet", "Mute");
 pub const MUTED: Tr = tr("coupé", "off");
 pub const LEVEL: Tr = tr("Niveau de l'ordinateur", "Computer level");
+pub const VIEW: Tr = tr("Vue", "View");
+pub const FLAT: Tr = tr("À plat", "Flat");
+pub const RELIEF: Tr = tr("En relief", "In relief");
+pub const AROUND_LEFT: Tr = tr("Tourner à gauche", "Turn left");
+pub const AROUND_RIGHT: Tr = tr("Tourner à droite", "Turn right");
+pub const HIGHER: Tr = tr("Plus haut", "Higher");
+pub const LOWER: Tr = tr("Plus bas", "Lower");
 pub const RIVAL: Tr = tr("Adversaire", "Opponent");
 pub const COMPUTER: Tr = tr("Ordinateur du jeu", "The game's computer");
 pub const LOOK_FOR_MODELS: Tr = tr("Chercher une IA sur ce poste", "Look for an AI on this computer");

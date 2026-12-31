@@ -769,6 +769,7 @@ mod tests {
             .init_resource::<Selection>()
             .init_resource::<crate::board::Cards>()
             .init_resource::<crate::sound::Volume>()
+            .insert_resource(crate::relief::Relief::new(false))
             .init_resource::<Opened>()
             .insert_resource(crate::lang::Language(lisiere_rules::data::Lang::Fr))
             .init_resource::<Menu>()

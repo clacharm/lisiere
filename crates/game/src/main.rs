@@ -3,10 +3,12 @@
 mod advice;
 mod bar;
 mod board;
+mod defences;
 mod draft;
 mod editor;
 mod figures;
 mod ground;
+mod landscape;
 mod lang;
 mod layout;
 mod menu;
@@ -15,10 +17,12 @@ mod noise;
 mod pages;
 mod panel;
 mod play;
+mod relief;
 mod rival;
 mod rulebook;
 mod scenery;
 mod sky;
+mod solid;
 mod sound;
 mod store;
 mod texts;
@@ -63,6 +67,9 @@ struct Arguments {
     /// Montre une carte seule, sans bataille : nom de son fichier, sans « .toml »
     #[arg(long, conflicts_with = "scenario")]
     carte: Option<String>,
+    /// Montre la bataille en relief ; la touche B passe d'une vue à l'autre
+    #[arg(long)]
+    relief: bool,
     /// Coupe le son
     #[arg(long)]
     muet: bool,
@@ -81,6 +88,12 @@ struct Arguments {
     /// Enregistre une image de la fenêtre dans ce fichier PNG, puis quitte
     #[arg(long)]
     capture: Option<PathBuf>,
+    /// Secondes avant l'image de « --capture », pour voir une bataille avancer
+    #[arg(long, hide = true, requires = "capture", default_value_t = 4.0)]
+    attente: f32,
+    /// Attend ensuite le premier tir pour prendre l'image
+    #[arg(long, hide = true, requires = "capture")]
+    tir: bool,
     /// Choisit d'avance les unités d'un hexagone, pour essayer l'affichage
     #[arg(long, hide = true)]
     select: Option<String>,
@@ -90,6 +103,12 @@ struct Arguments {
     /// Amène la vue sur cet hexagone, pour essayer l'affichage
     #[arg(long, hide = true)]
     focus: Option<String>,
+    /// Distance de la vue amenée avec « --focus », pour essayer l'affichage : 0,5 de très près
+    #[arg(long, hide = true, requires = "focus")]
+    distance: Option<f32>,
+    /// Tourne d'avance la vue en relief, en degrés, pour essayer l'affichage
+    #[arg(long, hide = true, default_value_t = 0.0, allow_negative_numbers = true)]
+    tourner: f32,
     /// Déplace d'avance les unités choisies, pour essayer l'affichage
     #[arg(long, hide = true, requires = "select")]
     go: Option<String>,
@@ -249,7 +268,12 @@ impl FromWorld for Fonts {
 }
 
 #[derive(Debug, Resource)]
-struct Capture(PathBuf);
+struct Capture {
+    path: PathBuf,
+    after: f32,
+    /// Waits for a shot.
+    shot: bool,
+}
 
 /// The data installed with the program: inside the Mac application, or beside `bin` on Linux.
 fn installed(program: &Path) -> Option<PathBuf> {
@@ -439,6 +463,10 @@ fn main() -> AppExit {
     .insert_resource(selection)
     .insert_resource(advice::Adviser::asking(arguments.conseil))
     .insert_resource(game)
+    .insert_resource(relief::Relief {
+        turn: arguments.tourner.to_radians(),
+        ..relief::Relief::new(arguments.relief)
+    })
     .init_resource::<play::Tracer>()
     .init_resource::<rival::Rivals>()
     .add_systems(Update, rival::look)
@@ -457,7 +485,10 @@ fn main() -> AppExit {
             .focus
             .as_deref()
             .and_then(parse_position)
-            .map(view::Goal::at),
+            .map(|hex| match arguments.distance {
+                Some(scale) => view::Goal::View(layout::centre(hex), scale),
+                None => view::Goal::at(hex),
+            }),
         followed: None,
         frozen: hovered.is_some(),
     })
@@ -465,6 +496,8 @@ fn main() -> AppExit {
         Startup,
         (
             open_eyes,
+            relief::open_eye,
+            relief::hang,
             sound::prepare,
             panel::build,
             bar::build,
@@ -495,8 +528,16 @@ fn main() -> AppExit {
             )
                 .chain(),
             (board::finish_map, view::fit).chain(),
-            view::navigate,
-            (view::focus, view::come_back, tiles::lay).chain(),
+            (relief::turn.run_if(relief::shown), view::navigate).chain(),
+            (
+                view::focus,
+                view::come_back,
+                tiles::lay,
+                relief::switch,
+                relief::place_handles,
+                relief::look.run_if(relief::shown),
+            )
+                .chain(),
             view::point,
             (
                 play::act.run_if(no_page).run_if(editor::not_editing),
@@ -518,7 +559,7 @@ fn main() -> AppExit {
             play::show_reach.run_if(resource_changed::<play::Selection>),
             play::preview,
             play::march,
-            play::show_ready.run_if(resource_changed::<Game>),
+            (play::show_ready.run_if(resource_changed::<Game>), board::face).chain(),
             (
                 board::count_men,
                 board::show_facing,
@@ -527,9 +568,32 @@ fn main() -> AppExit {
                 board::draw_changes,
             )
                 .run_if(resource_changed::<Game>),
-            view::highlight,
-            (play::outline_chosen, advice::draw),
+            (
+                view::highlight,
+                (play::outline_chosen, play::frame_shot).run_if(not(relief::shown)),
+                advice::draw,
+            ),
             (play::flash, sky::take_off, sky::fly, sky::drift).chain(),
+            (
+                (
+                    relief::lay,
+                    relief::repaint,
+                    relief::lay_pictures,
+                    relief::fortify,
+                    relief::wave,
+                    relief::lay_marks,
+                    relief::fly,
+                    relief::darken,
+                    relief::carve,
+                    relief::follow,
+                    relief::ring,
+                    relief::tell,
+                    relief::caption,
+                )
+                    .chain()
+                    .run_if(relief::shown),
+                relief::hush.run_if(not(relief::shown)),
+            ),
             (
                 menu::keep.run_if(resource_changed::<Game>),
                 pages::scroll,
@@ -546,35 +610,43 @@ fn main() -> AppExit {
             .chain(),
     );
     if let Some(path) = arguments.capture {
-        app.insert_resource(Capture(path)).add_systems(Update, capture);
+        app.insert_resource(Capture {
+            path,
+            after: arguments.attente,
+            shot: arguments.tir,
+        })
+        .add_systems(Update, capture);
     }
     app.run()
 }
 
 fn open_eyes(mut commands: Commands) {
-    commands.spawn(Camera2d);
+    // Without a mark, the panels could go to the camera of the relief view, which is off.
+    commands.spawn((Camera2d, IsDefaultUiCamera));
 }
 
 /// Waits until the graphics card has everything, saves an image, then leaves.
 fn capture(
     mut commands: Commands,
-    path: Res<Capture>,
-    time: Res<Time>,
+    asked: Res<Capture>,
+    (time, tracer): (Res<Time>, Res<play::Tracer>),
     painting: Query<(), With<board::Painting>>,
-    mut waited: Local<f32>,
+    (mut waited, mut taken): (Local<f32>, Local<Option<f32>>),
     mut exit: MessageWriter<AppExit>,
 ) {
-    if !painting.is_empty() {
+    // The first shots come before the fine picture of the map.
+    if !painting.is_empty() && !asked.shot {
         return;
     }
-    let before = *waited;
     *waited += time.delta_secs();
-    if before < 4.0 && *waited >= 4.0 {
+    let now = *waited >= asked.after && (!asked.shot || tracer.is_plain());
+    if taken.is_none() && now {
+        *taken = Some(*waited);
         commands
             .spawn(Screenshot::primary_window())
-            .observe(save_to_disk(path.0.clone()));
+            .observe(save_to_disk(asked.path.clone()));
     }
-    if *waited >= 6.0 {
+    if taken.is_some_and(|taken| *waited >= taken + 2.0) {
         exit.write(AppExit::Success);
     }
 }
@@ -583,6 +655,18 @@ fn capture(
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn the_panels_belong_to_the_flat_view_at_the_start() {
+        let mut app = App::new();
+        app.add_systems(Startup, (relief::open_eye, open_eyes));
+        app.update();
+        let mut marked = app
+            .world_mut()
+            .query_filtered::<Has<Camera2d>, With<IsDefaultUiCamera>>();
+        let marked: Vec<bool> = marked.iter(app.world()).collect();
+        assert_eq!(marked, [true]);
+    }
 
     #[test]
     fn an_installed_game_finds_its_data() {

@@ -117,18 +117,33 @@ fn between(from: Hex, to: Hex, side: i64) -> impl Iterator<Item = Hex> {
 ///
 /// The view goes straight from one level to the other. It is stopped by what stands more than half
 /// a level above it: heights are only known to the nearest level. Along the edge between two
-/// hexagons, one of them being clear is enough.
-pub(crate) fn clear_line((from, start): (Hex, u8), (to, end): (Hex, u8), top: impl Fn(Hex) -> u8) -> bool {
+/// hexagons, a wood or a house on one side only leaves the view clear, but a hill, given by
+/// `ground`, stops it from either side.
+pub(crate) fn clear_line(
+    (from, start): (Hex, u8),
+    (to, end): (Hex, u8),
+    ground: impl Fn(Hex) -> u8,
+    top: impl Fn(Hex) -> u8,
+) -> bool {
     let steps = i64::from(from.distance(to));
     let (start, end) = (i64::from(start), i64::from(end));
-    let clear = |(step, hex): (i64, Hex)| {
+    let under = |step: i64, high: u8| {
         // Everything is multiplied by the number of steps, to stay with whole numbers.
         let view = start * (steps - step) + end * step;
-        2 * (i64::from(top(hex)) * steps - view) <= steps
+        2 * (i64::from(high) * steps - view) <= steps
     };
-    [1, -1]
-        .into_iter()
-        .any(|side| (1..).zip(between(from, to, side)).all(clear))
+    let clear = |side: i64| {
+        (1..)
+            .zip(between(from, to, side))
+            .all(|(step, hex)| under(step, top(hex)))
+    };
+    let open = |side: i64| {
+        (1..)
+            .zip(between(from, to, side))
+            .all(|(step, hex)| under(step, ground(hex)))
+    };
+    // What is clear on one side is open on that side too.
+    if clear(1) { open(-1) } else { clear(-1) && open(1) }
 }
 
 /// What a steady comrade in the same hexagon adds to the chance to rally.
@@ -167,7 +182,7 @@ impl Battle {
     /// Whether nothing stops the view between two hexagons. Their own terrain does not count.
     ///
     /// From above, one sees over what is lower ; a crest hides what is behind. Along the edge
-    /// between two hexagons, one of them being clear is enough.
+    /// between two hexagons, a wood or a house on one side only hides nothing, a hill does.
     #[must_use]
     pub fn in_sight(&self, data: &GameData, from: Hex, to: Hex) -> bool {
         if self.is_dark()
@@ -185,7 +200,12 @@ impl Battle {
         let map = &data.maps[&self.map];
         map.sight(from, to).unwrap_or_else(|| {
             let ends = [from, to].map(|hex| (hex, map.level(hex)));
-            clear_line(ends[0], ends[1], |hex| map.top(hex, &data.terrains))
+            clear_line(
+                ends[0],
+                ends[1],
+                |hex| map.level(hex),
+                |hex| map.top(hex, &data.terrains),
+            )
         })
     }
 
@@ -1242,7 +1262,10 @@ mod tests {
         let top = |hex| map.top(hex, &data.terrains);
         for (from, _) in map.hexes() {
             for (to, _) in map.hexes() {
-                assert_eq!(map.sight(from, to), Some(clear_line((from, 0), (to, 0), top)));
+                assert_eq!(
+                    map.sight(from, to),
+                    Some(clear_line((from, 0), (to, 0), |_| 0, top))
+                );
             }
         }
     }
@@ -1252,8 +1275,9 @@ mod tests {
         let hex = |rank: usize| Hex::new(0, i16::try_from(rank).expect("short"));
         let last = levels.len() - 1;
         let top = |hex: Hex| tops[usize::try_from(hex.r).expect("on the line")];
-        let there = clear_line((hex(0), levels[0]), (hex(last), levels[last]), top);
-        let back = clear_line((hex(last), levels[last]), (hex(0), levels[0]), top);
+        let ground = |hex: Hex| levels[usize::try_from(hex.r).expect("on the line")];
+        let there = clear_line((hex(0), levels[0]), (hex(last), levels[last]), ground, top);
+        let back = clear_line((hex(last), levels[last]), (hex(0), levels[0]), ground, top);
         assert_eq!(there, back, "the same both ways");
         there
     }
@@ -1277,6 +1301,25 @@ mod tests {
         assert!(profile(&[2, 0, 0, 0, 0], &[2, 0, 0, 1, 0]), "from higher up");
         assert!(profile(&[1, 0, 1], &[1, 1, 1]), "from hill to hill");
         assert!(!profile(&[1, 1, 1], &[1, 2, 1]), "a wood on the hill");
+    }
+
+    #[test]
+    fn a_hill_stops_the_view_that_runs_along_its_edge() {
+        // From one hexagon to the other, the line follows the edge between two others.
+        let (from, to) = (Hex::new(0, 0), Hex::new(1, 1));
+        let sides: Vec<Hex> = [1, -1].iter().flat_map(|side| between(from, to, *side)).collect();
+        assert_ne!(sides[0], sides[1], "the line touches both");
+        for high in &sides {
+            let one = |hex: Hex| u8::from(hex == *high);
+            let flat = |_: Hex| 0;
+            assert!(clear_line((from, 0), (to, 0), flat, one), "a wood on one side");
+            assert!(!clear_line((from, 0), (to, 0), one, one), "a hill on one side");
+            assert!(clear_line((from, 1), (to, 1), one, one), "as high as the hill");
+        }
+        assert!(
+            !clear_line((from, 0), (to, 0), |_| 0, |_| 1),
+            "woods on both sides"
+        );
     }
 
     #[test]

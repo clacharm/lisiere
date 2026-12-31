@@ -2,11 +2,14 @@
 
 use bevy::input::gestures::PinchGesture;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
+use bevy::picking::hover::Hovered;
 use bevy::prelude::*;
 use lisiere_rules::battle::{BattleUnit, State};
 use lisiere_rules::hex::Hex;
 
+use crate::landscape::{self, height};
 use crate::layout::{INNER_RADIUS, RADIUS, centre, hex_at, outline};
+use crate::relief::{Around, Eye, Relief};
 use crate::ui::Opened;
 use crate::{Game, bar, ground, panel, play, troops};
 
@@ -83,7 +86,7 @@ fn taken(opened: &Opened) -> (f32, f32, f32) {
 }
 
 /// From the middle of the free space to the middle of the window, in pixels, `y` up.
-fn beside(opened: &Opened) -> Vec2 {
+pub fn beside(opened: &Opened) -> Vec2 {
     let (left, right, top) = taken(opened);
     Vec2::new(right - left, top) / 2.0
 }
@@ -144,7 +147,7 @@ fn zoomed(place: Vec2, scale: f32, from_middle: Vec2, times: f32, far: f32) -> (
 /// Touchpads scroll by pixels and mouse wheels by lines: this tells them apart.
 /// Pinching only reaches the program on macOS, so Ctrl makes two fingers zoom elsewhere.
 pub fn navigate(
-    (game, opened): (Res<Game>, Res<Opened>),
+    (game, opened, relief): (Res<Game>, Res<Opened>, Res<Relief>),
     window: Single<&Window>,
     (buttons, keys): (Res<ButtonInput<MouseButton>>, Res<ButtonInput<KeyCode>>),
     (motion, scroll, time): (
@@ -160,6 +163,11 @@ pub fn navigate(
     let Projection::Orthographic(projection) = &mut *projection else {
         return;
     };
+    let deep = relief.on(&game);
+    // Alt turns the view around instead.
+    if deep && keys.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]) {
+        return;
+    }
     let cursor = window
         .cursor_position()
         .filter(|cursor| over_map(&window, &opened, *cursor));
@@ -203,6 +211,14 @@ pub fn navigate(
     let from_middle = cursor.map_or(Vec2::ZERO, |cursor| {
         (cursor - window.size() / 2.0) * Vec2::new(1.0, -1.0)
     });
+    // Seen from the side, what is on the screen lies elsewhere on the board.
+    let from_middle = if deep {
+        relief.on_board(from_middle + beside(&opened)) - beside(&opened)
+    } else {
+        from_middle
+    };
+    let slide = slide * Vec2::new(-1.0, 1.0);
+    let slide = if deep { relief.on_board(slide) } else { slide };
     let bounds = map_bounds(&game);
     let far = whole(bounds, window.size(), &opened).max(FAR);
     let (at, scale) = zoomed(
@@ -212,7 +228,7 @@ pub fn navigate(
         times,
         far,
     );
-    let at = at + slide * Vec2::new(-1.0, 1.0) * scale;
+    let at = at + slide * scale;
     // The middle of the space beside the panel never leaves the map.
     let beside = beside(&opened) * scale;
     let at = (at - beside).clamp(bounds.min, bounds.max) + beside;
@@ -221,27 +237,37 @@ pub fn navigate(
 }
 
 /// Whether the cursor is on the map, and not on what covers it.
-fn over_map(window: &Window, opened: &Opened, cursor: Vec2) -> bool {
+pub fn over_map(window: &Window, opened: &Opened, cursor: Vec2) -> bool {
     let (left, right, top) = taken(opened);
     opened.page.is_none() && cursor.x >= left && cursor.x < window.width() - right && cursor.y >= top
 }
 
 /// Follows the cursor and the clicks.
 pub fn point(
-    (game, opened): (Res<Game>, Res<Opened>),
+    (game, opened, relief): (Res<Game>, Res<Opened>, Res<Relief>),
     window: Single<&Window>,
-    camera: Single<(&Camera, &GlobalTransform)>,
+    camera: Single<(&Camera, &GlobalTransform), With<Camera2d>>,
+    eye: Single<(&Camera, &GlobalTransform), With<Eye>>,
     buttons: Res<ButtonInput<MouseButton>>,
+    held: Query<&Hovered, With<Around>>,
     mut pointed: ResMut<Pointed>,
 ) {
-    if pointed.frozen {
+    // A click on a button of the view is not for the map.
+    if pointed.frozen || held.iter().any(Hovered::get) {
         return;
     }
     let (camera, place) = *camera;
     let hovered = window
         .cursor_position()
         .filter(|cursor| over_map(&window, &opened, *cursor))
-        .and_then(|cursor| camera.viewport_to_world_2d(place, cursor).ok())
+        .and_then(|cursor| {
+            if relief.on(&game) {
+                let line = eye.0.viewport_to_world(eye.1, cursor).ok()?;
+                landscape::hit(game.map(), line.origin, *line.direction)
+            } else {
+                camera.viewport_to_world_2d(place, cursor).ok()
+            }
+        })
         .map(hex_at)
         .filter(|hex| game.map().terrain(*hex).is_some());
     if pointed.hovered != hovered {
@@ -318,12 +344,14 @@ pub fn come_back(game: Res<Game>, mut pointed: ResMut<Pointed>, time: Res<Time>,
 }
 
 /// Outlines the hexagons pointed at.
-pub fn highlight(pointed: Res<Pointed>, mut gizmos: Gizmos) {
+pub fn highlight(game: Res<Game>, pointed: Res<Pointed>, mut gizmos: Gizmos) {
+    // A little above the ground, for the view in relief.
+    let around = |hex| outline(hex).map(|at| at.extend(height(game.map(), at) + 3.0));
     if let Some(hex) = pointed.hovered {
-        gizmos.linestrip_2d(outline(hex), Color::WHITE);
+        gizmos.linestrip(around(hex), Color::WHITE);
     }
     if let Some(hex) = pointed.chosen {
-        gizmos.linestrip_2d(outline(hex), Color::srgb_u8(0xff, 0xd8, 0x3d));
+        gizmos.linestrip(around(hex), Color::srgb_u8(0xff, 0xd8, 0x3d));
     }
 }
 

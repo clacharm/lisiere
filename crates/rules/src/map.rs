@@ -384,7 +384,7 @@ impl Map {
             sight.extend(
                 hexes
                     .iter()
-                    .map(|to| clear_line((*from, level), (*to, self.level(*to)), top)),
+                    .map(|to| clear_line((*from, level), (*to, self.level(*to)), |hex| self.level(hex), top)),
             );
         }
         self.sight = sight;

@@ -137,7 +137,7 @@ A hit costs at most 1 man per 2 points of fire, at random.
 
 A hex has a height from 0 to 3; a level is about 10 m. The height is written in the panel when the mouse is over the hex.
 
-- **Seeing**: from above, you see over a lower wood or house, except just behind it. A ridge hides what is behind it, and the edge of a plateau hides what is at its foot from those who stay back.
+- **Seeing**: from above, you see over a lower wood or house, except just behind it. A ridge hides what is behind it, and the edge of a plateau hides what is at its foot from those who stay back. Direct fire (rifle, machine gun, tank) never goes through high ground, even along its edge; only mortars and artillery fire over it, if a comrade sees the target.
 - **Firing**: 10% more fire at a lower hex.
 - **Climbing**: 1 more movement point per level on foot, 2 in a vehicle. Going down costs nothing.
 - **Steep slope**: a vehicle can neither climb nor go down 2 levels at once.

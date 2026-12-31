@@ -25,6 +25,24 @@ pub enum Tone {
     Crew,
 }
 
+impl Tone {
+    pub fn color(self, palette: &Palette) -> Vec3 {
+        let hull = palette.hull;
+        match self {
+            Self::Hull => hull,
+            Self::Turret => hull * 1.1,
+            Self::Dark => hull * 0.66,
+            Self::Steel => STEEL,
+            Self::Tyre => Vec3::new(0.15, 0.15, 0.14),
+            Self::Glass => Vec3::new(0.62, 0.74, 0.8),
+            Self::Canvas => hull.lerp(Vec3::new(0.62, 0.58, 0.44), 0.55),
+            Self::Grey => Vec3::new(0.4, 0.45, 0.5),
+            Self::Water => Vec3::new(0.3, 0.47, 0.62),
+            Self::Crew => palette.cloth.lerp(Vec3::splat(0.3), 0.3) * 0.82,
+        }
+    }
+}
+
 /// A piece of a machine. The ground is at height 0.
 #[derive(Debug, Clone, Copy)]
 pub enum Item {
@@ -52,8 +70,8 @@ pub enum Item {
 #[derive(Debug)]
 pub struct Machine {
     shift: f32,
-    scale: f32,
-    items: &'static [Item],
+    pub scale: f32,
+    pub items: &'static [Item],
 }
 
 use Item::{Bars, Body, Dome, Flat, Gun, Rotor, Spin, Tracks, Wheel};
@@ -1853,18 +1871,7 @@ impl Scene {
         self.stand(machine.shift, ground, machine.scale);
         self.stretch(tall);
         let hull = palette.hull;
-        let tone = |tone: Tone| match tone {
-            Tone::Hull => hull,
-            Tone::Turret => hull * 1.1,
-            Tone::Dark => hull * 0.66,
-            Tone::Steel => STEEL,
-            Tone::Tyre => Vec3::new(0.15, 0.15, 0.14),
-            Tone::Glass => Vec3::new(0.62, 0.74, 0.8),
-            Tone::Canvas => hull.lerp(Vec3::new(0.62, 0.58, 0.44), 0.55),
-            Tone::Grey => Vec3::new(0.4, 0.45, 0.5),
-            Tone::Water => Vec3::new(0.3, 0.47, 0.62),
-            Tone::Crew => palette.cloth.lerp(Vec3::splat(0.3), 0.3) * 0.82,
-        };
+        let tone = |tone: Tone| tone.color(palette);
         let floats = machine
             .items
             .iter()

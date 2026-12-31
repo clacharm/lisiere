@@ -71,6 +71,8 @@ Quand l'ennemi attaque vos troupes, la vue va d'elle-même cadrer l'attaque, pui
 | Déplacer la carte | deux doigts, clic droit maintenu ou flèches |
 | Zoomer | pincer (Mac), Ctrl + deux doigts (Linux) ou molette |
 | Voir toute la carte | Espace |
+| Voir la bataille en relief, ou à plat | B |
+| Tourner autour, en relief | W et X, les boutons en bas de la carte, Alt + deux doigts ou bouton du milieu |
 | Unité suivante, désélectionner | Tab, Échap |
 | Demander conseil | C |
 | Relire la mission | O |

@@ -6,19 +6,19 @@ use lisiere_rules::data::Headgear;
 use super::shapes::{INK, Limb, Scene, Style};
 
 /// A point of a pose, from the feet of the man, who looks to the right.
-type Joint = (f32, f32);
+pub type Joint = (f32, f32);
 
 /// How a man holds himself. Legs: knee, ankle, toe. Arms: shoulder, elbow, hand.
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pose {
-    hip: Joint,
-    chest: Joint,
-    head: Joint,
-    near_leg: [Joint; 3],
-    far_leg: [Joint; 3],
-    near_arm: [Joint; 3],
-    far_arm: [Joint; 3],
-    pack: bool,
+    pub hip: Joint,
+    pub chest: Joint,
+    pub head: Joint,
+    pub near_leg: [Joint; 3],
+    pub far_leg: [Joint; 3],
+    pub near_arm: [Joint; 3],
+    pub far_arm: [Joint; 3],
+    pub pack: bool,
 }
 
 /// What a thing in the hands is made of.
@@ -260,7 +260,7 @@ impl Palette {
         }
     }
 
-    fn made(&self, made: Made) -> Vec3 {
+    pub fn made(&self, made: Made) -> Vec3 {
         match made {
             Made::Wood => WOOD,
             Made::Steel => STEEL,
@@ -269,7 +269,7 @@ impl Palette {
     }
 
     /// Colour of what the men wear on their heads.
-    fn hat(&self) -> Vec3 {
+    pub fn hat(&self) -> Vec3 {
         match self.headgear {
             Headgear::Modern | Headgear::Bush => self.cloth * 1.08,
             Headgear::Pith => self.cloth.lerp(Vec3::new(0.62, 0.6, 0.38), 0.5),

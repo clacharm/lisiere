@@ -14,7 +14,7 @@ license = "GPL-3.0-or-later"
 
 [workspace.dependencies]
 # Version figée : chaque nouvelle version de Bevy change son API. Monter exprès, jamais par hasard.
-bevy = { version = "=0.20.1", default-features = false, features = ["2d", "ui", "bevy_audio", "wav"] }
+bevy = { version = "=0.20.1", default-features = false, features = ["2d", "bevy_pbr", "ui", "bevy_audio", "wav"] }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
