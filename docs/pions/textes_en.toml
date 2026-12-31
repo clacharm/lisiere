@@ -30,6 +30,7 @@ us_1991 = "Everything sees at night, except the mortar. The Abrams fears no Iraq
 france_1991 = "A light and very fast force: thin wheeled armour, but missiles that pierce everything at twenty-six hexes. It must fire first and never let the enemy come close."
 iraq_1991 = "Many tanks, guns and men, but no means of seeing at night and fragile morale outside the Guard. Up close and from the side, though, its weapons pierce everything that drives."
 us_modern = "The army of 1991, only better: a morale of 8, rifles that reach seven hexes, a missile and a tank that nothing stops from the front. Every team lost counts."
+france_modern = "A light and very mobile force, carried by its elite troops: marines, paras, legionnaires and two teams of commandos. Little armour apart from the Leclerc: it wins by night vision, high ground and speed."
 insurgents = "The same men and the same weapons as the Mujahideen of the 1980s, without the anti-aircraft missile. They hide, they hold, and their rockets pierce the side of any tank."
 
 [unites]
@@ -343,3 +344,25 @@ ins_sniper = "A fire of 12 at fourteen hexes, two shots per turn with two men. T
 ins_mortar = "A fire of 10 at twenty hexes, over the houses and the ridges. The American mortar reaches four hexes farther. Fire a few shots at a halted stack, then move it: it is not hidden, and the Apache is looking for it."
 ins_heavy_machine_gun = "The DShK: a fire of 13 at fourteen hexes, a piercing strength of 2. It pierces the Humvee and the Black Hawk seven times in ten, the Apache half the time. Hidden, it must stay still to fire. It is your only answer to helicopters beyond five hexes."
 ins_sappers = "Six minelayers, four charges, hidden. Mines go off when the enemy enters the hex and stay dangerous afterwards. Mine the road before he arrives, then keep the last charges to sabotage a stationary vehicle."
+
+# --- 2000s: France
+frm_rifles = "Ten riflemen with the FAMAS: a fire of 14 at six hexes, a morale of 7, night vision. They are the bulk of the force, a little less steady than the berets: give them a leader, and keep them four to six hexes from the fighters opposite, who cannot answer from there."
+frm_minimi = "A fire of 16 at eleven hexes, two guns, 6 movement points. It follows the riflemen everywhere and covers their advance. Set it up first, on high ground or at the corner of a wall."
+frm_leader = "A fire of 3, a morale of 9, night vision. The riflemen in his hex rise to a morale of 8, the marines to 9. Keep him with the team that must hold the objective, not in front."
+frm_rima = "The marine infantry, in dark blue berets: a fire of 14 at six hexes, a morale of 8, 7 movement points. A little faster and steadier than the riflemen. The team for every job, on foot or aboard a VAB."
+frm_rpima = "The parachutists of the marine infantry, in red berets: nine men, a fire of 14 at six hexes, a morale of 9, 8 movement points. Set them down from a Cougar behind the enemy: they hold on their own until the column arrives."
+frm_legion = "Ten legionnaires in green berets: a fire of 15 at six hexes, a morale of 9. The hardest to break. They take a position and keep it, but only move 6 points per turn: bring them in a VAB."
+frm_gcp = "Six parachute commandos: a fire of 12 at seven hexes, 9 movement points, two charges. At rest, they are spotted only one time in five in cover, one in two in the open. Put them on high ground: they see for the mortar and the aircraft."
+frm_commando = "Six naval commandos in green berets: a fire of 13 at six hexes, a morale of 9, three charges. As discreet as the para commandos, a little slower, but with more explosives. Send them at night against a bridge, a depot or an enemy gun."
+frm_sniper = "A fire of 14 at eighteen hexes, two shots per turn with two men, a morale of 9. Spotted one time in ten at rest, four in ten when firing. While he is hidden, his first shot counts three times: keep it for a leader or a machine gun."
+frm_hecate = "A 12.7 mm rifle: a fire of 16 at twenty-eight hexes, a single shot per turn, cover halved, a piercing strength of 4. It reaches farther than any other weapon carried on foot. Aim at the crews of mortars and heavy machine guns."
+frm_engineers = "Eight engineers, a fire of 11 at six hexes, four charges, night vision. They spot and remove mines and traps. Put them ahead of the wheeled armour, which a mine stops dead."
+frm_eryx = "A short-range missile fired from the shoulder: a piercing strength of 28 at twelve hexes, from the next hex on. It moves like a rifleman and hides in a street. Wait for the tank up close and from the side."
+frm_milan = "A piercing strength of 27 at twenty-six hexes, not closer than three. Two launchers, 4 movement points, night vision. Put it in place early on high ground, facing a long straight line, and let the Eryx guard the approaches."
+frm_mortar = "The 81 mm mortar: a fire of 13 at twenty-four hexes, without seeing the target if somebody else sees it. Hidden commandos are its eyes. No firing closer than three hexes, nor after moving."
+frm_vbl = "Twenty movement points, a machine gun with a fire of 13 at sixteen hexes, armour of 1. It scouts for the column and leaves. Its armour only stops rifles: an RPG almost always pierces it."
+frm_vab = "Seventeen movement points, two teams aboard, a machine gun with a fire of 12. Its armour of 2 at the front and 1 on the side stops rifles, not rockets. It sets down in cover, then fires from afar."
+frm_amx10rc = "A light tank on wheels: a fire of 15 at twenty-four hexes, a piercing strength of 19, 17 movement points. Its armour of 6 gives way to a rocket. Fire from afar, change places, and never stay in a street."
+frm_leclerc = "A fire of 18 at thirty hexes, a piercing strength of 30, armour of 29 at the front, 16 movement points: faster than the Abrams, hardly thinner. From the side, at 12, a rocket almost always pierces it. Always face the enemy."
+frm_cougar = "Thirty movement points, two teams aboard. It only lands in a clearing. Armour of 1 and a machine gun with a fire of 10: it sets the paras down out of sight, then leaves."
+frm_tigre = "A fire of 19 at eighteen hexes, thirty movement points, night vision. Its gun and rockets have a piercing strength of 9: good against light armour, too little against a tank. Stay far from heavy machine guns."

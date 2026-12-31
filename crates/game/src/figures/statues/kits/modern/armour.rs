@@ -16,7 +16,7 @@ const SIGNAL: Vec3 = Vec3::new(0.9, 0.42, 0.16);
 const NIGHT_GLASS: Vec3 = Vec3::new(0.32, 0.2, 0.24);
 
 /// Both tracks with their end wheels, and the belly between them.
-fn chassis(
+pub fn chassis(
     solid: &mut Solid,
     palette: &Palette,
     (left, right, top): (f32, f32, f32),
@@ -37,7 +37,7 @@ fn chassis(
 }
 
 /// Plates that hang over the tracks, in a row with a small gap between them.
-fn skirts(
+pub fn skirts(
     solid: &mut Solid,
     (from, to): (f32, f32),
     (low, high): (f32, f32),
@@ -60,7 +60,7 @@ fn skirts(
 }
 
 /// The ring that a turret turns on, seen on the roof when the turret looks aside.
-fn turret_ring(solid: &mut Solid, pivot: Vec3, radius: f32, color: Vec3) {
+pub fn turret_ring(solid: &mut Solid, pivot: Vec3, radius: f32, color: Vec3) {
     drum(solid, pivot, pivot + Vec3::Z * 0.12, radius, 14, color);
 }
 

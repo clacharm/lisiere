@@ -4,6 +4,7 @@
 
 ## Non publié
 
+- Une armée française des années 2000 : vingt unités, dont la Légion, les marsouins (RIMa), les paras (RPIMa), les CRAP, les commandos marine, le Leclerc et le Tigre, avec une bataille, « Vingt ans après ».
 - Ce qui ne va pas dans une carte ou un scénario, et `--help`, sont dits dans la langue du joueur.
 - Les règles donnent la plus grande chance de percer un blindage, 95 %.
 - « Le bourg sous les bombes », « La base dans la nuit » et « Le convoi » : plus d'assaillants, car ces batailles étaient devenues trop faciles à défendre.

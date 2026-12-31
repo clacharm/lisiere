@@ -44,7 +44,7 @@ pub fn missile(solid: &mut Solid, army: Army) {
     let (rear, front) = (Vec3::new(-4.6, 0.0, 7.5), Vec3::new(7.6, 0.0, 8.1));
     let place = frame(rear, front - rear);
     solid.within(place, |solid| {
-        if army == Army::France {
+        if matches!(army, Army::France | Army::Marsouin) {
             milan(solid);
         } else {
             dragon(solid);
@@ -106,7 +106,7 @@ pub fn mortar(solid: &mut Solid, palette: &Palette, army: Army) {
     solid.ball(foot, Vec3::splat(thick + 0.25), 0.0, 8, paint * 0.8);
     drum(solid, foot, mouth, thick, 10, paint);
     drum(solid, mouth, mouth + along * 0.04, thick - 0.18, 10, POLYMER);
-    if matches!(army, Army::Desert | Army::Recent) {
+    if matches!(army, Army::Desert | Army::Recent | Army::Marsouin) {
         // The cone that tames the blast.
         taper(
             solid,

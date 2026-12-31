@@ -1,0 +1,67 @@
+# Combat imaginaire des années 2000 : la vallée de 1986, avec des troupes françaises.
+name.fr = "Vingt ans après"
+name.en = "Twenty years later"
+briefing.fr = "Années 2000, un groupement français. Même vallée, mêmes villages, mêmes pentes qu'en 1986. Les légionnaires et les marsouins montent par la piste, derrière leurs blindés à roues. Les commandos ont passé la nuit sur les hauteurs : ils voient tout, qu'ils se taisent. Vos Cougar déposent les paras derrière les villages, et un Tigre les suit."
+briefing.en = "The 2000s, a French battle group. The same valley, the same villages, the same slopes as in 1986. The Legion and the marines come up the track behind their wheeled armour. The commandos have spent the night on the heights: they see everything, let them keep quiet. Your Cougars set the paras down behind the villages, and a Tigre follows them."
+map = "valley86"
+turns = 12
+attacker = 1
+
+[[sides]]
+name.fr = "Groupement français"
+name.en = "French battle group"
+nation = "france_modern"
+team = 1
+control = "human"
+air = [{ aircraft = "mirage2000d", turn = 4 }]
+units = [
+  { unit = "frm_leader", at = ["B11", "C12"] },
+  { unit = "frm_legion", at = ["B11", "B10", "B10"] },
+  { unit = "frm_rima", at = ["C12", "C11", "C11"] },
+  { unit = "frm_minimi", at = ["B12", "D12"] },
+  { unit = "frm_engineers", at = ["D11"] },
+  { unit = "frm_gcp", at = ["H4"] },
+  { unit = "frm_hecate", at = ["H4"] },
+  { unit = "frm_mortar", at = ["A12"] },
+  { unit = "frm_vbl", at = ["E11"] },
+  { unit = "frm_vab", at = ["A11", "A12"] },
+  { unit = "frm_amx10rc", at = ["A11"] },
+  { unit = "frm_cougar", at = ["A9"], turn = 3 },
+  { unit = "frm_rpima", at = ["A9", "A9"], turn = 3, aboard = true },
+  { unit = "frm_tigre", at = ["A9"], turn = 4 },
+]
+
+[[sides]]
+name.fr = "Insurgés"
+name.en = "Insurgents"
+nation = "insurgents"
+team = 2
+control = "computer"
+units = [
+  { unit = "ins_leader", at = ["M10", "AA8"] },
+  { unit = "ins_fighters", at = ["K9", "M9", "M10", "M10", "L10", "L9", "J8", "N8"] },
+  { unit = "ins_fighters", at = ["AA7", "AA7", "Y9", "AA9", "X8", "Z7", "Z7"] },
+  { unit = "ins_machine_gun", at = ["M9", "AA7", "Y7"] },
+  { unit = "ins_rpg", at = ["J10", "L10", "X9", "Z8"] },
+  { unit = "ins_sniper", at = ["O6"] },
+  { unit = "ins_mortar", at = ["AC6"] },
+  { unit = "ins_heavy_machine_gun", at = ["Q7"] },
+  { unit = "ins_sappers", at = ["G10"] },
+  { unit = "ins_fighters", at = ["K4", "U19", "U19"] },
+  { unit = "ins_fighters", at = ["AH8", "AH8", "AH9", "AH9"], turn = 4 },
+]
+works = [
+  { kind = "shelter", at = ["M10", "AA7"] },
+  { kind = "mines", at = ["H11", "J12"] },
+  { kind = "trap", at = ["I10", "K12", "R10"] },
+]
+
+[[objectives]]
+name.fr = "Le village de l'ouest"
+name.en = "The western village"
+at = "M10"
+
+[[objectives]]
+name.fr = "Le village de l'est"
+name.en = "The eastern village"
+at = "AA7"

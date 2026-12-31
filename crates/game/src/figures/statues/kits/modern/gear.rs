@@ -78,6 +78,12 @@ pub fn hat(solid: &mut Solid, soldier: &Soldier) -> bool {
                 goggles(solid, head, 1.1, COYOTE);
             }
         }
+        (Headgear::Modern | Headgear::Helmet, Army::Marsouin) => {
+            shell(solid, head, PASGT, cover);
+            band(solid, head, (0.5, 0.8), cover * 0.75);
+            mount(solid, head, soldier.rank % 2 == 1);
+            chin_strap(solid, head, OLIVE);
+        }
         (Headgear::Modern | Headgear::Helmet, Army::France) => {
             shell(solid, head, F1, cover);
             goggles(solid, head, 0.95, SCARF * 0.8);
@@ -193,7 +199,8 @@ pub fn dress(solid: &mut Solid, soldier: &Soldier) -> bool {
     let flat = prone(soldier);
     match Army::of(soldier.nation) {
         Army::Desert => desert(solid, soldier, pack, flat),
-        Army::Recent => recent(solid, soldier, pack, flat),
+        Army::Recent => recent(solid, soldier, COYOTE, (pack, flat)),
+        Army::Marsouin => recent(solid, soldier, WOODLAND, (pack, flat)),
         Army::France => french(solid, soldier, pack, flat),
         Army::Iraq => iraqi(solid, soldier, pack, flat),
     }
@@ -234,10 +241,11 @@ fn desert(solid: &mut Solid, soldier: &Soldier, pack: bool, flat: bool) {
     }
 }
 
-/// The United States in the years 2000: armour with pouches all over it, pads and gloves.
-fn recent(solid: &mut Solid, soldier: &Soldier, pack: bool, flat: bool) {
+/// The years 2000: armour with pouches all over it, pads and gloves. `web`: the colour of what is
+/// worn over the uniform.
+fn recent(solid: &mut Solid, soldier: &Soldier, web: Vec3, (pack, flat): (bool, bool)) {
     let body = &soldier.body;
-    let armour = soldier.palette.cloth.lerp(COYOTE, 0.45);
+    let armour = soldier.palette.cloth.lerp(web, 0.45);
     let pouches = armour * 0.8;
     vest(solid, body, armour);
     collar(solid, body, armour);
@@ -270,7 +278,7 @@ fn recent(solid: &mut Solid, soldier: &Soldier, pack: bool, flat: bool) {
         knee_pad(solid, body, rank, knee);
     }
     for hand in body.hands {
-        solid.ball(hand, Vec3::splat(0.8), 0.0, 7, COYOTE * 0.75);
+        solid.ball(hand, Vec3::splat(0.8), 0.0, 7, web * 0.75);
     }
 }
 

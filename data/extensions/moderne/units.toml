@@ -344,3 +344,337 @@ piercing = true
 engineer = true
 charges = 4
 stealth = { quiet = 20, firing = 50 }
+
+# France : l'infanterie, puis les troupes d'élite (bérets), puis les armes lourdes et les engins.
+
+[frm_rifles]
+name.fr = "Fusiliers FAMAS"
+name.en = "FAMAS riflemen"
+nation = "france_modern"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 14
+range = 6
+morale = 7
+movement = 6
+night_vision = true
+
+[frm_minimi]
+name.fr = "Minimi"
+name.en = "Minimi"
+nation = "france_modern"
+weapon = "machinegun"
+figures = "gunners"
+strength = 2
+counted = "weapons"
+fire = 16
+range = 11
+morale = 8
+movement = 6
+night_vision = true
+
+[frm_leader]
+name.fr = "Chef de section"
+name.en = "Platoon leader"
+nation = "france_modern"
+weapon = "rifles"
+figures = "leader"
+strength = 3
+fire = 3
+range = 6
+morale = 9
+movement = 8
+night_vision = true
+leader = true
+
+[frm_rima]
+name.fr = "Marsouins (RIMa)"
+name.en = "Marines (RIMa)"
+nation = "france_modern"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 14
+range = 6
+morale = 8
+movement = 7
+night_vision = true
+beret = "#26345c"
+
+[frm_rpima]
+name.fr = "Paras (RPIMa)"
+name.en = "Marine paras (RPIMa)"
+nation = "france_modern"
+weapon = "rifles"
+figures = "squad"
+strength = 9
+fire = 14
+range = 6
+morale = 9
+movement = 8
+night_vision = true
+beret = "#c23a3a"
+
+[frm_legion]
+name.fr = "Légionnaires"
+name.en = "Foreign Legion"
+nation = "france_modern"
+weapon = "rifles"
+figures = "squad"
+strength = 10
+fire = 15
+range = 6
+morale = 9
+movement = 6
+night_vision = true
+beret = "#3f8f4a"
+
+[frm_gcp]
+name.fr = "Commandos CRAP"
+name.en = "Para commandos"
+nation = "france_modern"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 12
+range = 7
+morale = 9
+movement = 9
+night_vision = true
+beret = "#c23a3a"
+reconnaissance = true
+stealth = { quiet = 20, firing = 60, open = 50 }
+pierce = 4
+piercing = true
+charges = 2
+
+[frm_commando]
+name.fr = "Commandos marine"
+name.en = "Naval commandos"
+nation = "france_modern"
+weapon = "rifles"
+figures = "scouts"
+strength = 6
+fire = 13
+range = 6
+morale = 9
+movement = 8
+night_vision = true
+beret = "#3f8f4a"
+stealth = { quiet = 20, firing = 60, open = 50 }
+pierce = 4
+piercing = true
+charges = 3
+
+[frm_sniper]
+name.fr = "Tireur FR-F2"
+name.en = "FR-F2 sniper"
+nation = "france_modern"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 14
+range = 18
+morale = 9
+movement = 6
+night_vision = true
+shots = [1, 2]
+worst = 2
+precise = true
+stealth = { quiet = 10, firing = 40 }
+
+[frm_hecate]
+name.fr = "Tireur Hécate II"
+name.en = "Hécate II sniper"
+nation = "france_modern"
+weapon = "rifles"
+figures = "sniper"
+strength = 2
+fire = 16
+range = 28
+morale = 9
+movement = 5
+night_vision = true
+model = "heavyrifle"
+shots = [1, 1]
+worst = 3
+precise = true
+piercing = true
+pierce = 4
+stealth = { quiet = 10, firing = 45 }
+
+[frm_engineers]
+name.fr = "Sapeurs"
+name.en = "Engineers"
+nation = "france_modern"
+weapon = "rifles"
+figures = "engineers"
+strength = 8
+fire = 11
+range = 6
+morale = 8
+movement = 6
+night_vision = true
+pierce = 4
+piercing = true
+engineer = true
+charges = 4
+
+[frm_eryx]
+name.fr = "Missile Eryx"
+name.en = "Eryx missile"
+nation = "france_modern"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 12
+morale = 8
+movement = 6
+night_vision = true
+model = "javelin"
+pierce = 28
+nearest = 1
+
+[frm_milan]
+name.fr = "Missile Milan"
+name.en = "Milan missile"
+nation = "france_modern"
+weapon = "rifles"
+figures = "rocket"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 26
+morale = 8
+movement = 4
+night_vision = true
+model = "missile"
+pierce = 27
+nearest = 3
+
+[frm_mortar]
+name.fr = "Mortier de 81"
+name.en = "81 mm mortar"
+nation = "france_modern"
+weapon = "bombardment"
+figures = "mortar"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 24
+morale = 8
+movement = 3
+night_vision = true
+nearest = 3
+pierce = 2
+indirect = true
+heavy = true
+
+[frm_vbl]
+name.fr = "Blindé VBL"
+name.en = "VBL scout car"
+nation = "france_modern"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 2
+counted = "weapons"
+fire = 13
+range = 16
+morale = 8
+movement = 20
+night_vision = true
+model = "vbl"
+reconnaissance = true
+pierce = 3
+armour = { front = 1, side = 1 }
+
+[frm_vab]
+name.fr = "Blindé VAB"
+name.en = "VAB carrier"
+nation = "france_modern"
+weapon = "machinegun"
+figures = "armouredcar"
+strength = 2
+counted = "weapons"
+fire = 12
+range = 14
+morale = 8
+movement = 17
+night_vision = true
+model = "vab"
+pierce = 3
+armour = { front = 2, side = 1 }
+carries = 2
+
+[frm_amx10rc]
+name.fr = "Blindé AMX-10 RC"
+name.en = "AMX-10 RC"
+nation = "france_modern"
+weapon = "bombardment"
+figures = "armouredcar"
+strength = 2
+counted = "weapons"
+fire = 15
+range = 24
+morale = 8
+movement = 17
+night_vision = true
+model = "amx10"
+pierce = 19
+armour = { front = 6, side = 3 }
+
+[frm_leclerc]
+name.fr = "Char Leclerc"
+name.en = "Leclerc tank"
+nation = "france_modern"
+weapon = "bombardment"
+figures = "tank"
+strength = 3
+counted = "weapons"
+fire = 18
+range = 30
+morale = 9
+movement = 16
+night_vision = true
+model = "leclerc"
+pierce = 30
+armour = { front = 29, side = 12 }
+
+[frm_cougar]
+name.fr = "Hélicoptère Cougar"
+name.en = "Cougar helicopter"
+nation = "france_modern"
+weapon = "machinegun"
+figures = "helicopter"
+strength = 2
+counted = "weapons"
+fire = 10
+range = 8
+morale = 8
+movement = 30
+night_vision = true
+model = "cougar"
+armour = { front = 1, side = 1 }
+carries = 2
+flies = true
+
+[frm_tigre]
+name.fr = "Hélicoptère Tigre"
+name.en = "Tigre helicopter"
+nation = "france_modern"
+weapon = "machinegun"
+figures = "helicopter"
+strength = 2
+counted = "weapons"
+fire = 19
+range = 18
+morale = 9
+movement = 30
+night_vision = true
+model = "tigre"
+pierce = 9
+armour = { front = 2, side = 2 }
+flies = true

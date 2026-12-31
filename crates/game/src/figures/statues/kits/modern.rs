@@ -3,6 +3,7 @@
 mod armour;
 mod arms;
 mod fittings;
+mod french;
 mod gear;
 mod posts;
 mod rotors;
@@ -45,6 +46,8 @@ enum Army {
     Iraq,
     /// The United States in the years 2000.
     Recent,
+    /// France in the years 2000.
+    Marsouin,
 }
 
 impl Army {
@@ -54,6 +57,7 @@ impl Army {
             "france_1991" => Self::France,
             "iraq_1991" => Self::Iraq,
             "us_modern" => Self::Recent,
+            "france_modern" => Self::Marsouin,
             _ => return None,
         })
     }
@@ -143,14 +147,18 @@ fn machine(solid: &mut Solid, engine: &Engine) -> bool {
     let recent = army == Some(Army::Recent);
     match (look.figures, look.model, army) {
         (_, Some(Model::Abrams), _) => armour::abrams(solid, palette, recent),
+        (_, Some(Model::Leclerc), _) => french::leclerc(solid, palette),
         (_, Some(Model::T72), _) => armour::t72(solid, palette),
         (_, Some(Model::Bradley), _) => armour::bradley(solid, palette),
         (_, Some(Model::Shilka), _) => armour::shilka(solid, palette),
         (_, Some(Model::Vab), _) => wheeled::vab(solid, palette),
         (_, Some(Model::Amx10), _) => wheeled::amx10(solid, palette),
         (_, Some(Model::Humvee), _) => wheeled::humvee(solid, palette, recent),
+        (_, Some(Model::Vbl), _) => french::vbl(solid, palette),
         (_, Some(Model::Apache), _) => rotors::apache(solid, palette, recent),
         (_, Some(Model::BlackHawk), _) => rotors::black_hawk(solid, palette),
+        (_, Some(Model::Tigre), _) => french::tigre(solid, palette),
+        (_, Some(Model::Cougar), _) => french::cougar(solid, palette),
         (_, Some(Model::Gazelle), _) => rotors::gazelle(solid, palette),
         (_, Some(Model::Missile), _) => posts::missile(solid, Army::of(engine.nation)),
         (Figures::Mortar, _, Some(army)) => posts::mortar(solid, palette, army),
