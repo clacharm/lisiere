@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.2.4 (2027-01-01)
+
+- Three battles were too easy for the attack. "Twenty years later": one Legion team fewer. "The breakout": without the last Shermans nor the tank destroyers of turn 3. "The great charge": without the Abrams that came as reinforcements, and a single Apache.
+
 ## 0.2.3 (2027-01-01)
 
 - “The great crater” and “The mine” were too hard for the attack: the Swarm has five warriors fewer in the first, three fewer in the second.

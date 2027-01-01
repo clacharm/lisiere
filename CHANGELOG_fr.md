@@ -4,6 +4,10 @@
 
 ## Non publié
 
+## 0.2.4 (2027-01-01)
+
+- Trois batailles étaient trop faciles pour l'attaque. « Vingt ans après » : une équipe de légionnaires en moins. « La percée » : sans les derniers Sherman ni les chasseurs de chars du tour 3. « La grande charge » : sans les Abrams de renfort, et un seul Apache.
+
 ## 0.2.3 (2027-01-01)
 
 - « Le grand cratère » et « La mine » étaient trop difficiles pour l'attaque : l'Essaim a cinq guerriers de moins dans la première, trois de moins dans la seconde.

@@ -26,11 +26,10 @@ units = [
   { unit = "us91_rifles", at = ["AB43", "AA43", "AA43", "AA44"] },
   { unit = "us91_sniper", at = ["AC42"] },
   { unit = "us91_mortar", at = ["Z44", "Z44"] },
-  { unit = "us91_abrams", at = ["A56", "A56", "A56"], turn = 3 },
   { unit = "us91_bradley", at = ["A56", "A55", "A57"], turn = 4 },
   { unit = "us91_rifles", at = ["A56", "A56", "A55", "A55", "A57"], aboard = true, turn = 4 },
   { unit = "us91_dragon", at = ["A57"], aboard = true, turn = 4 },
-  { unit = "us91_apache", at = ["A56", "A56"], turn = 5 },
+  { unit = "us91_apache", at = ["A56"], turn = 5 },
 ]
 
 [[sides]]

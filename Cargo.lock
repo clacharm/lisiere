@@ -3585,7 +3585,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 
 [[package]]
 name = "lisiere"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "bevy",
  "clap",
@@ -3597,7 +3597,7 @@ dependencies = [
 
 [[package]]
 name = "lisiere-outside"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "lisiere-rules",
  "serde",
@@ -3608,7 +3608,7 @@ dependencies = [
 
 [[package]]
 name = "lisiere-rules"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -3618,7 +3618,7 @@ dependencies = [
 
 [[package]]
 name = "lisiere-tool"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "clap",
  "lisiere-outside",
