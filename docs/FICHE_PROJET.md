@@ -4,7 +4,7 @@ resume: Jeu de plateau tactique au tour par tour de 1940 à une invasion venue d
 categorie: application de bureau
 etat: en développement
 niveau: 3
-version: 0.2.3
+version: 0.2.4
 prochaine_etape: voir les batailles de l'invasion à l'écran, puis d'autres batailles entre les époques.
 verifie_le: 2027-01-01
 ---
@@ -85,7 +85,7 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** (0.2.0) : l'invasion complète, en cinq campagnes et vingt nouvelles batailles (79 en tout) ; neuf mondes et douze terrains (Lune, Mars, astéroïde, glace, feu, planète mauve, planète des insectes, deux vaisseaux avec cloisons et portes) ; Coalition terrestre (neuf unités, deux frappes venues de l'espace) ; civils en armes. Entre ordinateurs, sur 60 parties chacune, l'attaque gagne de 35 à 65 % selon la bataille.
 
-**Ajouté** (0.2.2) : l'ordinateur donne lui aussi l'ordre de se cacher, quand cela protège mieux une unité qu'un déplacement. Entre ordinateurs, le camp qui se cache ne gagne pas nettement plus souvent (écart dans la marge d'erreur). En 0.2.3, « Le grand cratère » et « La mine » sont rééquilibrées : l'attaque y gagne 48 et 57 % de 200 parties, contre 30 et 34 % avant. Livret à jour, en français (`docs/livret`) et en anglais (`docs/booklet`), avec des captures refaites.
+**Ajouté** (0.2.2) : l'ordinateur donne lui aussi l'ordre de se cacher, quand cela protège mieux une unité qu'un déplacement. Entre ordinateurs, le camp qui se cache ne gagne pas nettement plus souvent (écart dans la marge d'erreur). En 0.2.3, « Le grand cratère » et « La mine » sont rééquilibrées : l'attaque y gagne 48 et 57 % de 200 parties, contre 30 et 34 % avant. Livret à jour, en français (`docs/livret`) et en anglais (`docs/booklet`), avec des captures refaites. En 0.2.4, trois batailles trop faciles pour l'attaque sont corrigées (parties gagnées par l'attaque, entre ordinateurs) : « Vingt ans après » de 67 à 52 %, « La grande charge » de 93 à 48 %, « La percée » de 81 à 62 %, encore un peu facile. « La grande vallée » est à 58 %, sans changement.
 
 **Ajouté ensuite** (31/12/2026) : ordre de se cacher, espion, assaut montré avec sa chance, embuscade, tir à bout portant, premier tir d'un tireur d'élite caché, explication des chances ; documents en anglais par défaut, version française à côté (`_fr`) ; installation sous Windows, contrôlée par la CI.
 
