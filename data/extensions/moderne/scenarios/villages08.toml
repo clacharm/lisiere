@@ -16,7 +16,7 @@ control = "human"
 air = [{ aircraft = "mirage2000d", turn = 4 }]
 units = [
   { unit = "frm_leader", at = ["B11", "C12"] },
-  { unit = "frm_legion", at = ["B11", "B10", "B10"] },
+  { unit = "frm_legion", at = ["B11", "B10"] },
   { unit = "frm_rima", at = ["C12", "C11", "C11"] },
   { unit = "frm_minimi", at = ["B12", "D12"] },
   { unit = "frm_engineers", at = ["D11"] },
