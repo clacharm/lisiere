@@ -22,6 +22,8 @@ WARNING = {
     "fr": "% Écrit par scripts/livret.py : ne pas modifier à la main.\n",
     "en": "% Written by scripts/livret.py: do not edit by hand.\n",
 }
+# Une guerre ou une armée ne commence pas tout en bas d'une page.
+KEEP = r"\needspace{12\baselineskip}"
 SPECIAL = {
     "\\": r"\textbackslash{}",
     "{": r"\{",
@@ -224,6 +226,7 @@ def battles(lang: str) -> str:
         campaigns.sort(key=lambda campaign: campaign.get("year", 9999))
         if not scenarios:
             continue
+        lines.append(KEEP)
         lines.append(rf"\section{{{tex(name, lang)}}}")
         told: set[str] = set()
         for campaign in campaigns:
@@ -306,9 +309,10 @@ def units(lang: str) -> tuple[str, list[str]]:
         armies: dict[str, list] = {}
         for unit_key, unit in load(file).items():
             armies.setdefault(unit["nation"], []).append((unit_key, unit))
-        lines += [rf"\section{{{tex(name, lang)}}}", tex(texts["epoques"].get(key, ""), lang)]
+        lines += [KEEP, rf"\section{{{tex(name, lang)}}}", tex(texts["epoques"].get(key, ""), lang)]
         for nation, members in armies.items():
             lines += [
+                KEEP,
                 rf"\subsection{{{tex(nations[nation]['name'][lang], lang)}}}",
                 tex(texts["armees"].get(nation, ""), lang),
                 r"\par\medskip",
