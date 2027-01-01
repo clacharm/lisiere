@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.2.3 (2027-01-01)
+
+- “The great crater” and “The mine” were too hard for the attack: the Swarm has five warriors fewer in the first, three fewer in the second.
+
 ## 0.2.2 (2027-01-01)
 
 - The computer hides its units too: snipers, commandos and scouts in cover disappear when that protects them better than a move, and wait there in ambush.
