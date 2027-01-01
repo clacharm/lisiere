@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.2.5 (2027-01-01)
+
+- The game can be downloaded ready to play, for Mac, Windows and Linux: nothing to build any more.
+
 ## 0.2.4 (2027-01-01)
 
 - Three battles were too easy for the attack. "Twenty years later": one Legion team fewer. "The breakout": without the last Shermans nor the tank destroyers of turn 3. "The great charge": without the Abrams that came as reinforcements, and a single Apache.

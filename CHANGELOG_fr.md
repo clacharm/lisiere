@@ -4,6 +4,10 @@
 
 ## Non publié
 
+## 0.2.5 (2027-01-01)
+
+- Le jeu se télécharge prêt à jouer, pour Mac, Windows et Linux : plus rien à compiler.
+
 ## 0.2.4 (2027-01-01)
 
 - Trois batailles étaient trop faciles pour l'attaque. « Vingt ans après » : une équipe de légionnaires en moins. « La percée » : sans les derniers Sherman ni les chasseurs de chars du tour 3. « La grande charge » : sans les Abrams de renfort, et un seul Apache.

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question, an idea, a battle to share / Une question, une idée, une bataille à partager
+    url: https://github.com/clacharm/lisiere/discussions
+    about: The discussions are open to everyone, in English or in French. / Les discussions sont ouvertes à tous, en anglais ou en français.
+  - name: A security flaw / Une faille de sécurité
+    url: https://github.com/clacharm/lisiere/security/advisories/new
+    about: Please report it in private. / Merci de la signaler en privé.

@@ -53,7 +53,7 @@ use lisiere_rules::map::{Map, parse_position};
 use lisiere_rules::save::{Save, Stage};
 use lisiere_rules::turn::{Clock, Phase};
 
-/// Jeu de plateau tactique au tour par tour, de 1940 aux années 2000
+/// Jeu de plateau tactique au tour par tour, de 1940 à une invasion venue d'ailleurs
 #[derive(Debug, Parser)]
 #[command(version)]
 struct Arguments {
@@ -282,12 +282,15 @@ struct Capture {
     shot: bool,
 }
 
-/// The data installed with the program: inside the Mac application, or beside `bin` on Linux.
+/// The data that came with the program: inside the Mac application, beside `bin` once installed,
+/// or next to the program in the folder that is downloaded.
 fn installed(program: &Path) -> Option<PathBuf> {
-    let above = program.parent()?.parent()?;
+    let beside = program.parent()?;
+    let above = beside.parent()?;
     let mut folders = ["Resources/data", "share/lisiere-data/data"]
         .into_iter()
-        .map(|folder| above.join(folder));
+        .map(|folder| above.join(folder))
+        .chain([beside.join("data")]);
     folders.find(|folder| folder.is_dir())
 }
 
@@ -695,6 +698,7 @@ mod tests {
         for (program, data) in [
             ("Contents/MacOS/lisiere", "Contents/Resources/data"),
             ("local/bin/lisiere", "local/share/lisiere-data/data"),
+            ("Lisiere/lisiere", "Lisiere/data"),
         ] {
             let program = root.join(program);
             assert_eq!(installed(&program), None);

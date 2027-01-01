@@ -4,7 +4,7 @@
 
 **A turn-based tactical wargame, from May 1940 to an invasion from elsewhere in 2031.** You command teams of a few men, tanks and aircraft on hex maps, against a computer that does not cheat. For Mac, Linux and Windows, free software, free of charge. *Lisière* is the French word for the edge of a wood.
 
-![A battle in relief: a river and its bridge, fields, a village, and the figures of both sides](docs/images/relief.jpg)
+![A battle played by the computer: shots on the flat map, then the same battle in relief](docs/images/animation.webp)
 
 ## The game
 
@@ -27,7 +27,22 @@ The game speaks English and French. Rules, values, maps and drawings are made fo
 
 ## Installing
 
-There is no ready-made version yet: the game is built on your computer, which takes several minutes the first time.
+| Your computer | Download | The first time |
+|---|---|---|
+| **Mac** (macOS 11 or later, Apple or Intel) | [Lisiere-mac.zip](https://github.com/clacharm/lisiere/releases/latest/download/Lisiere-mac.zip) | move Lisière to your Applications and open it; then System Settings, Privacy & Security, **Open Anyway** |
+| **Windows** (64 bits) | [Lisiere-windows.zip](https://github.com/clacharm/lisiere/releases/latest/download/Lisiere-windows.zip) | extract the folder, open `lisiere.exe`; if a blue warning appears, **More info**, then **Run anyway** |
+| **Linux** (64 bits, x86) | [Lisiere-linux.tar.gz](https://github.com/clacharm/lisiere/releases/latest/download/Lisiere-linux.tar.gz) | extract the folder, open `lisiere` |
+
+The warnings appear because the game is not signed with a paid certificate. Every file is [built by GitHub](.github/workflows/release.yml) from the code you see here, and its checksum is on the [download page](https://github.com/clacharm/lisiere/releases/latest). The game opens in English if that is the language of your system; the settings (F2) change it.
+
+**Updating**: download the new version in place of the old one. Your games stay in place, but a game under way is refused, with a message, if the rules or its battle have changed.
+
+The game is mostly tried on Mac. It also starts on Fedora 45 (GNOME, Wayland); other Linux systems have not been tried. **On Windows, nobody has played yet**: the game is built and tested there automatically at each change, but nobody has looked at its window. [Tell us](https://github.com/clacharm/lisiere/issues) how it goes.
+
+<details>
+<summary><b>Building it yourself</b></summary>
+
+It takes several minutes the first time.
 
 1. Install [Rust](https://rustup.rs) and Git.
 2. On Fedora, add:
@@ -46,11 +61,9 @@ There is no ready-made version yet: the game is built on your computer, which ta
 
    On Windows, the last line is `powershell -ExecutionPolicy Bypass -File scripts\installer.ps1`. Rust asks for the C++ tools of Visual Studio when it is installed.
 
-The game then starts like any other application: `Lisière` in the Applications of the Mac, in the menu of Linux or in the Start menu of Windows. It opens in English if that is the language of your system; the settings (F2) change it.
+The game is then in the Applications of the Mac, in the menu of Linux or in the Start menu of Windows. To update it: `git pull`, then the same script again.
 
-**Updating**: `git pull`, then the same script again. Your games stay in place, but a game under way is refused, with a message, if the rules or its battle have changed.
-
-The game is mostly tried on Mac. It also starts on Fedora 45 (GNOME, Wayland); other Linux systems have not been tried. **On Windows, nobody has played yet**: the game is built, tested and installed there automatically at each change, but nobody has looked at its window. [Tell us](https://github.com/clacharm/lisiere/issues) how it goes.
+</details>
 
 ## First game
 
@@ -94,7 +107,7 @@ Lost? **C** asks the computer for advice: it shows the order on the map and says
 
 ## Taking part
 
-Ideas, mistakes, maps, scenarios or code: see [CONTRIBUTING.md](CONTRIBUTING.md). To try the game without installing it: `cargo run -j 4`, or `cargo run -j 4 -- village` to open a battle straight away. The options of the command line are in French.
+A question, a story of a battle, a scenario to share: the [discussions](https://github.com/clacharm/lisiere/discussions) are open. A mistake: the [issues](https://github.com/clacharm/lisiere/issues/new/choose). Where to start: the [good first issues](https://github.com/clacharm/lisiere/labels/good%20first%20issue), some of them without any code. The rest is in [CONTRIBUTING.md](CONTRIBUTING.md). To try the game without installing it: `cargo run -j 4`, or `cargo run -j 4 -- village` to open a battle straight away. The names of its options are in French; `--help` explains them in English.
 
 The code is in Rust, with [Bevy](https://bevy.org): the rules in `crates/rules`, the window in `crates/game`, the link with another AI in `crates/outside`, the command-line tool in `crates/tool`, and all the content of the game in `data`.
 

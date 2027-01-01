@@ -1,6 +1,6 @@
 [package]
 name = "lisiere"
-description = "Jeu de plateau tactique au tour par tour, sur la Seconde Guerre mondiale"
+description = "Jeu de plateau tactique au tour par tour, de 1940 à une invasion venue d'ailleurs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

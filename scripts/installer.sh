@@ -25,8 +25,12 @@ if [ "$(uname -s)" = Linux ]; then bibliotheques; fi
 
 id=io.github.clacharm.lisiere
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -1)
-cargo build --release --locked -p lisiere -p lisiere-tool
-target/release/lisiere-tool verifier data
+# PROGRAMME : jeu déjà compilé, pour scripts/paquet.sh.
+programme="${PROGRAMME:-target/release/lisiere}"
+if [ -z "${PROGRAMME:-}" ]; then
+  cargo build --release --locked -p lisiere -p lisiere-tool
+  target/release/lisiere-tool verifier data
+fi
 
 mac() {
   local app="${DESTINATION:-/Applications}/Lisière.app" work new icons size
@@ -39,7 +43,7 @@ mac() {
   new="$work/Lisière.app"
   icons="$work/lisiere.iconset"
   mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources" "$icons"
-  cp target/release/lisiere "$new/Contents/MacOS/lisiere"
+  cp "$programme" "$new/Contents/MacOS/lisiere"
   cp -R data "$new/Contents/Resources/data"
   cp LICENSE "$new/Contents/Resources/LICENSE"
   for size in 16 32 128 256 512; do
@@ -78,7 +82,7 @@ PLIST
 
 linux() {
   local home="${DESTINATION:-$HOME/.local}" size
-  install -Dm755 target/release/lisiere "$home/bin/lisiere"
+  install -Dm755 "$programme" "$home/bin/lisiere"
   # Tailles déclarées par le thème hicolor : une icône rangée ailleurs, en 1024 par exemple, est ignorée.
   for size in 256 512; do
     install -Dm644 "packaging/icon-$size.png" "$home/share/icons/hicolor/${size}x${size}/apps/lisiere.png"

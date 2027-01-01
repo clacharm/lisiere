@@ -4,7 +4,7 @@
 
 **Un jeu de guerre tactique au tour par tour, de mai 1940 à une invasion venue d'ailleurs en 2031.** Vous commandez des équipes de quelques hommes, des chars et des avions, sur des cartes à hexagones, contre un ordinateur qui ne triche pas. Pour Mac, Linux et Windows, libre et gratuit.
 
-![Une bataille en relief : une rivière et son pont, des champs, un village, et les figurines des deux camps](docs/images/relief_fr.jpg)
+![Une bataille jouée par l'ordinateur : des tirs sur la carte à plat, puis la même bataille en relief](docs/images/animation_fr.webp)
 
 ## Le jeu
 
@@ -27,7 +27,22 @@ Le jeu parle français et anglais. Les règles, les valeurs, les cartes et les d
 
 ## Installer
 
-Il n'y a pas encore de version prête à l'emploi : le jeu se compile sur votre machine, en plusieurs minutes la première fois.
+| Votre ordinateur | Télécharger | La première fois |
+|---|---|---|
+| **Mac** (macOS 11 ou plus récent, Apple ou Intel) | [Lisiere-mac.zip](https://github.com/clacharm/lisiere/releases/latest/download/Lisiere-mac.zip) | glisser Lisière dans vos Applications et l'ouvrir ; puis Réglages Système, Confidentialité et sécurité, **Ouvrir quand même** |
+| **Windows** (64 bits) | [Lisiere-windows.zip](https://github.com/clacharm/lisiere/releases/latest/download/Lisiere-windows.zip) | extraire le dossier, ouvrir `lisiere.exe` ; si un avertissement bleu s'affiche, **Informations complémentaires**, puis **Exécuter quand même** |
+| **Linux** (64 bits, x86) | [Lisiere-linux.tar.gz](https://github.com/clacharm/lisiere/releases/latest/download/Lisiere-linux.tar.gz) | extraire le dossier, ouvrir `lisiere` |
+
+Ces avertissements s'affichent parce que le jeu n'est pas signé par un certificat payant. Chaque fichier est [fabriqué par GitHub](.github/workflows/release.yml) à partir du code que vous voyez ici, et son empreinte est sur la [page de téléchargement](https://github.com/clacharm/lisiere/releases/latest). Le jeu s'ouvre en français si c'est la langue de votre système ; les réglages (F2) la changent.
+
+**Mettre à jour** : télécharger la nouvelle version à la place de l'ancienne. Vos parties restent en place, mais une partie en cours est refusée, avec un message, si les règles ou sa bataille ont changé.
+
+Le jeu est surtout essayé sur Mac. Il démarre aussi sur Fedora 45 (GNOME, Wayland) ; les autres Linux n'ont pas été essayés. **Sous Windows, personne n'a encore joué** : le jeu y est compilé et testé automatiquement à chaque changement, mais personne n'a vu sa fenêtre. [Dites-nous](https://github.com/clacharm/lisiere/issues) ce que ça donne.
+
+<details>
+<summary><b>Le compiler soi-même</b></summary>
+
+Il faut plusieurs minutes la première fois.
 
 1. Installer [Rust](https://rustup.rs) et Git.
 2. Sur Fedora, ajouter :
@@ -46,11 +61,9 @@ Il n'y a pas encore de version prête à l'emploi : le jeu se compile sur votre 
 
    Sous Windows, la dernière ligne est `powershell -ExecutionPolicy Bypass -File scripts\installer.ps1`. Rust demande les outils C++ de Visual Studio à son installation.
 
-Le jeu se lance ensuite comme les autres applications : `Lisière` dans les Applications du Mac, dans le menu de Linux ou dans le menu Démarrer de Windows. Il s'ouvre en français si c'est la langue de votre système ; les réglages (F2) la changent.
+Le jeu se trouve alors dans les Applications du Mac, dans le menu de Linux ou dans le menu Démarrer de Windows. Pour le mettre à jour : `git pull`, puis le même script.
 
-**Mettre à jour** : `git pull`, puis le même script. Vos parties restent en place, mais une partie en cours est refusée, avec un message, si les règles ou sa bataille ont changé.
-
-Le jeu est surtout essayé sur Mac. Il démarre aussi sur Fedora 45 (GNOME, Wayland) ; les autres Linux n'ont pas été essayés. **Sous Windows, personne n'a encore joué** : le jeu y est compilé, testé et installé automatiquement à chaque changement, mais personne n'a vu sa fenêtre. [Dites-nous](https://github.com/clacharm/lisiere/issues) ce que ça donne.
+</details>
 
 ## Première partie
 
@@ -94,7 +107,7 @@ Perdu ? **C** demande un conseil à l'ordinateur, qui montre l'ordre sur la cart
 
 ## Participer
 
-Idées, erreurs, cartes, scénarios ou code : voir [CONTRIBUTING_fr.md](CONTRIBUTING_fr.md). Pour essayer sans installer : `cargo run -j 4`, ou `cargo run -j 4 -- village` pour ouvrir directement une bataille.
+Une question, le récit d'une bataille, un scénario à partager : les [discussions](https://github.com/clacharm/lisiere/discussions) sont ouvertes. Une erreur : les [tickets](https://github.com/clacharm/lisiere/issues/new/choose). Par où commencer : les [premières tâches](https://github.com/clacharm/lisiere/labels/good%20first%20issue), dont certaines sans code. Le reste est dans [CONTRIBUTING_fr.md](CONTRIBUTING_fr.md). Pour essayer sans installer : `cargo run -j 4`, ou `cargo run -j 4 -- village` pour ouvrir directement une bataille.
 
 Le code est en Rust, avec [Bevy](https://bevy.org) : les règles dans `crates/rules`, la fenêtre dans `crates/game`, la liaison avec une autre IA dans `crates/outside`, l'outil en ligne de commande dans `crates/tool`, et tout le contenu du jeu dans `data`.
 
