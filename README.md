@@ -2,23 +2,26 @@
 
 *[Version française](README_fr.md)*
 
-**A turn-based tactical wargame, from May 1940 to the 2000s.** You command teams of a few men, tanks and aircraft on hex maps, against a computer that does not cheat. For Mac, Linux and Windows, free software, free of charge. *Lisière* is the French word for the edge of a wood.
+**A turn-based tactical wargame, from May 1940 to an invasion from elsewhere in 2031.** You command teams of a few men, tanks and aircraft on hex maps, against a computer that does not cheat. For Mac, Linux and Windows, free software, free of charge. *Lisière* is the French word for the edge of a wood.
 
 ![A battle in relief: a river and its bridge, fields, a village, and the figures of both sides](docs/images/relief.jpg)
 
 ## The game
 
 - **Seventy-nine battles**, one by one or in **fifteen campaigns**: your surviving teams become veterans and go on to the next battle.
-- **Six eras**: Second World War, Indochina, Vietnam, Afghanistan, Kuwait 1991 and the 2000s, plus imaginary battles between two eras.
+- **Six historical eras**: Second World War, Indochina, Vietnam, Afghanistan, Kuwait 1991 and the 2000s.
+- **Two imaginary series**: battles between two eras, and the invasion, where the armies of the Earth fight the Swarm as far as the Moon, Mars and other worlds.
 - **Flat or in relief**: counters on a map, or figures among houses and trees. The B key goes from one to the other.
-- **See without being seen**: hills stop direct fire, snipers hide, a spy observes for your mortars.
+- **See without being seen**: hills stop direct fire, snipers and commandos hide, a spy observes for your mortars. The computer hides its units too.
 - **Three levels of computer**. It knows neither your hidden units nor the dice to come. Another AI can also take its place.
 - **Help when you want it**: advice worked out by the computer, tips on every troop, the mission to read again.
 - **Your own battles**: a map editor, a generator and a scenario editor, all inside the game.
 
 | The flat map: who fires, and at whom | Between two battles of a campaign |
 |---|---|
-| ![A sniper outlined in yellow fires at a machine gun outlined in red](docs/images/tir.jpg) | ![The summary: losses, veterans and the next battle](docs/images/campagne.jpg) |
+| ![A shot: the shooter is outlined in yellow, its target in red](docs/images/tir.jpg) | ![The summary: losses, veterans and the next battle](docs/images/campagne.jpg) |
+| **The invasion: a base on the Moon** | **The scenario editor** |
+| ![Domes, teams of the Earth coalition and craters, in relief](docs/images/lune.jpg) | ![A map with its units, and the tools on the right](docs/images/scenario.jpg) |
 
 The game speaks English and French. Rules, values, maps and drawings are made for Lisière. The project is not tied to any game publisher.
 
@@ -74,15 +77,16 @@ Lost? **C** asks the computer for advice: it shows the order on the map and says
 | Advice, mission, tips, troops | C, O, I, T |
 | Board or unload, turn | E, R |
 | Hide | H |
+| Hide a Zodiac under the water, inflate it again | G |
 | Call an aircraft, fire a flare | V, F |
-| Settings (language included), save, menu | F2, F5, F10 |
+| Help, settings (language included), save, menu | F1, F2, F5, F10 |
 
 ## Going further
 
 | Document | Content |
 |---|---|
 | [Rules](docs/RULES.md) | the full rules, also in the game with the “Rules” button |
-| [Booklet (PDF, in French)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf) | the rules, the screen explained and a first battle step by step; it is older than the view in relief and the spy |
+| [Booklet (PDF)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-booklet.pdf) | the screen explained, a first battle step by step, the rules, the terrains, the battles and every unit ([in French](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf)) |
 | [Counters](docs/COUNTERS.html) | every unit, its strong points and its weak points (a page to download, then open) |
 | [Making maps and battles](docs/CREATING.md) | the editors, the generator and the files of `data/` |
 | [Playing against another AI](docs/API.md) | plug in a model of [Ollama](https://ollama.com) (settings, “Look for an AI on this computer”) or your own program |

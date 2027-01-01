@@ -85,13 +85,13 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 
 **Aussi fait** (0.2.0) : l'invasion complète, en cinq campagnes et vingt nouvelles batailles (79 en tout) ; neuf mondes et douze terrains (Lune, Mars, astéroïde, glace, feu, planète mauve, planète des insectes, deux vaisseaux avec cloisons et portes) ; Coalition terrestre (neuf unités, deux frappes venues de l'espace) ; civils en armes. Entre ordinateurs, sur 60 parties chacune, l'attaque gagne de 35 à 65 % selon la bataille.
 
-**Ajouté** (0.2.2) : l'ordinateur donne lui aussi l'ordre de se cacher, quand cela protège mieux une unité qu'un déplacement. Entre ordinateurs, le camp qui se cache ne gagne pas nettement plus souvent (écart dans la marge d'erreur). En 0.2.3, « Le grand cratère » et « La mine » sont rééquilibrées : l'attaque y gagne 48 et 57 % de 200 parties, contre 30 et 34 % avant.
+**Ajouté** (0.2.2) : l'ordinateur donne lui aussi l'ordre de se cacher, quand cela protège mieux une unité qu'un déplacement. Entre ordinateurs, le camp qui se cache ne gagne pas nettement plus souvent (écart dans la marge d'erreur). En 0.2.3, « Le grand cratère » et « La mine » sont rééquilibrées : l'attaque y gagne 48 et 57 % de 200 parties, contre 30 et 34 % avant. Livret à jour, en français (`docs/livret`) et en anglais (`docs/booklet`), avec des captures refaites.
 
 **Ajouté ensuite** (31/12/2026) : ordre de se cacher, espion, assaut montré avec sa chance, embuscade, tir à bout portant, premier tir d'un tireur d'élite caché, explication des chances ; documents en anglais par défaut, version française à côté (`_fr`) ; installation sous Windows, contrôlée par la CI.
 
 **Pas vérifié** : sous Windows, personne n'a vu la fenêtre du jeu ; sous Fedora 45, le jeu démarre, mais aucune partie n'y a été jouée ; l'équilibre n'a pas été mesuré face à un joueur. Le changement de règle sur les hauteurs l'a peu touché : sur 31 batailles à relief et 40 parties chacune entre ordinateurs, l'attaque passe de 59 à 61 % de victoires ; les trois très grandes n'ont pas été mesurées. En relief, les commandes qui tournent la vue n'ont pas été essayées à la main.
 
-**Reste à faire** : une partie sous Fedora, livret en anglais, autres batailles entre les époques.
+**Reste à faire** : une partie sous Fedora, autres batailles entre les époques.
 
 ## Technique
 

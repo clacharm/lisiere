@@ -1,0 +1,16 @@
+# The booklet of the rules in English, built with bookai: `bookai compile`, from this folder.
+# `uv run --no-project scripts/livret.py`, at the root of the project, first writes the chapters taken from the game.
+[project]
+name = "Lisière, the booklet"
+type = "single-book"
+language = "en"
+author = "The Lisière project"
+license = "GPL-3.0-or-later"
+
+[latex]
+main = "booklet.tex"
+command = "latexmk -lualatex -interaction=nonstopmode"
+
+[library]
+title = "Lisière, the booklet"
+kind = "autre"

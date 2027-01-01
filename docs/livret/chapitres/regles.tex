@@ -2,7 +2,7 @@
 \chapter{Les règles}
 \section{Le but}
 
-L’attaquant gagne s’il tient tous les objectifs à la fin du dernier tour. Sinon, le défenseur gagne. Un camp sans aucune unité, ni sur la carte ni en renfort, a perdu.
+L’attaquant gagne s’il tient tous les objectifs à la fin du dernier tour. Sinon, le défenseur gagne. Un camp sans aucune unité, ni sur la carte ni en renfort, a perdu : la bataille s’arrête, mais le joueur qui a gagné peut continuer pour prendre les drapeaux restants, jusqu’au dernier drapeau ou au dernier tour. Sa victoire reste acquise.
 
 On tient un objectif dès qu’on y est seul, et on le garde en partant, jusqu’à ce que l’ennemi y passe.
 
@@ -21,7 +21,7 @@ Chaque camp joue à son tour, en huit phases :
 \item \textbf{Riposte} : c’est l’ennemi qui tire.
 \item \textbf{Tir en marche} : ceux qui n’ont pas encore tiré le font, deux fois moins fort s’ils ont bougé.
 \item \textbf{Repli} : les unités démoralisées reculent.
-\item \textbf{Avance} : chaque unité peut avancer d’une case, même chez l’ennemi.
+\item \textbf{Avance} : chaque unité peut avancer d’une case, même chez l’ennemi : c’est l’assaut.
 \item \textbf{Corps à corps} : là où les deux camps partagent une case.
 
 \end{itemize}
@@ -45,6 +45,14 @@ L’ennemi ne voit pas cette unité tant qu’il ne l’a pas repérée. Elle ri
 
 Un tireur d’élite ne se cache qu’à l’abri. Les commandos et le corps franc se cachent aussi à découvert, mais moins bien.
 
+\textbf{Se cacher sur ordre} (touche H) : pendant le mouvement, une unité discrète ou une équipe de voltige à l’abri, qui n’a ni bougé ni tiré, peut se cacher au lieu de bouger. Si aucun ennemi ne la voit, elle disparaît à coup sûr. Sinon, elle a la chance affichée d’y arriver, et aucune face à un ennemi voisin. Tant qu’elle ne bouge pas et ne tire pas, elle est deux fois plus difficile à repérer.
+
+\section{Espion}
+
+Il passe pour un civil : seul un ennemi sur une case voisine le repère, même à découvert. Il redevient discret au tour suivant s’il s’éloigne.
+
+Il ne tire pas et ne prend pas d’objectif, mais ce qu’il voit, vos mortiers et votre artillerie peuvent le viser.
+
 \section{Chef}
 
 Tant qu’il est valide, les unités à pied et les canons de sa case sont mieux dirigés :
@@ -64,7 +72,20 @@ Un véhicule n’entre ni dans les bois, ni dans les maisons, ni dans les rocher
 
 La flèche jaune montre son avant. Pivoter coûte un point de mouvement par sixième de tour.
 
-Le blindage est plus épais de face que de flanc. Une arme perce une fois sur deux un blindage égal à sa force de perçage, avec 20 points de chance en plus ou en moins par cran d’écart. Une arme qui ne perce pas ne peut rien, sauf au corps à corps.
+Le blindage est plus épais de face que de flanc. Une arme perce une fois sur deux un blindage égal à sa force de perçage, avec 20 points de chance en plus ou en moins par cran d’écart, et jamais plus de 95 \%. Contre un blindage de 0, comme celui d’un camion, toute balle perce. Une arme qui ne perce pas ne peut rien, sauf au corps à corps.
+
+\section{Autres mondes}
+
+Sur la Lune, sur Mars et plus loin, et à bord des vaisseaux, les règles restent les mêmes. Quelques terrains ne se passent pas comme les autres :
+
+\begin{itemize}
+\item \textbf{Lave et crevasses} : seules les unités qui volent passent au-dessus, et elles peuvent s’y arrêter. La vue est libre.
+\item \textbf{Cloisons d’un vaisseau} : personne ne passe, ni les tirs ni la vue. Il faut prendre la porte.
+\item \textbf{Portes} : on y entre pour 2 points, à pied ou en véhicule. Elles arrêtent la vue : on ne voit derrière qu’une fois dedans.
+\item \textbf{Vide autour d’un vaisseau} : personne n’y va.
+
+\end{itemize}
+Aucun obstacle ne se pose sur ces cases, sauf dans une porte. Cristaux, champignons géants, tours de l’Essaim et dômes arrêtent la vue et les véhicules, comme un bois ou une maison.
 
 \section{Transport}
 
@@ -80,9 +101,41 @@ La barge de débarquement emporte 2 unités à pied ou canons ; la barge à char
 
 Si une barge coule, ses passagers perdent des hommes et gagnent la plage voisine. Loin du bord, tous sont perdus, et un véhicule à bord coule toujours avec elle.
 
+\section{Créatures à griffes}
+
+Elles ne tirent jamais. Leur feu ne sert qu’au corps à corps : elles courent, s’arrêtent à côté de l’ennemi, puis se jettent sur lui pendant l’avance.
+
+Pour le reste, la plupart suivent les règles des unités à pied. Il faut les toucher de loin, avant qu’elles arrivent : une créature perdue, c’est autant de force en moins au contact.
+
+La carapace de celles qui vont à pied arrête une part du feu, de 20 \% pour les coureurs à 70 \% pour les fouisseurs, sauf si l’arme sait percer un blindage : lance-roquettes, canon, fusil lourd. Elle ne sert à rien au corps à corps.
+
+\section{Créatures volantes}
+
+Une créature volante passe par-dessus tout, même les ennemis, pour 1 point par case. Elle peut se jeter sur n’importe quelle case voisine, un bois ou une maison compris, mais elle ne tient jamais un objectif.
+
+Aucun abri ne la protège et une balle suffit à la percer. Les mortiers ne peuvent rien contre elle.
+
+\section{Colosse et matriarche}
+
+Ils suivent les règles des véhicules : leur carapace est un blindage, plus mince sur les côtés, et ils n’entrent pas là où un char ne passe pas. Les fusils ne leur font rien.
+
+Il n’y en a qu’un par pion : son effectif compte les blessures qu’il peut encore subir. Un coup qui perce en fait une. Chaque blessure lui ôte aussi une part de sa force.
+
+La matriarche aide les siens à se rallier, comme un chef.
+
+\section{Nageurs et Zodiac}
+
+Les commandos traversent l’eau profonde à la nage, pour 3 points par case. Dans l’eau, ils ne tirent pas, mais on les voit mal : 15 \% par tour, et moitié moins s’ils se cachent (touche H). Ils plongent, puis remontent sur n’importe quelle rive.
+
+Le Zodiac emporte 2 équipes et aborde toute rive où l’on peut marcher. Des nageurs peuvent le quitter n’importe où, même en pleine eau.
+
+Des commandos dans l’eau, sur la case d’un Zodiac vide, peuvent le cacher sous l’eau (touche G). Plus personne ne le voit, mais un bateau ennemi qui passe dessus le trouve. Plus tard, ils reviennent sur la même case et le regonflent avec leurs bouteilles d’air, pour 1 point : ils montent à bord, et il repart dans le même tour.
+
+L’ETRACO est plus rapide et porte une mitrailleuse lourde, mais on ne peut pas le cacher, et il n’aborde que les plages.
+
 \section{Hélicoptères}
 
-Un hélicoptère survole tout, même les ennemis, pour 1 point par case, sans se soucier des pentes, des barbelés ni des mines. Il ne tient jamais un objectif.
+Un hélicoptère survole tout, même les ennemis, pour 1 point par case, sans se soucier des pentes, des barbelés ni des mines. Il ne tient jamais un objectif. La navette de la Coalition terrestre suit les mêmes règles.
 
 Il ne prend et ne dépose ses passagers que dans une clairière : une case où un véhicule pourrait aller. Il emporte 2 unités à pied ou canons.
 
@@ -91,6 +144,12 @@ Aucun abri ne le protège, même au-dessus de la jungle, mais les mortiers ne pe
 \section{Navires}
 
 Un navire de guerre reste sur l’eau profonde. Ses canons portent très loin, par-dessus les obstacles, sur une case qu’un des siens voit. Comme les armes lourdes, il ne tire pas pendant un tour où il a bougé.
+
+\section{Lance-flammes}
+
+Aucun abri n’arrête les flammes : une maison, un bois ou un abri creusé ne protègent pas du tout. Il vise la case voisine, jamais plus loin, sauf celui de la Coalition terrestre, qui porte à 2 cases. Il peut brûler un véhicule léger.
+
+L’équipe compte deux appareils et se fait vite repérer. Amenez-la à couvert, sous le tir des autres, contre une position que rien d’autre ne déloge.
 
 \section{Sapeurs}
 
@@ -118,16 +177,27 @@ L’explosion d’un pont ou d’un sabotage révèle l’unité.
 
 Chance de toucher = feu $\div$ (feu + moral de la cible + 2 $\times$ son abri). Les feux d’une pile s’additionnent.
 
-Le feu baisse avec les hommes perdus, et avec la distance : la moitié à portée maximale. Une pile visée partage les balles entre ses unités, mais chacune reçoit tout le feu d’un obus. Contre un tir de canon antichar ou de fusil lourd, l’abri compte deux fois moins.
+Le feu baisse avec les hommes perdus, et avec la distance : la moitié à portée maximale. Sur une case voisine, à bout portant, il augmente de 50 \%. Une pile visée partage les balles entre ses unités, mais chacune reçoit tout le feu d’un obus. Contre un tir de canon antichar ou de fusil lourd, l’abri compte deux fois moins.
 
 Un coup au but coûte au plus 1 homme par tranche de 2 points de feu, au hasard.
+
+\section{Embuscade et premier tir}
+
+\begin{itemize}
+\item \textbf{Embuscade} : une unité que l’ennemi ne voit pas a un feu doublé à 3 cases ou moins.
+\item \textbf{Premier tir d’un tireur d’élite caché} : feu triplé, à toute distance de sa portée, sans rien perdre avec l’éloignement. Il ne tire qu’à coup sûr. Ses tirs suivants sont normaux.
+
+\end{itemize}
+La surprise ne sert qu’une fois par position : après un tir, il faut changer de case, sans être vu, pour surprendre de nouveau. Elle ne s’ajoute pas au tir à bout portant, et ne sert ni aux mortiers ni aux canons qui tirent par-dessus les obstacles.
+
+En visant une cible, le panneau dit ce qui aide ou gêne le tir.
 
 \section{Hauteurs}
 
 Une case a une hauteur de 0 à 3 ; un niveau fait 10 m environ. La hauteur est écrite dans le panneau quand on survole la case.
 
 \begin{itemize}
-\item \textbf{Voir} : d’en haut, on voit par-dessus un bois ou une maison plus bas, sauf juste derrière. Une crête cache ce qui est derrière elle, et le bord d’un plateau cache ce qui est à son pied à ceux qui restent en retrait.
+\item \textbf{Voir} : d’en haut, on voit par-dessus un bois ou une maison plus bas, sauf juste derrière. Une crête cache ce qui est derrière elle, et le bord d’un plateau cache ce qui est à son pied à ceux qui restent en retrait. Un tir tendu (fusil, mitrailleuse, char) ne traverse jamais une hauteur, même en longeant son bord ; seuls les mortiers et l’artillerie tirent par-dessus, si un camarade voit la cible.
 \item \textbf{Tirer} : 10 \% de feu en plus sur une case plus basse.
 \item \textbf{Monter} : 1 point de mouvement de plus par niveau à pied, 2 en véhicule. Descendre ne coûte rien.
 \item \textbf{Pente raide} : un véhicule ne peut ni monter ni descendre 2 niveaux d’un coup.
@@ -143,7 +213,18 @@ Au début de son tour, elle a un essai pour se rallier : 10 \% par point de mora
 
 Pendant le mouvement, 2 ou 3 équipes d’infanterie d’une même case peuvent former un seul pion. Son feu augmente de 10 \% par équipe ajoutée : 10 \% à deux, 20 \% à trois. Il a un point de moral de plus et avance au pas du plus lent, mais il reçoit tout le feu d’un tir et craque en entier.
 
-\section{Corps à corps}
+\section{Assaut et corps à corps}
+
+On n’entre sur une case tenue par l’ennemi que pendant l’\textbf{avance}. Presque toutes les unités le peuvent, même après avoir bougé ou tiré dans le tour, si :
+
+\begin{itemize}
+\item elles sont sur une case voisine et ne sont pas démoralisées ;
+\item elles sont 3 au plus de leur camp à y entrer ;
+\item le terrain et la pente le permettent : pas de véhicule dans un bois ou une maison ;
+\item la case n’a pas de barbelés, pour ceux qui sont à pied.
+
+\end{itemize}
+Un civil ne donne pas l’assaut. Une pastille orange marque les unités qui peuvent le donner. Choisissez-en une : les positions à sa portée sont en rouge, avec ses chances de l’emporter d’après ce que vous voyez. Entrez à plusieurs : les forces s’additionnent. Le combat a lieu à la fin de l’avance.
 
 Le défenseur frappe d’abord, puis l’attaquant, jusqu’à ce qu’il n’en reste qu’un. Chaque camp a 60 \% de chances de toucher par assaut, et coûte au plus 1 homme par tranche de 3 points de feu.
 
@@ -168,6 +249,8 @@ Des sapeurs, ou une charge d’explosif, détruisent une entrée connue : 70 \% 
 Certains scénarios donnent des avions. On en demande un pendant son tir, sur une case que ses hommes voient. Il frappe après le mouvement, peut dévier d’une case, et n’épargne personne, amis compris.
 
 Un chasseur mitraille 1 case. Un bombardier en touche 2 ou 3 en ligne, en s’éloignant de l’ami le plus proche : elles s’affichent en rouge avant de cliquer. Aucun abri ne protège du napalm.
+
+Une frappe orbitale touche 1 case et se demande de la même façon. Rien ne peut l’abattre, et aucun abri n’en protège.
 
 \section{Défense antiaérienne}
 

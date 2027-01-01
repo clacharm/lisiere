@@ -1,0 +1,284 @@
+% Written by scripts/livret.py: do not edit by hand.
+\chapter{The rules}
+\section{The aim}
+
+The attacker wins if he holds every objective at the end of the last turn. Otherwise, the defender wins. A side without any unit, neither on the map nor as a reinforcement, has lost: the battle stops, but the player who has won can go on to take the remaining flags, until the last flag or the last turn. The victory is kept.
+
+You hold an objective as soon as you are alone on it, and you keep it when you leave, until the enemy goes through it.
+
+\section{The scale}
+
+A hex is about 50 m wide. A counter is a team or a weapon. There are 3 units at most per hex.
+
+\section{The turn}
+
+Each side plays in turn, in eight phases:
+
+\begin{itemize}
+\item \textbf{Rally}: broken units try to recover.
+\item \textbf{Fire}: firing here prevents moving afterwards.
+\item \textbf{Movement}: move, board, unload, build, destroy.
+\item \textbf{Defensive fire}: the enemy fires.
+\item \textbf{Advancing fire}: those who have not fired yet do so, at half strength if they have moved.
+\item \textbf{Retreat}: broken units fall back.
+\item \textbf{Advance}: each unit may advance one hex, even into the enemy: that is an assault.
+\item \textbf{Close combat}: wherever both sides share a hex.
+
+\end{itemize}
+\section{Mortars and guns}
+
+This weapon does not fire in a turn when it has moved.
+
+If it stays in place, it ranges in: each shot at the same hex or the next one adds 25\% of power to the following shot, up to 75\%. Moving or aiming elsewhere loses the ranging.
+
+\section{Firing over obstacles}
+
+The mortar fires without seeing the target, if a unit of its side sees it. It does not fire too close: 3 hexes at least.
+
+\section{Sniper}
+
+He fires alone, at a single unit of the stack: the one that has just fired, otherwise the one on top. Cover no longer protects a unit that has just fired.
+
+\section{Hiding}
+
+The enemy does not see this unit until he has spotted it. It may be spotted in each turn when the enemy has a view of it, and each time it fires. An enemy unit in the next hex always spots it.
+
+A sniper only hides in cover. Commandos and raiders also hide in the open, but less well.
+
+\textbf{Hiding on order} (H key): during movement, a discreet unit or a rifle team in cover, which has neither moved nor fired, can hide instead of moving. If no enemy sees it, it disappears for sure. Otherwise it has the chance shown, and none with an enemy in the next hex. As long as it neither moves nor fires, it is twice as hard to spot.
+
+\section{Spy}
+
+He passes for a civilian: only an enemy in the next hex spots him, even in the open. He is inconspicuous again in the next turn if he moves away.
+
+He does not fire and takes no objective, but what he sees, your mortars and artillery can aim at.
+
+\section{Leader}
+
+As long as he is steady, foot units and guns in his hex are better led:
+
+\begin{itemize}
+\item \textbf{Fire}: 15\% more power.
+\item \textbf{Morale}: 1 more point.
+\item \textbf{Movement}: 1 more point, if he is with them at the start of movement.
+\item \textbf{Steadiness}: a unit cannot be broken as long as it has lost less than half of its men. The only exception: bailing out of a destroyed vehicle. In close combat, the side does not give way as long as one of its units is in that case.
+
+\end{itemize}
+He also adds 30 points to the chance to rally, in his hex and the next ones. He can do nothing for vehicles or for another leader.
+
+\section{Vehicles}
+
+A vehicle enters neither woods, nor houses, nor rocks. The road is its fastest terrain.
+
+The yellow arrow shows its front. Turning costs one movement point per sixth of a turn.
+
+Armour is thicker at the front than on the side. A weapon pierces armour equal to its piercing strength half the time, with 20 points of chance more or less per step of difference, and never more than 95\%. Against armour 0, such as a truck, any bullet pierces. A weapon that does not pierce can do nothing, except in close combat.
+
+\section{Other worlds}
+
+On the Moon, on Mars and further away, and aboard ships, the rules stay the same. A few terrains are not crossed like the others:
+
+\begin{itemize}
+\item \textbf{Lava and crevasses}: only units that fly pass over them, and they may stop there. The view is clear.
+\item \textbf{Bulkheads of a ship}: nobody goes through, and neither does fire nor sight. You have to use the door.
+\item \textbf{Doors}: they cost 2 points to enter, on foot or with a vehicle. They block sight: you only see beyond once you are inside.
+\item \textbf{The void around a ship}: nobody goes there.
+
+\end{itemize}
+No obstacle can be laid on these hexes, except in a door. Crystals, giant mushrooms, towers of the Swarm and domes stop sight and vehicles, like a wood or a house.
+
+\section{Transport}
+
+A truck or a half-track carries 2 foot units or guns at most. During movement, in the same hex: they board, it drives, they unload. A unit makes only one trip per turn.
+
+If the vehicle is destroyed, its passengers lose men, and a towed gun is lost half the time.
+
+\section{Landing craft}
+
+A landing craft only goes on deep water. It beaches on sand, stops there, and its passengers unload in its hex (E key). Empty, it goes back out to sea to make room. In open water, nobody unloads.
+
+The landing craft carries 2 foot units or guns; the tank landing craft, 2 units or vehicles. A unit that the scenario places at sea is already aboard the landing craft of its hex.
+
+If a landing craft sinks, its passengers lose men and reach the beach next to it. Far from the shore, all are lost, and a vehicle aboard always sinks with it.
+
+\section{Creatures with claws}
+
+They never fire. Their fire only counts in close combat: they run, stop next to the enemy, then throw themselves on them during the advance.
+
+Otherwise most of them follow the rules of foot units. Hit them from afar, before they arrive: each creature lost is that much less strength at contact.
+
+The shell of those on foot stops part of the fire, from 20\% for runners to 70\% for burrowers, unless the weapon can pierce armour: rocket launcher, gun, heavy rifle. It is of no use in close combat.
+
+\section{Flying creatures}
+
+A flying creature passes over everything, even enemies, for 1 point per hex. It can throw itself on any hex next to it, a wood or a house included, but it never holds an objective.
+
+No cover protects it and a bullet is enough to pierce it. Mortars can do nothing against it.
+
+\section{Colossus and matriarch}
+
+They follow the rules of vehicles: their shell is armour, thinner on the sides, and they do not enter where a tank cannot go. Rifles do nothing to them.
+
+There is only one per counter: its strength counts the wounds it can still take. A hit that pierces makes one. Each wound also takes away part of its force.
+
+The matriarch helps her own to rally, like a leader.
+
+\section{Swimmers and Zodiacs}
+
+Commandos cross deep water by swimming, for 3 points per hex. In the water, they do not fire, but they are hard to see: 15\% per turn, half of that if they hide (H key). They dive and climb back on any bank.
+
+The Zodiac carries 2 teams and runs aground on any bank where men can walk. Swimmers can leave it anywhere, even in open water.
+
+Commandos in the water, in the hex of an empty Zodiac, can hide it under the water (G key). Nobody sees it any more, but an enemy boat that sails over it finds it. Later, they come back to the same hex and blow it up again with their bottles of air, for 1 point: they get aboard, and it leaves in the same turn.
+
+The ETRACO is faster and carries a heavy machine gun, but it cannot be hidden, and only lands on a beach.
+
+\section{Helicopters}
+
+A helicopter flies over everything, even enemies, for 1 point per hex, whatever the slopes, the wire and the mines. It never holds an objective. The shuttle of the Earth coalition follows the same rules.
+
+It only picks up and drops its passengers in a clearing: a hex where a vehicle could go. It carries 2 foot units or guns.
+
+No cover protects it, even above the jungle, but mortars can do nothing against it. A bullet is enough to pierce a transport helicopter; the gunship only fears heavy machine guns and rockets. If it goes down, its passengers lose men.
+
+\section{Ships}
+
+A warship stays on deep water. Its guns reach very far, over obstacles, at a hex that one of its side sees. Like heavy weapons, it does not fire in a turn when it has moved.
+
+\section{Flamethrowers}
+
+No cover stops the flames: a house, a wood or a dug shelter does not protect at all. It aims at the hex next door, never further, except the one of the Earth coalition, which reaches 2 hexes. It can burn a light vehicle.
+
+The team has two devices and is soon noticed. Bring it up under cover, while the others fire, against a position that nothing else dislodges.
+
+\section{Engineers}
+
+They spot the mines of the next hexes. During movement, if they have neither moved nor fired, they work in their hex or the next one:
+
+\begin{itemize}
+\item \textbf{Clear} wire or mines: 70\% success, without spending a charge.
+\item \textbf{Lay} wire or mines, or dig an entrenchment (cover 2): one charge.
+\item \textbf{Build a bridge}: 3 turns of work; repair one: 2. One charge per turn.
+
+\end{itemize}
+\section{Explosive charges}
+
+During movement, without having moved or fired, in its hex or the next one, a charge is used to:
+
+\begin{itemize}
+\item \textbf{Blow up a bridge}: 70\% success, and those who are on it fall with it. A bridge that is an objective cannot be destroyed.
+\item \textbf{Sabotage} an enemy vehicle or gun: 70\% success, 2 pieces destroyed at most.
+\item \textbf{Clear} an obstacle, for those who are not engineers.
+
+\end{itemize}
+Blowing up a bridge or sabotaging gives the unit away.
+
+\section{Firing}
+
+Chance to hit = fire $\div$ (fire + morale of the target + 2 $\times$ its cover). The fires of a stack add up.
+
+Fire goes down with the men lost, and with distance: half at maximum range. At the next hex, point-blank, it goes up by 50\%. A stack fired at shares the bullets between its units, but each one takes the full fire of a shell. Against the fire of an anti-tank gun or a heavy rifle, cover counts half as much.
+
+A hit costs at most 1 man per 2 points of fire, at random.
+
+\section{Ambush and first shot}
+
+\begin{itemize}
+\item \textbf{Ambush}: a unit that the enemy does not see has its fire doubled at 3 hexes or less.
+\item \textbf{First shot of a hidden sniper}: fire tripled, at any distance within range, losing nothing with distance. He only fires when he is sure. His next shots are normal.
+
+\end{itemize}
+Surprise works only once per position: after a shot, the unit must change hex, without being seen, to surprise again. It does not add to point-blank fire, and is of no use to mortars and guns that fire over obstacles.
+
+When you aim at a target, the panel says what helps or hinders the shot.
+
+\section{Heights}
+
+A hex has a height from 0 to 3; a level is about 10 m. The height is written in the panel when the mouse is over the hex.
+
+\begin{itemize}
+\item \textbf{Seeing}: from above, you see over a lower wood or house, except just behind it. A ridge hides what is behind it, and the edge of a plateau hides what is at its foot from those who stay back. Direct fire (rifle, machine gun, tank) never goes through high ground, even along its edge; only mortars and artillery fire over it, if a comrade sees the target.
+\item \textbf{Firing}: 10\% more fire at a lower hex.
+\item \textbf{Climbing}: 1 more movement point per level on foot, 2 in a vehicle. Going down costs nothing.
+\item \textbf{Steep slope}: a vehicle can neither climb nor go down 2 levels at once.
+
+\end{itemize}
+\section{Morale and rally}
+
+A unit that is hit holds with a 10\% chance per point of morale. Otherwise it is broken: it no longer fires and can only retreat.
+
+At the start of its turn, it has one try to rally: 10\% per point of morale, halved in the open under the eyes of the enemy, plus 20 points with a steady comrade in the hex, and 30 with a leader in the hex or next to it. Never more than 95\%.
+
+\section{Joining}
+
+During movement, 2 or 3 infantry teams in the same hex may form a single counter. Its fire grows by 10\% per team added: 10\% with two, 20\% with three. It has one more point of morale and moves at the pace of the slowest, but it takes all the fire of a shot and breaks as a whole.
+
+\section{Assault and close combat}
+
+A hex held by the enemy can only be entered during the \textbf{advance}. Almost every unit can do it, even after moving or firing in the turn, if:
+
+\begin{itemize}
+\item it is in the next hex and is not broken;
+\item no more than 3 units of its side enter;
+\item the terrain and the slope allow it: no vehicle in a wood or a house;
+\item the hex has no wire, for those on foot.
+
+\end{itemize}
+A civilian does not assault. An orange dot marks the units that can. Choose one: the positions within its reach are in red, with its chance to win from what you see. Enter with several: their strengths add up. The fight takes place at the end of the advance.
+
+The defender strikes first, then the attacker, until only one is left. Each side has a 60\% chance to hit per assault, and costs at most 1 man per 3 points of fire.
+
+The side that is hit may give way and flee to a next hex, more often if it is outnumbered. With no way out, it is captured. An armoured vehicle withstands part of the blows, according to its side armour.
+
+\section{Wire and mines}
+
+Wire costs 3 more points on foot, 1 in a vehicle, and stops the advance on foot. Enemy mines are hidden: they go off when you enter the hex, and stay dangerous afterwards. Crossing known mines costs 3 more points.
+
+\section{Traps}
+
+An enemy trap is hidden and only hits men on foot: a single team, a single time, 3 men at most. The team stops there. Engineers and scouts spot the traps of the next hexes; a spotted trap no longer goes off, but going round it costs 3 more points on foot. Engineers can remove it.
+
+\section{Tunnels}
+
+The entrance of a tunnel is hidden from the enemy, except when he stops on it or when his engineers go next to it. A foot unit of its side comes out of another entrance, 10 hexes away at most, for 3 points. It hides again if the place allows it.
+
+Engineers, or an explosive charge, destroy a known entrance: 70\% success.
+
+\section{Air support}
+
+Some scenarios give aircraft. You call one during your fire, on a hex your men can see. It strikes after movement, may drift by one hex, and spares nobody, friends included.
+
+A fighter strafes 1 hex. A bomber hits 2 or 3 in a line, going away from the nearest friend: they are shown in red before you click. No cover protects from napalm.
+
+An orbital strike hits 1 hex and is called in the same way. Nothing can shoot it down, and no cover protects from it.
+
+\section{Anti-aircraft defence}
+
+An anti-aircraft gun fires at the enemy aircraft that strikes within its range. If it shoots it down, the aircraft does not strike. The known risk is shown before you call the aircraft.
+
+Each gun fires at only one aircraft per phase: several aircraft together are more likely to get through. Broken, or aboard a vehicle, it does not fire. When it fires, it is spotted.
+
+\section{Night}
+
+Some battles begin at night. You then see only 3 hexes away, and enemy infantry stays invisible beyond. Engines can be heard: vehicles always stay spotted.
+
+\begin{itemize}
+\item \textbf{Firing gives you away}: the hex of a unit that has just fired is seen from afar, as in daylight.
+\item \textbf{Flare}: during your fire or defensive fire, 12 hexes at most from a steady unit. It lights its hex and everything within 2 hexes, until the end of the next player turn. It also lights your men if they are under it.
+\item \textbf{Night-vision goggles}: modern armies see 14 hexes away in the dark, and the others do not see them.
+\item \textbf{Dawn}: from a set turn on, you can see far again.
+
+\end{itemize}
+\section{Night-vision goggles}
+
+At night, the unit sees and fires up to 14 hexes away, where the others only see 3. Those in its hex benefit from it. But its fire gives it away, like everybody else.
+
+\section{Veterans of a campaign}
+
+In a campaign, a team that ends a won battle with at least half of its men becomes veteran. It comes back at full strength in the next battle if that battle uses the same type of unit, in the place of a recruit; otherwise, it waits for another battle.
+
+A yellow stripe on the counter marks veterans, two stripes the elite. Each stripe gives 1 more morale and 10\% more fire. A team that is lost, or reduced to less than half, is replaced by recruits. Replaying a won battle replaces its veterans.
+
+\section{Reinforcements}
+
+Units may arrive during the game, at a set turn. If their hex is taken, they arrive 3 hexes away at most, or wait for the next turn.

@@ -7,6 +7,7 @@
 ## 0.2.3 (2027-01-01)
 
 - “The great crater” and “The mine” were too hard for the attack: the Swarm has five warriors fewer in the first, three fewer in the second.
+- The booklet (PDF) is up to date and now exists in English too: the view in relief, hiding, the invasion, the twelve terrains of other worlds and every unit. New screenshots in both languages, in the booklets and in the README.
 
 ## 0.2.2 (2027-01-01)
 
