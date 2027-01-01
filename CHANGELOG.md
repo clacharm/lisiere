@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+## 0.2.2 (2027-01-01)
+
+- The computer hides its units too: snipers, commandos and scouts in cover disappear when that protects them better than a move, and wait there in ambush.
+
 ## 0.2.1 (2027-01-01)
 
 - The game starts faster: lines of sight are only worked out on the map being played.

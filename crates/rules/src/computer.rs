@@ -118,6 +118,8 @@ const SABOTAGE: f32 = 12.0;
 const DIG: f32 = 6.0;
 /// Value, for a leader, of each unit that it commands.
 const COMPANY: f32 = 1.0;
+/// Value of lying low, for those who have nothing better to do than wait for the enemy.
+const LURK: f32 = 1.0;
 /// A bridge is blown up when the enemy is this near.
 const COMING: u32 = 6;
 /// Orders that a far-sighted computer compares, besides ending the phase.
@@ -454,7 +456,7 @@ impl Battle {
                 break;
             }
             let first = match &order {
-                Order::Move { units, .. } | Order::Board { units, .. } => units[0],
+                Order::Move { units, .. } | Order::Board { units, .. } | Order::Hide { units } => units[0],
                 Order::Alight { carrier: unit } | Order::Clear { unit, .. } | Order::Work { unit, .. } => {
                     *unit
                 }
@@ -659,6 +661,7 @@ impl Battle {
         let mut ideas = self.rides(data, &goals, attacking);
         ideas.extend(self.clearings(data, &goals, attacking));
         ideas.extend(self.tasks(data, &goals, attacking));
+        ideas.extend(self.hideouts(data, style));
         let late = self.late(data, &goals, attacking);
         for (from, pile) in self.piles() {
             for unit in &pile {
@@ -703,7 +706,10 @@ impl Battle {
                 let goals = if empty { &late } else { goals };
                 let vehicle = self.with_vehicle(data, &group) && !self.fly(data, &group);
                 let goals = &Goals::new(self, data, goals, vehicle);
-                let stay = self.position(data, style, *unit, from, goals, attacking);
+                let mut stay = self.position(data, style, *unit, from, goals, attacking);
+                if self.lurks(data, *unit) {
+                    stay += LURK;
+                }
                 for to in reach.stops() {
                     if reach.path(*to).iter().skip(1).any(|hex| self.known_mines(*hex)) {
                         continue;
@@ -715,6 +721,39 @@ impl Battle {
             }
         }
         sorted(ideas)
+    }
+
+    /// Whether a unit lies low, and the enemy has not found it.
+    fn lurks(&self, data: &GameData, unit: usize) -> bool {
+        !self.units[unit].spotted && self.lies_low(data, unit)
+    }
+
+    /// Units that had better disappear than move: they escape the enemy's fire, and wait for him.
+    fn hideouts(&self, data: &GameData, style: &Style) -> Ideas {
+        let mut ideas = Vec::new();
+        for (from, pile) in self.piles() {
+            for unit in pile {
+                let Ok(chance) = self.can_lie_low(data, &[unit]) else {
+                    continue;
+                };
+                // Those whom the enemy has not found yet only become harder to find.
+                let escape = if self.units[unit].spotted {
+                    f32::from(chance)
+                } else {
+                    f32::from(self.quiet(data, unit)) / 2.0
+                };
+                let (danger, _) = self.exposure(data, style, unit, from);
+                // Once it has fired from there, the enemy is on his guard.
+                let surprise = if self.fired_from.get(&unit) == Some(&from) {
+                    0.0
+                } else {
+                    LURK
+                };
+                let value = (surprise + danger) * escape / 100.0;
+                ideas.push((value, Order::Hide { units: vec![unit] }));
+            }
+        }
+        ideas
     }
 
     /// Loaded boats go to the beach from which the way to the goals is the shortest. Empty ones go
@@ -1115,6 +1154,14 @@ impl Battle {
             });
             score += COMPANY * men.count() as f32;
         }
+        let (danger, target) = self.exposure(data, style, unit, hex);
+        score - danger + if target { style.target } else { 0.0 }
+    }
+
+    /// What a unit fears from the known enemies on a hexagon, and whether it has someone to fire at.
+    fn exposure(&self, data: &GameData, style: &Style, unit: usize, hex: Hex) -> (f32, bool) {
+        let kind = &data.units[&self.units[unit].kind];
+        let cover = if kind.flies { 0 } else { self.cover(data, hex) };
         let mut danger = 0.0;
         let mut target = false;
         for enemy in self.known_enemies() {
@@ -1140,8 +1187,7 @@ impl Battle {
         } else if kind.carries > 0 || kind.flies {
             danger *= FRAGILE;
         }
-        score - danger * style.danger / (1.0 + f32::from(cover) * 0.5)
-            + if target { style.target } else { 0.0 }
+        (danger * style.danger / (1.0 + f32::from(cover) * 0.5), target)
     }
 
     /// Enters a hexagon next door: a free objective, or enemies. The value is how many times
@@ -1437,6 +1483,87 @@ mod tests {
         let futures = [battle.imagined(&mut dice), battle.imagined(&mut dice)];
         assert_ne!(futures[0].dice, battle.dice);
         assert_ne!(futures[0].dice, futures[1].dice);
+    }
+
+    /// The farm in the first movement phase: unit 4 is a team of scouts, in a wood.
+    fn scouts(data: &GameData) -> Battle {
+        let mut battle = Battle::new(data, &data.scenarios["farm"], 1);
+        while battle.clock.phase != Phase::Movement {
+            battle.apply(data, Order::EndPhase).expect("next phase");
+        }
+        assert_eq!(battle.units[4].kind, "french_flankers");
+        battle
+    }
+
+    #[test]
+    fn hiding_is_worth_more_under_fire_and_nothing_next_door() {
+        let data = load("../../data");
+        let mut battle = scouts(&data);
+        let value = |battle: &Battle| {
+            let ideas = battle.hideouts(&data, &USUAL).into_iter();
+            let mut own = ideas.filter(|(_, order)| *order == Order::Hide { units: vec![4] });
+            own.next().expect("they can hide").0
+        };
+        let enemy = battle
+            .units
+            .iter()
+            .position(|unit| unit.side == 1)
+            .expect("an enemy");
+        for unit in battle.units.iter_mut().filter(|unit| unit.side == 1) {
+            unit.state = State::Lost;
+        }
+        // Without any enemy, the battle would be over.
+        battle.units[enemy].state = State::Good;
+        battle.units[enemy].hex = parse_position("L2").expect("L2");
+        battle.units[4].hex = parse_position("A9").expect("A9");
+        assert!((value(&battle) - LURK).abs() < 0.001, "nobody looks");
+        battle.fired_from.insert(4, battle.units[4].hex);
+        assert!(value(&battle) < 0.001, "no ambush from where it has fired");
+        battle.fired_from.clear();
+        battle.units[enemy].spotted = true;
+        battle.units[4].hex = parse_position("C3").expect("C3");
+        battle.units[enemy].hex = parse_position("D3").expect("D3");
+        assert!(value(&battle) < 0.001, "next door");
+        battle.units[enemy].hex = parse_position("F4").expect("F4");
+        let (danger, _) = battle.exposure(&data, &USUAL, 4, battle.units[4].hex);
+        assert!(danger > 0.0);
+        assert!(
+            (value(&battle) - 0.5 * (LURK + danger)).abs() < 0.001,
+            "one chance in two"
+        );
+    }
+
+    #[test]
+    fn those_who_lie_low_only_move_for_a_good_reason() {
+        let data = load("../../data");
+        let mut battle = scouts(&data);
+        let best = |battle: &Battle| {
+            let ideas = battle.moves(&data, &USUAL).into_iter();
+            let mut own =
+                ideas.filter(|(_, order)| matches!(order, Order::Move { units, .. } if units.contains(&4)));
+            own.next().expect("they can move").0
+        };
+        let before = best(&battle);
+        battle.units[4].spotted = false;
+        battle.hiding.insert(4);
+        assert!((before - best(&battle) - LURK).abs() < 0.001);
+    }
+
+    #[test]
+    fn the_computer_hides_its_units() {
+        let data = load("../../data");
+        let (mut hidden, mut orders) = (0, 0);
+        for seed in 0..6 {
+            let mut battle = Battle::new(&data, &data.scenarios["desert"], seed);
+            while !battle.is_over() {
+                let order = battle.decide(&data, Level::Normal);
+                if let Event::Hidden { unseen, .. } = battle.apply(&data, order).expect("allowed") {
+                    orders += 1;
+                    hidden += unseen.len();
+                }
+            }
+        }
+        assert!(hidden > 0, "{orders} orders");
     }
 
     #[test]
