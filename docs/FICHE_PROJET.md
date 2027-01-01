@@ -4,7 +4,7 @@ resume: Jeu de plateau tactique au tour par tour de 1940 à une invasion venue d
 categorie: application de bureau
 etat: en développement
 niveau: 3
-version: 0.2.0
+version: 0.2.1
 prochaine_etape: voir les batailles de l'invasion à l'écran, puis d'autres batailles entre les époques.
 verifie_le: 2026-12-31
 ---
