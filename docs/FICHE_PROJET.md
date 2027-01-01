@@ -4,9 +4,9 @@ resume: Jeu de plateau tactique au tour par tour de 1940 à une invasion venue d
 categorie: application de bureau
 etat: en développement
 niveau: 3
-version: 0.2.1
+version: 0.2.2
 prochaine_etape: voir les batailles de l'invasion à l'écran, puis d'autres batailles entre les époques.
-verifie_le: 2026-12-31
+verifie_le: 2027-01-01
 ---
 
 # Lisière : fiche d'état
@@ -84,6 +84,8 @@ Jouer sur ordinateur à un jeu tactique au tour par tour, à l'échelle du group
 **Aussi fait** (0.1.3) : lance-flammes allemand (Flammenwerfer 35) et américain (M1A1), qu'aucun abri n'arrête ; 59e bataille, « Le faubourg en flammes » (l'attaque américaine gagne 46 % de 60 parties entre ordinateurs).
 
 **Aussi fait** (0.2.0) : l'invasion complète, en cinq campagnes et vingt nouvelles batailles (79 en tout) ; neuf mondes et douze terrains (Lune, Mars, astéroïde, glace, feu, planète mauve, planète des insectes, deux vaisseaux avec cloisons et portes) ; Coalition terrestre (neuf unités, deux frappes venues de l'espace) ; civils en armes. Entre ordinateurs, sur 60 parties chacune, l'attaque gagne de 35 à 65 % selon la bataille.
+
+**Ajouté** (0.2.2) : l'ordinateur donne lui aussi l'ordre de se cacher, quand cela protège mieux une unité qu'un déplacement. Entre ordinateurs, le camp qui se cache ne gagne pas nettement plus souvent (écart dans la marge d'erreur).
 
 **Ajouté ensuite** (31/12/2026) : ordre de se cacher, espion, assaut montré avec sa chance, embuscade, tir à bout portant, premier tir d'un tireur d'élite caché, explication des chances ; documents en anglais par défaut, version française à côté (`_fr`) ; installation sous Windows, contrôlée par la CI.
 

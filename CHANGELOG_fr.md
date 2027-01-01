@@ -4,6 +4,10 @@
 
 ## Non publié
 
+## 0.2.2 (2027-01-01)
+
+- L'ordinateur cache aussi ses unités : tireurs d'élite, commandos et équipes de voltige à l'abri disparaissent quand cela les protège mieux qu'un déplacement, et attendent là en embuscade.
+
 ## 0.2.1 (2027-01-01)
 
 - Le jeu démarre plus vite : les lignes de vue ne sont calculées que sur la carte que l'on joue.
