@@ -2,25 +2,28 @@
 
 *[English version](README.md)*
 
-**Un jeu de guerre tactique au tour par tour, de mai 1940 aux années 2000.** Vous commandez des équipes de quelques hommes, des chars et des avions, sur des cartes à hexagones, contre un ordinateur qui ne triche pas. Pour Mac, Linux et Windows, libre et gratuit.
+**Un jeu de guerre tactique au tour par tour, de mai 1940 à une invasion venue d'ailleurs en 2031.** Vous commandez des équipes de quelques hommes, des chars et des avions, sur des cartes à hexagones, contre un ordinateur qui ne triche pas. Pour Mac, Linux et Windows, libre et gratuit.
 
 ![Une bataille en relief : une rivière et son pont, des champs, un village, et les figurines des deux camps](docs/images/relief_fr.jpg)
 
 ## Le jeu
 
 - **Soixante-dix-neuf batailles**, une par une ou en **quinze campagnes** : vos équipes survivantes deviennent vétéranes et passent à la bataille suivante.
-- **Six époques** : Seconde Guerre mondiale, Indochine, Vietnam, Afghanistan, Koweït 1991 et années 2000, plus des batailles imaginaires entre deux époques.
+- **Six époques historiques** : Seconde Guerre mondiale, Indochine, Vietnam, Afghanistan, Koweït 1991 et années 2000.
+- **Deux séries imaginaires** : des batailles entre deux époques, et l'invasion, où les armées de la Terre affrontent l'Essaim jusque sur la Lune, sur Mars et sur d'autres mondes.
 - **À plat ou en relief** : des pions sur une carte, ou des figurines entre les maisons et les arbres. La touche B passe de l'un à l'autre.
-- **Voir sans être vu** : les collines arrêtent les tirs tendus, les tireurs d'élite se cachent, un espion observe pour vos mortiers.
+- **Voir sans être vu** : les collines arrêtent les tirs tendus, les tireurs d'élite et les commandos se cachent, un espion observe pour vos mortiers. L'ordinateur cache aussi ses unités.
 - **Trois niveaux d'ordinateur**. Il ne connaît ni vos unités cachées, ni les dés à venir. Une autre IA peut aussi prendre sa place.
 - **De l'aide quand vous voulez** : un conseil calculé par l'ordinateur, des astuces sur chaque troupe, la mission à relire.
 - **Vos propres batailles** : un éditeur de cartes, un générateur et un éditeur de scénarios, tous dans le jeu.
 
 | La carte à plat : qui tire, et sur qui | Entre deux batailles de campagne |
 |---|---|
-| ![Un tireur d'élite entouré de jaune tire sur une mitrailleuse entourée de rouge](docs/images/tir_fr.jpg) | ![Le bilan : les pertes, les vétérans et la bataille suivante](docs/images/campagne_fr.jpg) |
+| ![Un tir : le tireur est entouré de jaune, sa cible de rouge](docs/images/tir_fr.jpg) | ![Le bilan : les pertes, les vétérans et la bataille suivante](docs/images/campagne_fr.jpg) |
+| **L'invasion : une base sur la Lune** | **L'éditeur de scénarios** |
+| ![Des dômes, des équipes de la Coalition terrestre et des cratères, en relief](docs/images/lune_fr.jpg) | ![Une carte avec ses unités, et les outils à droite](docs/images/scenario_fr.jpg) |
 
-Les règles, les valeurs, les cartes et les dessins sont faits pour Lisière. Le projet n'est lié à aucun éditeur de jeux.
+Le jeu parle français et anglais. Les règles, les valeurs, les cartes et les dessins sont faits pour Lisière. Le projet n'est lié à aucun éditeur de jeux.
 
 ## Installer
 
@@ -43,7 +46,7 @@ Il n'y a pas encore de version prête à l'emploi : le jeu se compile sur votre 
 
    Sous Windows, la dernière ligne est `powershell -ExecutionPolicy Bypass -File scripts\installer.ps1`. Rust demande les outils C++ de Visual Studio à son installation.
 
-Le jeu se lance ensuite comme les autres applications : `Lisière` dans les Applications du Mac, dans le menu de Linux ou dans le menu Démarrer de Windows.
+Le jeu se lance ensuite comme les autres applications : `Lisière` dans les Applications du Mac, dans le menu de Linux ou dans le menu Démarrer de Windows. Il s'ouvre en français si c'est la langue de votre système ; les réglages (F2) la changent.
 
 **Mettre à jour** : `git pull`, puis le même script. Vos parties restent en place, mais une partie en cours est refusée, avec un message, si les règles ou sa bataille ont changé.
 
@@ -74,15 +77,16 @@ Perdu ? **C** demande un conseil à l'ordinateur, qui montre l'ordre sur la cart
 | Conseil, mission, astuces, troupes | C, O, I, T |
 | Embarquer ou débarquer, pivoter | E, R |
 | Se cacher | H |
+| Cacher un Zodiac sous l'eau, le regonfler | G |
 | Appeler un avion, tirer une fusée éclairante | V, F |
-| Réglages (dont la langue), sauvegarder, menu | F2, F5, F10 |
+| Aide, réglages (dont la langue), sauvegarder, menu | F1, F2, F5, F10 |
 
 ## Pour aller plus loin
 
 | Document | Contenu |
 |---|---|
 | [Règles](docs/RULES_fr.md) | les règles complètes, aussi dans le jeu par le bouton « Règles » |
-| [Livret (PDF)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf) | les règles, l'écran expliqué et une première bataille pas à pas ; il date d'avant la vue en relief et l'espion |
+| [Livret (PDF)](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-livret.pdf) | l'écran expliqué, une première bataille pas à pas, les règles, les terrains, les batailles et chaque unité ([en anglais](https://github.com/clacharm/lisiere/releases/download/livret/Lisiere-booklet.pdf)) |
 | [Pions](docs/COUNTERS_fr.html) | chaque unité, ses points forts et ses points faibles (page à télécharger puis à ouvrir) |
 | [Fabriquer des cartes et des batailles](docs/CREATING_fr.md) | les éditeurs, le générateur et les fichiers de `data/` |
 | [Jouer contre une autre IA](docs/API_fr.md) | brancher un modèle d'[Ollama](https://ollama.com) (réglages, « Chercher une IA sur ce poste ») ou son propre programme |

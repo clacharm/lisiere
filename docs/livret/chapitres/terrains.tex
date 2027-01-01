@@ -1,17 +1,29 @@
 % Écrit par scripts/livret.py : ne pas modifier à la main.
 \chapter{Les terrains}
 Chaque image montre une case et ses voisines, comme sur la carte. L’abri protège des tirs. Les points sont ceux du mouvement pour entrer sur la case.\par\medskip
-\terrain{images/terrains/open.png}{Terrain découvert}{aucun abri, à pied : 1 point, véhicules : 2 points, laisse voir au loin}{On y avance vite, mais rien n’y protège.}
-\terrain{images/terrains/road.png}{Route}{aucun abri, à pied : 1 point, véhicules : 1 point, laisse voir au loin}{Le terrain le plus rapide, surtout pour les véhicules.}
-\terrain{images/terrains/field.png}{Champ de blé}{abri 1, à pied : 2 points, véhicules : 2 points, laisse voir au loin}{Les blés cachent un peu, sans arrêter la vue.}
-\terrain{images/terrains/wood.png}{Bois}{abri 2, à pied : 3 points, véhicules : interdit, bloque la vue}{Le chemin de l’infanterie : à l’abri et hors de vue.}
-\terrain{images/terrains/house.png}{Maison de pierre}{abri 4, à pied : 2 points, véhicules : interdit, bloque la vue}{Le meilleur abri. C’est là qu’on tient un objectif.}
-\terrain{images/terrains/water.png}{Eau profonde}{aucun abri, à pied : interdit, véhicules : interdit, laisse voir au loin}{Seuls les barges et les navires y vont.}
-\terrain{images/terrains/bridge.png}{Pont}{aucun abri, à pied : 1 point, véhicules : 1 point, laisse voir au loin}{Un passage étroit, que des sapeurs peuvent détruire ou réparer.}
-\terrain{images/terrains/ford.png}{Gué}{aucun abri, à pied : 4 points, véhicules : 5 points, laisse voir au loin}{On traverse l’eau à pied, lentement et à découvert.}
-\terrain{images/terrains/rocks.png}{Rochers}{abri 3, à pied : 4 points, véhicules : interdit, bloque la vue}{Un très bon abri, long à atteindre et fermé aux véhicules.}
-\terrain{images/terrains/sand.png}{Sable}{aucun abri, à pied : 2 points, véhicules : 2 points, laisse voir au loin}{Il ralentit les hommes. Les barges s’y échouent pour débarquer.}
-\terrain{images/terrains/gate.png}{Porte dimensionnelle}{aucun abri, à pied : 1 point, véhicules : 1 point, laisse voir au loin}{Dans les batailles entre les époques, des renforts en sortent.}
-\terrain{images/terrains/jungle.png}{Jungle}{abri 3, à pied : 3 points, véhicules : interdit, bloque la vue}{On n’y voit rien et on y avance mal ; l’ennemi s’y cache.}
-\terrain{images/terrains/paddy.png}{Rizière}{aucun abri, à pied : 2 points, véhicules : 4 points, laisse voir au loin}{À découvert et dans l’eau : traversez vite, ou évitez.}
-\terrain{images/terrains/hut.png}{Paillote}{abri 1, à pied : 1 point, véhicules : interdit, bloque la vue}{Un abri léger, qui cache mieux qu’il ne protège.}
+\terrain{terrains/open.png}{Terrain découvert}{aucun abri, à pied : 1 point, véhicules : 2 points, laisse voir au loin}{On y avance vite, mais rien n’y protège.}
+\terrain{terrains/road.png}{Route}{aucun abri, à pied : 1 point, véhicules : 1 point, laisse voir au loin}{Le terrain le plus rapide, surtout pour les véhicules.}
+\terrain{terrains/field.png}{Champ de blé}{abri 1, à pied : 2 points, véhicules : 2 points, laisse voir au loin}{Les blés cachent un peu, sans arrêter la vue.}
+\terrain{terrains/wood.png}{Bois}{abri 2, à pied : 3 points, véhicules : interdit, bloque la vue}{Le chemin de l’infanterie : à l’abri et hors de vue.}
+\terrain{terrains/house.png}{Maison de pierre}{abri 4, à pied : 2 points, véhicules : interdit, bloque la vue}{Le meilleur abri. C’est là qu’on tient un objectif.}
+\terrain{terrains/water.png}{Eau profonde}{aucun abri, à pied : interdit, véhicules : interdit, laisse voir au loin}{Seuls les barges et les navires y vont.}
+\terrain{terrains/bridge.png}{Pont}{aucun abri, à pied : 1 point, véhicules : 1 point, laisse voir au loin}{Un passage étroit, que des sapeurs peuvent détruire ou réparer.}
+\terrain{terrains/ford.png}{Gué}{aucun abri, à pied : 4 points, véhicules : 5 points, laisse voir au loin}{On traverse l’eau à pied, lentement et à découvert.}
+\terrain{terrains/rocks.png}{Rochers}{abri 3, à pied : 4 points, véhicules : interdit, bloque la vue}{Un très bon abri, long à atteindre et fermé aux véhicules.}
+\terrain{terrains/sand.png}{Sable}{aucun abri, à pied : 2 points, véhicules : 2 points, laisse voir au loin}{Il ralentit les hommes. Les barges s’y échouent pour débarquer.}
+\terrain{terrains/gate.png}{Porte dimensionnelle}{aucun abri, à pied : 1 point, véhicules : 1 point, laisse voir au loin}{Dans les batailles entre les époques, des renforts en sortent.}
+\terrain{terrains/crater.png}{Cratère}{abri 2, à pied : 2 points, véhicules : 3 points, laisse voir au loin}{Un creux dans le sol : on s’y abrite, sans perdre la vue.}
+\terrain{terrains/crystal.png}{Cristaux}{abri 2, à pied : 3 points, véhicules : interdit, bloque la vue}{Il arrête la vue et les véhicules. Contournez-le ou cachez-vous derrière.}
+\terrain{terrains/lava.png}{Lave}{aucun abri, à pied : interdit, véhicules : interdit, laisse voir au loin}{Seuls ceux qui volent passent au-dessus.}
+\terrain{terrains/chasm.png}{Crevasse}{aucun abri, à pied : interdit, véhicules : interdit, laisse voir au loin}{Seuls ceux qui volent la franchissent. Cherchez le passage.}
+\terrain{terrains/mushroom.png}{Champignons géants}{abri 2, à pied : 2 points, véhicules : interdit, bloque la vue}{La forêt des autres mondes : on n’y voit rien.}
+\terrain{terrains/spire.png}{Tours de l’Essaim}{abri 3, à pied : 3 points, véhicules : interdit, bloque la vue}{Une tour de l’Essaim, qui cache ce qui vient derrière.}
+\terrain{terrains/eggs.png}{Œufs}{abri 1, à pied : 2 points, véhicules : 3 points, laisse voir au loin}{Là où l’Essaim naît. Souvent un objectif.}
+\terrain{terrains/dome.png}{Dôme}{abri 4, à pied : 2 points, véhicules : interdit, bloque la vue}{La maison des colons, sur les mondes sans air.}
+\terrain{terrains/bulkhead.png}{Cloison}{aucun abri, à pied : interdit, véhicules : interdit, bloque la vue}{Rien ne la traverse. Prenez la porte.}
+\terrain{terrains/door.png}{Porte}{abri 2, à pied : 2 points, véhicules : 2 points, bloque la vue}{Elle arrête la vue. Qui l’ouvre ne sait pas ce qui l’attend.}
+\terrain{terrains/gear.png}{Machines et caisses}{abri 2, à pied : 2 points, véhicules : interdit, laisse voir au loin}{Les machines d’un vaisseau : un abri dans une salle nue.}
+\terrain{terrains/void.png}{Vide}{aucun abri, à pied : interdit, véhicules : interdit, laisse voir au loin}{Le vide autour d’un vaisseau. Personne n’y va.}
+\terrain{terrains/jungle.png}{Jungle}{abri 3, à pied : 3 points, véhicules : interdit, bloque la vue}{On n’y voit rien et on y avance mal ; l’ennemi s’y cache.}
+\terrain{terrains/paddy.png}{Rizière}{aucun abri, à pied : 2 points, véhicules : 4 points, laisse voir au loin}{À découvert et dans l’eau : traversez vite, ou évitez.}
+\terrain{terrains/hut.png}{Paillote}{abri 1, à pied : 1 point, véhicules : interdit, bloque la vue}{Un abri léger, qui cache mieux qu’il ne protège.}

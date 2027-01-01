@@ -4,6 +4,11 @@
 
 ## Non publié
 
+## 0.2.3 (2027-01-01)
+
+- « Le grand cratère » et « La mine » étaient trop difficiles pour l'attaque : l'Essaim a cinq guerriers de moins dans la première, trois de moins dans la seconde.
+- Le livret (PDF) est à jour et existe aussi en anglais : la vue en relief, se cacher, l'invasion, les douze terrains des autres mondes et chaque unité. Nouvelles captures d'écran dans les deux langues, dans les livrets et dans le README.
+
 ## 0.2.2 (2027-01-01)
 
 - L'ordinateur cache aussi ses unités : tireurs d'élite, commandos et équipes de voltige à l'abri disparaissent quand cela les protège mieux qu'un déplacement, et attendent là en embuscade.

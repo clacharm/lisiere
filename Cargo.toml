@@ -4,7 +4,7 @@ default-members = ["crates/game"]
 resolver = "3"
 
 [workspace.package]
-version = "0.2.2"
+version = "0.2.3"
 edition = "2024"
 # Demandé par Bevy 0.20.
 rust-version = "1.97.1"

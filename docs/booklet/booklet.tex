@@ -1,0 +1,21 @@
+% The booklet of Lisière, in English. scripts/livret.py writes the chapters version, rules, terrains, units and battles: do not edit them by hand.
+% The style and the pictures of the terrains are those of docs/livret.
+\documentclass[11pt,openany,oneside]{book}
+\usepackage[english]{../livret/livret}
+\hypersetup{pdftitle={Lisière, the booklet},pdfauthor={The Lisière project},pdfsubject={Rules, screenshots and a presentation of the units},pdflang=en}
+\begin{document}
+\frontmatter
+\input{chapters/cover}
+\tableofcontents
+\mainmatter
+\input{chapters/discover}
+\input{chapters/screen}
+\input{chapters/first-battle}
+\input{chapters/invasion}
+\input{chapters/rules}
+\input{chapters/terrains}
+\input{chapters/battles}
+\input{chapters/editors}
+\input{chapters/units}
+\input{chapters/keys}
+\end{document}

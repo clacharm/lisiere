@@ -1193,10 +1193,21 @@ mod tests {
             map.hexes().map(|(hex, _)| hex).collect::<Vec<_>>(),
         );
         for key in data.terrains.keys() {
+            // Each one where the battles show it.
+            map.world = match key.as_str() {
+                "crater" | "dome" => Some(World::Moon),
+                "chasm" | "crystal" => Some(World::Ice),
+                "lava" => Some(World::Fire),
+                "mushroom" => Some(World::Mauve),
+                "spire" | "eggs" => Some(World::Hive),
+                "bulkhead" | "door" | "gear" | "void" => Some(World::Ship),
+                _ => None,
+            };
             for hex in &hexes {
                 let on_road = hex.q == middle.q;
                 let around = match key.as_str() {
-                    "road" if !on_road => "open",
+                    "road" | "bulkhead" | "door" if !on_road => "open",
+                    "door" if *hex != middle => "bulkhead",
                     "bridge" | "ford" if *hex != middle => {
                         if on_road {
                             "road"
@@ -1204,7 +1215,7 @@ mod tests {
                             "water"
                         }
                     }
-                    "house" | "hut" if hex.distance(middle) == 1 && hex.q > middle.q => "open",
+                    "house" | "hut" | "dome" if hex.distance(middle) == 1 && hex.q > middle.q => "open",
                     "gate" if *hex != middle => "open",
                     _ => key.as_str(),
                 };

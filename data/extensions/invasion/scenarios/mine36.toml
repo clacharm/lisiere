@@ -33,7 +33,7 @@ nation = "swarm"
 team = 2
 control = "computer"
 units = [
-  { unit = "swarm_warrior", at = ["P11", "N7", "T10", "S7", "R10", "P8", "N10", "S8", "S9", "S11"] },
+  { unit = "swarm_warrior", at = ["P11", "N7", "T10", "S7", "R10", "P8", "N10"] },
   { unit = "swarm_runner", at = ["M7", "Q9", "R9"] },
   { unit = "swarm_burrower", at = ["H12", "K14", "K12", "K6", "K7"] },
   { unit = "swarm_spitter", at = ["T8", "P9", "T9"] },
