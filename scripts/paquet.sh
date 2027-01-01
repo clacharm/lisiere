@@ -40,6 +40,7 @@ case "$(uname -s)" in
     cargo build --release --locked -p lisiere
     dossier target/release/lisiere
     cp packaging/icon-256.png dist/Lisiere/lisiere.png
+    strip dist/Lisiere/lisiere # noms de fonctions pour la mise au point : inutiles pour jouer
     tar -C dist -czf dist/Lisiere-linux.tar.gz Lisiere
     ;;
   MINGW* | MSYS*)
