@@ -1,0 +1,94 @@
+# Fabrique les paquets à télécharger. Une étiquette vX.Y.Z prépare une release en brouillon :
+# quelqu'un la relit et la publie à la main. Lancé à la main, ou par une PR qui change les paquets,
+# ce fichier les fabrique sans rien publier.
+name: Paquets
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/release.yml", "scripts/paquet.sh", "scripts/licences.py", "scripts/installer.sh", "packaging/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paquets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paquet:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { systeme: mac, machine: macos-15 }
+          - { systeme: windows, machine: windows-2025 }
+          - { systeme: linux, machine: ubuntu-22.04 } # ancienne exprès : le jeu marche aussi sur les plus récentes
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: L'étiquette et la version du jeu doivent être les mêmes
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - name: Bibliothèques demandées par Bevy sous Linux
+        if: matrix.systeme == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends g++ pkg-config libx11-dev libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-0
+      - run: rustup show active-toolchain || rustup toolchain install
+        shell: bash
+      - run: scripts/paquet.sh
+        shell: bash
+      # Le paquet décompressé ailleurs : le jeu trouve ses données, dit qu'il ne connaît pas ce
+      # scénario et s'arrête avant la fenêtre.
+      - name: Essayer le paquet
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/essai" && cd "$RUNNER_TEMP/essai"
+          case "${{ matrix.systeme }}" in
+            mac) ditto -x -k "$GITHUB_WORKSPACE/dist/Lisiere-mac.zip" . ; jeu="Lisiere/Lisière.app/Contents/MacOS/lisiere"
+                 codesign --verify --deep --strict "Lisiere/Lisière.app"; lipo -archs "$jeu" ;;
+            windows) 7z x "$GITHUB_WORKSPACE/dist/Lisiere-windows.zip" > /dev/null ; jeu=Lisiere/lisiere.exe ;;
+            linux) tar -xzf "$GITHUB_WORKSPACE/dist/Lisiere-linux.tar.gz" ; jeu=Lisiere/lisiere ;;
+          esac
+          if "$jeu" scenario-inconnu 2> erreurs.txt; then exit 1; fi
+          cat erreurs.txt
+          grep -q farm erreurs.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.systeme }}
+          path: dist/Lisiere-*
+          if-no-files-found: error
+          retention-days: 7
+
+  brouillon:
+    if: github.ref_type == 'tag'
+    needs: paquet
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # seulement ici, pour préparer la release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Préparer la release, sans la publier
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          nouveautes() { awk -v v="$version" '/^## /{dedans = ($2 == v); next} dedans' "$1"; }
+          { nouveautes CHANGELOG.md; echo; echo "**En français**"; nouveautes CHANGELOG_fr.md; } > notes.md
+          cd dist
+          sha256sum Lisiere-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Lisière $version" --notes-file ../notes.md Lisiere-* SHA256SUMS.txt

@@ -1,0 +1,18 @@
+name: An idea / Une idée
+description: A rule, a unit, a battle, something easier to use. / Une règle, une unité, une bataille, quelque chose de plus simple.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / Votre idée
+      description: What would it change while playing? / Qu'est-ce que cela changerait en jouant ?
+    validations:
+      required: true
+  - type: checkboxes
+    id: original
+    attributes:
+      label: Original content / Contenu original
+      options:
+        - label: Nothing here is copied from a published game. / Rien ici n'est copié d'un jeu publié.
+          required: true

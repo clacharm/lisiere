@@ -1,0 +1,45 @@
+name: A mistake in the game / Une erreur dans le jeu
+description: Something goes wrong, looks wrong or is unfair. / Quelque chose ne va pas, s'affiche mal ou est injuste.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! In English or in French, as you like. Only the first three boxes are needed.
+        Merci ! En anglais ou en français, comme vous voulez. Seules les trois premières cases sont nécessaires.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect? / Que se passe-t-il, et qu'attendiez-vous ?
+      description: A screenshot helps a lot. / Une capture d'écran aide beaucoup.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System / Système
+      options: [Mac, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of the game / Version du jeu
+      description: At the bottom of the menu. / En bas du menu.
+      placeholder: "0.2.5"
+    validations:
+      required: true
+  - type: input
+    id: battle
+    attributes:
+      label: Battle and turn / Bataille et tour
+      placeholder: The farm at the edge of the wood, turn 3
+  - type: textarea
+    id: how
+    attributes:
+      label: How to see it again / Comment le revoir
+  - type: input
+    id: machine
+    attributes:
+      label: Computer and graphics card / Ordinateur et carte graphique
+      description: For a problem of display or speed. / Pour un problème d'affichage ou de lenteur.

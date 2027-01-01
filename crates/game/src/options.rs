@@ -6,7 +6,7 @@ use lisiere_rules::data::Lang;
 use crate::Arguments;
 
 /// The game in one line, for `--help` in English.
-const ABOUT: &str = "Turn-based tactical board game, from 1940 to the 2000s";
+const ABOUT: &str = "Turn-based tactical board game, from 1940 to an invasion from elsewhere";
 
 /// The options of the command line in English. Their French is beside each of them, in `main.rs`.
 const OPTIONS: &[(&str, &str)] = &[
