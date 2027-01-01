@@ -1512,11 +1512,14 @@ mod tests {
         for unit in battle.units.iter_mut().filter(|unit| unit.side == 1) {
             unit.state = State::Lost;
         }
+        // Without any enemy, the battle would be over.
+        battle.units[enemy].state = State::Good;
+        battle.units[enemy].hex = parse_position("L2").expect("L2");
+        battle.units[4].hex = parse_position("A9").expect("A9");
         assert!((value(&battle) - LURK).abs() < 0.001, "nobody looks");
         battle.fired_from.insert(4, battle.units[4].hex);
         assert!(value(&battle) < 0.001, "no ambush from where it has fired");
         battle.fired_from.clear();
-        battle.units[enemy].state = State::Good;
         battle.units[enemy].spotted = true;
         battle.units[4].hex = parse_position("C3").expect("C3");
         battle.units[enemy].hex = parse_position("D3").expect("D3");
@@ -1551,7 +1554,7 @@ mod tests {
         let data = load("../../data");
         let (mut hidden, mut orders) = (0, 0);
         for seed in 0..6 {
-            let mut battle = Battle::new(&data, &data.scenarios["farm"], seed);
+            let mut battle = Battle::new(&data, &data.scenarios["desert"], seed);
             while !battle.is_over() {
                 let order = battle.decide(&data, Level::Normal);
                 if let Event::Hidden { unseen, .. } = battle.apply(&data, order).expect("allowed") {
